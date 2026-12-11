@@ -11,3 +11,11 @@ Keep the simulation, content, generated game and historical evidence unchanged d
 ## 2026-12-11 · Pin the browser test environment
 
 The [original CI run](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48868025840) stopped during dependency setup. Playwright 1.57.0 rejected the Ubuntu 26.04 image selected by `ubuntu-latest`. Pin Ubuntu 24.04 to retain the existing test dependency, real file and HTTP navigation, and all gameplay assertions. Revisit when updating Playwright. The original managed results stay under `test-results/`. Use the [workflow for the revision being evaluated](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml) for subsequent acceptance evidence.
+
+## 2026-12-11 · Ship a guided tour on Keystone
+
+The [command trials](playtests/2026-12-11-orders.md) showed that a single order can change an extraction, while steering errors can obscure the reason. The First Command follows foundation decision D-015. Five short battles use existing fleets, objectives and physical systems. The guided route has a single fixed final deployment cap. There is no currency, production or economy.
+
+The host owns a validated local checkpoint. Store roster choices, two repair kits, flagship armor fractions and completion times. Each sortie creates a fresh world. The yard restores essential systems and at least 40% per armor plate to keep the next battle playable. Broken Line then applies its own physical damage. Won sorties commit inventory once. A retry reuses its starting inventory. Mission fitting replaces free Foundry mutations and sensor overrides during a tour. The sandbox retains those tools.
+
+For escort movement, remove stacked sidesteps when a requested velocity alone predicts a conflict with the anchor’s own mobile screen. Keep braking, real momentum and material collision rules. The matched [arrival trials and limitations](playtests/2026-12-11-first-command.md) justify this narrow change.

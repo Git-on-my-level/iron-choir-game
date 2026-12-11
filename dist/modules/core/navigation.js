@@ -38,6 +38,12 @@ function combatVelocity(s, target, range, orbit, side) {
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
     return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
 }
+// A mobile escort already steers relative to its anchor. It owns the formation
+// offset, while both ships still reserve turn clearance and brake for traffic.
+function screens(anchor, other) {
+    return other.team === anchor.team && !other.neutral && other.cap.acceleration > .1
+        && other.currentMission.kind === 'escort' && other.currentMission.target === anchor.id;
+}
 function avoidTraffic(w, s, desired, candidates) {
     let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
     const visible = (0, observation_1.contactsForShip)(w, s).filter(c => w.time - c.seen < .8);
@@ -173,7 +179,11 @@ function avoidTraffic(w, s, desired, candidates) {
         }
         // Deterministic starboard convention: oncoming ships choose opposite WORLD sides.
         const side = { x: n.y, y: -n.x };
-        const lateral = Math.min(s.cap.maxSpeed * .65, 25 + Math.max(0, closing) * .4) * threat;
+        // An anchor accelerating toward a screen should pace it, not sidestep
+        // every escort in the same direction. Keep braking on the predicted
+        // course and dodge when existing momentum outruns the requested close.
+        const pace = o.body && screens(s, o.body) && rel === requested;
+        const lateral = pace ? 0 : Math.min(s.cap.maxSpeed * .65, 25 + Math.max(0, closing) * .4) * threat;
         velocity.x += side.x * lateral;
         velocity.y += side.y * lateral;
         const gap = Math.max(0, d - safe), allowed = Math.sqrt(2 * Math.max(.01, s.cap.acceleration * .32) * gap) * .75;
@@ -201,6 +211,8 @@ function spreadVelocity(w, s, desired) {
     let vx = desired.x, vy = desired.y;
     for (const a of (0, spatial_1.queryBodies)(w, s.x, s.y, s.radius * 5.4 + 100)) {
         if (a === s || a.team !== s.team || a.neutral || a.cap.acceleration < .1 || a.radius > s.radius * 3 || a.radius < s.radius / 3)
+            continue;
+        if (screens(s, a))
             continue;
         const d = (0, math_1.dist)(s, a), comfort = (s.radius + a.radius) * 1.35 + 65;
         if (d >= comfort || d < 1)

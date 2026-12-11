@@ -1,4 +1,4 @@
-# Known limitations — v0.14
+# Known limitations — v0.15
 
 Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and evidence.
 
@@ -16,10 +16,11 @@ Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and eviden
 
 **Observation and geometry.** Final collisions and shots use material, while some target and traffic estimates remain conservative envelopes. Contact approach cost uses instantaneous observed motion, not future enemy intent. Hidden damage is not refreshed from live truth. Old path/assault/salvage limitations remain; new role adapters do not create a general moving-obstacle path planner.
 
-**Verification and delivery.** Real Chromium graphics, controls, local MCP subprocess boundaries and selected live battles are tested. This managed runner blocks file/HTTP browser navigation; unrestricted local acceptance is still required and the normal pre-push gate rejects the managed exception. Safari, Firefox, physical mobile hardware and an actual Claude Code/model session are not certified. Shared-runner timings are sample measurements, not hardware promises.
+**Tour limits.** Five fixed seeds, one persistent fitting and a fixed final budget. The yard restores systems and replaces lost armor at reduced strength. The underlying scenario export omits tour wear and scripted starting damage. Keep the separate Report checkpoint for reproduction. Browser storage can be unavailable, isolated by file path or cleared. Use one tab per tour because the last write wins. No mid-sortie persistence or cross-device sync. Combat missions without a deadline can stall if neither side can finish the fight. Reopen Mission to plan a new deployment.
 
-**Product boundary.** Desktop-browser prototype, complete source, no external service required for offline play. No full campaign, save/resume replay product, multiplayer authority service, public mod marketplace, native installer or exhaustive hostile-code sandbox certification. Typed content is extensible but is not a public mod loader. No new sound design was added.
+**Navigation.** Convoy results improved on the three recorded seeds. Some approaches still swing wide or miss the arrival point. No global path planner was added.
 
+**Verification and delivery.** Desktop Chromium is the primary test target. Safari, Firefox, physical mobile hardware and an actual external model session remain unverified. The offline game has no external service dependency. No full campaign economy, multiplayer authority service, native installer or general mod loader is included.
 
 **New tooling is deliberately bounded.** Content validation covers declared shapes, ranges and references, not every semantic combination. Invariant audits are optional and sample committed boundaries; they cannot prove optimal tactics, collision accuracy in all states, or every cache dependency. Same-build/runtime checkpoint equality is not a portable replay guarantee. Fault-injection scenarios are separate from natural encounters. No restore path for diagnostic state is implemented.
 

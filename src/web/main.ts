@@ -1,3 +1,4 @@
+import { CommandTour } from './command-tour';
 import {reportFacts} from '../core/reporting';
 import {capabilityReason} from '../core/components';
 import {raycastTile,segmentPolygon,tilePolygon} from '../core/tiles';
@@ -5,7 +6,7 @@ import {mountStats,broadsideBearing} from '../core/fire-control';
 import {winningIntent as getWinningIntent} from '../core/permissions';
 import { dist, normalize, rotate, clamp, DT } from "../core/math";
 import { DOCTRINES, HULLS, isWeapon, REACTORS } from "../core/content";
-import { createWorld, step, weaponRange, combatPower } from "../core/simulation";
+import { createWorld, weaponRange, combatPower } from "../core/simulation";
 import { ownsDescendant, inScope, event } from "../core/ships";
 import { issue, permitted } from "../core/permissions";
 import { observe, ownView, setVisibility, fullView } from "../core/observation";
@@ -36,6 +37,7 @@ world: World = createWorld({ mode: 'skirmish', seed: 42 });
 view: View = { x: 0, y: 0, zoom: .5, selected: new Set(), internals: false, traces: false, sensorWash: true, reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches };
 renderer: Renderer;
 panels: Panels;
+tour: CommandTour;
 bridge: Bridge;
 last = 0;
 accumulator = 0;
@@ -91,6 +93,7 @@ constructor() {
         this.runtimeErrors = [];
         this.renderer = new Renderer($('space'), this.view);
         this.panels = new Panels(this);
+        this.tour = new CommandTour(this);
         this.bridge = new Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -100,7 +103,7 @@ constructor() {
             this.loadScenario({ mode: scenario as ScenarioConfig['mode'], seed: params.has('seed') && /^\d+$/.test(params.get('seed')!) && Number(params.get('seed'))<=4294967295 ? Number(params.get('seed')) : 42 }, params.get('autoplay') === '1');
         }
         else
-            this.panels.scenarios(true);
+            this.tour.brief();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -109,7 +112,7 @@ constructor() {
         $('btn-report').onclick = () => this.exportDiagnostics();
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
-        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => issue(this.world, actor, order), scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { step(this.world, n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
+        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => issue(this.world, actor, order), scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
     }
 selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
 select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
@@ -117,10 +120,23 @@ select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.o
     this.renderUI(true);
 }
 loadScenario(config: ScenarioConfig, play = true) {
+        const w=createWorld(config);
+        this.tour.active=undefined;
+        this.loadWorld(w,play);
+    }
+loadWorld(w:World, play:boolean) {
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
-        this.world = createWorld(config);
+        this.world = w;
+        const touring = !!this.tour.active;
+        document.body.classList.toggle('tour-active', touring);
+        $('btn-foundry').innerHTML=touring?'Mission <kbd>B</kbd>':'Foundry <kbd>B</kbd>';
+        for(const id of ['visibility-mode','toggle-fog','inspect-damage']) {
+            const control=document.getElementById(id) as HTMLButtonElement|null;
+            if(control){ control.disabled=touring; control.title=touring?'Available in the sandbox':''; }
+        }
+        this.lastFleetTick = -1;
         this.world.paused = !play;
         this.view.hero = undefined;
         this.view.pending = undefined;
@@ -141,7 +157,7 @@ loadScenario(config: ScenarioConfig, play = true) {
         this.lastImpactAudio = -10;
         this.lastDamageAlert = -1;
         this.observed.clear();
-        this.tutorialActive = config.mode === 'tutorial';
+        this.tutorialActive = w.mode === 'tutorial';
         this.tutorialStep = 0;
         const first = this.world.ships.filter(s => s.team === 0 && !s.neutral).sort((a, b) => b.cap.mass - a.cap.mass)[0];
         if (first)
@@ -209,7 +225,7 @@ reverseOrbit(){for(const ship of this.selected()){
         const side=ship.currentMission.side??(ship.id.charCodeAt(ship.id.length-1)%2?1:-1);
         this.order({type:'mission',ships:[ship.id],mission:{kind:'orbit',target:ship.aim,range:ship.navigation.desiredRange,side:-side},note:'Reverse orbit direction'});
     }this.notice('REVERSING ORBIT · THRUST AND TURN LIMITS APPLY');}
-setVision(mode:VisibilityMode){setVisibility(this.world,mode);this.renderer.reset();this.renderUI(true);event(this.world,'system',`Sandbox visibility changed to ${mode}; applies equally to both sides`,0);toast(mode==='open'?'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.':mode==='civic'?'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.':'Sensor-limited play restored. Omniscient contact memory cleared.');}
+setVision(mode:VisibilityMode){if(this.tour.active)return;setVisibility(this.world,mode);this.renderer.reset();this.renderUI(true);event(this.world,'system',`Sandbox visibility changed to ${mode}; applies equally to both sides`,0);toast(mode==='open'?'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.':mode==='civic'?'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.':'Sensor-limited play restored. Omniscient contact memory cleared.');}
 frameMap(){
         const w=this.world,points=[...w.ships.filter(s=>s.team===0&&!s.neutral).map(s=>({x:s.x,y:s.y,r:s.radius})),...Array.from(w.contacts[0].values()).map(c=>({x:c.x,y:c.y,r:c.radius})),...(w.chart?.structures||[]).map(c=>({x:c.x,y:c.y,r:c.radius}))];
         if(!points.length)return;
@@ -218,7 +234,7 @@ frameMap(){
     }
 broadside(side?:number){for(const s of this.selected())this.order({type:'mission',ships:[s.id],mission:{kind:'broadside',target:s.aim,side},note:side===-1?'Present port battery':side===1?'Present starboard battery':'Select strongest usable broadside'});}
 notice(text: string) { clearTimeout(this.noticeTimer);const e = $('notice'); e.textContent = text; e.classList.add('visible'); this.noticeTimer=window.setTimeout(() => e.classList.remove('visible'), 2200); }
-togglePause() { this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
+togglePause() { if(this.tour.active && this.world.ended){this.tour.results();return;} this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
 hero() { if (this.view.hero) {
         const s = this.world.ships.find(s => s.id === this.view.hero);
         if (s)
@@ -256,10 +272,10 @@ bind() {
         $('strip-focus').onclick=()=>this.focus();
         $('pause').onclick = () => this.togglePause();
         $('brand').onclick = $('scenario-button').onclick = () => this.panels.scenarios();
-        $('restart').onclick = () => { this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
+        $('restart').onclick = () => { if(this.tour.active)this.tour.restart();else this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
         $('btn-foundry').onclick = () => this.panels.foundry();
         $('btn-agents').onclick = () => this.panels.agents();
-        $('btn-analysis').onclick = () => this.panels.analysis();
+        $('btn-analysis').onclick = () => this.tour.active?.report ? this.tour.results() : this.panels.analysis();
         $('btn-help').onclick = () => this.panels.help();
         $('hero-button').onclick = () => this.hero();
         $('select-all').onclick = () => this.select(this.world.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length > 0).map(s => s.id));
@@ -700,7 +716,7 @@ diagnostics() {
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
         renderer: { width: this.renderer.width, height: this.renderer.height, status: this.renderer.status,
             frames: this.renderer.renderedFrames, drawnShips: this.renderer.drawnShips },
-        scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+        firstCommand:this.tour.active?.start, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
         camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
         performance: { fps: this.fps, meanStepMs: this.stepMs,requestedSpeed:this.world.speed,effectiveSpeed:this.effectiveSpeed },
         ...facts, errors: this.runtimeErrors.slice(),
@@ -757,7 +773,12 @@ advanceFrame(t: number) {
         while (this.accumulator >= DT && count < 36) {
             const before = performance.now();
             this.runLocalAgents();
-            step(this.world);
+            this.tour.step(1);
+            if (this.world.ended && this.tour.active) {
+                this.accumulator=0;
+                this.renderUI(true);
+                break;
+            }
             this.runCaptains();
             this.stepMs = this.stepMs * .9 + (performance.now() - before) * .1;
             this.accumulator -= DT;
@@ -803,14 +824,17 @@ impactSound(strength:number){
 beep() { if (!this.audio)
         return; const ctx = this.audio, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(130 + this.world.metrics.shots % 9 * 16, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + .09); g.gain.setValueAtTime(.018, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .1); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .11); }
 renderUI(force = false) {
-        const w = this.world, meta = SCENARIOS[w.mode] || SCENARIOS.skirmish;
+        this.tour.finishIfNeeded();
+        const w = this.world, mission=this.tour.mission;
+        const meta = mission ? {title:mission.title.toUpperCase(),description:mission.objective,tactic:mission.hint,
+            number:'0'+(this.tour.active!.start.index+1)+' / 05'} : SCENARIOS[w.mode] || SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         $('sector-name').textContent = meta.title;
         $('battle-title').textContent = meta.title;
         $('battle-subtitle').textContent = meta.description;
         const objective = w.objective;
         $('operation-tip').textContent = meta.tactic;
-        $('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind==='survival'?`SIEGE ${w.siege?.wave||1} · HELD ${clock(w.time)} · ${w.siege?.deferred?'ENTRY / CAPACITY CHECK · ':''}NEXT WAVE ${Math.ceil(Math.max(0,(w.siege?.next||0)-w.time))}s`:objective.kind==='reactor'?`CORE RUN · ${w.reinforcements?.remaining||0} waves left · ${Math.ceil(Math.max(0,objective.deadline-w.time))}s remaining`:objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
+        $('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind==='survival'?`SIEGE ${w.siege?.wave||1} · HELD ${clock(w.time)} · ${w.siege?.deferred?'ENTRY / CAPACITY CHECK · ':''}NEXT WAVE ${Math.ceil(Math.max(0,(w.siege?.next||0)-w.time))}s`:objective.kind==='reactor'?`CORE RUN · ${w.reinforcements?.remaining||0} waves left · ${Math.ceil(Math.max(0,objective.deadline-w.time))}s remaining`:objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
         $('objective-status').classList.toggle('objective-done', !!objective?.outcome);
         $('operation').textContent = meta.number;
         $('clock').textContent = clock(w.time);

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased · 2026-12-11
+## 0.15.0 · The First Command · 2026-12-11
+
+Added five linked sorties, local checkpoints, same-seed retries, persistent armor wear, limited repairs, refits, captain selection, a fleet budget and sampled debriefs. Improved waypoint arrival under escort pressure. Added focused mechanics tests, browser flow coverage and [paired deployment evidence](docs/playtests/2026-12-11-first-command.md).
+
+## Repository setup · 2026-12-11
 
 Imported Keystone as `v0.14.0`, pinned browser CI to Ubuntu 24.04, added a source-to-standalone CI check and added a [repeatable command study](docs/playtests/2026-12-11-orders.md). [Decision log](docs/DECISIONS.md). Gameplay and the offline build are unchanged.
 

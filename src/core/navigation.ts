@@ -31,6 +31,12 @@ export function combatVelocity(s:Ship,target:Contact,range:number,orbit:number,s
     const drift=limited({x:target.vx,y:target.vy},s.cap.maxSpeed*.85);
     return limited({x:drift.x*match+n.x*radial+t.x*tangential,y:drift.y*match+n.y*radial+t.y*tangential},s.cap.maxSpeed);
 }
+// A mobile escort already steers relative to its anchor. It owns the formation
+// offset, while both ships still reserve turn clearance and brake for traffic.
+function screens(anchor:Ship,other:Ship):boolean {
+    return other.team===anchor.team&&!other.neutral&&other.cap.acceleration>.1
+        &&other.currentMission.kind==='escort'&&other.currentMission.target===anchor.id;
+}
 export interface Avoidance {velocity:Vec; obstacle?:string; turnBlocked?:boolean;}
 export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoidance {
     let velocity={...desired},obstacle:string|undefined,mostUrgent=0,turnBlocked=false,turnConflict=false;
@@ -126,7 +132,11 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         }
         // Deterministic starboard convention: oncoming ships choose opposite WORLD sides.
         const side={x:n.y,y:-n.x};
-        const lateral=Math.min(s.cap.maxSpeed*.65,25+Math.max(0,closing)*.4)*threat;
+        // An anchor accelerating toward a screen should pace it, not sidestep
+        // every escort in the same direction. Keep braking on the predicted
+        // course and dodge when existing momentum outruns the requested close.
+        const pace=o.body&&screens(s,o.body)&&rel===requested;
+        const lateral=pace?0:Math.min(s.cap.maxSpeed*.65,25+Math.max(0,closing)*.4)*threat;
         velocity.x+=side.x*lateral;velocity.y+=side.y*lateral;
         const gap=Math.max(0,d-safe),allowed=Math.sqrt(2*Math.max(.01,s.cap.acceleration*.32)*gap)*.75;
         const brake=Math.max(0,closing-allowed)*threat+Math.max(0,safe-d)*1.2;
@@ -150,6 +160,7 @@ export function reportedStoppingDistance(s:Ship):number|null {const d=stoppingDi
 export function spreadVelocity(w:World,s:Ship,desired:Vec):Vec {
  let vx=desired.x,vy=desired.y;
  for(const a of queryBodies(w,s.x,s.y,s.radius*5.4+100)){if(a===s||a.team!==s.team||a.neutral||a.cap.acceleration<.1||a.radius>s.radius*3||a.radius<s.radius/3)continue;
+  if(screens(s,a))continue;
   const d=dist(s,a),comfort=(s.radius+a.radius)*1.35+65;if(d>=comfort||d<1)continue;
   const n=normalize(s.x-a.x,s.y-a.y),push=Math.min(s.cap.maxSpeed*.32,(comfort-d)*.38);
   vx+=n.x*push;vy+=n.y*push;

@@ -1,0 +1,410 @@
+{
+  "build": {
+    "version": "0.15.0",
+    "sourceHash": "9c19bfa50bf7503e68dff276d64da6cda48b41ccf05377e29da3d1d19a52db64",
+    "artifactHash": "747731ccaa69b7ce960aa53c0c9328d2aa77d7c3b2dc47f7c5c59989badb2ab0"
+  },
+  "runtime": "v24.12.0",
+  "harness": "3be5fdfa4c650f95cdd5fc20b880c9911a4d649a0b18291a2a39022e984916cb",
+  "runs": [
+    {
+      "mode": "duel",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": null,
+      "tick": 930,
+      "ended": true,
+      "winner": null,
+      "shots": 49,
+      "lastEvent": "Battle ended: no offensive capability remains."
+    },
+    {
+      "mode": "duel",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit"
+        }
+      },
+      "tick": 1290,
+      "ended": true,
+      "winner": 0,
+      "shots": 63,
+      "lastEvent": "Battle won: opposing offensive capability neutralized."
+    },
+    {
+      "mode": "duel",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": null,
+      "tick": 930,
+      "ended": true,
+      "winner": 0,
+      "shots": 49,
+      "lastEvent": "Battle won: opposing offensive capability neutralized."
+    },
+    {
+      "mode": "duel",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit"
+        }
+      },
+      "tick": 870,
+      "ended": true,
+      "winner": 0,
+      "shots": 52,
+      "lastEvent": "Battle won: opposing offensive capability neutralized."
+    },
+    {
+      "mode": "duel",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": null,
+      "tick": 690,
+      "ended": true,
+      "winner": 1,
+      "shots": 41,
+      "lastEvent": "Battle lost: fleet offensive capability neutralized."
+    },
+    {
+      "mode": "duel",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        721,
+        721
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit"
+        }
+      },
+      "tick": 780,
+      "ended": true,
+      "winner": 1,
+      "shots": 41,
+      "lastEvent": "Battle lost: fleet offensive capability neutralized."
+    },
+    {
+      "mode": "convoy",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": null,
+      "tick": 1131,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 287,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "convoy",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5",
+          "b6"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 597,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 102,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "convoy",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": null,
+      "tick": 1044,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 235,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "convoy",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5",
+          "b6"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 652,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 125,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "convoy",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": null,
+      "tick": 1059,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 276,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "convoy",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        6405,
+        3190
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5",
+          "b6"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 650,
+      "ended": true,
+      "winner": 0,
+      "progress": [
+        1,
+        0
+      ],
+      "shots": 140,
+      "lastEvent": "Cargo extracted. Surviving enemy ships do not invalidate the rescue."
+    },
+    {
+      "mode": "relay",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": null,
+      "tick": 5400,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        13.999999999999961,
+        15.033333333333882
+      ],
+      "shots": 361,
+      "lastEvent": "Operation timed out. Restart the same seed to try a different plan."
+    },
+    {
+      "mode": "relay",
+      "seed": 42,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 2512,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        0,
+        25
+      ],
+      "shots": 376,
+      "lastEvent": "Relay lost: the opposing fleet completed its control window."
+    },
+    {
+      "mode": "relay",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": null,
+      "tick": 5400,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        23.566666666666997,
+        0
+      ],
+      "shots": 440,
+      "lastEvent": "Operation timed out. Restart the same seed to try a different plan."
+    },
+    {
+      "mode": "relay",
+      "seed": 17,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 1577,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        0,
+        25
+      ],
+      "shots": 207,
+      "lastEvent": "Relay lost: the opposing fleet completed its control window."
+    },
+    {
+      "mode": "relay",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": null,
+      "tick": 3605,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        0,
+        25
+      ],
+      "shots": 317,
+      "lastEvent": "Relay lost: the opposing fleet completed its control window."
+    },
+    {
+      "mode": "relay",
+      "seed": 91,
+      "visibility": "sensors",
+      "costs": [
+        3821,
+        3926
+      ],
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b4",
+          "b5"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 2566,
+      "ended": true,
+      "winner": 1,
+      "progress": [
+        0,
+        25
+      ],
+      "shots": 378,
+      "lastEvent": "Relay lost: the opposing fleet completed its control window."
+    }
+  ]
+}

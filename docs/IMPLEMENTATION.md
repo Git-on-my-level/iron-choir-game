@@ -1,6 +1,10 @@
-# Implementation map — v0.14 Keystone
+# Implementation map — v0.15
 
 The runtime remains a strict TypeScript core, a Canvas/DOM host, isolated captain workers, and an optional loopback MCP/HTTP bridge. No engine replacement, ECS migration, runtime plugin loader, or new service was introduced.
+
+## Guided tour
+
+`first-command.ts` composes encounters. `expedition.ts` turns drydock choices into a fresh world and salvage into the next checkpoint. `action-review.ts` samples observable milestones every half second and at the outcome. `web/command-tour.ts` owns local persistence and UI. See [HANDOFF.md](../HANDOFF.md) for reproduction and boundaries.
 
 ## Authority and phase flow
 

@@ -7,6 +7,8 @@ const output=path.join(root,'test-results');fs.mkdirSync(output,{recursive:true}
 const start=performance.now(),runs=[];
 const coreOnly=process.argv.includes('--core-only');
 const suites=coreOnly?['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp']:['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp','rendering'];
+const commandSuites=['first-command','expedition','arrival','action-review'];
+suites.splice(suites.indexOf('mcp'),0,...commandSuites);
 for(const name of suites)fs.rmSync(path.join(output,name+'.json'),{force:true});
 fs.rmSync(path.join(output,'check.json'),{force:true});
 function run(name,command,args,limit=90000){return new Promise((resolve,reject)=>{
@@ -30,6 +32,7 @@ async function main(){
   // At most two CPU-bound test children at once, so this remains cheap on a laptop.
   await Promise.all([run('core',process.execPath,['tests/core.cjs']),run('polish',process.execPath,['tests/polish.cjs'])]);
   await Promise.all([run('foundations',process.execPath,['tests/foundations.cjs']),run('mcp',process.execPath,['tests/mcp.cjs'])]);
+  for(const name of commandSuites)await run(name,process.execPath,['tests/'+name+'.cjs']);
   await run('scale',process.execPath,['tests/scale.cjs']);
   await run('capitals',process.execPath,['tests/capitals.cjs']);
   await run('alien',process.execPath,['tests/alien.cjs']);
