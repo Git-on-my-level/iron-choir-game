@@ -4,7 +4,11 @@ Version **0.14.0**. A standalone TypeScript/browser fleet-combat prototype: phys
 
 ## Play or hand off
 
-Open **`PLAY.html`** in a desktop browser. `dist/index.html` is byte-identical. The supplied build was exercised in real Chromium; this managed environment blocks direct file and localhost browser navigation. An unrestricted local launch remains an explicit acceptance task, not a certified result.
+Open **`PLAY.html`** in a desktop browser. `dist/index.html` is byte-identical. [Download the standalone game](https://raw.githubusercontent.com/Git-on-my-level/iron-choir-game/main/PLAY.html) and save it as HTML before opening it. No build step is required.
+
+**Try one command.** Under *Laboratories & earlier operations*, choose *The Long Crossing* with seed 91. Protect Pilgrim’s cargo. Reset with the same seed, send only the three Wisps to Engage and see what changes. [Compare results](docs/playtests/2026-12-11-orders.md).
+
+[Current CI](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml) · [Decision log](docs/DECISIONS.md) · [Project history](docs/project-history/CONVERSATIONS.md). The original managed-runner reports in `test-results/` describe the tagged import. Check the workflow for fresh file and localhost browser results.
 
 **Next agent: start with [HANDOFF.md](HANDOFF.md), then [AGENTS.md](AGENTS.md).** The current implementation and extension recipes are consolidated rather than appended to years of release notes. Historical design and release documents remain under `docs/foundation/` and `docs/archive/`.
 

@@ -1,5 +1,9 @@
 # IRON CHOIR v0.14 — next-agent handoff
 
+## Repository update · 2026-12-11
+
+See [decisions](docs/DECISIONS.md), [paired command trials](docs/playtests/2026-12-11-orders.md) and [CI by revision](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml). The managed browser limitation below describes the original transfer environment. Keep the tagged release evidence distinct from fresh runs.
+
 ## Assignment
 
 Playtest and polish the existing game, then build more levels, fittings and ships on the current foundation. Begin from this complete source package, not an older standalone HTML or an archived design document. Do not begin with another engine rewrite.

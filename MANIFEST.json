@@ -5,7 +5,7 @@
     "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
     "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
   },
-  "note": "Hashes all current-source regular release files except this self-referential manifest. Transient caches, local credentials and .git are excluded. Current verification and historical evidence are labeled separately. Managed transport exception remains gate:false. POSIX executable modes are retained.",
+  "note": "Repository snapshot excluding this manifest. The tagged v0.14.0 import retains its original manifest. Supplied test-results describe the managed release run. See GitHub Actions for CI by commit.",
   "files": {
     ".githooks/pre-push": {
       "bytes": 285,
@@ -13,8 +13,8 @@
       "mode": "0o755"
     },
     ".github/workflows/check.yml": {
-      "bytes": 869,
-      "sha256": "384395794bff5c155192b94ad022a99e33051a65e79b228ad1497efdbc308e92",
+      "bytes": 1197,
+      "sha256": "898ad7ef646044bb4ec38e9de6fd4c5a734a754d54c8c1db0aac5b2e5fd74bf8",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -28,13 +28,13 @@
       "mode": "0o644"
     },
     "CHANGELOG.md": {
-      "bytes": 9003,
-      "sha256": "3ca6cbfaaf1e0afc1c9645c38e90a70bf644392eb6e24f53eb93c000ce25167e",
+      "bytes": 9296,
+      "sha256": "6f37fd6430e67a465b1f3935a0d7b45da55b9675254a9fe689593e2bf5a91fdc",
       "mode": "0o644"
     },
     "HANDOFF.md": {
-      "bytes": 4135,
-      "sha256": "488f51cdca0a9d67bdbb7c34fb2ebe4d16e1049baf5506a220ebb2d8f57ecd26",
+      "bytes": 4512,
+      "sha256": "bb81f219b024865991f9352619add6caf288ad015188f0ca5ff5d2e413e173e7",
       "mode": "0o644"
     },
     "PLAY.html": {
@@ -43,8 +43,8 @@
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 8252,
-      "sha256": "db5ac81a873e79162733d6a14ccdf6d2dcfa8f38fe89c4009e4aa69d3f3b1b3e",
+      "bytes": 8825,
+      "sha256": "314fa189c642eb16e1739fd74e68620e84592417ce4091f3e2a48409a70b3785",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
@@ -450,6 +450,11 @@
     "docs/CHANGE_INDEX_V0_14.json": {
       "bytes": 8814,
       "sha256": "7cb85a78680157daa5eba5ce6a3282a5f39403340e7f566d03705f91b9d65793",
+      "mode": "0o644"
+    },
+    "docs/DECISIONS.md": {
+      "bytes": 1514,
+      "sha256": "37f031a9dd97d4bb34b839fe7a76196f919b1e0ced588d5d9e16da4acc790c87",
       "mode": "0o644"
     },
     "docs/ENDURANCE_V0_8.md": {
@@ -1102,6 +1107,26 @@
       "sha256": "2201c068dd058bb80e30e9181961775d5bf8e819252fb103add23d9e73a8239f",
       "mode": "0o644"
     },
+    "docs/playtests/2026-12-11-orders.json": {
+      "bytes": 8121,
+      "sha256": "077726e1b16cfde19146f39f3ebca58a1ed9d748726fe9af0ec9f0719cf3fa7f",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-orders.md": {
+      "bytes": 3562,
+      "sha256": "2baeaf4555bc301bbd175c185cc6da113d2224e565e1d1a345015c52d2464802",
+      "mode": "0o644"
+    },
+    "docs/project-history/CONVERSATIONS.md": {
+      "bytes": 8814,
+      "sha256": "2fe0d46f86b4e34ee5d8eb685b577c7f9318dd428e335fd16140cb78305e00bc",
+      "mode": "0o644"
+    },
+    "docs/project-history/DECISION_INDEX.md": {
+      "bytes": 2098,
+      "sha256": "6c60610e8122bf6d90b4254ecb14f1b19406dde10b6d505768ea8c1d4d8b8265",
+      "mode": "0o644"
+    },
     "package.json": {
       "bytes": 1789,
       "sha256": "b43fcd3dff51097c926287bde4fdd168ed0d4ac3f307b1eb8ec6453cf4d7b29d",
@@ -1195,6 +1220,11 @@
     "scripts/check.cjs": {
       "bytes": 5255,
       "sha256": "def30be11d287010cd5add7a45f67fb29bebddec68d6ddb1e46951d783eae017",
+      "mode": "0o644"
+    },
+    "scripts/command-study.cjs": {
+      "bytes": 2033,
+      "sha256": "3be5fdfa4c650f95cdd5fc20b880c9911a4d649a0b18291a2a39022e984916cb",
       "mode": "0o644"
     },
     "scripts/compile-captain.cjs": {

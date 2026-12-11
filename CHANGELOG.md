@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased · 2026-12-11
+
+Imported Keystone as `v0.14.0`, pinned browser CI to Ubuntu 24.04, added a source-to-standalone CI check and added a [repeatable command study](docs/playtests/2026-12-11-orders.md). [Decision log](docs/DECISIONS.md). Gameplay and the offline build are unchanged.
+
 ## 0.14.0 — Keystone
 
 Canonical input/authority boundary; explicit fragment ownership; physical bank-local discharge; bounded regenerative budgets; correct live maintenance eligibility; typed operation extension and build validation; optional invariant/soak witnesses; reproducible staged publication and failure probes; version/report consistency; consolidated next-agent handoff. Complete details: `RELEASE_NOTES.md` and `docs/FOUNDATION_V0_14.md`.
