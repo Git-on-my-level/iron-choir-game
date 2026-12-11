@@ -1,0 +1,43 @@
+
+> iron-choir@0.14.0 check
+> node scripts/check.cjs
+
+→ build
+✓ build: 3.92s
+→ sdk-types
+✓ sdk-types: 3.38s
+→ core
+→ polish
+✓ polish: 7.13s
+✓ core: 14.63s
+→ foundations
+→ mcp
+✓ mcp: 5.08s
+✓ foundations: 18.49s
+→ scale
+✓ scale: 4.86s
+→ capitals
+✓ capitals: 24.96s
+→ alien
+✓ alien: 7.37s
+→ assault
+✓ assault: 9.40s
+→ endurance
+✓ endurance: 12.64s
+→ tactics
+✓ tactics: 6.09s
+→ living
+✓ living: 8.31s
+→ unit-ai
+✓ unit-ai: 9.30s
+→ expansion
+✓ expansion: 4.86s
+→ balance
+✓ balance: 2.89s
+→ contracts
+✓ contracts: 4.18s
+→ rendering
+✓ rendering: 107.16s
+
+682/682 checks passed in 242.48s. Browser mode: managed.
+Evidence: test-results/check.json (build hash, artifact hash, timings, suite results).

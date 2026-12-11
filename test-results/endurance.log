@@ -1,0 +1,36 @@
+PASS Mule is an ordinary validated fitting; grapples are physical powered components
+PASS Both new scenarios retain transportable IDs and the curated menu remains bounded
+PASS Grapple exchange conserves total linear AND world angular momentum
+PASS Grapple force is bounded by hardware supply and installed engine reaction capacity
+PASS No supplied grapple power means no impulse or free wreck propulsion
+PASS Grapples cannot move anchored infrastructure through a forced push plan
+PASS Manual helm suspends an automatic grapple without erasing the long-lived mission
+PASS Expired local observations cannot guide a grapple using hidden world truth
+PASS An intervening physical rock blocks coupling
+PASS Fast wrecks require velocity matching; the coupling is not an unlimited catch
+PASS Releasing a wreck stops applying force; no teleport or reclassification occurs
+PASS Only observed non-anchored derelicts are auto ammunition; armed ships require explicit intent
+PASS Salvage AI does not fire its batteries into its own selected wreck ammunition
+PASS Push intent is scoped through the normal movement channel
+PASS Own-view contribution and push reports are detached from mutable simulation state
+PASS Eidolon flight decks begin inside the physical envelope, in clear protected courts
+PASS Protected launches consume finite stock and transfer existing material mass
+PASS Every protected port reserves a swept departure line through actual material
+PASS Launch routing follows rotated mothers, without changing stored hull geometry
+PASS A carrier stabilizes its launch heading while a wing is in the gallery
+PASS A physical obstruction postpones a protected launch without spending stock
+PASS Lastlight owns a finite physical fighter reserve; no timer repairs or refills it
+PASS Siege arrivals are external attacker waves, not extra defender hangar inventory
+PASS Later siege waves escalate with ordinary pusher, capital and carrier fittings
+PASS A blocked first entry coordinate does not stall every later wave
+PASS Physical-body backpressure delays a siege wave without spending IDs or deleting wrecks
+PASS Surviving beyond the display duration does not secretly kill the fortress or grant a win
+PASS The siege ends on destruction of its real core, not on a wave counter
+PASS Station close defenses have exposed independent arcs instead of buried gun sockets
+PASS The fortress responds with real primary and secondary fire during an actual approach
+PASS Ion escorts land shield work rather than silently waiting behind their own hull
+PASS Ion suppression is local and temporary; it cannot stop every shield face indefinitely
+PASS School opening maneuvers do not ram friendly vessels before the engagement develops
+PASS Navigation brakes against a real friendly spar without making the hollow court solid
+PASS New scenario stepping is deterministic with no wall-clock or random model decisions
+35/35 endurance checks passed

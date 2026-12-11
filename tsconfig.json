@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2020","module":"commonjs","moduleResolution":"node","strict":true,"lib":["ES2020","DOM"],"skipLibCheck":true,"rootDir":"src","outDir":"dist/modules","noEmitOnError":true},"include":["src/**/*.ts"]}

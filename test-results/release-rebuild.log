@@ -1,0 +1,7 @@
+PASS Source-only build reproduces every compiled output, SDK, catalog, metadata and standalone byte for byte
+PASS Deleted emitted modules cannot survive or leak into a rebuilt browser bundle
+PASS Invalid content fails publication and preserves all previously emitted artifacts
+PASS Type errors fail publication and preserve all previously emitted artifacts
+PASS Source mutation during compilation/validation refuses publication
+PASS A new declarative operation compiles, validates and advances without editing the simulation or scenario union
+PASS Failed builds clean staging directories and a subsequent correct build reproduces exactly

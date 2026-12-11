@@ -1,0 +1,17 @@
+{
+  "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0",
+  "attempts": [
+    {
+      "transport": "file",
+      "accepted": false,
+      "error": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///mnt/data/v014_work/iron_choir/PLAY.html\nCall log:\n  - navigating to \"file:///mnt/data/v014_work/iron_choir/PLAY.html\", waiting until \"load\"\n"
+    },
+    {
+      "transport": "http",
+      "accepted": false,
+      "error": "Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:42565/dist/index.html\nCall log:\n  - navigating to \"http://127.0.0.1:42565/dist/index.html\", waiting until \"load\"\n"
+    }
+  ],
+  "browser": "144.0.7559.96",
+  "accepted": false
+}

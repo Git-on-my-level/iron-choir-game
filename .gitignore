@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.log
+.mcp.json
+.env
+.env.*
+__pycache__/
+
+.build-*/
+.PLAY.html.tmp

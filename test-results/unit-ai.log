@@ -1,0 +1,45 @@
+PASS Waterfill redistributes only genuinely unused power; a zero slider remains off
+PASS Allocation respects nonnegative demand and the real available-energy bound over 200 fixtures
+PASS Installed, controllable and supplied are distinct affordances; deprioritizing guns does not trigger ramming
+PASS Cooldown and a temporary brownout do not masquerade as destroyed weapons
+PASS A mobile disarmed unshielded ship chooses a real full-thrust collision course
+PASS Ramming target utility considers observed value and reachability, not merely nearest hull center
+PASS A disarmed shield escort selects an armed ally and reserves most power for shields
+PASS Losing the selected ally revokes a shield job immediately, not after its commitment timer
+PASS Several disarmed escorts reserve distinct physical screening lanes
+PASS A physical interposed shield actually absorbs an enemy shot before the ally; no support aura
+PASS An explicit player move and power order override every emergency role
+PASS Explicit Hold prevents self-selected ramming; releasing the override restores adaptation
+PASS Scoped captain observation cannot mutate decision alternatives, progress or growth records
+PASS The decision layer never dereferences an opposing live ship beyond its supplied contact report
+PASS Old/stale reports cannot authorize a fresh emergency collision commitment
+PASS An immobile disarmed hull does not pretend it can execute a ram or shielding maneuver
+PASS A freshly wounded stalker gets a fixed recovery anchor and a bounded return to combat
+PASS A ready stocked deck is not confused with a helpless gunless ship
+PASS An exhausted deck is zero load; its captain selects a surviving supporting battery
+PASS Carrier fitting remains lighter in primary firepower than its combat-only sister hull
+PASS Twelve Little Suns carrier obeys a 1 km transit while deck and fighter weapons remain independent
+PASS A Myriarch commits an off-axis mandible and damages real hull material in an unaided 30-second duel
+PASS Melee mount commitment retains approach axis rather than inducing a center-chasing orbit
+PASS Regrowth actually replaces missing authored sections with new IDs and newly collidable material
+PASS Every new section attaches to surviving controlled tissue; no remote organ is fabricated first
+PASS New tissue mass is transferred out of finite reserves, not created from healing HP
+PASS Zero biomass halts regrowth regardless of elapsed time
+PASS Destroyed brains remain absent and surviving biomass cannot animate brainless remains
+PASS A whole missing gland may regrow, but its biomass magazine starts empty
+PASS Occupied growth sites do not overlap a real rock or spend material before placement is possible
+PASS Regrowth respects a nonzero fragment-local coordinate transform
+PASS Second Nature is an ordinary mixed fleet record and replays identically across tick batching
+PASS A wing already committed to combat permits supporting fire without discarding replacement stock
+PASS A destroyed electrical path to intact guns is a loss of usable offense, not a transient allocation dip
+PASS A changing observed target cannot restart the recovery deadline forever
+PASS Secondary spores cannot conceal a stalled mandible; the watchdog requests a different mount
+PASS Finite anatomy recovery keeps a disarmed organism in the fight, but not after the reserve is empty
+PASS An autonomous last-weapon ram produces an actual hull impact without a scripted hit
+PASS Internal regrowth conserves mass, world COM, linear momentum and angular momentum
+PASS Melee target selection rejects a fast crossing escort in favor of an attainable capital
+PASS Contact attackers do not reverse their approach merely to yield to a non-target armed hostile
+PASS Guard assignments leave a contact attacker forward approach corridor open
+PASS An occupied frontier delays that section, not all other possible growth
+PASS Turning priority waits first and never overrides a held small ally
+44/44 unit-ai checks passed

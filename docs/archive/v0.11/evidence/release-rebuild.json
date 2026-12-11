@@ -1,0 +1,18 @@
+{
+  "version": "0.11.0",
+  "build": {
+    "version": "0.11.0",
+    "sourceHash": "e8c1d30f46532142e3ca0ba258d576907ce32f8c9c3942777f00bea97b624af3",
+    "artifactHash": "b432547d365fbb301d4d1bb00c36b15c6066de95efb7d1e2300d6d64e498932f"
+  },
+  "cleanRebuild": true,
+  "sourceOnlyCopy": true,
+  "reusedEmittedModules": false,
+  "allDistFilesByteIdentical": true,
+  "distFileCount": 47,
+  "standaloneCopiesByteIdentical": true,
+  "durationSeconds": 2.732,
+  "stdout": "Built 43 strict TypeScript modules. 5.8.3\n",
+  "stderr": "",
+  "runtime": "v22.16.0"
+}

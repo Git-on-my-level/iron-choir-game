@@ -1,0 +1,264 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 51,
+  "total": 51,
+  "elapsedMs": 4811.122528,
+  "tests": [
+    {
+      "name": "saros: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 28.658126000000003
+    },
+    {
+      "name": "moraine: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 29.017854
+    },
+    {
+      "name": "hospice: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 16.946358000000004
+    },
+    {
+      "name": "bellwether: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 5.013685999999993
+    },
+    {
+      "name": "censer: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 10.045729999999992
+    },
+    {
+      "name": "veilfin: authored defaults, connected sockets, validation, real thrust and finite bounds",
+      "passed": true,
+      "ms": 12.761486999999988
+    },
+    {
+      "name": "Veilfin has a connected original ray anatomy, finite regrowth and no shields",
+      "passed": true,
+      "ms": 14.13426800000002
+    },
+    {
+      "name": "Expanded module and weapon identifiers survive JSON blueprint round trips",
+      "passed": true,
+      "ms": 1.4823309999999879
+    },
+    {
+      "name": "Weapon delivery / interceptability / pattern traits are explicit registry facts",
+      "passed": true,
+      "ms": 0.06739200000001233
+    },
+    {
+      "name": "Existing ion and shard mechanics retain their authored numerical traits",
+      "passed": true,
+      "ms": 0.04695999999998435
+    },
+    {
+      "name": "Fan caliber scales short reach, not heavy-gun map-wide reach",
+      "passed": true,
+      "ms": 9.773860999999982
+    },
+    {
+      "name": "Lance requires continuous powered windup and does not fire instantly",
+      "passed": true,
+      "ms": 15.039415999999989
+    },
+    {
+      "name": "Target change, observation gap, cooldown and power loss invalidate windup",
+      "passed": true,
+      "ms": 8.054934000000003
+    },
+    {
+      "name": "Actual lance fire obeys cooldown/windup in the common firing loop",
+      "passed": true,
+      "ms": 168.63391299999998
+    },
+    {
+      "name": "Flechette creates seven independent projectiles per ready fan mount",
+      "passed": true,
+      "ms": 26.437861999999996
+    },
+    {
+      "name": "Siphon suppresses only an actually struck shield sector",
+      "passed": true,
+      "ms": 18.40258799999998
+    },
+    {
+      "name": "Siphon cannot drain energy through an intact shield",
+      "passed": true,
+      "ms": 20.240114000000005
+    },
+    {
+      "name": "Powered fire-control and cooling aids are capped per actual power island",
+      "passed": true,
+      "ms": 8.304037999999991
+    },
+    {
+      "name": "Cutting an aid module removes the boost without deleting weapons",
+      "passed": true,
+      "ms": 17.913301999999987
+    },
+    {
+      "name": "Disconnected control computer cannot help the live weapon island",
+      "passed": true,
+      "ms": 8.127302000000043
+    },
+    {
+      "name": "Heat exchanger increases real cooldown rate without bypassing overheat lockout",
+      "passed": true,
+      "ms": 0.13106700000003002
+    },
+    {
+      "name": "Relay increases communications but does not manufacture sensing range",
+      "passed": true,
+      "ms": 8.582787999999994
+    },
+    {
+      "name": "Maintenance restores actual HP and spends exactly that many finite charges",
+      "passed": true,
+      "ms": 83.01030999999995
+    },
+    {
+      "name": "Zero maintenance stock cannot heal or refill itself",
+      "passed": true,
+      "ms": 28.16863699999999
+    },
+    {
+      "name": "Service is powered hardware, not a doctrine bonus",
+      "passed": true,
+      "ms": 27.589534999999955
+    },
+    {
+      "name": "Service cannot heal enemies or neutral scenery",
+      "passed": true,
+      "ms": 52.684526000000005
+    },
+    {
+      "name": "Service cannot reach across the map",
+      "passed": true,
+      "ms": 24.418443000000025
+    },
+    {
+      "name": "Solid rock obstructs surface delivery",
+      "passed": true,
+      "ms": 42.231772999999976
+    },
+    {
+      "name": "A solid third hull also obstructs service beams",
+      "passed": true,
+      "ms": 53.38105499999995
+    },
+    {
+      "name": "Destroyed parts, empty magazines and capacitance are never restored by service",
+      "passed": true,
+      "ms": 35.693972999999914
+    },
+    {
+      "name": "Service does not animate or heal brainless living tissue",
+      "passed": true,
+      "ms": 26.63005099999998
+    },
+    {
+      "name": "Concurrent tenders neither over-heal a part nor duplicate spent charge",
+      "passed": true,
+      "ms": 92.18676100000005
+    },
+    {
+      "name": "Triage assignments consider workload and distribute across useful casualties",
+      "passed": true,
+      "ms": 43.18294500000002
+    },
+    {
+      "name": "A tender retains a useful triage role after losing every weapon",
+      "passed": true,
+      "ms": 24.822270000000003
+    },
+    {
+      "name": "triage: an explicit Move remains authoritative",
+      "passed": true,
+      "ms": 35.84370899999999
+    },
+    {
+      "name": "picket: an explicit Move remains authoritative",
+      "passed": true,
+      "ms": 32.02326900000003
+    },
+    {
+      "name": "crossfire: an explicit Move remains authoritative",
+      "passed": true,
+      "ms": 31.169713999999885
+    },
+    {
+      "name": "siege: an explicit Move remains authoritative",
+      "passed": true,
+      "ms": 20.60001599999987
+    },
+    {
+      "name": "Explicit power orders are not overwritten by triage or siege allocation",
+      "passed": true,
+      "ms": 14.047352000000046
+    },
+    {
+      "name": "Specialist motion consumes reports, not hidden enemy live state",
+      "passed": true,
+      "ms": 16.227885000000015
+    },
+    {
+      "name": "Crossfire holds a fixed bearing rather than continuously orbiting the target",
+      "passed": true,
+      "ms": 18.779575999999906
+    },
+    {
+      "name": "Different flankers reserve distinct, committed attack angles",
+      "passed": true,
+      "ms": 46.595641000000114
+    },
+    {
+      "name": "Siege cycle observes real primary volleys and has a bounded no-shot timeout",
+      "passed": true,
+      "ms": 22.582137999999986
+    },
+    {
+      "name": "Service stations use physical ship spacing instead of overlapping slot points",
+      "passed": true,
+      "ms": 35.90547199999992
+    },
+    {
+      "name": "Service telemetry is detached in the own-ship observation contract",
+      "passed": true,
+      "ms": 29.821614999999838
+    },
+    {
+      "name": "counterpoint: declarative pack, valid bounds, safe deployment and actual autonomous roles",
+      "passed": true,
+      "ms": 1270.915477
+    },
+    {
+      "name": "manyhands: declarative pack, valid bounds, safe deployment and actual autonomous roles",
+      "passed": true,
+      "ms": 321.67047500000035
+    },
+    {
+      "name": "oblique: declarative pack, valid bounds, safe deployment and actual autonomous roles",
+      "passed": true,
+      "ms": 557.8022029999997
+    },
+    {
+      "name": "Expansion deterministic replay matches damage, reserve spending and captain memory",
+      "passed": true,
+      "ms": 1344.994033
+    },
+    {
+      "name": "Every new hull has an ordinary editable fitting with its documented default kit",
+      "passed": true,
+      "ms": 0.22322600000006787
+    },
+    {
+      "name": "Fragmentation does not share service receipts or committed maneuver state",
+      "passed": true,
+      "ms": 20.959764000000177
+    }
+  ],
+  "measurements": {}
+}

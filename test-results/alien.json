@@ -1,0 +1,161 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 30,
+  "total": 30,
+  "elapsedMs": 7267.543527,
+  "tests": [
+    {
+      "name": "Six hollow hull families are single connected bodies with finite physical capabilities",
+      "passed": true,
+      "ms": 476.55366100000003
+    },
+    {
+      "name": "Every hollow power connection crosses an occupied adjacent cell, not the central void",
+      "passed": true,
+      "ms": 207.95414899999992
+    },
+    {
+      "name": "Ring gates and the empty court pass ships and shots; rim material still collides",
+      "passed": true,
+      "ms": 91.40041699999995
+    },
+    {
+      "name": "Mobile open capital has a mass / thrust advantage under matched propulsion-only allocation",
+      "passed": true,
+      "ms": 104.11734899999999
+    },
+    {
+      "name": "Armor layers and trusses remain a physical tradeoff on hollow hulls",
+      "passed": true,
+      "ms": 162.0312110000001
+    },
+    {
+      "name": "Outboard emitters improve coupling but their location is destructible ordinary hardware",
+      "passed": true,
+      "ms": 70.54910500000005
+    },
+    {
+      "name": "Resonance pays mass and utility power; no booster works through a severed network",
+      "passed": true,
+      "ms": 82.75986899999998
+    },
+    {
+      "name": "Blueprint round trips preserve all wing settings and reject invalid stock instructions",
+      "passed": true,
+      "ms": 1.6945100000000366
+    },
+    {
+      "name": "Flight deck fitting reduces primary mounts and pays for hardware plus every stored craft",
+      "passed": true,
+      "ms": 185.31888800000002
+    },
+    {
+      "name": "A ready deck creates a real separate ship without material overlap or duplicating mass",
+      "passed": true,
+      "ms": 82.99007499999993
+    },
+    {
+      "name": "Blocked launch lanes preserve reserve and complete cycle rather than spawning into terrain",
+      "passed": true,
+      "ms": 81.921693
+    },
+    {
+      "name": "No observed enemy means no automatic launch; full visibility changes observations, not stock rules",
+      "passed": true,
+      "ms": 53.988071999999875
+    },
+    {
+      "name": "Power loss halts deck work even with reserve and an observed target",
+      "passed": true,
+      "ms": 57.02312000000006
+    },
+    {
+      "name": "Hold and recall are validated targeting-channel orders, not privileged module mutations",
+      "passed": true,
+      "ms": 74.25605899999982
+    },
+    {
+      "name": "Flight controls preserve focus target and target priority on the same control channel",
+      "passed": true,
+      "ms": 47.60991100000001
+    },
+    {
+      "name": "Per-deck active caps prevent all reserve appearing at once, and destroyed wings may be replaced",
+      "passed": true,
+      "ms": 120.02610600000003
+    },
+    {
+      "name": "The side-wide deployment cap preserves stock without limiting a different side",
+      "passed": true,
+      "ms": 94.45462600000019
+    },
+    {
+      "name": "Exhausting finite reserve never fabricates replacement ships",
+      "passed": true,
+      "ms": 204.55287399999997
+    },
+    {
+      "name": "Recall retains physical damage, stored energy and depleted inventory; manual wing orders override",
+      "passed": true,
+      "ms": 126.97050799999988
+    },
+    {
+      "name": "Launched descendants inherit only existing scope/channels and parent revocation still applies",
+      "passed": true,
+      "ms": 92.8207580000003
+    },
+    {
+      "name": "Aggregate deck status does not label surviving stock exhausted because another bay is empty",
+      "passed": true,
+      "ms": 64.64822800000002
+    },
+    {
+      "name": "Observation copies cannot mutate wing state or expose enemy exact deck stock",
+      "passed": true,
+      "ms": 75.9230279999997
+    },
+    {
+      "name": "Destroyed bay loses unlaunched stock exactly once; already launched craft remain alive",
+      "passed": true,
+      "ms": 63.36568699999998
+    },
+    {
+      "name": "Splitting a carrier neither clones deck IDs nor refunds already launched reserves",
+      "passed": true,
+      "ms": 90.70351500000015
+    },
+    {
+      "name": "A gunless powered stocked carrier remains a threat; exhausted unarmed hull does not",
+      "passed": true,
+      "ms": 80.05732100000023
+    },
+    {
+      "name": "Ion siphon is capped by real charge and only drains the struck connected island",
+      "passed": true,
+      "ms": 58.03184800000008
+    },
+    {
+      "name": "Squared-distance face selection matches the previous brute-force hypot oracle on hollow snapshots",
+      "passed": true,
+      "ms": 234.76135299999987
+    },
+    {
+      "name": "Ion is shield-specialized; shard clusters trade penetration/reach for a physical spread",
+      "passed": true,
+      "ms": 14.950352999999723
+    },
+    {
+      "name": "Recommended menu is curated while previous scenario IDs remain addressable",
+      "passed": true,
+      "ms": 0.36005199999999604
+    },
+    {
+      "name": "An actual carrier opening launches both wing types without inter-vessel friendly impact or hidden spawning",
+      "passed": true,
+      "ms": 4097.031049
+    }
+  ],
+  "measurements": {
+    "deploymentCap": 36
+  }
+}

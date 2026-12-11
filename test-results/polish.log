@@ -1,0 +1,31 @@
+PASS Contact presentation has no old 350ms hard disappearance boundary
+PASS Last-known forecast is bounded, and explicitly separate from reported position
+PASS Contact memory fades to zero before TTL deletion
+PASS Fresh lower-confidence observations beat stale high-confidence radio reports
+PASS Undetected hostile bodies do not influence local collision avoidance
+PASS Hull envelopes reject broad-phase circle overlaps with no physical hull intersection
+PASS Bow contact is detected at visible hull edges, not at half-size collision circles
+PASS Head-on impulse conserves linear momentum and loses rather than creates kinetic energy
+PASS Slow contacts shove without structural damage
+PASS Separating overlap correction does not invent a damaging impact
+PASS Collision damage depends on normal closure, not absolute ship speed
+PASS Glancing contacts are much less destructive than full-speed head-on contacts
+PASS Friendly collisions use the same damage law as hostile collisions
+PASS Light hulls cannot use capital mass as a ramming damage multiplier
+PASS Impact damage is applied to the contact patch rather than the weakest remote module
+PASS Shields do not provide immunity to slow heavy hull contact
+PASS Off-centre impact produces angular response
+PASS A collision with terrain damages the near contact patch and exchanges momentum
+PASS Fixed substeps resolve a high-speed approach without ships passing through
+PASS Impact range is repeatable, weapons stay safed, and both ships suffer damage
+PASS Arrival reaches a fixed waypoint and settles instead of circling
+PASS Matched range controllers extinguish an inherited orbit
+PASS Explicit orbit remains available as a bounded maneuver
+PASS Fixed escape waypoint overrides orbit without disabling automatic weapons
+PASS More available engine acceleration shortens reported stopping distance
+PASS Two-way friendly traffic avoids a damaging head-on crossing
+PASS Lost-braking telemetry remains explicit and JSON-safe for agents
+PASS Every initial grand-fleet hull has physical clearance from its neighbors
+PASS Normal duel can resolve without unlimited pursuit loops (three fixed seeds)
+
+29/29 polish checks passed

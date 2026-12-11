@@ -1,0 +1,2384 @@
+{
+  "build": {
+    "version": "0.11.0",
+    "sourceHash": "e8c1d30f46532142e3ca0ba258d576907ce32f8c9c3942777f00bea97b624af3",
+    "artifactHash": "b432547d365fbb301d4d1bb00c36b15c6066de95efb7d1e2300d6d64e498932f"
+  },
+  "runtime": "v22.16.0",
+  "requestedSeconds": 60,
+  "wallLimitSeconds": 180,
+  "concurrentWorkloads": false,
+  "scope": "Five selected real battles; no forced winner, scripted hit or claim of exhaustive balance. Timelines contain detached snapshots.",
+  "runs": [
+    {
+      "mode": "firsthunger",
+      "seed": 42,
+      "seconds": 60,
+      "wallMs": 33748.565725,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "bodies": 106,
+      "invariantsPassed": true,
+      "metrics": {
+        "shots": 1561,
+        "hits": 1674,
+        "splits": 70,
+        "partsLost": 2127,
+        "rejected": 0,
+        "collisions": 221,
+        "collisionDamage": 30115.126678988854,
+        "intercepted": 179,
+        "repaired": 21095.8817396676,
+        "tacticalSwitches": 118,
+        "weakpointRuns": 4,
+        "biomassSpent": 74887.71507301189,
+        "regrownParts": 432,
+        "regrownMass": 6455.020000000006,
+        "underShieldHits": 35,
+        "screenAbsorbed": 87.23898704720243,
+        "friendlyCollisionDamage": 12086.930665876813,
+        "rockDamage": 6768.760927295982,
+        "craftLaunched": 8,
+        "wingSorties": 1,
+        "defenseShots": 129
+      },
+      "timelines": [
+        {
+          "time": 6,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2821,
+                0
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1598,
+                -81
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1465",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9897829542263069,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 80581.9306666667,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 5
+              }
+            }
+          ]
+        },
+        {
+          "time": 12,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2909,
+                -34
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1036,
+                -30
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9671711924860988,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 74101.44000000002,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 159.93600000000006,
+                "needed": 314.24420710230044,
+                "regrown": 12,
+                "slot": 1443
+              }
+            }
+          ]
+        },
+        {
+          "time": 18,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2981,
+                -106
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 9,
+              "damageAllWeapons": 578.4733333333334,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                504,
+                101
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 2707.228773245905,
+              "hp": 0.9513343373992225,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 68103.63733333335,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 21
+              }
+            }
+          ]
+        },
+        {
+          "time": 24,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2984,
+                -196
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 34,
+              "damageAllWeapons": 2430.4202877568396,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -40,
+                85
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 3,
+              "damageAllWeapons": 7319.011130616979,
+              "hp": 0.917162588793287,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 59417.333333333314,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding structure · adjacent living tissue",
+                "work": 22.848000000000003,
+                "needed": 36.388907356759354,
+                "regrown": 34,
+                "slot": 1448
+              }
+            }
+          ]
+        },
+        {
+          "time": 30,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3071,
+                -325
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 58,
+              "damageAllWeapons": 5118.106568308572,
+              "hp": 1.0000000000000002,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -364,
+                130
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 4,
+              "damageAllWeapons": 13500.622601911533,
+              "hp": 0.9016459007715536,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 54177.72799999995,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 91.392,
+                "needed": 104.74806903410015,
+                "regrown": 40,
+                "slot": 1468
+              }
+            }
+          ]
+        },
+        {
+          "time": 36,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3264,
+                -305
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 86,
+              "damageAllWeapons": 7904.946500613956,
+              "hp": 0.999809275803574,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -402,
+                132
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 4,
+              "damageAllWeapons": 19498.436623413225,
+              "hp": 0.8818052290114584,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 50820.31303859656,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 312.25599999999963,
+                "needed": 314.24420710230044,
+                "regrown": 47,
+                "slot": 1437
+              }
+            }
+          ]
+        },
+        {
+          "time": 42,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3477,
+                -297
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 113,
+              "damageAllWeapons": 10928.557183739671,
+              "hp": 0.9995887411798184,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -504,
+                12
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 7,
+              "damageAllWeapons": 22972.419311895203,
+              "hp": 0.8492831047322416,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 42203.19303859663,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 30.464,
+                "needed": 58.48217253764897,
+                "regrown": 61,
+                "slot": 1456
+              }
+            }
+          ]
+        },
+        {
+          "time": 48,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3583,
+                -333
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 138,
+              "damageAllWeapons": 13784.305335579635,
+              "hp": 0.9995887411798184,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -521,
+                82
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 7,
+              "damageAllWeapons": 24010.05378706127,
+              "hp": 0.8289234300114943,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 38744.73970526317,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 45.696,
+                "needed": 58.48217253764897,
+                "regrown": 75,
+                "slot": 1370
+              }
+            }
+          ]
+        },
+        {
+          "time": 54,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3579,
+                -352
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 165,
+              "damageAllWeapons": 16065.987309970722,
+              "hp": 0.9995811540855862,
+              "stock": 16,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -525,
+                124
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 7,
+              "damageAllWeapons": 25385.45261780954,
+              "hp": 0.8058789372069808,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 34402.702371929765,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding spore · adjacent living tissue",
+                "work": 0,
+                "needed": 64.98019170849885,
+                "regrown": 90
+              }
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3621,
+                -461
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 197,
+              "damageAllWeapons": 23436.122332651008,
+              "hp": 0.963553218395246,
+              "stock": 16,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -494,
+                -37
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1500",
+              "primary": 7,
+              "damageAllWeapons": 26696.48252982687,
+              "hp": 0.7895901136741487,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 29397.16637192979,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding spore · adjacent living tissue",
+                "work": 45.696,
+                "needed": 64.98019170849885,
+                "regrown": 106,
+                "slot": 1373
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "firsthunger",
+      "seed": 17,
+      "seconds": 60,
+      "wallMs": 26636.327276000004,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "bodies": 117,
+      "invariantsPassed": true,
+      "metrics": {
+        "shots": 1643,
+        "hits": 1489,
+        "splits": 83,
+        "partsLost": 2290,
+        "rejected": 0,
+        "collisions": 159,
+        "collisionDamage": 40585.02031657602,
+        "intercepted": 155,
+        "repaired": 19631.88887704417,
+        "tacticalSwitches": 111,
+        "weakpointRuns": 10,
+        "biomassSpent": 75865.97221038702,
+        "regrownParts": 362,
+        "regrownMass": 6748.090000000004,
+        "underShieldHits": 34,
+        "screenAbsorbed": 87.23898704720243,
+        "friendlyCollisionDamage": 1917.6175822030402,
+        "rockDamage": 9160.520985636154,
+        "craftLaunched": 6,
+        "wingSorties": 1,
+        "defenseShots": 178,
+        "reserveLost": 9
+      },
+      "timelines": [
+        {
+          "time": 6,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2821,
+                0
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1598,
+                -81
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1465",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9897829542263069,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 80581.9306666667,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 5
+              }
+            }
+          ]
+        },
+        {
+          "time": 12,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2909,
+                -34
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1036,
+                -30
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9671711924860988,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 74101.44000000002,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 159.93600000000006,
+                "needed": 314.24420710230044,
+                "regrown": 12,
+                "slot": 1443
+              }
+            }
+          ]
+        },
+        {
+          "time": 18,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2981,
+                -106
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 9,
+              "damageAllWeapons": 578.4733333333334,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                505,
+                102
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 3159.5191055652763,
+              "hp": 0.9518412490345713,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 67783.76533333337,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 21
+              }
+            }
+          ]
+        },
+        {
+          "time": 24,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2986,
+                -195
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 34,
+              "damageAllWeapons": 2537.459559717034,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -9,
+                102
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 7,
+              "damageAllWeapons": 5083.908530448304,
+              "hp": 0.9168007436573802,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 59814.79466666667,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding claw · adjacent living tissue",
+                "work": 34.272000000000006,
+                "needed": 129.9603834169977,
+                "regrown": 35,
+                "slot": 1465
+              }
+            }
+          ]
+        },
+        {
+          "time": 30,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3066,
+                -319
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 60,
+              "damageAllWeapons": 5257.538364080827,
+              "hp": 1.0000000000000002,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -150,
+                162
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 15,
+              "damageAllWeapons": 9307.70973617359,
+              "hp": 0.9012145131955003,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 54393.52533333341,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 258.94399999999973,
+                "needed": 314.24420710230044,
+                "regrown": 40,
+                "slot": 1398
+              }
+            }
+          ]
+        },
+        {
+          "time": 36,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3196,
+                -296
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 88,
+              "damageAllWeapons": 8469.929273820893,
+              "hp": 0.9994674464328386,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -209,
+                56
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 23,
+              "damageAllWeapons": 16250.822487398686,
+              "hp": 0.8795979990572151,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 48313.73866666694,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 213.24799999999982,
+                "needed": 314.24420710230044,
+                "regrown": 46,
+                "slot": 1433
+              }
+            }
+          ]
+        },
+        {
+          "time": 42,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3399,
+                -296
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · supporting fire / local defense",
+              "primary": 119,
+              "damageAllWeapons": 11587.619447901357,
+              "hp": 0.9994577996057867,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -765,
+                -21
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 23,
+              "damageAllWeapons": 16505.575167127237,
+              "hp": 0.8629748803815751,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 40897.95200000037,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 38.08,
+                "needed": 104.74806903410015,
+                "regrown": 57,
+                "slot": 1468
+              }
+            }
+          ]
+        },
+        {
+          "time": 48,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3681,
+                -328
+              ],
+              "role": "fire-support",
+              "trace": "No surviving powered propulsion · remaining weapon orders continue",
+              "primary": 147,
+              "damageAllWeapons": 22323.604040364124,
+              "hp": 0.7098371219656614,
+              "stock": 9,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -1065,
+                -158
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 25,
+              "damageAllWeapons": 18092.00126796225,
+              "hp": 0.8335987543735366,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 33224.83200000029,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding claw · adjacent living tissue",
+                "work": 38.08,
+                "needed": 129.9603834169977,
+                "regrown": 65,
+                "slot": 1475
+              }
+            }
+          ]
+        },
+        {
+          "time": 54,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3952,
+                -378
+              ],
+              "role": "fire-support",
+              "trace": "No surviving powered propulsion · remaining weapon orders continue",
+              "primary": 175,
+              "damageAllWeapons": 26557.33217948645,
+              "hp": 0.6923512552456974,
+              "stock": 9,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -1177,
+                -417
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 25,
+              "damageAllWeapons": 19887.27838810585,
+              "hp": 0.8120091620949318,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 27682.218666666948,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding claw · adjacent living tissue",
+                "work": 19.04,
+                "needed": 129.9603834169977,
+                "regrown": 81,
+                "slot": 1473
+              }
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -4177,
+                -428
+              ],
+              "role": "fire-support",
+              "trace": "No surviving powered propulsion · remaining weapon orders continue",
+              "primary": 203,
+              "damageAllWeapons": 29220.943172781233,
+              "hp": 0.6897967016356261,
+              "stock": 9,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -1249,
+                -745
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1463",
+              "primary": 25,
+              "damageAllWeapons": 20336.17403932752,
+              "hp": 0.7888173080072353,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 25624.533333333384,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 87.58399999999995,
+                "needed": 314.24420710230044,
+                "regrown": 88,
+                "slot": 1264
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "firsthunger",
+      "seed": 93,
+      "seconds": 60,
+      "wallMs": 27216.354314000004,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "bodies": 122,
+      "invariantsPassed": true,
+      "metrics": {
+        "shots": 1450,
+        "hits": 1503,
+        "splits": 88,
+        "partsLost": 2566,
+        "rejected": 0,
+        "collisions": 187,
+        "collisionDamage": 42124.487033966616,
+        "intercepted": 88,
+        "repaired": 16097.26181500953,
+        "tacticalSwitches": 120,
+        "weakpointRuns": 7,
+        "biomassSpent": 68736.05348168487,
+        "regrownParts": 366,
+        "regrownMass": 6316.654999999998,
+        "underShieldHits": 33,
+        "screenAbsorbed": 237.46268676604987,
+        "friendlyCollisionDamage": 5309.6343803841055,
+        "rockDamage": 9606.173709087732,
+        "craftLaunched": 6,
+        "wingSorties": 1,
+        "defenseShots": 143
+      },
+      "timelines": [
+        {
+          "time": 6,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2821,
+                0
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1598,
+                -81
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1465",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9897829542263069,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 80581.9306666667,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 5
+              }
+            }
+          ]
+        },
+        {
+          "time": 12,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2909,
+                -34
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                1036,
+                -28
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.967539461673516,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 74164.10666666669,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding armor · adjacent living tissue",
+                "work": 205.6320000000001,
+                "needed": 209.4961380682003,
+                "regrown": 11,
+                "slot": 1361
+              }
+            }
+          ]
+        },
+        {
+          "time": 18,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2981,
+                -106
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 9,
+              "damageAllWeapons": 578.4733333333334,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                519,
+                103
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 2395.4756755292206,
+              "hp": 0.9514520235736135,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 67517.0346666667,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 104.74806903410015,
+                "regrown": 23
+              }
+            }
+          ]
+        },
+        {
+          "time": 24,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -2984,
+                -197
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 34,
+              "damageAllWeapons": 2667.0521236979966,
+              "hp": 1.0000000000000002,
+              "stock": 22,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -106,
+                154
+              ],
+              "role": "engage",
+              "trace": "Closing to firing envelope · 1197 m",
+              "primary": 0,
+              "damageAllWeapons": 6898.158480246153,
+              "hp": 0.9164901065701011,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 58921.39733333333,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 11.424000000000001,
+                "needed": 58.48217253764897,
+                "regrown": 40,
+                "slot": 1094
+              }
+            }
+          ]
+        },
+        {
+          "time": 30,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3076,
+                -318
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 59,
+              "damageAllWeapons": 6042.547213923333,
+              "hp": 1.0000000000000002,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -324,
+                265
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1503",
+              "primary": 3,
+              "damageAllWeapons": 9194.601183300485,
+              "hp": 0.8848174035045759,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 50833.632000000114,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding claw · adjacent living tissue",
+                "work": 91.392,
+                "needed": 129.9603834169977,
+                "regrown": 50,
+                "slot": 1474
+              }
+            }
+          ]
+        },
+        {
+          "time": 36,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3290,
+                -255
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 86,
+              "damageAllWeapons": 9035.516880196004,
+              "hp": 0.9995978626351114,
+              "stock": 20,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -507,
+                327
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1503",
+              "primary": 10,
+              "damageAllWeapons": 13048.677176385168,
+              "hp": 0.8626499613451929,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 45388.51200000031,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 45.696,
+                "needed": 58.48217253764897,
+                "regrown": 65,
+                "slot": 1405
+              }
+            }
+          ]
+        },
+        {
+          "time": 42,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3464,
+                -244
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 109,
+              "damageAllWeapons": 15717.248317726142,
+              "hp": 0.8979840907165081,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -565,
+                182
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1503",
+              "primary": 20,
+              "damageAllWeapons": 15527.903222341709,
+              "hp": 0.8486961464907693,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 41010.058666666875,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 53.312,
+                "needed": 58.48217253764897,
+                "regrown": 82,
+                "slot": 1405
+              }
+            }
+          ]
+        },
+        {
+          "time": 48,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3531,
+                -350
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 131,
+              "damageAllWeapons": 18207.97788492169,
+              "hp": 0.8979806516425715,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -942,
+                -162
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1503",
+              "primary": 24,
+              "damageAllWeapons": 16414.846827084886,
+              "hp": 0.8329273635227293,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 36298.27200000008,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding bus · adjacent living tissue",
+                "work": 45.696,
+                "needed": 58.48217253764897,
+                "regrown": 99,
+                "slot": 1372
+              }
+            }
+          ]
+        },
+        {
+          "time": 54,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3638,
+                -481
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · supporting fire / local defense",
+              "primary": 154,
+              "damageAllWeapons": 20742.82739195239,
+              "hp": 0.8979660366810395,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -1170,
+                -367
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1502",
+              "primary": 24,
+              "damageAllWeapons": 19515.508197048683,
+              "hp": 0.8037042755272397,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 30269.600673684312,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding Contractile drive · adjacent living tissue",
+                "work": 29.221389473684226,
+                "needed": 103.96830673359817,
+                "regrown": 115,
+                "slot": 8
+              }
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "ships": [
+            {
+              "id": "b3",
+              "root": "b3",
+              "hull": "atlas",
+              "pos": [
+                -3836,
+                -814
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 183,
+              "damageAllWeapons": 23920.13965006192,
+              "hp": 0.8979649261339018,
+              "stock": 18,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "myriarch",
+              "pos": [
+                -1314,
+                -682
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1502",
+              "primary": 24,
+              "damageAllWeapons": 22960.420582618124,
+              "hp": 0.7860138899468316,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 30122.920757894826,
+              "growth": {
+                "phase": "exhausted",
+                "reason": "No supplied gland with biomass",
+                "work": 35.71503157894739,
+                "needed": 103.96830673359817,
+                "regrown": 115,
+                "slot": 8
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "secondnature",
+      "seed": 42,
+      "seconds": 60,
+      "wallMs": 11919.512969999996,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "bodies": 37,
+      "invariantsPassed": true,
+      "metrics": {
+        "shots": 1091,
+        "hits": 3418,
+        "splits": 10,
+        "partsLost": 869,
+        "rejected": 0,
+        "collisions": 40,
+        "collisionDamage": 10742.240184825796,
+        "intercepted": 15,
+        "repaired": 22472.67745548029,
+        "tacticalSwitches": 25,
+        "weakpointRuns": 10,
+        "underShieldHits": 396,
+        "biomassSpent": 24819.34412214686,
+        "regrownParts": 3,
+        "regrownMass": 281.6,
+        "rockDamage": 515.5805572841209,
+        "defenseShots": 82,
+        "craftLaunched": 12,
+        "wingSorties": 1,
+        "friendlyCollisionDamage": 1293.4738133551655
+      },
+      "timelines": [
+        {
+          "time": 6,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                -1492,
+                -1943
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 0.9928824056144732,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 82416.25600000001,
+              "growth": {
+                "phase": "budding",
+                "reason": "Budding structure · adjacent living tissue",
+                "work": 0,
+                "needed": 72.77781471351871,
+                "regrown": 2
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4130,
+                38
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 36,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 12,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                -842,
+                -1993
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 1082.8944707576659,
+              "hp": 0.993682650864419,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 79409.05600000013,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 72.77781471351871,
+                "regrown": 2
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4145,
+                55
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 36,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 18,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                -485,
+                -2028
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 0,
+              "damageAllWeapons": 4011.207335362073,
+              "hp": 0.9906119196138246,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 75455.47733333358,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4140,
+                21
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 33,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 24,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                -96,
+                -2019
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 6,
+              "damageAllWeapons": 8606.77016983164,
+              "hp": 0.9922168338283351,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 72431.47733333369,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4141,
+                6
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 0,
+              "damageAllWeapons": 0,
+              "hp": 1,
+              "stock": 33,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 30,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                262,
+                -2044
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 16,
+              "damageAllWeapons": 11413.491645881362,
+              "hp": 0.9935095339516824,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 69407.47733333381,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4150,
+                35
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 0,
+              "damageAllWeapons": 36.83843123026378,
+              "hp": 0.9997767534891585,
+              "stock": 30,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 36,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                547,
+                -2044
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 26,
+              "damageAllWeapons": 14272.348199507966,
+              "hp": 0.9934856242588908,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 67194.42533777576,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4161,
+                36
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · supporting fire / local defense",
+              "primary": 2,
+              "damageAllWeapons": 72.40926410549812,
+              "hp": 0.999483919775985,
+              "stock": 30,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 42,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                840,
+                -2113
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 36,
+              "damageAllWeapons": 17009.589097766144,
+              "hp": 0.9939742235607393,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 65043.98764727735,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4314,
+                -26
+              ],
+              "role": "fire-support",
+              "trace": "Returning to operation envelope",
+              "primary": 8,
+              "damageAllWeapons": 263.9132911060159,
+              "hp": 0.99934139594812,
+              "stock": 27,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 48,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                1158,
+                -2182
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 43,
+              "damageAllWeapons": 18352.750236666547,
+              "hp": 0.9940947523822308,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 62559.40841209654,
+              "growth": {
+                "phase": "idle",
+                "reason": "Anatomy intact or no controlled growth frontier",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4648,
+                -111
+              ],
+              "role": "fire-support",
+              "trace": "Returning to operation envelope",
+              "primary": 20,
+              "damageAllWeapons": 1916.9907067142874,
+              "hp": 0.9983191507886964,
+              "stock": 27,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 54,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                1479,
+                -2245
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 54,
+              "damageAllWeapons": 19307.159402851707,
+              "hp": 0.9936006337989783,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 60608.20879450611,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -4991,
+                -238
+              ],
+              "role": "fire-support",
+              "trace": "Returning to operation envelope",
+              "primary": 31,
+              "damageAllWeapons": 2679.514036165038,
+              "hp": 0.9982263115836884,
+              "stock": 24,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "myriarch",
+              "pos": [
+                1827,
+                -2295
+              ],
+              "role": "melee",
+              "trace": "Committed approach · mandible 1473",
+              "primary": 64,
+              "damageAllWeapons": 20446.26485250798,
+              "hp": 0.9938243127399554,
+              "brains": 1,
+              "stock": 0,
+              "biomass": 59197.455877853165,
+              "growth": {
+                "phase": "mending",
+                "reason": "Mending surviving tissue",
+                "work": 0,
+                "needed": 129.9603834169977,
+                "regrown": 3
+              }
+            },
+            {
+              "id": "b2",
+              "root": "b2",
+              "hull": "eidolon",
+              "pos": [
+                -5260,
+                -495
+              ],
+              "role": "fire-support",
+              "trace": "Returning to operation envelope",
+              "primary": 47,
+              "damageAllWeapons": 3643.39156730289,
+              "hp": 0.9979296912505652,
+              "stock": 24,
+              "biomass": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "carrier",
+      "seed": 42,
+      "seconds": 60,
+      "wallMs": 8868.922133,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "bodies": 35,
+      "invariantsPassed": true,
+      "metrics": {
+        "shots": 464,
+        "hits": 945,
+        "splits": 4,
+        "partsLost": 167,
+        "rejected": 0,
+        "collisions": 31,
+        "collisionDamage": 1338.8847221902515,
+        "intercepted": 5,
+        "repaired": 0,
+        "tacticalSwitches": 42,
+        "shieldSuppressed": 3,
+        "weakpointRuns": 6,
+        "underShieldHits": 173,
+        "craftLaunched": 21,
+        "screenAbsorbed": 1164.1825804570396,
+        "defenseShots": 15,
+        "friendlyCollisionDamage": 1338.8847221902515,
+        "wingSorties": 2
+      },
+      "timelines": [
+        {
+          "time": 6,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 2,
+              "damageAllWeapons": 0,
+              "hp": 1.0000000000000002,
+              "stock": 36,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 2,
+              "damageAllWeapons": 1122.1633585484728,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 12,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 1127.3827230068378,
+              "hp": 1.0000000000000002,
+              "stock": 36,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 2244.3267170969457,
+              "hp": 1,
+              "stock": 24,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 18,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 2254.7654460136755,
+              "hp": 1.0000000000000002,
+              "stock": 33,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 4,
+              "damageAllWeapons": 3366.4900756454185,
+              "hp": 1.0000000000000002,
+              "stock": 21,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 24,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 3382.1481690205133,
+              "hp": 1.0000000000000002,
+              "stock": 33,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 5,
+              "damageAllWeapons": 4488.653434193891,
+              "hp": 1.0000000000000002,
+              "stock": 21,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 30,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 3382.1481690205133,
+              "hp": 1.0000000000000004,
+              "stock": 30,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 5,
+              "damageAllWeapons": 4797.695116380782,
+              "hp": 1.0000000000000002,
+              "stock": 21,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 36,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4493,
+                -1044
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 3,
+              "damageAllWeapons": 3382.1481690205133,
+              "hp": 1.0000000000000004,
+              "stock": 30,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 5,
+              "damageAllWeapons": 4797.695116380782,
+              "hp": 1.0000000000000004,
+              "stock": 18,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 42,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4509,
+                -1040
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 3,
+              "damageAllWeapons": 3382.1481690205133,
+              "hp": 1.0000000000000009,
+              "stock": 27,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4493,
+                -855
+              ],
+              "role": "launch-support",
+              "trace": "Carrier station · muster",
+              "primary": 5,
+              "damageAllWeapons": 4797.695116380782,
+              "hp": 1.0000000000000004,
+              "stock": 18,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 48,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4514,
+                -1035
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 3,
+              "damageAllWeapons": 3602.2468832599666,
+              "hp": 0.9994025139207557,
+              "stock": 27,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4492,
+                -856
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 5,
+              "damageAllWeapons": 4797.695116380782,
+              "hp": 1.0000000000000004,
+              "stock": 18,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 54,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4551,
+                -1040
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 4,
+              "damageAllWeapons": 3665.342416021124,
+              "hp": 0.9991964400019946,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4430,
+                -853
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 5,
+              "damageAllWeapons": 4797.695116380782,
+              "hp": 1.0000000000000004,
+              "stock": 15,
+              "biomass": 0
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "ships": [
+            {
+              "id": "b1",
+              "root": "b1",
+              "hull": "eidolon",
+              "pos": [
+                -4595,
+                -1067
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 5,
+              "damageAllWeapons": 3914.3279952098246,
+              "hp": 0.998794317969751,
+              "stock": 24,
+              "biomass": 0
+            },
+            {
+              "id": "r1",
+              "root": "r1",
+              "hull": "eidolon",
+              "pos": [
+                4296,
+                -952
+              ],
+              "role": "fire-support",
+              "trace": "Wing deployed · advancing to support battery",
+              "primary": 6,
+              "damageAllWeapons": 4936.2428096843505,
+              "hp": 0.999905319791705,
+              "stock": 15,
+              "biomass": 0
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "build": {
+    "version": "0.9.0",
+    "sourceHash": "cb2f9912d5bcebdd71efcfc6b888c315858cc86f561ba7ef7c11be971f077e3e",
+    "artifactHash": "b72d87f71e08170454367fa1a825f79130cb848b93e7257b1316bab30f7ba15a"
+  },
+  "mode": "managed-artifact-bytes",
+  "note": "Played simulation states; virtual clock used for reproducible screenshots, not FPS measurements.",
+  "scenes": [
+    {
+      "mode": "salvage",
+      "seconds": 89.83333333333333,
+      "selected": "b1",
+      "metrics": {
+        "shots": 0,
+        "hits": 0,
+        "splits": 0,
+        "partsLost": 6,
+        "rejected": 0,
+        "collisions": 4,
+        "collisionDamage": 2596.115139321628,
+        "intercepted": 0,
+        "repaired": 0,
+        "grappleSeconds": 49.99999999999972,
+        "grappleImpulse": 382740.6899154923,
+        "wreckReleases": 2,
+        "fastestWreckRelease": 86.99989623447519
+      },
+      "selectedTelemetry": {
+        "shots": 0,
+        "shieldDamage": 0,
+        "hullDamage": 1213.8049791756293,
+        "ionDrain": 0,
+        "supportSeconds": 0,
+        "primaryShots": 0,
+        "secondaryShots": 0,
+        "coolingMounts": 0,
+        "acquiringMounts": 0,
+        "blocked": "No observed contact in an unobstructed mount arc"
+      },
+      "camera": {
+        "x": -300,
+        "y": 0,
+        "zoom": 0.05
+      },
+      "pageErrors": []
+    },
+    {
+      "mode": "reactorrun",
+      "seconds": 42,
+      "selected": "b1",
+      "metrics": {
+        "shots": 71,
+        "hits": 70,
+        "splits": 0,
+        "partsLost": 8,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6,
+        "underShieldHits": 39,
+        "craftLaunched": 16,
+        "defenseShots": 12
+      },
+      "selectedTelemetry": {
+        "shots": 0,
+        "shieldDamage": 0,
+        "hullDamage": 0,
+        "ionDrain": 0,
+        "supportSeconds": 0,
+        "primaryShots": 0,
+        "secondaryShots": 0,
+        "coolingMounts": 0,
+        "acquiringMounts": 0,
+        "blocked": "No observed contact in an unobstructed mount arc"
+      },
+      "camera": {
+        "x": -1300,
+        "y": 0,
+        "zoom": 0.064
+      },
+      "pageErrors": []
+    },
+    {
+      "mode": "alienfleet",
+      "seconds": 70,
+      "selected": "b1",
+      "metrics": {
+        "shots": 970,
+        "hits": 1089,
+        "splits": 47,
+        "partsLost": 738,
+        "rejected": 0,
+        "collisions": 23,
+        "collisionDamage": 1157.469054528744,
+        "intercepted": 0,
+        "repaired": 9.699484522385706,
+        "friendlyCollisionDamage": 1149.5961302061505,
+        "craftLaunched": 12,
+        "underShieldHits": 266,
+        "shieldSuppressed": 18,
+        "weakpointRuns": 6,
+        "defenseShots": 85,
+        "wingSorties": 1
+      },
+      "selectedTelemetry": {
+        "shots": 61,
+        "shieldDamage": 361.1589317870438,
+        "hullDamage": 2295.668615221931,
+        "ionDrain": 0,
+        "supportSeconds": 0,
+        "primaryShots": 34,
+        "secondaryShots": 27,
+        "coolingMounts": 1,
+        "acquiringMounts": 0,
+        "blocked": "No observed contact in an unobstructed mount arc",
+        "lastVolley": 69.13333333333333,
+        "defenseShots": 27
+      },
+      "camera": {
+        "x": 305.57761142176605,
+        "y": -3617.122924085763,
+        "zoom": 0.064
+      },
+      "pageErrors": []
+    }
+  ]
+}

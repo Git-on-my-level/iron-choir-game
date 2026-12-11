@@ -1,0 +1,1199 @@
+--- a/.gitignore
++++ b/.gitignore
+@@ -5,3 +5,6 @@
+ .env
+ .env.*
+ __pycache__/
++
++.build-*/
++.PLAY.html.tmp
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "iron-choir",
+-  "version": "0.13.0",
++  "version": "0.14.0",
+   "private": true,
+   "description": "AI-native fleet command: a playable, web-first engineering prototype",
+   "scripts": {
+@@ -27,7 +27,11 @@
+     "bench:expansion": "node scripts/benchmark-expansion.cjs",
+     "test:balance": "node tests/balance.cjs",
+     "bench:balance": "node scripts/benchmark-balance.cjs",
+-    "bench:polish": "node scripts/benchmark-polish.cjs"
++    "bench:polish": "node scripts/benchmark-polish.cjs",
++    "test:contracts": "node tests/contracts.cjs",
++    "lint:content": "node -e \"console.log(require('./dist/modules/core/catalog-validation').assertCatalog())\"",
++    "test:soak": "node scripts/soak.cjs",
++    "verify:rebuild": "node scripts/verify-rebuild.cjs"
+   },
+   "engines": {
+     "node": ">=20"
+--- a/public/template.html
++++ b/public/template.html
+@@ -1,8 +1,8 @@
+ <!doctype html>
+-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a111b"><title>IRON CHOIR — Fleet Command</title><style>/*__STYLE__*/</style><meta name="iron-choir-source" content="__SOURCE_HASH__"></head>
++<html lang="en"><head><meta name="iron-choir-version" content="__VERSION__"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a111b"><title>IRON CHOIR — Fleet Command</title><style>/*__STYLE__*/</style><meta name="iron-choir-source" content="__SOURCE_HASH__"></head>
+ <body>
+ <div id="app">
+-<header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.13</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
++<header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE __VERSION__</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
+ <main id="battlefield"><canvas id="space" aria-label="Interactive space battlefield" tabindex="0"></canvas><div class="vignette"></div>
+ <div class="battle-status"><span class="eyebrow">OPERATION <span id="operation">01</span></span><h1 id="battle-title">THE IRON LINE</h1><p id="battle-subtitle">Break their formation. Keep yours alive.</p><div class="scoreline"><span class="friendly" id="blue-score">18 VESSELS</span><div class="balance"><div id="balance-blue"></div></div><span class="enemy" id="red-score">CONTACTS UNKNOWN</span></div></div>
+ <aside class="fleet-panel panel"><div class="panel-head"><span>YOUR FLEET</span><button id="select-all" title="Select fleet [1]">Select all</button></div><div id="fleet-list"></div><div class="fleet-footer"><span id="part-count"></span><button id="fleet-home">Frame fleet <kbd>F</kbd></button></div></aside>
+--- a/scripts/build.cjs
++++ b/scripts/build.cjs
+@@ -1,23 +1,37 @@
+ 'use strict';
+ const fs=require('node:fs'),path=require('node:path');
+-const root=path.resolve(__dirname,'..'),ts=require('../vendor/typescript.cjs');
++const root=path.resolve(__dirname,'..');
+ function build(){
+- const config=ts.readConfigFile(path.join(root,'tsconfig.json'),ts.sys.readFile);const parsed=ts.parseJsonConfigFileContent(config.config,ts.sys,root);
+- const program=ts.createProgram(parsed.fileNames,parsed.options);const errors=ts.getPreEmitDiagnostics(program);if(errors.length){console.error(ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:()=>root,getCanonicalFileName:f=>f,getNewLine:()=> '\n'}));process.exit(1);}program.emit();
+- const entries=[];function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const f=path.join(dir,e.name);if(e.isDirectory())walk(f);else if(f.endsWith('.js')){const id=path.relative(path.join(root,'dist/modules'),f).replaceAll('\\','/').replace(/\.js$/,'');entries.push(`${JSON.stringify(id)}:function(module,exports,require){\n${fs.readFileSync(f,'utf8')}\n}`);}}}
+- walk(path.join(root,'dist/modules'));
++ const fingerprint=require('./fingerprint.cjs').sourceHash();
++ const ts=require('../vendor/typescript.cjs');
++ const config=ts.readConfigFile(path.join(root,'tsconfig.json'),ts.sys.readFile);if(config.error)throw Error(ts.flattenDiagnosticMessageText(config.error.messageText,'\n'));const parsed=ts.parseJsonConfigFileContent(config.config,ts.sys,root);if(parsed.errors.length)throw Error(parsed.errors.map(e=>ts.flattenDiagnosticMessageText(e.messageText,'\n')).join('\n'));
++ const stage=fs.mkdtempSync(path.join(root,'.build-'));
++ try {
++ const program=ts.createProgram(parsed.fileNames,{...parsed.options,outDir:path.join(stage,'modules')});const errors=ts.getPreEmitDiagnostics(program);if(errors.length){console.error(ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:()=>root,getCanonicalFileName:f=>f,getNewLine:()=> '\n'}));throw Error('TypeScript compilation failed');}const emitted=program.emit();if(emitted.emitSkipped)throw Error('TypeScript emit skipped');
++ const catalog=require(path.join(stage,'modules/core/catalog-validation.js')).assertCatalog();
++ fs.writeFileSync(path.join(stage,'catalog.json'),JSON.stringify(catalog,null,2)+'\n');
++ const entries=[];function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){const f=path.join(dir,e.name);if(e.isDirectory())walk(f);else if(f.endsWith('.js')){const id=path.relative(path.join(stage,'modules'),f).replaceAll('\\','/').replace(/\.js$/,'');entries.push(`${JSON.stringify(id)}:function(module,exports,require){\n${fs.readFileSync(f,'utf8')}\n}`);}}}
++ walk(path.join(stage,'modules'));
+  const js=`(()=>{const M={${entries.join(',\n')}};const C={};function load(id){if(C[id])return C[id].exports;if(!M[id])throw Error('Missing module '+id);const m=C[id]={exports:{}};M[id](m,m.exports,(p)=>{const base=id.split('/').slice(0,-1);for(const bit of p.split('/')){if(bit==='..')base.pop();else if(bit!=='.')base.push(bit);}return load(base.join('/').replace(/\\.js$/,''));});return m.exports;}load('web/main');})();`;
+- const fingerprint=require('./fingerprint.cjs').sourceHash();
+  const template=path.join(root,'public/template.html');if(fs.existsSync(template)){
+-  const css=fs.readFileSync(path.join(root,'src/web/style.css'),'utf8');const html=fs.readFileSync(template,'utf8').replaceAll('__SOURCE_HASH__',fingerprint).replace('/*__STYLE__*/',css).replace('/*__SCRIPT__*/',js.replace(/<\/script/gi,'<\\/script'));
+-  fs.writeFileSync(path.join(root,'dist/index.html'),html);fs.writeFileSync(path.join(root,'PLAY.html'),html);fs.writeFileSync(path.join(root,'dist/app.js'),js);
++  const css=fs.readFileSync(path.join(root,'src/web/style.css'),'utf8');const html=fs.readFileSync(template,'utf8').replaceAll('__SOURCE_HASH__',fingerprint).replaceAll('__VERSION__',JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version).replace('/*__STYLE__*/',css).replace('/*__SCRIPT__*/',js.replace(/<\/script/gi,'<\\/script'));
++  fs.writeFileSync(path.join(stage,'index.html'),html);fs.writeFileSync(path.join(stage,'app.js'),js);
+  }
+  const publicNames=new Set(['CombatTelemetry','SiegeStatus','WingKind','FlightMode','FlightStatus','Team','Channel','HullId','Vec','Blueprint','DoctrineId','Power','Capabilities','MissionKind','Mission','Contact','OrderRequest','Receipt','BattleEvent','OwnShipView','Observation','CaptainContext','CaptainDecision','Terrain','NavigationStatus','PartKind','WeaponKind','UtilityKind','Objective','ContactTile','ReactorType','ArmorLayout','ArmorMaterial','TileStyle','TargetPolicy','VisibilityMode','BatteryLayout','ChartedStructure','NavigationChart','TacticalRole','TacticalOption','TacticalPlan','GrowthStatus','RegenerationStatus','SupportStatus']);
+  const typesFile=ts.createSourceFile('types.ts',fs.readFileSync(path.join(root,'src/core/types.ts'),'utf8'),ts.ScriptTarget.ES2020,true);
+  const printer=ts.createPrinter({newLine:ts.NewLineKind.LineFeed});
+  const publicTypes=typesFile.statements.filter(node=>node.name&&publicNames.has(node.name.text)).map(node=>printer.printNode(ts.EmitHint.Unspecified,node,typesFile)).join('\n\n');
+- fs.writeFileSync(path.join(root,'dist/captain-sdk.d.ts'),'// IRON CHOIR public authoring contracts. Generated from src/core/types.ts.\n'+publicTypes+'\n');
+- fs.writeFileSync(path.join(root,'dist/build.json'),JSON.stringify({version:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version,sourceHash:fingerprint,artifactHash:require('./fingerprint.cjs').sha256(fs.readFileSync(path.join(root,'PLAY.html')))},null,2));
+- console.log(`Built ${parsed.fileNames.length} strict TypeScript modules. ${ts.version}`);
++ fs.writeFileSync(path.join(stage,'captain-sdk.d.ts'),'// IRON CHOIR public authoring contracts. Generated from src/core/types.ts.\n'+publicTypes+'\n');
++ fs.writeFileSync(path.join(stage,'build.json'),JSON.stringify({version:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version,sourceHash:fingerprint,artifactHash:require('./fingerprint.cjs').sha256(fs.readFileSync(path.join(stage,'index.html')))},null,2));
++ if(fingerprint!==require('./fingerprint.cjs').sourceHash())throw Error('Source changed during build');
++ const dist=path.join(root,'dist'),backup=path.join(stage,'previous-dist');
++ if(fs.existsSync(dist))fs.renameSync(dist,backup);
++ try {
++  fs.mkdirSync(dist);
++  for(const entry of fs.readdirSync(stage))if(entry!=='previous-dist')fs.renameSync(path.join(stage,entry),path.join(dist,entry));
++  const playTemp=path.join(root,'.PLAY.html.tmp');fs.copyFileSync(path.join(dist,'index.html'),playTemp);fs.renameSync(playTemp,path.join(root,'PLAY.html'));
++ } catch(error) {fs.rmSync(dist,{recursive:true,force:true});if(fs.existsSync(backup))fs.renameSync(backup,dist);throw error;}
++ console.log(`Built ${parsed.fileNames.length} strict TypeScript modules. ${ts.version}; validated ${catalog.hulls} hulls / ${catalog.scenarios} operations.`);
++ } finally {fs.rmSync(stage,{recursive:true,force:true});fs.rmSync(path.join(root,'.PLAY.html.tmp'),{force:true});}
+ }
+ build();
+--- a/scripts/check.cjs
++++ b/scripts/check.cjs
+@@ -6,7 +6,7 @@
+ const output=path.join(root,'test-results');fs.mkdirSync(output,{recursive:true});
+ const start=performance.now(),runs=[];
+ const coreOnly=process.argv.includes('--core-only');
+-const suites=coreOnly?['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','mcp']:['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','mcp','rendering'];
++const suites=coreOnly?['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp']:['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp','rendering'];
+ for(const name of suites)fs.rmSync(path.join(output,name+'.json'),{force:true});
+ fs.rmSync(path.join(output,'check.json'),{force:true});
+ function run(name,command,args,limit=90000){return new Promise((resolve,reject)=>{
+@@ -40,6 +40,7 @@
+   await run('unit-ai',process.execPath,['tests/unit-ai.cjs']);
+   await run('expansion',process.execPath,['tests/expansion.cjs']);
+   await run('balance',process.execPath,['tests/balance.cjs']);
++  await run('contracts',process.execPath,['tests/contracts.cjs']);
+   if(!coreOnly)await run('rendering',process.env.PYTHON||(process.platform==='win32'?'python':'python3'),['tests/rendering.py'],180000);
+   const reports=suites.map(name=>JSON.parse(fs.readFileSync(path.join(output,name+'.json'),'utf8')));
+   if(reports.some(r=>r.passed!==r.total))throw Error('A suite reported failed checks despite a zero process exit');
+--- a/scripts/fingerprint.cjs
++++ b/scripts/fingerprint.cjs
+@@ -1,7 +1,7 @@
+ 'use strict';
+ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+ function sourceHash(){const root=path.resolve(__dirname,'..'),h=crypto.createHash('sha256');
+- function walk(dir){for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){const rel=dir+'/'+e.name;if(e.isDirectory())walk(rel);else{h.update(rel+'\0');h.update(fs.readFileSync(path.join(root,rel)));}}}
+- for(const dir of ['src','public','server'])walk(dir);h.update(fs.readFileSync(path.join(root,'scripts/build.cjs')));return h.digest('hex');}
++ function walk(dir){for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){const rel=dir+'/'+e.name;if(e.isDirectory())walk(rel);else{h.update(rel+'\0');h.update(fs.readFileSync(path.join(root,rel)));}}}
++ for(const dir of ['src','public','server','vendor'])walk(dir);for(const file of ['package.json','tsconfig.json','scripts/build.cjs','scripts/fingerprint.cjs']){h.update(file+'\0');h.update(fs.readFileSync(path.join(root,file)));}return h.digest('hex');}
+ const sha256=value=>crypto.createHash('sha256').update(value).digest('hex');
+ module.exports={sourceHash,sha256};if(require.main===module)console.log(sourceHash());
+--- a/scripts/install-hooks.cjs
++++ b/scripts/install-hooks.cjs
+@@ -1,6 +1,11 @@
+ 'use strict';
+-const {spawnSync}=require('node:child_process');
++const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
++const root=path.resolve(__dirname,'..');process.chdir(root);
++const probe=spawnSync('git',['rev-parse','--is-inside-work-tree'],{encoding:'utf8'});
++if(probe.error||probe.status!==0){console.error('Run this installer from an extracted source tree initialized as a Git repository. No configuration changed.');process.exit(1);}
+ const q=spawnSync('git',['config','--local','--get','core.hooksPath'],{encoding:'utf8'});
+ if(q.stdout.trim()&&q.stdout.trim()!=='.githooks'){console.error('Existing local core.hooksPath retained. Manually chain .githooks/pre-push into your hooks.');process.exit(1);}
++// Archives/filesystems can discard executable flags. Git silently ignores non-executable hooks.
++if(process.platform!=='win32')fs.chmodSync(path.join(root,'.githooks/pre-push'),0o755);
+ const r=spawnSync('git',['config','--local','core.hooksPath','.githooks'],{stdio:'inherit'});if(r.status!==0)process.exit(r.status||1);
+-console.log('Installed repository-local pre-push hook. No global Git configuration changed.');
++console.log('Installed executable repository-local pre-push hook. No global Git configuration changed.');
+--- /dev/null
++++ b/scripts/soak.cjs
+@@ -0,0 +1,37 @@
++#!/usr/bin/env node
++'use strict';
++/** Reproducible committed-boundary audit. Optional explicit damage is fault injection,
++ * never an ordinary battle outcome. No hidden-state interface is exposed to captains. */
++const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
++const root=path.resolve(__dirname,'..');process.chdir(root);
++const {sourceHash,sha256}=require('./fingerprint.cjs');
++const {createWorld,step,cutShip,exciseTissue,disableSubsystem}=require('../dist/modules/core/simulation');
++const {assertWorld,auditWorld,diagnosticState,canonicalJSON}=require('../dist/modules/core/invariants');
++const {SCENARIOS}=require('../dist/modules/core/scenarios');
++function args(){const out={seconds:30,seeds:[42],scenarios:['ebbandrend','counterpoint','carrier','glassandiron'],mutate:false,repeat:false,wallMs:180000,name:'soak'};
++ for(const arg of process.argv.slice(2)){if(arg==='--mutate')out.mutate=true;else if(arg==='--repeat')out.repeat=true;else {const m=arg.match(/^--(seconds|seeds|scenarios|wall-ms|name)=(.+)$/);if(!m)throw Error('Unknown argument: '+arg);const [,key,v]=m;if(key==='seconds')out.seconds=Number(v);if(key==='wall-ms')out.wallMs=Number(v);if(key==='seeds')out.seeds=v.split(',').map(Number);if(key==='scenarios')out.scenarios=v.split(',');if(key==='name')out.name=v;}}
++ if(!Number.isInteger(out.seconds)||out.seconds<1||out.seconds>600||!Number.isFinite(out.wallMs)||out.wallMs<1000||out.wallMs>1800000||!/^[-\w]{1,60}$/.test(out.name))throw Error('Invalid run bounds/name');
++ if(!out.seeds.length||out.seeds.length>12||out.seeds.some(x=>!Number.isInteger(x)||x<0||x>4294967295))throw Error('Invalid seeds');
++ if(!out.scenarios.length||out.scenarios.length>40||out.scenarios.some(x=>x==='custom'||!Object.hasOwn(SCENARIOS,x)))throw Error('Invalid authored scenarios');return out;
++}
++const options=args(),build=JSON.parse(fs.readFileSync('dist/build.json'));
++if(sourceHash()!==build.sourceHash||sha256(fs.readFileSync('PLAY.html'))!==build.artifactHash)throw Error('Stale build: run npm run build');
++const report={format:'iron-choir-soak/1',build,harnessHash:sha256(fs.readFileSync(__filename)),runtime:process.version,cpu:os.cpus()[0]?.model,options,runs:[],passed:false,note:'Fixed-step integration, not FPS, balance proof, portable replay, or a save format. Fault injection is explicitly recorded. A run completes at its requested duration or a real declared battle end. Repetition checks this runtime and build only.'};
++fs.mkdirSync('test-results',{recursive:true});const output=path.join('test-results',options.name+'.json');
++function run(mode,seed,batch){const w=createWorld({mode,seed}),start=performance.now(),samples=[],interventions=[];let completed=false,error,checks=0;
++ function capture(){const audit=assertWorld(w);checks++;if(w.tick%300===0||w.ended||w.tick===options.seconds*30)samples.push({tick:w.tick,time:w.time,bodies:audit.bodies,parts:audit.parts,projectiles:audit.projectiles,stateHash:sha256(canonicalJSON(diagnosticState(w))),metrics:{...w.metrics}});}
++ function intervention(){if(!options.mutate)return;const tick=w.tick;
++  if(tick===150){const s=w.ships.find(s=>s.morphology&&s.cap.brains);if(s){exciseTissue(w,s.id);interventions.push({tick,kind:'exciseTissue',ship:s.id,root:s.root});}}
++  if(tick===300){const s=w.ships.find(s=>s.team===0&&!s.neutral&&s.cap.weapons>0);if(s){disableSubsystem(w,s.id,'weapons');interventions.push({tick,kind:'disableSubsystem',subsystem:'weapons',ship:s.id,root:s.root});}}
++  if(tick===450){const s=w.ships.find(s=>s.team===1&&!s.neutral&&s.parts.length>20);if(s){cutShip(w,s.id);interventions.push({tick,kind:'cutShip',ship:s.id,root:s.root});}}
++ }
++ try{capture();for(let t=0;t<options.seconds;t++){intervention();for(let i=0;i<30;i+=batch)step(w,Math.min(batch,30-i));capture();if(w.ended||w.tick>=options.seconds*30){completed=true;break;}if(performance.now()-start>options.wallMs){error='Wall-time bound reached';break;}}}
++ catch(e){error=String(e);}
++ const row={mode,seed,batch,completed:completed&&!error,ended:w.ended,winner:w.winner,tick:w.tick,time:w.time,wallMs:Math.round(performance.now()-start),checks,interventions,samples,metrics:{...w.metrics}};
++ if(error){row.error=error;row.audit=auditWorld(w);row.lastCommands=w.commandLog.slice(-100);try{fs.writeFileSync(path.join('test-results',`${options.name}-failure-${mode}-${seed}.state.json`),canonicalJSON(diagnosticState(w)));}catch(e){row.stateCaptureError=String(e);}}
++ return row;
++}
++try {for(const mode of options.scenarios)for(const seed of options.seeds){const a=run(mode,seed,30);report.runs.push(a);if(options.repeat&&a.completed){const b=run(mode,seed,3);report.runs.push(b);a.repeatMatches=JSON.stringify(a.samples.map(s=>s.stateHash))===JSON.stringify(b.samples.map(s=>s.stateHash))&&JSON.stringify(a.interventions)===JSON.stringify(b.interventions);if(!a.repeatMatches){a.completed=false;a.error='Canonical checkpoints differ across deterministic batches';}}
++ fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({mode,seed,completed:a.completed,time:a.time,wallMs:a.wallMs,checks:a.checks,interventions:a.interventions.length,repeatMatches:a.repeatMatches,error:a.error}));}
++ report.passed=report.runs.length>0&&report.runs.every(r=>r.completed);if(sourceHash()!==build.sourceHash)throw Error('Source changed during soak');
++}catch(error){report.error=String(error);report.passed=false;}finally{fs.writeFileSync(output,JSON.stringify(report,null,2)+'\n');if(!report.passed)process.exitCode=1;}
+--- a/scripts/test-content-exhaustive.cjs
++++ b/scripts/test-content-exhaustive.cjs
+@@ -1,5 +1,13 @@
+ 'use strict';
+-/** Release-audit sweep, deliberately outside the fast gate. Still bounded and offline. */
+-const {spawnSync}=require('node:child_process');
+-const r=spawnSync(process.execPath,['tests/foundations.cjs'],{cwd:require('node:path').resolve(__dirname,'..'),env:{...process.env,IC_EXHAUSTIVE_CONTENT:'1'},stdio:'inherit',timeout:600000});
++/** Expensive release construction sweep, separate from the fast foundations report. */
++const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
++const root=path.resolve(__dirname,'..');process.chdir(root);
++// The child harness uses this distinct name when IC_EXHAUSTIVE_CONTENT=1.
++const file='test-results/content-exhaustive.json';
++fs.rmSync(file,{force:true});
++const r=spawnSync(process.execPath,['tests/foundations.cjs'],{cwd:root,env:{...process.env,IC_EXHAUSTIVE_CONTENT:'1'},stdio:'inherit',timeout:600000});
+ if(r.error){console.error(r.error);process.exitCode=1;}else process.exitCode=r.status??1;
++if(!process.exitCode){
++ try {const report=JSON.parse(fs.readFileSync(file,'utf8'));if(report.passed!==report.total||report.measurements?.contentMatrix?.mode!=='exhaustive-triples')throw Error('Missing or incomplete exhaustive report');}
++ catch(e){console.error(e);process.exitCode=1;}
++}
+--- a/scripts/typecheck.cjs
++++ b/scripts/typecheck.cjs
+@@ -3,7 +3,7 @@
+ const root=path.resolve(__dirname,'..'),config=ts.readConfigFile(path.join(root,'tsconfig.json'),ts.sys.readFile);
+ const parsed=ts.parseJsonConfigFileContent(config.config,ts.sys,root);
+ const examples=fs.readdirSync(path.join(root,'captains')).filter(f=>f.endsWith('.ts')).map(f=>path.join(root,'captains',f));
+-const program=ts.createProgram([...parsed.fileNames,...examples,path.join(root,'dist/captain-sdk.d.ts')],{...parsed.options,rootDir:root,noEmit:true,skipLibCheck:false});
++const program=ts.createProgram([...parsed.fileNames,...examples,path.join(root,'tests/contracts.types.ts'),path.join(root,'dist/captain-sdk.d.ts')],{...parsed.options,rootDir:root,noEmit:true,skipLibCheck:false});
+ const errors=ts.getPreEmitDiagnostics(program);
+ if(errors.length){console.error(ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:()=>root,getCanonicalFileName:f=>f,getNewLine:()=> '\n'}));process.exit(1);}
+-console.log(`Strict type check passed: ${parsed.fileNames.length} source modules + ${examples.length} example captains (TypeScript ${ts.version}).`);
++console.log(`Strict type check passed: ${parsed.fileNames.length} source modules + ${examples.length} example captains + extension contract checks (TypeScript ${ts.version}).`);
+--- /dev/null
++++ b/scripts/verify-rebuild.cjs
+@@ -0,0 +1,37 @@
++#!/usr/bin/env node
++'use strict';
++/** Clean source-only reproduction, deleted-module cleanup, and negative build publication.
++ * All destructive probes occur in an isolated temporary copy, never the working tree. */
++const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
++const root=path.resolve(__dirname,'..');process.chdir(root);
++const {sourceHash,sha256}=require('./fingerprint.cjs');
++const build=JSON.parse(fs.readFileSync('dist/build.json'));
++if(sourceHash()!==build.sourceHash||sha256(fs.readFileSync('PLAY.html'))!==build.artifactHash)throw Error('Stale build; run npm run build first');
++const temp=fs.mkdtempSync(path.join(os.tmpdir(),'iron-choir-rebuild-')),started=performance.now(),checks=[];
++function published(dir){const out={};function visit(rel){for(const e of fs.readdirSync(path.join(dir,rel),{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:1)){const file=rel+'/'+e.name;if(e.isDirectory())visit(file);else out[file]=sha256(fs.readFileSync(path.join(dir,file)));}}visit('dist');out['PLAY.html']=sha256(fs.readFileSync(path.join(dir,'PLAY.html')));return out;}
++function runBuild(expectSuccess){const r=spawnSync(process.execPath,['scripts/build.cjs'],{cwd:temp,encoding:'utf8',timeout:90000});if(r.error)throw r.error;if(expectSuccess)assert.equal(r.status,0,r.stdout+'\n'+r.stderr);else assert.notEqual(r.status,0,'Intentionally invalid build unexpectedly succeeded');return r;}
++function check(name,fn){const t=performance.now();fn();checks.push({name,passed:true,ms:Math.round(performance.now()-t)});console.log('PASS '+name);}
++const report={build,harnessHash:sha256(fs.readFileSync(__filename)),runtime:process.version,passed:false,checks,outputs:{}};
++try {
++ for(const name of ['src','public','server','vendor','scripts','package.json','tsconfig.json'])fs.cpSync(path.join(root,name),path.join(temp,name),{recursive:true});
++ check('Source-only build reproduces every compiled output, SDK, catalog, metadata and standalone byte for byte',()=>{assert(!fs.existsSync(path.join(temp,'dist')));runBuild(true);report.outputs=published(temp);assert.deepEqual(report.outputs,published(root));});
++ check('Deleted emitted modules cannot survive or leak into a rebuilt browser bundle',()=>{fs.writeFileSync(path.join(temp,'dist/modules/core/stale-poison.js'),'throw Error("STALE_MODULE_MUST_DISAPPEAR");');runBuild(true);assert(!fs.existsSync(path.join(temp,'dist/modules/core/stale-poison.js')));assert.deepEqual(published(temp),report.outputs);});
++ const content=path.join(temp,'src/core/content.ts'),original=fs.readFileSync(content,'utf8');
++ check('Invalid content fails publication and preserves all previously emitted artifacts',()=>{fs.writeFileSync(content,original+'\nWEAPONS.lance.range = -1;\n');const r=runBuild(false);assert((r.stderr+r.stdout).includes('weapons.lance.range'));assert.deepEqual(published(temp),report.outputs);fs.writeFileSync(content,original);});
++ check('Type errors fail publication and preserve all previously emitted artifacts',()=>{fs.writeFileSync(content,original+'\nconst intentionalBuildFailure: number = "invalid";\n');const r=runBuild(false);assert((r.stderr+r.stdout).includes('TypeScript compilation failed'));assert.deepEqual(published(temp),report.outputs);fs.writeFileSync(content,original);});
++ check('Source mutation during compilation/validation refuses publication',()=>{
++  const injection=`\ndeclare const require: (name:string)=>any;\ndeclare const __dirname: string;\nrequire('node:fs').appendFileSync(require('node:path').resolve(__dirname,'../../../src/core/content.ts'),'\\n// simulated concurrent input change\\n');\n`;
++  fs.writeFileSync(content,original+injection);const r=runBuild(false);assert((r.stderr+r.stdout).includes('Source changed during build'),r.stderr+r.stdout);assert.deepEqual(published(temp),report.outputs);fs.writeFileSync(content,original);
++ });
++ check('A new declarative operation compiles, validates and advances without editing the simulation or scenario union',()=>{
++  const file=path.join(temp,'src/core/operation-packs.ts'),before=fs.readFileSync(file,'utf8');
++  const entry=`handoff_probe:{map:'ebbReach',visibility:'open',meta:{number:'99',title:'EXTENSION PROBE',description:'Authoring smoke test.',detail:'Two hunters meet one corvette through unchanged core systems.',count:'TEST / THREE SHIPS',tactic:'Inspect actual supplied anatomy and ordinary contact movement.'},blue:[fit('gnath',2)],red:[fit('cormorant',1)]},`;
++  fs.writeFileSync(file,before.replace('export const OPERATION_PACKS={','export const OPERATION_PACKS={\n'+entry));
++  const probe=path.join(temp,'src/core/extension-probe.ts');fs.writeFileSync(probe,"import {ScenarioConfig} from './types'; export const config:ScenarioConfig={mode:'handoff_probe',seed:0};\n");
++  runBuild(true);
++  const r=spawnSync(process.execPath,['-e',"const a=require('node:assert/strict'),{createWorld,step}=require('./dist/modules/core/simulation'),{assertWorld}=require('./dist/modules/core/invariants'),{config}=require('./dist/modules/core/extension-probe');const w=createWorld(config);a.equal(w.ships.length,3);step(w,30);assertWorld(w);a.equal(w.mode,'handoff_probe');a.equal(w.tick,30);a.equal(require('./dist/catalog.json').scenarios,36);"],{cwd:temp,encoding:'utf8',timeout:30000});assert.equal(r.status,0,r.stderr);
++  fs.writeFileSync(file,before);fs.rmSync(probe);runBuild(true);assert.deepEqual(published(temp),report.outputs);
++ });
++ check('Failed builds clean staging directories and a subsequent correct build reproduces exactly',()=>{assert(!fs.readdirSync(temp).some(n=>n.startsWith('.build-')));runBuild(true);assert.deepEqual(published(temp),report.outputs);});
++ if(sourceHash()!==build.sourceHash)throw Error('Source changed during verification');report.passed=true;
++}catch(error){report.error=String(error);console.error(error);process.exitCode=1;}finally{report.elapsedMs=Math.round(performance.now()-started);fs.mkdirSync('test-results',{recursive:true});fs.writeFileSync('test-results/release-rebuild.json',JSON.stringify(report,null,2)+'\n');fs.rmSync(temp,{recursive:true,force:true});}
+--- a/server/bridge.cjs
++++ b/server/bridge.cjs
+@@ -18,7 +18,7 @@
+  if(!validHosts.has(req.headers.host))return send(res,403,{error:'Invalid Host'});if(req.headers.origin&&!origins.has(req.headers.origin))return send(res,403,{error:'Cross-origin requests are denied'});
+  const url=new URL(req.url,`http://${HOST}:${PORT}`);res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
+  if(req.method==='GET'&&(url.pathname==='/'||url.pathname==='/index.html')){res.writeHead(200,{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'});fs.createReadStream(path.join(ROOT,'dist/index.html')).pipe(res);return;}
+- if(req.method==='GET'&&url.pathname==='/health')return send(res,200,{ok:true,version:'0.1.0'});
++ if(req.method==='GET'&&url.pathname==='/health')return send(res,200,{ok:true,version:require('../package.json').version});
+  if(url.pathname.startsWith('/host/')){if(!host(req))return send(res,401,{error:'Host authorization required'});if(req.method!=='POST')return send(res,405,{error:'POST required'});const data=await body(req);
+   if(url.pathname==='/host/sync'){
+    if(typeof data.session!=='string'||!Array.isArray(data.actors)||typeof data.observations!=='object'||!Number.isFinite(data.time)||!Number.isFinite(data.tick))return send(res,400,{error:'Invalid host snapshot'});
+@@ -39,7 +39,7 @@
+   if(url.pathname==='/agent/install'&&req.method==='POST'){if(!actor.canInstallCode||!actor.channels.includes('doctrine'))return send(res,403,{error:'Trusted code deployment and doctrine permissions required'});if(typeof data.code!=='string'||data.code.length>60000||!Array.isArray(data.ships)||data.ships.length>30)return send(res,400,{error:'Invalid captain package'});return send(res,202,enqueue(actor,{kind:'install',ships:data.ships,code:data.code,name:String(data.name||'External captain').slice(0,50)}));}
+   if(url.pathname==='/agent/delegate'&&req.method==='POST'){if(!actor.canDelegate)return send(res,403,{error:'Delegation not granted'});return send(res,202,enqueue(actor,{kind:'delegate',grant:data.grant}));}
+   if(url.pathname==='/agent/pair'&&req.method==='POST'){if(!actor.canDelegate)return send(res,403,{error:'Delegation not granted'});const child=state.actors.find(a=>a.id===data.actor);let parent=child?.parent;const seen=new Set();while(parent&&parent!==actor.id&&!seen.has(parent)){seen.add(parent);parent=state.actors.find(a=>a.id===parent)?.parent;}if(parent!==actor.id)return send(res,403,{error:'Not a descendant of your grant'});return send(res,200,pair(child));}
+-  if(url.pathname==='/agent/sdk')return send(res,200,{version:'0.1.0',guide:fs.readFileSync(path.join(ROOT,'docs/CAPTAIN_SDK.md'),'utf8'),types:fs.readFileSync(path.join(ROOT,'dist/captain-sdk.d.ts'),'utf8')});
++  if(url.pathname==='/agent/sdk')return send(res,200,{version:require('../package.json').version,guide:fs.readFileSync(path.join(ROOT,'docs/CAPTAIN_SDK.md'),'utf8'),types:fs.readFileSync(path.join(ROOT,'dist/captain-sdk.d.ts'),'utf8')});
+   if(url.pathname==='/agent/trial'&&req.method==='POST')return send(res,200,await runTrial(data));
+   return send(res,404,{error:'Unknown agent route'});
+  }
+--- a/server/mcp.cjs
++++ b/server/mcp.cjs
+@@ -25,7 +25,7 @@
+ async function call(name,args){switch(name){case'observe_battle':return request('/agent/observe',args);case'inspect_ship':return request('/agent/ship',args);case'issue_order':return receipt(await request('/agent/order',args));case'compile_captain':return request('/agent/compile',args);case'install_captain':return receipt(await request('/agent/install',args));case'get_captain_sdk':return request('/agent/sdk',{},'GET');case'run_design_trial':return request('/agent/trial',args);case'delegate_actor':{const r=await receipt(await request('/agent/delegate',args));if(r.ok&&args.grant?.kind==='external'){try{return{...r,connection:await request('/agent/pair',{actor:r.actor})};}catch(e){return{...r,connectionError:e.message};}}return r;}default:throw Error('Unknown tool');}}
+ let initialized=false;function send(id,data,error){process.stdout.write(JSON.stringify({jsonrpc:'2.0',id,...(error?{error}:{result:data})})+'\n');}
+ async function dispatch(msg){if(!msg||msg.jsonrpc!=='2.0'||typeof msg.method!=='string'){if(msg?.id!==undefined)send(msg.id,null,{code:-32600,message:'Invalid Request'});return;}if(msg.id===undefined)return;try{
+- switch(msg.method){case'initialize':{initialized=true;const requested=msg.params?.protocolVersion;const supported=['2025-11-25','2025-06-18','2024-11-05'];send(msg.id,{protocolVersion:supported.includes(requested)?requested:'2025-11-25',capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:{name:'iron-choir',version:'0.10.0'},instructions:'You are a permission-scoped actor in a live space game. Observe first, issue semantic orders at commander timescale, and inspect receipts. No hidden enemy state. Human overrides have priority. Pause/resume remains with the player.'});return;}
++ switch(msg.method){case'initialize':{initialized=true;const requested=msg.params?.protocolVersion;const supported=['2025-11-25','2025-06-18','2024-11-05'];send(msg.id,{protocolVersion:supported.includes(requested)?requested:'2025-11-25',capabilities:{tools:{listChanged:false},resources:{subscribe:false,listChanged:false}},serverInfo:{name:'iron-choir',version:require('../package.json').version},instructions:'You are a permission-scoped actor in a live space game. Observe first, issue semantic orders at commander timescale, and inspect receipts. No hidden enemy state. Human overrides have priority. Pause/resume remains with the player.'});return;}
+  case'ping':send(msg.id,{});return;
+  default:if(!initialized){send(msg.id,null,{code:-32002,message:'Initialize first'});return;}
+  }
+--- /dev/null
++++ b/src/core/catalog-validation.ts
+@@ -0,0 +1,82 @@
++/** Build-time content contracts. These checks do not run inside the combat tick.
++ * TypeScript checks shapes; this validator checks finite ranges and cross-table references.
++ */
++import {HULLS,PARTS,WEAPONS,DOCTRINES,UTILITIES,FITTINGS,blueprint} from './content';
++import {MAPS,OPERATION_PACKS} from './operation-packs';
++import {SCENARIOS,authoredFleets} from './scenarios';
++import {validateBlueprint} from './validation';
++import {HullId} from './types';
++export interface CatalogIssue {path:string;message:string;}
++export interface CatalogInput {
++ hulls:Record<string,unknown>;parts:Record<string,unknown>;weapons:Record<string,unknown>;doctrines:Record<string,unknown>;
++ utilities:Record<string,unknown>;maps:Record<string,unknown>;packs:Record<string,unknown>;scenarios:Record<string,unknown>;fittings:unknown[];
++}
++export const CONTENT_CATALOG:CatalogInput={hulls:HULLS,parts:PARTS,weapons:WEAPONS,doctrines:DOCTRINES,utilities:UTILITIES,maps:MAPS,packs:OPERATION_PACKS,scenarios:SCENARIOS,fittings:FITTINGS};
++const own=(o:object,k:unknown)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
++export function inspectCatalog(c:CatalogInput=CONTENT_CATALOG):CatalogIssue[] {
++ const issues:CatalogIssue[]=[];
++ const fail=(path:string,message:string)=>{issues.push({path,message});};
++ const obj=(x:unknown,path:string):Record<string,unknown>|undefined=>{
++  if(!x||typeof x!=='object'||Array.isArray(x)){fail(path,'Expected an object');return;}return x as Record<string,unknown>;
++ };
++ const num=(x:unknown,path:string,min=0,max=Number.MAX_SAFE_INTEGER,integer=false)=>{
++  if(typeof x!=='number'||!Number.isFinite(x)||x<min||x>max||(integer&&!Number.isInteger(x)))fail(path,`Expected ${integer?'integer':'finite number'} in [${min}, ${max}]`);
++ };
++ const text=(x:unknown,path:string)=>{if(typeof x!=='string'||!x.trim())fail(path,'Expected nonempty text');};
++ const ref=(table:object,x:unknown,path:string)=>{if(!own(table,x))fail(path,'Unknown reference: '+String(x));};
++ const power=(x:unknown,path:string)=>{const p=obj(x,path);if(!p)return;for(const k of ['engines','weapons','shields'])num(p[k],path+'.'+k,0,1);if(Number(p.engines)+Number(p.weapons)+Number(p.shields)<.01)fail(path,'Power weights cannot all be zero');};
++ const fitting=(x:unknown,path:string)=>{try{validateBlueprint(x);}catch(e){fail(path,e instanceof Error?e.message:String(e));}};
++ const fleet=(x:unknown,path:string)=>{
++  if(!Array.isArray(x)||!x.length||x.length>12){fail(path,'Expected 1–12 fleet entries');return;}
++  let total=0;for(const [i,v]of x.entries()){const f=obj(v,`${path}[${i}]`);if(!f)continue;num(f.count,`${path}[${i}].count`,0,70,true);total+=Number(f.count);fitting(f.blueprint,`${path}[${i}].blueprint`);}
++  num(total,path+'.total',1,120,true);
++ };
++ for(const [table,values]of Object.entries(c))if(table!=='fittings'&&(!values||typeof values!=='object'||!Object.keys(values).length))fail(table,'Registry must not be empty');
++ for(const [id,v]of Object.entries(c.parts)){
++  const path='parts.'+id,p=obj(v,path);if(!p)continue;text(p.label,path+'.label');for(const k of ['hp','mass'])num(p[k],path+'.'+k,Number.MIN_VALUE);for(const k of ['demand','output'])num(p[k],path+'.'+k);
++ }
++ for(const [id,v]of Object.entries(c.weapons)){
++  const path='weapons.'+id,p=obj(v,path);if(!p)continue;ref(c.parts,id,path);text(p.label,path+'.label');
++  for(const k of ['range','damage','cooldown'])num(p[k],path+'.'+k,Number.MIN_VALUE);
++  for(const k of ['speed','penetration','shieldFactor','armorFactor','splash','turnRate'])num(p[k],path+'.'+k);
++  num(p.arc,path+'.arc',Number.MIN_VALUE,Math.PI*2);
++  for(const k of ['windup','drainFactor','shieldDisruption','premium','traverse','traverseScaling'])if(p[k]!==undefined)num(p[k],path+'.'+k);
++  const delivery=p.delivery??'projectile';if(!['projectile','beam','contact'].includes(String(delivery)))fail(path+'.delivery','Unknown delivery');
++  if(delivery==='projectile'&&!(Number(p.speed)>0))fail(path+'.speed','Projectiles need positive speed');
++  if(p.guided&&(delivery!=='projectile'||!(Number(p.turnRate)>0)))fail(path+'.guided','Guidance requires a projectile with positive turn rate');
++  if(p.interceptable&&delivery!=='projectile')fail(path+'.interceptable','Only projectiles can be intercepted');
++  for(const k of ['guided','interceptable'])if(p[k]!==undefined&&typeof p[k]!=='boolean')fail(path+'.'+k,'Expected boolean');
++  if(p.pattern!==undefined){const a=obj(p.pattern,path+'.pattern');if(a){num(a.count,path+'.pattern.count',1,64,true);num(a.spacing,path+'.pattern.spacing',0,Math.PI);num(a.jitter,path+'.pattern.jitter',0,Math.PI);}if(delivery!=='projectile')fail(path+'.pattern','Projectile patterns require projectile delivery');}
++  if(p.contactSweep!==undefined){const a=obj(p.contactSweep,path+'.contactSweep');if(a){num(a.rays,path+'.contactSweep.rays',1,16,true);num(a.arc,path+'.contactSweep.arc',0,Math.PI);}if(delivery!=='contact')fail(path+'.contactSweep','Cutting sweeps require contact delivery');}
++ }
++ for(const [id,v]of Object.entries(c.doctrines)){
++  const path='doctrines.'+id,p=obj(v,path);if(!p)continue;if(p.id!==id)fail(path+'.id','Must match registry key');text(p.name,path+'.name');
++  for(const k of ['range','aggression','retreat'])num(p[k],path+'.'+k,0,1);num(p.leash,path+'.leash');num(p.orbit,path+'.orbit',0,1);
++  for(const k of ['approach','attack','withdraw'])power(p[k],path+'.'+k);
++  if(!['center','engines','weapons','reactors','brain'].includes(String(p.focus)))fail(path+'.focus','Unknown aim focus');
++  if(p.behavior!==undefined&&!['melee','regenerate','guard','triage','picket','crossfire','siege'].includes(String(p.behavior)))fail(path+'.behavior','Unknown behavior adapter');
++  if(p.recovery!==undefined){const a=obj(p.recovery,path+'.recovery');if(a){for(const k of ['enter','exit','reserveLow','reserveReady'])num(a[k],path+'.recovery.'+k,0,1);for(const k of ['min','max','cooldown'])num(a[k],path+'.recovery.'+k);if(Number(a.enter)>Number(a.exit)||Number(a.reserveLow)>Number(a.reserveReady)||Number(a.min)>Number(a.max))fail(path+'.recovery','Recovery thresholds/deadlines must be ordered');}}
++ }
++ for(const [id,v]of Object.entries(c.hulls)){
++  const path='hulls.'+id,p=obj(v,path);if(!p)continue;text(p.name,path+'.name');for(const k of ['nx','ny'])num(p[k],path+'.'+k,1,2048,true);num(p.bays,path+'.bays',0,128,true);num(p.engine,path+'.engine');num(p.cost,path+'.cost',Number.MIN_VALUE);if(p.cell!==undefined)num(p.cell,path+'.cell',Number.MIN_VALUE,10000);
++  if(p.drive!==undefined){const d=obj(p.drive,path+'.drive');if(d)for(const k of ['thrust','turn','demand','mass'])num(d[k],path+'.drive.'+k,Number.MIN_VALUE);}
++  if(p.defaults!==undefined){const d=obj(p.defaults,path+'.defaults');if(d){if(d.weapon!==undefined)ref(c.weapons,d.weapon,path+'.defaults.weapon');if(d.utility!==undefined)ref(c.utilities,d.utility,path+'.defaults.utility');if(d.doctrine!==undefined)ref(c.doctrines,d.doctrine,path+'.defaults.doctrine');}}
++  if(p.anatomy!==undefined){const a=obj(p.anatomy,path+'.anatomy');if(a){num(a.biomass,path+'.anatomy.biomass',Number.MIN_VALUE);num(a.repairMultiplier,path+'.anatomy.repairMultiplier',Number.MIN_VALUE);const brain=obj(a.brain,path+'.anatomy.brain');if(brain){num(brain.x,path+'.anatomy.brain.x',-1,1);num(brain.y,path+'.anatomy.brain.y',-1,1);}}}
++  if(c===CONTENT_CATALOG){try{fitting(blueprint(id as HullId),path+'.defaultFitting');}catch(e){fail(path,String(e));}}
++ }
++ for(const [id,v]of Object.entries(c.utilities)){const path='utilities.'+id,p=obj(v,path);if(p){text(p.label,path+'.label');num(p.cost,path+'.cost');}}
++ for(const [id,v]of Object.entries(c.maps)){
++  const path='maps.'+id,p=obj(v,path);if(!p)continue;text(p.name,path+'.name');num(p.front,path+'.front',1,250000);
++  if(!Array.isArray(p.terrain))fail(path+'.terrain','Expected terrain array');else for(const [i,t]of p.terrain.entries()){const q=obj(t,`${path}.terrain[${i}]`);if(q){if(!['asteroid','nebula'].includes(String(q.kind)))fail(`${path}.terrain[${i}].kind`,'Unknown terrain');num(q.x,`${path}.terrain[${i}].x`,-250000,250000);num(q.y,`${path}.terrain[${i}].y`,-250000,250000);num(q.radius,`${path}.terrain[${i}].radius`,Number.MIN_VALUE,100000);}}
++  if(!Array.isArray(p.labels))fail(path+'.labels','Expected label array');else for(const [i,l]of p.labels.entries()){const q=obj(l,`${path}.labels[${i}]`);if(q){text(q.text,`${path}.labels[${i}].text`);const point=obj(q.point,`${path}.labels[${i}].point`);if(point){num(point.x,`${path}.labels[${i}].point.x`,-250000,250000);num(point.y,`${path}.labels[${i}].point.y`,-250000,250000);}}}
++ }
++ const numbers=new Set<string>();for(const [id,v]of Object.entries(c.scenarios)){const path='scenarios.'+id,p=obj(v,path);if(!p)continue;for(const k of ['number','title','description','detail','count','tactic'])text(p[k],path+'.'+k);if(numbers.has(String(p.number)))fail(path+'.number','Scenario number must be unique');numbers.add(String(p.number));}
++ for(const [id,v]of Object.entries(c.packs)){const path='packs.'+id,p=obj(v,path);if(!p)continue;ref(c.maps,p.map,path+'.map');ref(c.scenarios,id,path+'.scenario');if(!['sensors','civic','open'].includes(String(p.visibility)))fail(path+'.visibility','Invalid visibility');fleet(p.blue,path+'.blue');fleet(p.red,path+'.red');}
++ c.fittings.forEach((v,i)=>{const p=obj(v,`fittings[${i}]`);if(p)fitting(p.blueprint,`fittings[${i}].blueprint`);});
++ if(c===CONTENT_CATALOG)for(const id of Object.keys(SCENARIOS)){const f=authoredFleets(id);if(f){fleet(f.blue,`authoredFleets.${id}.blue`);fleet(f.red,`authoredFleets.${id}.red`);}}
++ return issues;
++}
++export function assertCatalog():{hulls:number;weapons:number;utilities:number;doctrines:number;scenarios:number;fittings:number} {
++ const errors=inspectCatalog();if(errors.length)throw Error('Content validation failed:\n'+errors.map(e=>e.path+': '+e.message).join('\n'));
++ return{hulls:Object.keys(HULLS).length,weapons:Object.keys(WEAPONS).length,utilities:Object.keys(UTILITIES).length,doctrines:Object.keys(DOCTRINES).length,scenarios:Object.keys(SCENARIOS).filter(k=>k!=='custom').length,fittings:FITTINGS.length};
++}
+--- /dev/null
++++ b/src/core/commands.ts
+@@ -0,0 +1,80 @@
++/** Untrusted transport values become detached, canonical commands here.
++ * This module owns shape/range validation only. permissions.ts owns authority and targets.
++ */
++import {Channel, Mission, OrderRequest, Power, Actor} from './types';
++import {finite} from './math';
++import {DOCTRINES} from './content';
++export const COMMAND_CHANNELS: readonly Channel[] = ['movement','targeting','power','doctrine'];
++const record=(x:unknown): x is Record<string,unknown> => !!x && typeof x==='object' && !Array.isArray(x);
++function text(x:unknown,name:string,max=160):string {
++ if(typeof x!=='string'||!x.length||x.length>max)throw Error(`${name} must be a nonempty string of at most ${max} characters`);
++ return x;
++}
++function number(x:unknown,name:string,min:number,max:number):number {
++ if(!finite(x)||x<min||x>max)throw Error(`Invalid ${name}`);return x;
++}
++function choice<T extends string>(x:unknown,values:readonly T[],name:string):T {
++ if(typeof x!=='string'||!values.includes(x as T))throw Error(`Invalid ${name}`);return x as T;
++}
++export function validateOrder(value:unknown):OrderRequest {
++ if(!record(value))throw Error('Command must be an object');
++ const x=value;
++ const type=choice(x.type,['mission','power','target','doctrine','release','manual','flight'] as const,'command type');
++ if(!Array.isArray(x.ships)||x.ships.length<1||x.ships.length>300)throw Error('Select 1–300 ship IDs');
++ const out:OrderRequest={type,ships:[...new Set(x.ships.map(id=>text(id,'Ship ID')))]};
++ if(x.duration!==undefined)out.duration=number(x.duration,'duration',0,86400);
++ if(x.priority!==undefined)out.priority=number(x.priority,'priority',0,100);
++ if(x.note!==undefined){if(typeof x.note!=='string'||x.note.length>240)throw Error('Note too long');out.note=x.note;}
++ if(type==='mission'){
++  if(!record(x.mission))throw Error('Mission must be an object');const m=x.mission;
++  const mission:Mission={kind:choice(m.kind,['engage','move','hold','ram','push','broadside','strike','orbit','escort','retreat','flank'] as const,'mission')};
++  if(m.point!==undefined){if(!record(m.point))throw Error('Waypoint must be an object');mission.point={x:number(m.point.x,'waypoint x',-250000,250000),y:number(m.point.y,'waypoint y',-250000,250000)};}
++  if(mission.kind==='move'&&!mission.point)throw Error('Move needs a waypoint');
++  if(m.target!==undefined)mission.target=text(m.target,'Target ID');
++  if(m.range!==undefined)mission.range=number(m.range,'range',0,100000);
++  if(m.leash!==undefined)mission.leash=number(m.leash,'leash',0,200000);
++  if(m.facing!==undefined)mission.facing=number(m.facing,'facing',-Number.MAX_VALUE,Number.MAX_VALUE);
++  if(m.side!==undefined){if(m.side!==1&&m.side!==-1)throw Error('Side must be -1 or 1');mission.side=m.side;}
++  out.mission=mission;
++ }
++ if(type==='power'){
++  if(!record(x.power))throw Error('Power must be an object');const p=x.power;
++  const power:Power={engines:number(p.engines,'engine weight',0,1),weapons:number(p.weapons,'weapon weight',0,1),shields:number(p.shields,'shield weight',0,1)};
++  if(power.engines+power.weapons+power.shields<.01)throw Error('Power weights must have a positive total');
++  if(p.mode!==undefined)power.mode=choice(p.mode,['normal','charge','burst'] as const,'power mode');
++  if(p.regeneration!==undefined)power.regeneration=choice(p.regeneration,['auto','hold','burst'] as const,'regeneration mode');out.power=power;
++ }
++ if(type==='manual'){
++  if(!record(x.manual))throw Error('Manual control must be an object');const m=x.manual;
++  out.manual={heading:number(m.heading,'heading',-Number.MAX_VALUE,Number.MAX_VALUE),throttle:number(m.throttle,'throttle',-1,1),strafe:number(m.strafe,'strafe',-1,1)};
++ }
++ if(type==='flight')out.flightMode=choice(x.flightMode,['auto','hold','recall','defend','assault'] as const,'flight mode');
++ if(type==='doctrine'){
++  const id=text(x.doctrine,'Doctrine ID');if(!Object.prototype.hasOwnProperty.call(DOCTRINES,id))throw Error('Unknown doctrine');out.doctrine=id as OrderRequest['doctrine'];
++ }
++ if(type==='target'){
++  if(x.target!==undefined)out.target=text(x.target,'Target ID');
++  if(x.focus!==undefined)out.focus=choice(x.focus,['center','engines','weapons','reactors','brain'] as const,'target preference');
++  if(x.targetPolicy!==undefined)out.targetPolicy=choice(x.targetPolicy,['threat','nearest','finish'] as const,'target policy');
++ }
++ if(type==='release'&&x.channels!==undefined){
++  if(!Array.isArray(x.channels)||x.channels.length>COMMAND_CHANNELS.length)throw Error('Channels must be an array of channel names');
++  out.channels=[...new Set(x.channels.map(c=>choice(c,COMMAND_CHANNELS,'channel')))];
++ }
++ return out;
++}
++/** Project grants rather than spreading transport objects into live authority state. */
++export function validateActorGrant(value:unknown):Omit<Actor,'team'|'parent'> {
++ if(!record(value))throw Error('Grant must be an object');const x=value;
++ const id=text(x.id,'Actor ID',48);if(!/^[a-zA-Z0-9_-]+$/.test(id)||['__proto__','constructor','prototype'].includes(id))throw Error('Invalid actor ID');
++ if(typeof x.enabled!=='boolean'||typeof x.canDelegate!=='boolean'||(x.canInstallCode!==undefined&&typeof x.canInstallCode!=='boolean'))throw Error('Invalid grant flags');
++ if(!Array.isArray(x.channels)||x.channels.length>4)throw Error('Invalid grant channels');
++ const channels=[...new Set(x.channels.map(c=>choice(c,COMMAND_CHANNELS,'channel')))];
++ let scope:Actor['scope'];if(x.scope==='all')scope='all';else{
++  if(!Array.isArray(x.scope)||x.scope.length>300)throw Error('Scope must be all or up to 300 ship IDs');scope=[...new Set(x.scope.map(id=>text(id,'Scope ID')))];
++ }
++ const out:Omit<Actor,'team'|'parent'>={id,name:text(x.name,'Actor name',64),scope,channels,observe:choice(x.observe,['fleet','scope'] as const,'observation scope'),priority:number(x.priority,'priority',0,100),expires:number(x.expires,'expiry',0,Number.MAX_SAFE_INTEGER),enabled:x.enabled,canDelegate:x.canDelegate,kind:choice(x.kind,['local','external'] as const,'actor kind')};
++ if(x.canInstallCode!==undefined)out.canInstallCode=x.canInstallCode as boolean;
++ if(x.policy!==undefined){const id=text(x.policy,'Policy ID');if(!Object.prototype.hasOwnProperty.call(DOCTRINES,id))throw Error('Unknown policy');out.policy=id as Actor['policy'];}
++ return out;
++}
+--- a/src/core/components.ts
++++ b/src/core/components.ts
+@@ -1,3 +1,4 @@
++import {dischargeAllowance} from './resources';
+ /** Capability gates independent of hull/faction names. Control and power are different graphs. */
+ import {Ship,Part} from './types';
+ const nerves=new WeakMap<Ship,{revision:number;sources:string;reached:Set<number>}>();
+@@ -9,7 +10,7 @@
+  if(!kinds.needed)return;
+  const available=new Set<number>();
+  for(const group of s.powerGroups||[]){
+-  const energy=group.reduce((n,p)=>n+(p.kind==='reactor'?p.output*Math.max(.15,p.hp/p.maxHp):p.kind==='capacitor'&&dt>0&&s.power.mode!=='charge'?Math.min(p.charge/dt,p.dischargeRate||45):0),0);
++  const energy=group.reduce((n,p)=>n+(p.kind==='reactor'?p.output*Math.max(.15,p.hp/p.maxHp):p.kind==='capacitor'&&dt>0&&s.power.mode!=='charge'?dischargeAllowance(p,dt)/dt:0),0);
+   const sources=group.filter(p=>p.controlSource&&p.hp>0),demand=sources.reduce((n,p)=>n+p.demand,0),supply=s.power.mode==='charge'?energy*.32:energy;
+   if(supply>=demand)for(const p of sources)available.add(p.id);
+  }
+--- a/src/core/fleet-support.ts
++++ b/src/core/fleet-support.ts
+@@ -8,14 +8,18 @@
+ import {mountHasLine,mountMuzzle} from './fire-control';
+ import {queryBodies} from './spatial';
+ import {dist,rotate} from './math';
+-const needs=new WeakMap<Ship,{revision:number;parts:Part[];work:number;priority:number}>();
+-/** Revision changes on damage and repair. Cache never contains another faction's data. */
++const needs=new WeakMap<Ship,{revision:number;parts:Part[];wounds:Part[]}>();
++const maintenancePriority=(p:Part)=>p.controlSource?8:p.kind==='reactor'?7:isWeapon(p.kind)?6:p.kind==='engine'?5:p.kind==='nanoforge'||p.kind==='repair'?4:p.kind==='armor'?2:1;
++/** Health revisions cache wound sorting; neural/power eligibility may change without damage. */
+ export function maintenanceNeed(s:Ship):{parts:Part[];work:number;priority:number} {
+- const cached=needs.get(s);if(cached&&cached.revision===s.revision)return cached;
+- const parts=s.parts.filter(p=>systemEnabled(p)&&p.hp<p.maxHp-.01);
+- const priority=(p:Part)=>p.controlSource?8:p.kind==='reactor'?7:isWeapon(p.kind)?6:p.kind==='engine'?5:p.kind==='nanoforge'||p.kind==='repair'?4:p.kind==='armor'?2:1;
+- parts.sort((a,b)=>priority(b)-priority(a)||(a.hp/a.maxHp-b.hp/b.maxHp)||a.id-b.id);
+- const result={revision:s.revision,parts,work:parts.reduce((n,p)=>n+p.maxHp-p.hp,0),priority:parts.length?priority(parts[0]):0};needs.set(s,result);return result;
++ let cached=needs.get(s);
++ if(!cached||cached.revision!==s.revision||cached.parts!==s.parts){
++  const wounds=s.parts.filter(p=>p.hp>0&&p.hp<p.maxHp-.01);
++  wounds.sort((a,b)=>maintenancePriority(b)-maintenancePriority(a)||(a.hp/a.maxHp-b.hp/b.maxHp)||a.id-b.id);
++  cached={revision:s.revision,parts:s.parts,wounds};needs.set(s,cached);
++ }
++ const parts=cached.wounds.filter(systemEnabled);
++ return{parts,work:parts.reduce((n,p)=>n+p.maxHp-p.hp,0),priority:parts.length?maintenancePriority(parts[0]):0};
+ }
+ function eligibleAlly(s:Ship,a:Ship):boolean {
+  return a!==s&&a.team===s.team&&!a.neutral&&a.parts.length>0&&(a.cap.generation>0||a.cap.stored>0)&&a.cap.controlledFraction!==0;
+@@ -39,6 +43,7 @@
+  return{from,to};
+ }
+ export function updateFleetSupport(w:World,dt:number):void {
++ if(!Number.isFinite(dt)||dt<=0)return;
+  for(const s of w.ships){
+   const mounts=(s.staticParts?.modules||s.parts).filter(p=>p.kind==='nanoforge'&&p.hp>0);
+   if(!mounts.length){if(s.support){s.support.phase='offline';s.support.reason='No surviving service module';s.support.stock=0;}continue;}
+--- /dev/null
++++ b/src/core/invariants.ts
+@@ -0,0 +1,72 @@
++/** Opt-in developer diagnostics: never a repair pass, never an agent observation.
++ * Run at a committed tick boundary. This checks safety invariants, not tactical quality.
++ */
++import {World,Ship,Part} from './types';
++import {DT} from './math';
++export interface InvariantIssue {path:string;message:string;}
++export interface WorldAudit {tick:number;ok:boolean;issues:InvariantIssue[];truncated:boolean;bodies:number;parts:number;projectiles:number;}
++export function auditWorld(w:World,maxIssues=100):WorldAudit {
++ const issues:InvariantIssue[]=[];let truncated=false,partCount=0;
++ const fail=(path:string,message:string)=>{if(issues.length<maxIssues)issues.push({path,message});else truncated=true;};
++ const numeric=(value:unknown,path:string,min=-Number.MAX_VALUE,max=Number.MAX_VALUE)=>{if(typeof value!=='number'||!Number.isFinite(value)||value<min-1e-6||value>max+1e-6)fail(path,`Expected finite value in [${min}, ${max}]`);};
++ numeric(w.tick,'tick',0,Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(w.tick))fail('tick','Expected integer tick');
++ numeric(w.time,'time',0);if(Math.abs(w.time-w.tick*DT)>1e-7)fail('time','Must equal tick × fixed dt');
++ numeric(w.rng,'rng',0,4294967295);numeric(w.nextId,'nextId',0,Number.MAX_SAFE_INTEGER);
++ const ids=new Set<string>(),material=new Set<string>();
++ for(const s of w.ships){
++  const at='ships.'+s.id;if(ids.has(s.id))fail(at,'Duplicate body ID');ids.add(s.id);
++  if(!s.root||s.team!==0&&s.team!==1)fail(at,'Invalid root/team');
++  for(const key of ['x','y','vx','vy','angle','omega'] as const)numeric(s[key],at+'.'+key);
++  for(const key of ['radius','inertia','originalMass','damageTaken','damageDealt'] as const)numeric(s[key],at+'.'+key,0);
++  for(const key of Object.keys(s.cap) as (keyof Ship['cap'])[]){const value=s.cap[key];if(typeof value==='number')numeric(value,at+'.cap.'+key,0);}
++  const owned=new Set(s.parts),local=new Map<number,Part>();
++  for(const p of s.parts){
++   partCount++;const path=at+'.parts.'+p.id,key=s.root+':'+p.id;
++   if(material.has(key))fail(path,'Physical part ID has two owners within one root');material.add(key);local.set(p.id,p);
++   if(!Number.isSafeInteger(p.id)||p.id<0)fail(path+'.id','Expected nonnegative integer part ID');
++   numeric(p.hp,path+'.hp',0,p.maxHp);numeric(p.maxHp,path+'.maxHp',Number.MIN_VALUE);numeric(p.mass,path+'.mass',0);
++   for(const k of ['x','y','gx','gy'] as const)numeric(p[k],path+'.'+k);
++   for(const k of ['demand','output','maxCharge','cooldown'] as const)numeric(p[k],path+'.'+k,k==='cooldown'?-DT:0);
++   numeric(p.charge,path+'.charge',0,p.maxCharge);
++   numeric(p.supplied,path+'.supplied',0,1.65);
++   if(p.regenCapacity!==undefined){numeric(p.regenCapacity,path+'.regenCapacity',0);numeric(p.regenCharge??0,path+'.regenCharge',0,p.regenCapacity);}
++   if(p.deck){numeric(p.deck.stock,path+'.deck.stock',0,p.deck.capacity);if(!Number.isInteger(p.deck.stock))fail(path+'.deck.stock','Craft inventory must be integral');numeric(p.deck.serial,path+'.deck.serial',0);}
++   if(p.controlRequired&&p.controlled!==true&&p.supplied>1e-7)fail(path,'Uncontrolled hardware cannot receive active supply');
++   if(!s.dirty&&p.hp<=0)fail(path,'Destroyed material remains after structural commit');
++  }
++  for(const [cell,p]of s.grid)if(!owned.has(p)||(!s.dirty&&p.hp<=0))fail(at+'.grid.'+cell,'Grid references unowned or destroyed material');
++  for(const p of s.parts)for(const id of p.links){const other=local.get(id);if(other&&p.hp>0&&other.hp>0&&!other.links.includes(p.id))fail(at+'.parts.'+p.id+'.links','Live electrical link is not reciprocal');}
++  for(let i=0;i<4;i++){numeric(s.shields[i],at+'.shields.'+i,0,s.cap.shieldMax[i]);numeric(s.cap.shieldMax[i],at+'.cap.shieldMax.'+i,0);}
++ }
++ const projectiles=new Set<number>();for(const p of w.projectiles){const at='projectiles.'+p.id;if(projectiles.has(p.id))fail(at,'Duplicate projectile ID');projectiles.add(p.id);for(const k of ['x','y','px','py','vx','vy'] as const)numeric(p[k],at+'.'+k);numeric(p.damage,at+'.damage',0);numeric(p.life,at+'.life',-DT);}
++ for(const [key,value]of Object.entries(w.metrics))numeric(value,'metrics.'+key,0);
++ const friendly=w.metrics.friendlyCollisionDamage||0,classified=(w.metrics.friendlyFleetCollisionDamage||0)+(w.metrics.friendlyFragmentCollisionDamage||0);
++ if(Math.abs(friendly-classified)>Math.max(1e-6,friendly*1e-9))fail('metrics.friendlyCollisionDamage','Inclusive damage must equal fleet + same-root damage');
++ return{tick:w.tick,ok:issues.length===0&&!truncated,issues,truncated,bodies:w.ships.length,parts:partCount,projectiles:w.projectiles.length};
++}
++export function assertWorld(w:World):WorldAudit {
++ const result=auditWorld(w);if(!result.ok)throw Error(`World invariant failure at tick ${w.tick}: `+result.issues.slice(0,12).map(e=>e.path+': '+e.message).join('; '));return result;
++}
++/** Canonical development-state witness. Deliberately not a save/restore or replay format.
++ * Excludes disposable derived query caches and host presentation state. Includes AI memory,
++ * RNG, inventories, authority, material, projectiles and sensor memories. */
++export function diagnosticState(w:World):unknown {
++ const {diagnostics,paused,speed,omniscient,contactCache,cachedSpatial,rockBodies,spatialCell,spatialLarge,...state}=w;
++ return {...state,ships:w.ships.map(s=>{const {grid,staticParts,powerGroups,powerGroupsRevision,structuralGraph,collisionHull,...body}=s;return body;})};
++}
++export function canonicalJSON(value:unknown):string {
++ const stack=new Set<object>();
++ const compare=(a:string,b:string)=>a<b?-1:a>b?1:0;
++ const encode=(x:unknown):unknown=>{
++  if(typeof x==='number'&&!Number.isFinite(x))throw Error('Nonfinite value in diagnostic state');
++  if(!x||typeof x!=='object')return x;
++  if(stack.has(x))throw Error('Cyclic diagnostic state');stack.add(x);
++  let result:unknown;
++  if(x instanceof Map)result=[...x.entries()].map(([k,v])=>[encode(k),encode(v)]).sort((a,b)=>compare(JSON.stringify(a),JSON.stringify(b)));
++  else if(x instanceof Set)result=[...x].map(encode).sort((a,b)=>compare(JSON.stringify(a),JSON.stringify(b)));
++  else if(Array.isArray(x))result=x.map(encode);
++  else {const out:Record<string,unknown>=Object.create(null);for(const k of Object.keys(x).sort()){const v=(x as Record<string,unknown>)[k];if(v!==undefined)out[k]=encode(v);}result=out;}
++  stack.delete(x);return result;
++ };
++ return JSON.stringify(encode(value));
++}
+--- /dev/null
++++ b/src/core/lifecycle.ts
+@@ -0,0 +1,27 @@
++/** Body lifecycle is an allowlist, never {...parent} plus an expanding reset blacklist.
++ * Physical parts transfer ownership. Morphology alone shares the root's birth design/ID allocator.
++ * No controller memory, cached routes, leases or service plans cross a physical split.
++ */
++import {Ship,Part,Capabilities} from './types';
++export function emptyCapabilities():Capabilities {
++ return {mass:0,integrity:0,generation:0,stored:0,powerUse:0,thrust:0,acceleration:0,turn:0,maxSpeed:0,weapons:0,armed:0,firepower:0,sensors:0,comms:0,jammer:0,repairRate:0,repairStock:0,scanBoost:0,shieldMax:[0,0,0,0],shieldRegen:[0,0,0,0],engines:0,sections:0,networks:0};
++}
++export interface FragmentPlacement {id:string;x:number;y:number;vx:number;vy:number;offsetX:number;offsetY:number;mass:number;time:number;}
++export function fragmentBody(parent:Ship,parts:Part[],at:FragmentPlacement):Ship {
++ return {
++  id:at.id,root:parent.root,name:`${parent.initial.name} · fragment`,hull:parent.hull,team:parent.team,
++  x:at.x,y:at.y,vx:at.vx,vy:at.vy,angle:parent.angle,omega:parent.omega,
++  parts,grid:new Map(),cellSize:parent.cellSize,offsetX:at.offsetX,offsetY:at.offsetY,radius:0,collisionHull:[],inertia:1,
++  compound:parent.compound,neutral:parent.neutral,stationGroup:parent.stationGroup,
++  morphology:parent.morphology,sortie:parent.sortie?{...parent.sortie}:undefined,
++  home:parent.home?{...parent.home}:undefined,lastPushedBy:parent.lastPushedBy?{...parent.lastPushedBy}:undefined,lastHullDamage:parent.lastHullDamage,
++  originalMass:at.mass,originalParts:parts.length,cap:emptyCapabilities(),
++  shields:[0,0,0,0],flash:[0,0,0,0],shieldDisruption:parent.shieldDisruption?.slice(),
++  power:{...parent.power},doctrine:parent.doctrine,intents:[],currentMission:{kind:'engage'},
++  activeBy:{movement:'captain',targeting:'captain',power:'captain',doctrine:'captain'},
++  trace:'Separated body; captain reassessing surviving capabilities',
++  desired:{x:at.x,y:at.y},desiredAngle:parent.angle,throttle:0,
++  navigation:{phase:'Reassessing separated section',brakingDistance:0},collisionGraceUntil:at.time+.8,
++  dirty:false,revision:parent.revision+1,hitFlash:0,initial:{...parent.initial},damageDealt:0,damageTaken:0,captainMemory:null
++ };
++}
+--- a/src/core/metabolism.ts
++++ b/src/core/metabolism.ts
+@@ -16,6 +16,7 @@
+  * an unpowered nerve. Calling this with dt=0 cannot charge, spend or heal anything.
+  */
+ export function prepareRegeneration(w:World,s:Ship,dt:number,wounds:number,growth:boolean):RegenerationBudget {
++ if(!Number.isFinite(dt)||dt<=0)return{available:0,spend:()=>{}};
+  const status=regenerationStatus(s),glands=s.parts.filter(p=>p.regenCapacity!==undefined&&systemEnabled(p)&&p.connected&&p.supplied>.01&&s.cap.brains);
+  status.passiveRate=intrinsicRepairRate(s);
+  status.capacity=glands.reduce((n,p)=>n+(p.regenCapacity||0),0);
+@@ -40,8 +41,9 @@
+   status.reason=status.active?'Spending regenerative charge; fabrication also consumes biomass':status.delay>0&&status.charge<status.capacity?'Hull impacts delay surge recharge; intrinsic mending continues':command==='hold'?'Holding surge reserve; intrinsic mending continues':status.charge<status.capacity-.001?'Powered glands rebuilding surge reserve':'Surge reserve ready';
+  };
+  describe();
++ let remaining=available;
+  return{available,spend:(amount:number)=>{
+-  const spent=clamp(amount,0,available);if(spent>0&&available>0)for(const q of sources)q.p.regenCharge=Math.max(0,(q.p.regenCharge||0)-spent*q.available/available);
++  const spent=Number.isFinite(amount)?clamp(amount,0,remaining):0;remaining-=spent;if(spent>0&&available>0)for(const q of sources)q.p.regenCharge=Math.max(0,(q.p.regenCharge||0)-spent*q.available/available);
+   status.charge=glands.reduce((n,p)=>n+(p.regenCharge||0),0);status.workSpent+=spent;w.metrics.regenWorkSpent=(w.metrics.regenWorkSpent||0)+spent;
+   if(status.charge<1e-7)status.active=false;describe();
+   s.cap.regenCharge=status.charge;s.cap.regenCapacity=status.capacity;
+--- a/src/core/operation-packs.ts
++++ b/src/core/operation-packs.ts
+@@ -1,11 +1,11 @@
+ /** Declarative expansion seam: fleets + deployment + existing terrain components.
+  * Adding another pack does not edit collision, victory, sensing or movement systems. */
+-import {Blueprint,HullId,ScenarioConfig,World,Vec} from './types';
++import {Blueprint,HullId,ScenarioConfig,World,Vec,FleetEntry,VisibilityMode} from './types';
+ import {blueprint} from './content';
+ import {dist} from './math';
+ import {event} from './ships';
+ export interface MapDefinition {name:string;briefing?:string;front:number;terrain:{kind:'asteroid'|'nebula';x:number;y:number;radius:number}[];labels:{text:string;point:Vec}[];}
+-export const MAPS:Record<string,MapDefinition>={
++export const MAPS={
+  ebbReach:{name:'EBB REACH',front:700,briefing:'A living reserve replenishes work, never fabrication mass. Break contact to recharge; rejoin before support is overwhelmed. Shields remain real intercepting fields.',terrain:[
+   {kind:'nebula',x:-1300,y:-2600,radius:700},{kind:'nebula',x:1600,y:2700,radius:700},{kind:'asteroid',x:100,y:-2400,radius:160},{kind:'asteroid',x:-100,y:2400,radius:160}],
+   labels:[{text:'EBB REACH / PRESSURE AND RECOVERY',point:{x:0,y:-3400}},{text:'OPEN CONTACT CHANNEL',point:{x:0,y:1300}}]},
+@@ -32,7 +32,9 @@
+   {kind:'nebula',x:-100,y:-650,radius:720},{kind:'nebula',x:140,y:750,radius:760},
+   {kind:'asteroid',x:20,y:0,radius:130},{kind:'asteroid',x:-160,y:-1150,radius:130},{kind:'asteroid',x:140,y:1350,radius:170}],
+   labels:[{text:'SPORE GARDEN / SENSORS DO NOT SEE THROUGH ROCK',point:{x:0,y:-2200}}]}
+-};
++} satisfies Record<string,MapDefinition>;
++export type MapId=keyof typeof MAPS;
++export interface OperationPackDefinition {map:MapId;visibility:VisibilityMode;meta:{number:string;title:string;description:string;detail:string;count:string;tactic:string};blue:FleetEntry[];red:FleetEntry[];}
+ const fit=(h:HullId,count:number,patch:Partial<Blueprint>={})=>({blueprint:blueprint(h,patch),count});
+ export const OPERATION_PACKS={
+  ebbandrend:{map:'ebbReach',visibility:'open' as const,meta:{number:'34',title:'EBB AND REND',description:'Hunger returns with the tide.',detail:'Command a Myriarch, spore stalkers and mandible hunters against a hollow shield fleet. Intrinsic tissue repair never spends biomass; regenerative surges recharge between pressure windows. Fabricating missing anatomy still costs finite carried material.',count:'NEW / LIVING AGAINST HOLLOW',tactic:'Watch the green surge reserve in the inspector. Hold reserve for a slow recovery or use Mend now. Stalkers and depleted, wounded maulers make bounded withdrawals and rejoin. Get mandibles onto actual material; inside a field, a shield is not body armor. Severed brainless limbs never recover.'},
+@@ -62,10 +64,10 @@
+  sporegarden:{map:'sporeGarden',visibility:'sensors' as const,meta:{number:'29',title:'WHERE THE SPORES SLEEP',description:'Withdraw. Mend. Return.',detail:'Command living stalkers among nebulae and finite rock bodies. Guided spores need earned tracks; wounded stalkers mend and recharge their surge reserve while withdrawing, then rejoin the fight.',count:'NEW / LIVING SKIRMISH',tactic:'Watch the separate surge reserve and finite fabrication mass. Regrowth consumes finite biomass and spreads from surviving, controlled tissue. A destroyed brain stays destroyed. A severed sensory crown cannot acquire targets for the rest of a brainless limb.'},
+   blue:[fit('bastionleaf',1),fit('vesper',3),fit('gnath',4)],
+   red:[fit('atlas',1,{weapon:'beam',reactorType:'fusion'}),fit('cormorant',3,{weapon:'plasma'}),fit('needle',5,{weapon:'beam'})]}
+-};
+-export function operationPack(mode:string){return OPERATION_PACKS[mode as keyof typeof OPERATION_PACKS];}
++} satisfies Record<string,OperationPackDefinition>;
++export function operationPack(mode:string){return Object.prototype.hasOwnProperty.call(OPERATION_PACKS,mode)?OPERATION_PACKS[mode as keyof typeof OPERATION_PACKS]:undefined;}
+ export function configurePack(w:World):void {
+- const pack=operationPack(w.mode);if(!pack)return;const map=MAPS[pack.map];
++ const pack=operationPack(w.mode);if(!pack)return;const map:MapDefinition=MAPS[pack.map];
+  if(!w.initialConfig.visibility)w.visibility=pack.visibility;
+  w.terrain=[];
+  for(const team of [0,1] as const){
+--- a/src/core/permissions.ts
++++ b/src/core/permissions.ts
+@@ -1,8 +1,9 @@
++import {validateOrder,validateActorGrant,COMMAND_CHANNELS} from './commands';
+ import { Actor, Channel, Intent, OrderRequest, Receipt, Ship, World } from './types';
+ import { clamp, deepClone, finite } from './math';
+ import { DOCTRINES } from './content';
+ import { event, inScope, ownsDescendant } from './ships';
+-export const CHANNELS: Channel[] = ['movement', 'targeting', 'power', 'doctrine'];
++export const CHANNELS: Channel[] = [...COMMAND_CHANNELS];
+ export function permitted(w: World, a: Actor, s: Ship, c: Channel): boolean {
+     let p: Actor | undefined = a;
+     const visited = new Set<string>();
+@@ -19,6 +20,7 @@
+     return false;
+ }
+ export function createActor(w: World, parentId: string, input: Omit<Actor, 'team' | 'parent'>): Actor {
++    input = validateActorGrant(input);
+     const parent = w.actors.find(a => a.id === parentId);
+     if (!parent || !ownsDescendant(w, parent) || !parent.canDelegate)
+         throw Error('Delegation is not granted');
+@@ -63,51 +65,9 @@
+     const a = w.actors.find(a => a.id === actorId);
+     if (!a || !ownsDescendant(w, a))
+         return reject('Unknown, revoked, or expired actor');
+-    if (!raw || typeof raw !== 'object' || !Array.isArray(raw.ships) || raw.ships.length < 1 || raw.ships.length > 300 || raw.ships.some(x => typeof x !== 'string'))
+-        return reject('Select 1–300 ship IDs');
+-    if (!['mission', 'power', 'target', 'doctrine', 'release', 'manual', 'flight'].includes(raw.type))
+-        return reject('Unknown command type');
+-    if (raw.duration !== undefined && (!finite(raw.duration) || raw.duration < 0 || raw.duration > 86400))
+-        return reject('Invalid duration');
+-    if (raw.priority !== undefined && (!finite(raw.priority) || raw.priority < 0 || raw.priority > a.priority))
+-        return reject('Priority exceeds authority');
+-    if (raw.note !== undefined && (typeof raw.note !== 'string' || raw.note.length > 240))
+-        return reject('Note too long');
+-    let c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight') ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+-    if (raw.type === 'mission') {
+-        const m = raw.mission;
+-        if (!m || !['engage', 'move', 'hold','ram','push','broadside','strike', 'orbit', 'escort', 'retreat', 'flank'].includes(m.kind))
+-            return reject('Invalid mission');
+-        if (m.point && (!finite(m.point.x) || !finite(m.point.y) || Math.abs(m.point.x) > 250000 || Math.abs(m.point.y) > 250000))
+-            return reject('Waypoint out of bounds');
+-        if (m.kind === 'move' && !m.point)
+-            return reject('Move needs a waypoint');
+-        if (m.range !== undefined && (!finite(m.range) || m.range < 0 || m.range > 100000))
+-            return reject('Invalid range');
+-        if (m.leash !== undefined && (!finite(m.leash) || m.leash < 0 || m.leash > 200000))
+-            return reject('Invalid leash');
+-        if (m.facing !== undefined && !finite(m.facing))
+-            return reject('Invalid facing');
+-        if (m.side !== undefined && m.side !== 1 && m.side !== -1)
+-            return reject('Side must be -1 or 1');
+-        if (m.target !== undefined && typeof m.target !== 'string')
+-            return reject('Invalid target');
+-    }
+-    if (raw.type === 'power') {
+-        const p = raw.power;
+-        if (!p || p.regeneration!==undefined&&!['auto','hold','burst'].includes(p.regeneration) || p.mode!==undefined&&!['normal','charge','burst'].includes(p.mode) || ![p.engines, p.weapons, p.shields].every(x => finite(x) && x >= 0 && x <= 1) || p.engines + p.weapons + p.shields < .01)
+-            return reject('Power weights must be finite fractions (0–1)');
+-    }
+-    if(raw.type==='flight'&&!['auto','hold','recall','defend','assault'].includes(raw.flightMode||''))return reject('Invalid flight mode');
+-    if (raw.type === 'doctrine' && (!raw.doctrine || !Object.prototype.hasOwnProperty.call(DOCTRINES, raw.doctrine)))
+-        return reject('Unknown doctrine');
+-    if(raw.targetPolicy!==undefined&&!['threat','nearest','finish'].includes(raw.targetPolicy))return reject('Invalid target policy');
+-    if (raw.type === 'target' && raw.focus !== undefined && !['center', 'engines', 'weapons','reactors','brain'].includes(raw.focus))
+-        return reject('Invalid target preference');
+-    if (raw.type === 'manual' && (!raw.manual || ![raw.manual.heading, raw.manual.throttle, raw.manual.strafe].every(finite) || Math.abs(raw.manual.throttle) > 1 || Math.abs(raw.manual.strafe) > 1))
+-        return reject('Invalid control setpoint');
+-    if (raw.type === 'release' && raw.channels && raw.channels.some(v => !CHANNELS.includes(v)))
+-        return reject('Invalid channel');
++    try { raw = validateOrder(raw); } catch(error) { return reject(error instanceof Error ? error.message : 'Invalid command'); }
++    if (raw.priority !== undefined && raw.priority > a.priority) return reject('Priority exceeds authority');
++    const c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight') ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+     const requestedTarget = raw.target ?? raw.mission?.target;
+     if (requestedTarget) {
+         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
+--- /dev/null
++++ b/src/core/reporting.ts
+@@ -0,0 +1,18 @@
++/** Player reports and external diagnostics share the observation boundary.
++ * Full-world invariant/state inspection belongs to the developer harness, not this export.
++ */
++import {World} from './types';
++import {observe} from './observation';
++import {deepClone} from './math';
++export function reportFacts(w:World,actorId:string,limit=100) {
++ const observation=observe(w,actorId),actor=w.actors.find(a=>a.id===actorId)!;
++ const allowed=new Set(observation.ships.map(s=>s.id));
++ const orders=w.commandLog.filter(entry=>w.actors.find(a=>a.id===entry.actor)?.team===actor.team&&(actor.observe==='fleet'||entry.actor===actor.id))
++  .map(entry=>({...entry,order:{...entry.order,ships:entry.order.ships.filter(id=>actor.observe==='fleet'||allowed.has(id))}}))
++  .filter(entry=>entry.order.ships.length>0);
++ const count=Math.max(0,Math.min(20000,Number.isFinite(limit)?Math.floor(limit):100));
++ return {observation,metrics:w.ended||w.visibility==='open'||w.omniscient?{...w.metrics}:null,
++  commands:deepClone(count?orders.slice(-count):[]),
++  commandHistory:{retained:orders.length,exported:Math.min(count,orders.length),boundedLog:w.commandLog.length>=20000,completeReplay:false},
++  note:'Actor-scoped diagnostic snapshot, not a save or complete replay. Hidden live global counters and opposing orders are withheld. Sandbox edits and asynchronous custom-code timing are not reconstructed.'};
++}
+--- /dev/null
++++ b/src/core/resources.ts
+@@ -0,0 +1,17 @@
++/** Stored-energy throughput is local to each physical capacitor. Empty banks add no rate.
++ * Draining an enemy bank or paying a launch impulse is a separate instantaneous transaction.
++ */
++import {Part} from './types';
++export function dischargeAllowance(p:Part,dt:number):number {
++ if(!Number.isFinite(dt)||dt<=0||p.hp<=0)return 0;
++ return Math.max(0,Math.min(p.charge,Math.max(0,p.dischargeRate??45)*dt));
++}
++export function dischargePower(parts:readonly Part[],dt:number):number {
++ return dt>0&&Number.isFinite(dt)?parts.reduce((n,p)=>n+dischargeAllowance(p,dt),0)/dt:0;
++}
++/** Returns actual MJ spent; every source obeys its own MW ceiling. */
++export function drawCapacitors(parts:readonly Part[],energy:number,dt:number):number {
++ if(!Number.isFinite(energy)||energy<=0)return 0;
++ let remaining=energy;for(const p of parts){const use=Math.min(remaining,dischargeAllowance(p,dt));p.charge-=use;remaining-=use;if(remaining<=1e-9)break;}
++ return energy-remaining;
++}
+--- a/src/core/ships.ts
++++ b/src/core/ships.ts
+@@ -1,3 +1,6 @@
++import {emptyCapabilities,fragmentBody} from './lifecycle';
++export {emptyCapabilities} from './lifecycle';
++import {dischargePower,drawCapacitors} from './resources';
+ import {REGENERATION} from './metabolism';
+ import {endIndexPhase} from './spatial';
+ import {initializeMorphology,repairAndRegrow} from './regeneration';
+@@ -12,7 +15,6 @@
+ import { key, CELL, clamp, rotate } from "./math";
+ import { HULLS, PARTS, DEFAULT_POWER, isWeapon, blueprint, ARMORS, REACTORS } from "./content";
+ import { Actor, Blueprint, Capabilities, Part, PartKind, Ship, Team, World } from './types';
+-export function emptyCapabilities(): Capabilities { return { mass: 0, integrity: 0, generation: 0, stored: 0, powerUse: 0, thrust: 0, acceleration: 0, turn: 0, maxSpeed: 0, weapons: 0, armed: 0, firepower: 0, sensors: 0, comms: 0, jammer: 0, repairRate: 0, repairStock: 0, scanBoost: 0, shieldMax: [0, 0, 0, 0], shieldRegen: [0, 0, 0, 0], engines: 0, sections: 0, networks: 0 }; }
+ 
+ export function rebuildGrid(s: Ship): void { populateGrid(s); s.radius=Math.max(5,...s.parts.filter(p=>p.hp>0).map(p=>Math.hypot(p.x,p.y)+Math.hypot(tileWidth(p),tileHeight(p))*.5)); rebuildHull(s); s.powerGroups=undefined; s.staticParts=undefined; }
+ 
+@@ -244,6 +246,7 @@
+ 
+ /** Power topology is cached until a module/link changes. Storage obeys finite energy and discharge rate. */
+ export function resolvePower(s:Ship,dt:number):void{
++ if(!Number.isFinite(dt)||dt<0)throw Error('Power interval must be finite and nonnegative');
+  let cache=s.staticParts;
+  if(!cache||cache.revision!==s.revision||cache.alive.length!==s.parts.length||cache.modules.some(p=>p.hp<=0)){
+     const alive=s.parts.filter(p=>p.hp>0),modules=alive.filter(p=>p.kind!=='armor'&&p.kind!=='structure');let mass=0,integrity=0;
+@@ -269,7 +272,7 @@
+   const generation=group.reduce((v,p)=>v+(p.kind==='reactor'&&systemEnabled(p)?p.output*clamp(p.hp/p.maxHp,.15,1):0),0),caps=group.filter(p=>p.kind==='capacitor');
+   const activeLoad=(p:Part)=>p.kind!=='hangar'||(p.deck?.stock||0)>0;
+   const charge=caps.reduce((v,p)=>v+p.charge,0),demand=group.reduce((v,p)=>v+(activeLoad(p)?p.demand*burst:0),0);
+-  const discharge=dt>0&&!chargeMode?Math.min(Math.max(0,demand-generation),charge/dt,caps.reduce((v,p)=>v+(p.dischargeRate??45),0)):0;
++  const discharge=dt>0&&!chargeMode?Math.min(Math.max(0,demand-generation),dischargePower(caps,dt)):0;
+   const supply=chargeMode?generation*.32:generation+discharge;
+   if(supply>0){cap.networks++;for(const p of group)p.connected=systemEnabled(p);}
+   const operational=group.filter(systemEnabled);
+@@ -293,7 +296,7 @@
+   cap.fireControl=Math.max(cap.fireControl||1,1+control);cap.cooling=Math.max(cap.cooling||1,1+cooling);
+   const net=generation-used;
+   if(dt>0){if(net>=0){let spare=net*dt;for(const p of caps){const n=Math.min(spare,p.maxCharge-p.charge);p.charge+=n;spare-=n;}}
+-   else{let need=-net*dt;for(const p of caps){const n=Math.min(need,p.charge);p.charge-=n;need-=n;}}}
++   else{drawCapacitors(caps,-net*dt,dt);}}
+   cap.generation+=generation;cap.powerUse+=used;cap.stored+=caps.reduce((v,p)=>v+p.charge,0);cap.discharge+=Math.max(0,used-generation);
+  }
+  cap.anchored=modules.some(p=>p.kind==='anchor');cap.tracking=0;
+@@ -421,7 +424,7 @@
+         const cx = group.reduce((v, p) => v + p.x * p.mass, 0) / mass, cy = group.reduce((v, p) => v + p.y * p.mass, 0) / mass;
+         const v = rotate(cx, cy, s.angle);
+         const id = `${s.root}-f${++w.nextId}`;
+-        const fragment: Ship = { ...s, id, name: `${s.initial.name} · fragment`, x: s.x + v.x, y: s.y + v.y, vx: s.vx - s.omega * v.y, vy: s.vy + s.omega * v.x, parts: group, offsetX: s.offsetX + cx, offsetY: s.offsetY + cy, grid: new Map(), cap: emptyCapabilities(), shields: s.shields.map(v => v * mass / Math.max(1, s.cap.mass)), flash: [0, 0, 0, 0], intents: [], originalMass: mass, originalParts: group.length, damageTaken: 0, damageDealt: 0, revision: s.revision+1, powerGroups:undefined, staticParts:undefined, structuralGraph:undefined, customCaptain: undefined, captainMemory: null, combat:undefined, support:undefined, maneuver:undefined, departure:undefined, pushPlan:undefined, grapple:undefined, assault:undefined, attackRun:undefined, wingPlan:undefined, trafficSlot:undefined, behaviorMemory:undefined, tactical:undefined, engagement:undefined, growth:undefined, regeneration:undefined,lastHullDamage:s.lastHullDamage, shieldDisruption:s.shieldDisruption?.slice() };
++        const fragment = fragmentBody(s,group,{id,x:s.x+v.x,y:s.y+v.y,vx:s.vx-s.omega*v.y,vy:s.vy+s.omega*v.x,offsetX:s.offsetX+cx,offsetY:s.offsetY+cy,mass,time:w.time});
+         for (const p of group) {
+             p.x -= cx;
+             p.y -= cy;
+--- a/src/core/simulation.ts
++++ b/src/core/simulation.ts
+@@ -1,3 +1,4 @@
++import {validateScenario} from './validation';
+ import {contactSurface,predictedContact} from './fire-control';
+ import {updateFleetSupport} from './fleet-support';
+ import {specialistMotion} from './specialist-behaviors';
+@@ -36,6 +37,7 @@
+ import { rebuildGrid } from './ships';
+ import { issue } from './permissions';
+ export function createWorld(config: ScenarioConfig): World {
++    config = validateScenario(config);
+     const w: World = { version: 1, seed: config.seed, rng: config.seed >>> 0, tick: 0, time: 0, nextId: 1, ships: [], projectiles: [], effects: [], terrain: [], actors: [{ id: 'player', name: 'Fleet command', team: 0, scope: 'all', observe: 'fleet', channels: ['movement', 'targeting', 'power', 'doctrine'], priority: 100, canDelegate: true, expires: 86400, enabled: true, kind: 'player', canInstallCode: true }, { id: 'opponent', name: 'Opposing command', team: 1, scope: 'all', observe: 'fleet', channels: ['movement', 'targeting', 'power', 'doctrine'], priority: 100, canDelegate: true, expires: 86400, enabled: true, kind: 'player', canInstallCode: true }], events: [], eventSeq: 0, contacts: [new Map(), new Map()], localContacts: new Map(), mode: config.mode, width: 5200, height: 3800, paused: true, speed: 1, visibility:config.visibility||'sensors', omniscient: false, commandLog: [], initialConfig: JSON.parse(JSON.stringify(config)), winner: null, ended: false, metrics: { shots: 0, hits: 0, splits: 0, partsLost: 0, rejected: 0, collisions: 0, collisionDamage: 0, intercepted: 0, repaired: 0 }, impactPairs: new Map(), contactCache: new Map(), cachedSpatial: new Map() };
+     let counts: number[];
+     switch (config.mode) {
+@@ -642,6 +644,7 @@
+  for(const s of w.ships.slice())if(s.dirty){splitDisconnected(w,s);resolvePower(s,0);}
+ }
+ export function step(w: World, steps = 1): void {
++ if(!Number.isSafeInteger(steps)||steps<0)throw Error('Step count must be a nonnegative safe integer');
+  for(let n=0;n<steps;n++){
+   w.tick++;w.time=w.tick*DT;
+   w.diagnostics={phase:'arrivals',phases:[],activeBodies:0,passiveBodies:0,spatialQueries:0,spatialCandidates:0,bruteCandidates:0};
+--- a/src/core/types.ts
++++ b/src/core/types.ts
+@@ -470,18 +470,13 @@
+     breachQueue?: {source?:string;owner:string;x:number;y:number;energy:number;radius:number}[];
+     tileCount?: number;
+ }
++export interface FleetEntry {blueprint:Blueprint;count:number;}
+ export interface ScenarioConfig {
+     visibility?:VisibilityMode;
+-    mode: 'secondnature' | 'firsthunger' | 'nervecut' | 'sporegarden' | 'tutorial' | 'duel' | 'damage' | 'skirmish' | 'grand' | 'nebula' | 'collision' | 'convoy' | 'relay' | 'siege' | 'scale' | 'station' | 'ramming' | 'bombing' | 'metropolis' | 'reactors' | 'broadside' | 'trench' | 'strike' | 'shapes' | 'carrier' | 'halo' | 'alienfleet' | 'reactorrun' | 'salvage' | 'endless' | 'custom';
++    mode: keyof typeof import('./operation-packs').OPERATION_PACKS | 'secondnature' | 'firsthunger' | 'nervecut' | 'sporegarden' | 'tutorial' | 'duel' | 'damage' | 'skirmish' | 'grand' | 'nebula' | 'collision' | 'convoy' | 'relay' | 'siege' | 'scale' | 'station' | 'ramming' | 'bombing' | 'metropolis' | 'reactors' | 'broadside' | 'trench' | 'strike' | 'shapes' | 'carrier' | 'halo' | 'alienfleet' | 'reactorrun' | 'salvage' | 'endless' | 'custom';
+     seed: number;
+-    blue?: {
+-        blueprint: Blueprint;
+-        count: number;
+-    }[];
+-    red?: {
+-        blueprint: Blueprint;
+-        count: number;
+-    }[];
++    blue?: FleetEntry[];
++    red?: FleetEntry[];
+     terrain?: boolean;
+ }
+ export interface OwnShipView {
+--- a/src/core/validation.ts
++++ b/src/core/validation.ts
+@@ -4,7 +4,7 @@
+ import { Blueprint, ScenarioConfig } from './types';
+ export function validateBlueprint(value: unknown): Blueprint {
+     const x = value as Blueprint;
+-    if (!x || typeof x !== 'object' || !Object.prototype.hasOwnProperty.call(HULLS, x.hull))
++    if (!x || typeof x !== 'object' || Array.isArray(x) || !Object.prototype.hasOwnProperty.call(HULLS, x.hull))
+         throw Error('Unknown hull');
+     if (typeof x.name !== 'string' || x.name.length < 1 || x.name.length > 64)
+         throw Error('Name must be 1–64 characters');
+@@ -24,12 +24,13 @@
+ 
+ export function validateScenario(value: unknown): ScenarioConfig {
+     const x = value as ScenarioConfig;
+-    if (!x || !Object.prototype.hasOwnProperty.call(SCENARIOS,x.mode) || !finite(x.seed) || !Number.isInteger(x.seed) || x.seed < 0 || x.seed > 4294967295)
++    if (!x || typeof x!=='object' || Array.isArray(x) || !Object.prototype.hasOwnProperty.call(SCENARIOS,x.mode) || !finite(x.seed) || !Number.isInteger(x.seed) || x.seed < 0 || x.seed > 4294967295)
+         throw Error('Invalid scenario mode or seed');
+     if(x.visibility!==undefined&&!['sensors','civic','open'].includes(x.visibility))throw Error('Invalid visibility mode');
++    if(x.terrain!==undefined&&typeof x.terrain!=='boolean')throw Error('Terrain must be a boolean');
+     const result: ScenarioConfig = { mode: x.mode, seed: x.seed, terrain: Boolean(x.terrain),visibility:x.visibility };
+     for (const side of ['blue', 'red'] as const) {
+-        if (x[side]) {
++        if (x[side]!==undefined) {
+             if (!Array.isArray(x[side]) || x[side]!.length > 12)
+                 throw Error('At most 12 fleet entries');
+             let total = 0;
+--- a/src/web/main.ts
++++ b/src/web/main.ts
+@@ -1,3 +1,4 @@
++import {reportFacts} from '../core/reporting';
+ import {capabilityReason} from '../core/components';
+ import {raycastTile,segmentPolygon,tilePolygon} from '../core/tiles';
+ import {mountStats,broadsideBearing} from '../core/fire-control';
+@@ -96,7 +97,7 @@
+         const params = new URLSearchParams(location.search);
+         const scenario = params.get('scenario');
+         if (scenario && Object.prototype.hasOwnProperty.call(SCENARIOS, scenario)) {
+-            this.loadScenario({ mode: scenario as ScenarioConfig['mode'], seed: Number(params.get('seed')) || 42 }, params.get('autoplay') === '1');
++            this.loadScenario({ mode: scenario as ScenarioConfig['mode'], seed: params.has('seed') && /^\d+$/.test(params.get('seed')!) && Number(params.get('seed'))<=4294967295 ? Number(params.get('seed')) : 42 }, params.get('autoplay') === '1');
+         }
+         else
+             this.panels.scenarios(true);
+@@ -108,7 +109,7 @@
+         $('btn-report').onclick = () => this.exportDiagnostics();
+         setInterval(() => void this.bridge.sync(), 400);
+         requestAnimationFrame(t => this.frame(t));
+-        (window as unknown as {ironChoir: unknown}).ironChoir = { version: '0.13.0', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => issue(this.world, actor, order), scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { step(this.world, n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
++        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => issue(this.world, actor, order), scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { step(this.world, n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
+     }
+ selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
+ select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
+@@ -691,8 +692,9 @@
+     this.renderUI(true); // Stay paused. Recovery never advances the battle blindly.
+ }
+ diagnostics() {
++    const facts=reportFacts(this.world,'player');
+     return {
+-        format: 'iron-choir-dogfood/1', version: '0.13.0',
++        format: 'iron-choir-dogfood/1', version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development',
+         sourceHash: document.querySelector('meta[name="iron-choir-source"]')?.getAttribute('content') || 'development',
+         userAgent: navigator.userAgent,
+         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
+@@ -701,9 +703,8 @@
+         scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+         camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
+         performance: { fps: this.fps, meanStepMs: this.stepMs,requestedSpeed:this.world.speed,effectiveSpeed:this.effectiveSpeed },
+-        metrics: { ...this.world.metrics }, errors: this.runtimeErrors.slice(),
+-        commands: this.world.commandLog.slice(-100), observation: observe(this.world, 'player'),
+-        note: 'Local diagnostic snapshot, not a save or a complete replay. No bridge tokens, URL, or agent code included.'
++        ...facts, errors: this.runtimeErrors.slice(),
++        note: facts.note + ' No bridge tokens, URL, or agent code included.'
+     };
+ }
+ exportDiagnostics() { download(`iron-choir-report-${this.world.mode}-${this.world.seed}-t${this.world.tick}.json`, this.diagnostics()); toast('Local report exported: build, seed, recent orders, observations, and runtime health.'); }
+--- a/src/web/panels.ts
++++ b/src/web/panels.ts
+@@ -1,3 +1,4 @@
++import {reportFacts} from '../core/reporting';
+ import {mountStats} from '../core/fire-control';
+ import {dist} from '../core/math';
+ import {tileWidth,tileHeight} from '../core/tiles';
+@@ -37,7 +38,7 @@
+         this.app.world.paused = this.wasPaused; this.app.accumulator = 0; this.app.renderUI(true); }
+ scenarios(first = false) {
+         const card=(key:string)=>{const s=SCENARIOS[key];return `<button class="scenario-card ${key==='ebbandrend'?'featured':''}" data-scenario="${key}"><span class="number">${s.number} / ${key==='ebbandrend'?'NEW / RECOMMENDED':MAIN_SCENARIOS.includes(key)?'OPERATION':'LABORATORY'}</span><span class="card-art">${['shapes','halo','alienfleet','carrier'].includes(key)?'◇':key==='nebula'?'◌':'◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`;};
+-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / RESEARCH BUILD 0.13</span><h2>Ebb and Rend.</h2><p class="intro">Intrinsic living repair, rechargeable regenerative surges, articulated mandibles and stronger physical shield frames. Pressure interrupts recovery; a protected retreat creates another attack window.</p><div class="scenario-grid">${MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(SCENARIOS).length-MAIN_SCENARIOS.length-1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(SCENARIOS).filter(k=>k!=='custom'&&!MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
++        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / RESEARCH BUILD 0.14</span><h2>Keystone.</h2><p class="intro">The complete fleet sandbox, with hardened resource accounting, independent fragments and validated content. Choose an operation; inspect the physical reasons behind each outcome.</p><div class="scenario-grid">${MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(SCENARIOS).length-MAIN_SCENARIOS.length-1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(SCENARIOS).filter(k=>k!=='custom'&&!MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+         document.querySelectorAll<HTMLElement>('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario as ScenarioConfig['mode']; const seed = Number($<HTMLInputElement>('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed,visibility:$<HTMLSelectElement>('scenario-visibility').value==='default'?undefined:$<HTMLSelectElement>('scenario-visibility').value as import('../core/types').VisibilityMode }, true); });
+         $('import-scenario').onclick = () => $('scenario-file').click();
+         $('scenario-file').onchange = async (e) => {
+@@ -282,7 +283,7 @@
+ analysis() {
+         const w = this.app.world, own = w.ships.filter(s => s.team === 0);
+         this.open('analysis', `<div class="modal-body"><span class="eyebrow">AFTER ACTION / ${w.paused ? 'SIMULATION PAUSED' : 'LIVE SNAPSHOT'}</span><h2>${w.ended ? (w.winner === 0 ? 'The fleet holds.' : 'An expensive lesson.') : 'Read the battle, not just the result.'}</h2><p class="intro">${clock(w.time)} elapsed. Actual module losses and command provenance explain why ships behaved the way they did. Global counters are hidden during fog-limited live play. No generated explanations or invented efficiency scores.</p><div class="summary-stats"><div><strong>${w.ended || w.omniscient ? w.metrics.shots.toLocaleString() : '—'}</strong><span>SHOTS FIRED / BOTH SIDES</span></div><div><strong>${w.ended || w.omniscient ? w.metrics.partsLost.toLocaleString() : '—'}</strong><span>SECTIONS DESTROYED</span></div><div><strong>${w.ended || w.omniscient ? w.metrics.splits : '—'}</strong><span>STRUCTURAL SEPARATIONS</span></div><div><strong>${own.filter(s => combatPower(s) > 0).length}</strong><span>FRIENDLY COMBAT BODIES</span></div></div><div class="table-wrap"><table><thead><tr><th>VESSEL</th><th>INTEGRITY</th><th>POWER</th><th>ACCELERATION</th><th>BATTERIES</th><th>DEALT / TAKEN*</th><th>INTENT</th></tr></thead><tbody>${own.slice(0, 90).map(s => `<tr><td>${esc(s.name)} <span class="subtle">${esc(s.id)}</span></td><td>${Math.round(s.cap.integrity * 100)}%</td><td>${Math.round(s.cap.generation)} MW</td><td>${s.cap.acceleration.toFixed(1)} m/s²</td><td>${s.cap.weapons}</td><td>${Math.round(s.damageDealt)} / ${Math.round(s.damageTaken)}</td><td>${esc(s.currentMission.kind)}</td></tr>`).join('')}</tbody></table></div><p class="note">* Damage is prototype damage units, including shield absorption. Rows are surviving physical bodies; fragments have their own local integrity baseline. Fleet results should be interpreted alongside section losses, not by averaging fragment integrity.</p><div class="fitting-actions"><button class="primary" id="export-report">Export telemetry</button><button class="secondary" id="export-scenario">Export starting scenario</button><button class="secondary" id="reset-seed">Run the same seed again</button></div><h3 style="margin-top:28px;font-weight:500">Command and damage log</h3><div class="code-block" style="max-height:300px;overflow:auto">${w.events.filter(e => e.team === 0).slice(-100).map(e => `[${clock(e.time)}] ${esc(e.kind.toUpperCase())} ${e.actor ? '[' + esc(e.actor) + '] ' : ''}${esc(e.text)}`).join('<br>')}</div></div>`);
+-        $('export-report').onclick = () => download(`iron-choir-report-seed-${w.seed}.json`, { format: 'iron-choir/report-v1', version: '0.3.0', seed: w.seed, mode: w.mode, ticks: w.tick, metrics: w.ended || w.omniscient ? w.metrics : null, observation: observe(w, 'player'), commandLog: w.commandLog, initialConfig: w.initialConfig, note: 'An audit/telemetry export, not a full checkpoint. Sandbox edits and live custom-code timing are not reconstructible from this export alone.' });
++        $('export-report').onclick = () => download(`iron-choir-report-seed-${w.seed}.json`, { format: 'iron-choir/report-v1', version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', seed: w.seed, mode: w.mode, ticks: w.tick, ...reportFacts(w,'player',20000), initialConfig: w.initialConfig });
+         $('export-scenario').onclick = () => download('iron-choir-scenario.json', w.initialConfig);
+         $('reset-seed').onclick = () => { this.close(false); this.app.loadScenario(w.initialConfig, true); };
+     }
+--- /dev/null
++++ b/tests/contracts.cjs
+@@ -0,0 +1,89 @@
++"use strict";
++/** v0.14 seams: resources, lifecycle, untrusted commands, extension/data contracts. */
++const assert=require('node:assert/strict'),fs=require('node:fs');
++const {test,done}=require('./harness.cjs')('contracts');
++const {createWorld,step,cutShip,disableSubsystem,exciseTissue}=require('../dist/modules/core/simulation');
++const {makeShip,resolvePower,damagePart,splitDisconnected,repairSurvivors}=require('../dist/modules/core/ships');
++const {blueprint,HULLS,WEAPONS}=require('../dist/modules/core/content');
++const {validateOrder,validateActorGrant}=require('../dist/modules/core/commands');
++const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
++const {dischargeAllowance,dischargePower,drawCapacitors}=require('../dist/modules/core/resources');
++const {prepareRegeneration}=require('../dist/modules/core/metabolism');
++const {maintenanceNeed,updateFleetSupport}=require('../dist/modules/core/fleet-support');
++const {setVisibility,refreshSensors}=require('../dist/modules/core/observation');
++const {fragmentBody}=require('../dist/modules/core/lifecycle');
++const {auditWorld,assertWorld,diagnosticState,canonicalJSON}=require('../dist/modules/core/invariants');
++const {reportFacts}=require('../dist/modules/core/reporting');
++const {CONTENT_CATALOG,inspectCatalog,assertCatalog}=require('../dist/modules/core/catalog-validation');
++const {operationPack}=require('../dist/modules/core/operation-packs');
++const {validateScenario}=require('../dist/modules/core/validation');
++const near=(a,b,e=1e-6)=>assert(Math.abs(a-b)<=e,`${a} != ${b}`);
++const make=(h='gnath',id='b1',team=0,x=0,y=0)=>makeShip(blueprint(h),id,team,x,y,team?Math.PI:0);
++const world=()=>createWorld({mode:'duel',seed:42});
++const custom=(h='gnath')=>{const w=world(),s=make(h);w.ships=[s,make('atlas','r1',1,10000)];w.terrain=[];w.bounds=undefined;return{w,s};};
++const grant=(id,ships)=>({id,name:id,scope:ships,observe:'scope',channels:['movement'],kind:'external',enabled:true,canDelegate:false,priority:20,expires:300});
++const measure={};
++const malformed=[
++ ['release-string',{type:'release',channels:'movement'}],['release-object',{type:'release',channels:{some:1}}],
++ ['release-null',{type:'release',channels:null}],['release-array-entry',{type:'release',channels:[{}]}],
++ ['mission-null',{type:'mission',mission:null}],['mission-array',{type:'mission',mission:[]}],
++ ['waypoint-null',{type:'mission',mission:{kind:'move',point:null}}],['waypoint-array',{type:'mission',mission:{kind:'move',point:[0,0]}}],
++ ['nonfinite-waypoint',{type:'mission',mission:{kind:'move',point:{x:NaN,y:0}}}],
++ ['target-object',{type:'target',target:{}}],['target-null',{type:'target',target:null}],
++ ['mission-target-number',{type:'mission',mission:{kind:'escort',target:9}}],
++ ['power-null',{type:'power',power:null}],['power-nan',{type:'power',power:{engines:NaN,weapons:1,shields:0}}],
++ ['zero-power',{type:'power',power:{engines:0,weapons:0,shields:0}}],
++ ['manual-infinite',{type:'manual',manual:{heading:Infinity,throttle:1,strafe:0}}],
++ ['nonstring-note',{type:'target',note:{}}],['wrong-enum',{type:'flight',flightMode:'teleport'}],
++ ['negative-duration',{type:'target',duration:-1}],['array-ships',{type:'target',ships:[['b1']]}]
++];
++for(const [name,input]of malformed)test(`Malformed ${name}: rejection, no throw or partial command mutation`,()=>{const w=world(),s=w.ships.find(s=>s.team===0),before={id:w.nextId,log:w.commandLog.length,intents:canonicalJSON(s.intents)};let receipt;assert.doesNotThrow(()=>receipt=issue(w,'player',{ships:[s.id],...input}));assert(!receipt.ok);assert.equal(w.nextId,before.id);assert.equal(w.commandLog.length,before.log);assert.equal(canonicalJSON(s.intents),before.intents);});
++test('Canonical orders detach nested data, deduplicate subjects and discard cyclic unknown fields',()=>{const raw={type:'mission',ships:['b1','b1'],mission:{kind:'move',point:{x:5,y:9}},note:'test'};raw.unknown=raw;raw.mission.debug=raw;const v=validateOrder(raw);assert.deepEqual(v.ships,['b1']);assert(!('unknown'in v));assert(!('debug'in v.mission));v.mission.point.x=19;assert.equal(raw.mission.point.x,5);assert.doesNotThrow(()=>JSON.stringify(v));});
++test('Accepted commands and command logs have no transport aliases',()=>{const w=world(),id=w.ships.find(s=>s.team===0).id,raw={type:'mission',ships:[id],mission:{kind:'move',point:{x:100,y:200}}};assert(issue(w,'player',raw).ok);raw.mission.point.x=999;raw.ships[0]='r1';assert.equal(w.commandLog.at(-1).order.mission.point.x,100);assert.equal(w.ships.find(s=>s.id===id).intents.at(-1).mission.point.x,100);});
++test('Malformed grant flags cannot become live authority',()=>{const w=world(),n=w.actors.length;for(const v of [null,[],{...grant('bad',['b1']),enabled:'yes'},{...grant('bad',['b1']),channels:'movement'},{...grant('bad',['b1']),scope:null}])assert.throws(()=>createActor(w,'player',v));assert.equal(w.actors.length,n);});
++test('Actor grants project fields instead of accepting forged team/parent or executable transport data',()=>{const w=world(),id=w.ships.find(s=>s.team===0).id,raw={...grant('limited',[id]),team:1,parent:'enemy',compiled:'code',memory:{evil:true}};const a=createActor(w,'player',raw);assert.equal(a.team,0);assert.equal(a.parent,'player');assert(!('compiled'in a));assert(!('memory'in a));raw.scope.push('r1');assert.deepEqual(a.scope,[id]);});
++test('Canonical grants cannot amplify parent authority',()=>{const w=world(),id=w.ships.find(s=>s.team===0).id;createActor(w,'player',{...grant('parent',[id]),canDelegate:true});assert.throws(()=>createActor(w,'parent',{...grant('child',[id]),channels:['power']}));assert.throws(()=>createActor(w,'parent',{...grant('child',[id]),scope:'all'}));assert.throws(()=>createActor(w,'parent',{...grant('child',[id]),priority:21}));});
++test('The empty-bank exploit cannot lend discharge throughput to a charged bank',()=>{const w=world(),s=make('cormorant');for(const p of s.parts)if(p.kind==='reactor')p.output=0;const caps=s.parts.filter(p=>p.kind==='capacitor');assert(caps.length>=2);caps.forEach(p=>{p.charge=0;p.dischargeRate=0;});caps[0].charge=180;caps[0].dischargeRate=1;caps[1].dischargeRate=100;const before=caps.reduce((n,p)=>n+p.charge,0);resolvePower(s,1);const spent=before-caps.reduce((n,p)=>n+p.charge,0);assert(spent>0&&spent<=1+1e-6);assert(s.cap.powerUse<=1+1e-6);measure.emptyBank={permittedMW:1,actualMW:s.cap.powerUse,spentMJ:spent};});
++test('Each capacitor independently respects energy, discharge rate, zero rating, and dead state',()=>{const p={hp:1,charge:90,dischargeRate:2};near(dischargeAllowance(p,.25),.5);near(dischargeAllowance({...p,charge:.1},1),.1);near(dischargeAllowance({...p,dischargeRate:0},1),0);near(dischargeAllowance({...p,hp:0},1),0);for(const dt of [-1,0,NaN,Infinity])near(dischargeAllowance(p,dt),0);});
++test('256 deterministic allocation fixtures preserve per-source throughput and total energy',()=>{let rng=7123;const rnd=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296;};for(let k=0;k<256;k++){const dt=.01+rnd()*2,parts=Array.from({length:1+Math.floor(rnd()*12)},()=>({hp:rnd()<.1?0:1,charge:rnd()*80,dischargeRate:rnd()<.2?0:rnd()*100})),before=parts.map(p=>p.charge),allow=parts.map(p=>dischargeAllowance(p,dt)),request=rnd()*1000,spent=drawCapacitors(parts,request,dt);near(spent,Math.min(request,allow.reduce((a,b)=>a+b,0)));near(spent,before.reduce((n,a,i)=>n+a-parts[i].charge,0));parts.forEach((p,i)=>assert(before[i]-p.charge<=allow[i]+1e-7&&p.charge>=-1e-7));}measure.resourceFixtures=256;});
++test('Invalid resource withdrawals do not mutate inventory',()=>{const parts=[{hp:1,charge:10,dischargeRate:20}];for(const amount of [0,-1,NaN,Infinity])near(drawCapacitors(parts,amount,1),0);for(const dt of [0,-1,NaN,Infinity])near(drawCapacitors(parts,5,dt),0);near(parts[0].charge,10);});
++test('Repeated regeneration spends cannot reuse the same phase budget',()=>{const {w,s}=custom('vesper');s.power.regeneration='burst';s.lastHullDamage=w.time;const glands=s.parts.filter(p=>p.kind==='repair'),before=glands.reduce((n,p)=>n+(p.regenCharge||0),0);const budget=prepareRegeneration(w,s,.5,10000,false);assert(budget.available>0);budget.spend(budget.available*.6);budget.spend(budget.available*.6);budget.spend(Infinity);budget.spend(NaN);budget.spend(999999);near(before-glands.reduce((n,p)=>n+(p.regenCharge||0),0),budget.available);near(w.metrics.regenWorkSpent,budget.available);});
++test('Invalid direct regeneration/support time cannot mint work or mutate inventory',()=>{const {w,s}=custom('vesper'),before=canonicalJSON(s),metrics=canonicalJSON(w.metrics);for(const dt of [-1,0,NaN,Infinity]){const b=prepareRegeneration(w,s,dt,1000,false);near(b.available,0);b.spend(999);updateFleetSupport(w,dt);}assert.equal(canonicalJSON(s),before);assert.equal(canonicalJSON(w.metrics),metrics);});
++test('Maintenance cache rechecks neural eligibility after a power-only control change',()=>{const {w,s}=custom(),p=s.parts.find(p=>p.kind==='armor');damagePart(w,s,p,1);assert(maintenanceNeed(s).work>0);const revision=s.revision;for(const p of s.parts){if(p.kind==='reactor')p.output=0;if(p.kind==='capacitor')p.charge=0;}resolvePower(s,0);assert.equal(s.revision,revision);assert.equal(s.cap.brains,0);near(maintenanceNeed(s).work,0);});
++test('Fragment lifecycle has explicit ownership and detached mutable captain state',()=>{const p=make('myriarch'),parts=p.parts.slice(0,3);p.home={x:1,y:2};p.currentMission={kind:'move',point:{x:2,y:3}};p.captainMemory={cycle:1};p.growthBlocked=[{slot:1,until:5}];p.lastPushedBy={team:1,id:'r1',time:0};const c=fragmentBody(p,parts,{id:'f1',x:10,y:20,vx:1,vy:2,offsetX:0,offsetY:0,mass:100,time:0});assert.equal(c.parts,parts);assert.equal(c.morphology,p.morphology);for(const k of ['power','initial','home','desired','activeBy','currentMission','lastPushedBy'])assert.notEqual(c[k],p[k],k);assert.equal(c.captainMemory,null);assert.equal(c.growthBlocked,undefined);assert.deepEqual(c.intents,[]);c.power.engines=0;c.home.x=99;assert.notEqual(p.power.engines,0);assert.equal(p.home.x,1);});
++test('Actual structural cuts do not alias power/orders or duplicate rooted physical IDs',()=>{const w=createWorld({mode:'duel',seed:42}),s=w.ships[0];issue(w,'player',{type:'mission',ships:[s.id],mission:{kind:'hold'}});cutShip(w,s.id);const pieces=w.ships.filter(p=>p.root===s.root);assert(pieces.length>1);const partIds=pieces.flatMap(s=>s.parts.map(p=>p.id));assert.equal(new Set(partIds).size,partIds.length);for(const c of pieces.filter(c=>c!==s)){assert.notEqual(c.power,s.power);assert.notEqual(c.initial,s.initial);assert.deepEqual(c.intents,[]);}assertWorld(w);});
++test('All current hulls begin with valid committed physical state',()=>{const w=world();for(const h of Object.keys(HULLS)){w.ships=[make(h)];const a=auditWorld(w);assert(a.ok,h+': '+JSON.stringify(a.issues));}measure.hulls=Object.keys(HULLS).length;});
++test('Live cuts, excision, and reconstruction remain valid across committed ticks',()=>{const w=createWorld({mode:'ebbandrend',seed:42}),s=w.ships.find(s=>s.hull==='gnath');assert(s);exciseTissue(w,s.id);assertWorld(w);for(let i=0;i<30;i++){step(w,3);assertWorld(w);}});
++test('Catalog defaults validate every live reference and range',()=>{assert.deepEqual(inspectCatalog(),[]);const c=assertCatalog();assert(c.hulls>=32&&c.weapons>=15&&c.scenarios>=35);measure.catalog=c;});
++const invalidCatalog=[
++ ['unknown-map',c=>{Object.values(c.packs)[0].map='missing';},'map'],
++ ['nonfinite-damage',c=>{c.weapons.lance.damage=NaN;},'damage'],
++ ['zero-cooldown',c=>{c.weapons.lance.cooldown=0;},'cooldown'],
++ ['guided-beam',c=>{c.weapons.lance.guided=true;},'guided'],
++ ['invalid-fleet-count',c=>{Object.values(c.packs)[0].blue[0].count=-1;},'count'],
++ ['unknown-default',c=>{Object.values(c.hulls)[0].defaults={weapon:'magic'};},'defaults.weapon'],
++ ['invalid-behavior',c=>{Object.values(c.doctrines)[0].behavior='teleport';},'behavior'],
++ ['reversed-recovery',c=>{const d=Object.values(c.doctrines).find(d=>d.recovery);d.recovery.enter=1;d.recovery.exit=0;},'recovery'],
++ ['bad-terrain',c=>{Object.values(c.maps).find(m=>m.terrain.length).terrain[0].radius=-4;},'radius']
++];
++for(const [name,mutate,path]of invalidCatalog)test(`Content authoring rejects ${name} at an identifiable path`,()=>{const c=structuredClone(CONTENT_CATALOG);mutate(c);assert(inspectCatalog(c).some(e=>e.path.includes(path)));});
++test('Operation lookup excludes object-prototype names',()=>{for(const key of ['__proto__','constructor','toString','missing'])assert.equal(operationPack(key),undefined);assert(operationPack('ebbandrend'));});
++test('Audit is read-only and detects nonfinite physics with a bounded useful path',()=>{const w=world(),before=canonicalJSON(diagnosticState(w));assertWorld(w);assert.equal(canonicalJSON(diagnosticState(w)),before);w.ships[0].x=NaN;w.ships[0].vx=Infinity;const report=auditWorld(w,1);assert(!report.ok&&report.truncated);assert.equal(report.issues.length,1);assert(report.issues[0].path.endsWith('.x'));});
++const badState=[
++ ['duplicate ownership',w=>w.ships[0].parts.push(w.ships[0].parts[0]),'owners'],
++ ['overfilled capacitor',w=>{const p=w.ships[0].parts.find(p=>p.maxCharge>0);p.charge=p.maxCharge+1;},'charge'],
++ ['wrong tick time',w=>{w.time=100;},'time'],
++ ['stale grid owner',w=>{w.ships[0].grid.set('ghost',{});},'grid'],
++ ['friendly counter mismatch',w=>{w.metrics.friendlyCollisionDamage=3;},'friendlyCollisionDamage']
++];
++for(const [name,mutate,path]of badState)test(`Audit negative control detects ${name}`,()=>{const w=world();mutate(w);const a=auditWorld(w);assert(!a.ok);assert(JSON.stringify(a.issues).includes(path));});
++test('Canonical witnesses sort objects/maps/sets and preserve ordinary __proto__ data',()=>{assert.equal(canonicalJSON({b:2,a:new Map([['z',3],['a',2]])}),canonicalJSON({a:new Map([['a',2],['z',3]]),b:2}));assert.equal(canonicalJSON(new Set([3,2,1])),canonicalJSON(new Set([1,3,2])));assert.equal(canonicalJSON(JSON.parse('{"__proto__":{"x":1}}')),'{"__proto__":{"x":1}}');const c={};c.self=c;assert.throws(()=>canonicalJSON(c));assert.throws(()=>canonicalJSON({n:NaN}));});
++test('Seed + admitted commands + committed ticks yield identical witnesses across batching',()=>{const a=world(),b=world();for(const w of [a,b]){const id=w.ships.find(s=>s.team===0).id;issue(w,'player',{type:'mission',ships:[id],mission:{kind:'move',point:{x:400,y:200}}});}step(a,60);for(let i=0;i<20;i++)step(b,3);assert.equal(canonicalJSON(diagnosticState(a)),canonicalJSON(diagnosticState(b)));assertWorld(a);});
++test('Invalid step counts fail before mutation; zero is an exact no-op',()=>{const w=world(),before=canonicalJSON(diagnosticState(w));for(const n of [-1,.1,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])assert.throws(()=>step(w,n));step(w,0);assert.equal(canonicalJSON(diagnosticState(w)),before);});
++test('Negative/nonfinite power dt fails before physical mutation',()=>{const s=make(),before=canonicalJSON(s);for(const dt of [-1,NaN,Infinity])assert.throws(()=>resolvePower(s,dt));assert.equal(canonicalJSON(s),before);});
++test('Scenario creation validates transport at the public constructor, including null fleets',()=>{for(const v of [null,[],{mode:'duel',seed:NaN},{mode:'duel',seed:42,blue:null},{mode:'duel',seed:42,terrain:'yes'}])assert.throws(()=>createWorld(v));const w=createWorld({mode:'duel',seed:0});assert.equal(w.initialConfig.seed,0);});
++test('Fog-limited diagnostic reports withhold global live counters and opposing orders',()=>{const w=world(),id=w.ships.find(s=>s.team===0).id;setVisibility(w,'sensors');assert(issue(w,'player',{type:'mission',ships:[id],mission:{kind:'hold'}}).ok);w.commandLog.push({tick:0,actor:'opponent',order:{type:'mission',ships:['r1'],mission:{kind:'move',point:{x:12,y:34}}}});const r=reportFacts(w,'player');assert.equal(r.metrics,null);assert(r.commands.every(e=>e.actor==='player'));assert.equal(r.commandHistory.completeReplay,false);r.commands[0].order.ships[0]='mutated';assert.notEqual(w.commandLog[0].order.ships[0],'mutated');});
++test('Scoped diagnostics do not reveal parent or sibling mission payloads',()=>{const w=world(),id=w.ships.find(s=>s.team===0).id;createActor(w,'player',grant('scope',[id]));issue(w,'player',{type:'mission',ships:[id],mission:{kind:'move',point:{x:111,y:222}}});issue(w,'scope',{type:'mission',ships:[id],mission:{kind:'hold'}});const r=reportFacts(w,'scope');assert(r.commands.length===1&&r.commands[0].actor==='scope');assert(!JSON.stringify(r.commands).includes('111'));});
++test('Zero report limit exports zero orders; full counters require open/ended/omniscient state',()=>{const w=world(),id=w.ships[0].id;issue(w,'player',{type:'mission',ships:[id],mission:{kind:'hold'}});setVisibility(w,'open');const r=reportFacts(w,'player',0);assert.deepEqual(r.commands,[]);assert.equal(r.commandHistory.exported,0);assert.deepEqual(r.metrics,w.metrics);r.metrics.shots=999;assert.notEqual(w.metrics.shots,999);});
++test('Revoked actors cannot obtain scoped diagnostic reports',()=>{const w=world(),id=w.ships[0].id,a=createActor(w,'player',grant('expired',[id]));a.enabled=false;assert.throws(()=>reportFacts(w,a.id));});
++done({...measure,build:JSON.parse(fs.readFileSync('dist/build.json')),scope:'Contract/regression fixtures, not competitive balance or exhaustive state-space proof.'});
+--- /dev/null
++++ b/tests/contracts.types.ts
+@@ -0,0 +1,14 @@
++/** Compile-only extension contract checks; @ts-expect-error is itself checked. */
++import {ScenarioConfig,Blueprint,OrderRequest} from '../src/core/types';
++import {OperationPackDefinition,MapId} from '../src/core/operation-packs';
++const mode:ScenarioConfig['mode']='ebbandrend';
++const map:MapId='ebbReach';
++// @ts-expect-error unknown map must fail authoring, not a late runtime spawn
++const badMap:OperationPackDefinition['map']='misspelled-map';
++// @ts-expect-error unknown operation must fail static authoring
++const badMode:ScenarioConfig['mode']='misspelled-operation';
++// @ts-expect-error invalid utility cannot enter a typed blueprint
++const badUtility:Blueprint['utility']='infinite-healing';
++// @ts-expect-error channels remain explicit capabilities
++const badChannel:NonNullable<OrderRequest['channels']>[number]='all-authority';
++void [mode,map,badMap,badMode,badUtility,badChannel];
+--- /dev/null
++++ b/tests/handoff-tools.cjs
+@@ -0,0 +1,14 @@
++'use strict';
++/** Optional packaging/hook fixtures. Requires Git; outside the runtime/core gate. */
++const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
++const {test,done}=require('./harness.cjs')('handoff-tools');const root=path.resolve(__dirname,'..'),dirs=[];
++const git=spawnSync('git',['--version'],{encoding:'utf8'});if(git.status!==0)throw Error('Git is required for hook-installation fixtures');
++function fixture(init=true){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'iron-choir-hooks-'));dirs.push(dir);fs.mkdirSync(path.join(dir,'scripts'));fs.mkdirSync(path.join(dir,'.githooks'));for(const f of ['scripts/install-hooks.cjs','.githooks/pre-push'])fs.copyFileSync(path.join(root,f),path.join(dir,f));if(init)assert.equal(spawnSync('git',['init','-q'],{cwd:dir}).status,0);return dir;}
++function install(dir){return spawnSync(process.execPath,['scripts/install-hooks.cjs'],{cwd:dir,encoding:'utf8'});}
++try {
++ test('Archive-lost execute permissions are restored before installing the local gate',()=>{const dir=fixture();fs.chmodSync(path.join(dir,'.githooks/pre-push'),0o600);const r=install(dir);assert.equal(r.status,0,r.stderr);assert.equal(spawnSync('git',['config','--local','--get','core.hooksPath'],{cwd:dir,encoding:'utf8'}).stdout.trim(),'.githooks');if(process.platform!=='win32')assert(fs.statSync(path.join(dir,'.githooks/pre-push')).mode&0o100);});
++ test('Git actually invokes the executable hook and rejects managed-mode acceptance',()=>{const dir=fixture();assert.equal(install(dir).status,0);const r=spawnSync('git',['hook','run','pre-push'],{cwd:dir,encoding:'utf8',env:{...process.env,IC_BROWSER_MODE:'managed'}});assert.notEqual(r.status,0);assert((r.stderr+r.stdout).includes('Pre-push requires real browser'));});
++ test('An existing different local hook path is not replaced',()=>{const dir=fixture();assert.equal(spawnSync('git',['config','--local','core.hooksPath','custom-hooks'],{cwd:dir}).status,0);assert.notEqual(install(dir).status,0);assert.equal(spawnSync('git',['config','--local','--get','core.hooksPath'],{cwd:dir,encoding:'utf8'}).stdout.trim(),'custom-hooks');});
++ test('Outside Git the installer fails explicitly without creating repository configuration',()=>{const dir=fixture(false),r=install(dir);assert.notEqual(r.status,0);assert(r.stderr.includes('No configuration changed'));assert(!fs.existsSync(path.join(dir,'.git')));});
++}finally{for(const dir of dirs)fs.rmSync(dir,{recursive:true,force:true});}
++done({git:git.stdout.trim(),platform:process.platform,build:JSON.parse(fs.readFileSync(path.join(root,'dist/build.json')))});
+--- a/tests/rendering.py
++++ b/tests/rendering.py
+@@ -5,7 +5,7 @@
+ All timing is virtual. Screenshots are evidence, not brittle full-image golden assertions.
+ """
+ from pathlib import Path
+-from datetime import datetime, timezone
++from datetime import datetime, timezone, timedelta
+ import hashlib, json, os, sys, time, threading, tempfile, subprocess
+ from functools import partial
+ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+@@ -64,7 +64,10 @@
+             pg.on('pageerror', lambda e: ERRORS.append(str(e)))
+             pg.on('console', lambda m: CONSOLE.append(m.text) if m.type == 'error' else None)
+             pg.on('request', lambda r: NETWORK.append(r.url) if r.url.startswith(('https://','http://')) and not r.url.startswith('http://127.0.0.1:') else None)
+-            pg.clock.install(time=STAMP); pg.clock.pause_at(STAMP)
++            # Freeze before loading game code. Starting at the same instant can race real
++            # scheduler time between the two protocol calls under CPU load. The blank
++            # page starts a day earlier, then pauses at the exact shared fixture epoch.
++            pg.clock.install(time=STAMP - timedelta(days=1)); pg.clock.pause_at(STAMP)
+             content = HTML
+             if hidden: content = content.replace('<script>', '<style id="deferred-layout">#app{display:none!important}</style><script>', 1)
+             if MODE == 'managed':
+@@ -81,6 +84,7 @@
+             return pg
+ 
+         page = load(hidden=True)
++        check('Browser clock freezes at the exact shared fixture epoch before gameplay',lambda:page.evaluate('Date.now()')==int(STAMP.timestamp()*1000))
+         def hidden_start():
+             page.clock.run_for(160)
+             require(page.evaluate('ironChoir.app.renderer.status') == 'waiting-layout')
+@@ -760,7 +764,7 @@
+             require(page.locator('#regen-section').is_visible())
+             require(page.locator('#regen-bar').get_attribute('max') == '1')
+             require('intrinsic' in page.locator('#regen-readout').inner_text().lower())
+-            require(page.evaluate('ironChoir.version')=='0.13.0')
++            require(page.evaluate('ironChoir.version')==json.loads((ROOT/'dist/build.json').read_text())['version'])
+             MEASURES['regenerativeInspector']=page.locator('#regen-readout').inner_text()
+         check('Living inspector exposes a distinct native surge-reserve meter in v0.13',regenerative_inspector)
+ 
+@@ -810,6 +814,43 @@
+             shot(page,'v013-glass-and-iron.png');MEASURES['glassAndIron']=result
+         check('Glass and Iron renders real hollow defenses without showing a false organic resource bar',hollow_balance_scenario)
+ 
++        def canonical_browser_orders():
++            result=page.evaluate("""() => {ironChoir.scenario('duel',0);const w=ironChoir.world,id=w.ships.find(s=>s.team===0).id,before=w.nextId;
++                const rejected=[{type:'release',ships:[id],channels:'movement'},{type:'mission',ships:[id],mission:{kind:'move',point:null}}].map(o=>ironChoir.issue('player',o));
++                return {rejected:rejected.every(r=>r.ok===false),sameId:before===w.nextId,orders:w.commandLog.length,seed:w.seed,version:ironChoir.version};}""")
++            require(result['rejected'] and result['sameId'] and result['orders']==0)
++            require(result['seed']==0 and result['version']==json.loads((ROOT/'dist/build.json').read_text())['version'])
++            MEASURES['boundaryCommands']=result
++        check('Shipping command boundary rejects malformed payloads without crashes or partial application',canonical_browser_orders)
++
++        def browser_step_boundary():
++            result=page.evaluate("""() => {const w=ironChoir.world,t=w.tick;let failures=0;for(const n of [-1,NaN,.1,Infinity])try{ironChoir.step(n);}catch{failures++;}ironChoir.step(0);return{failures,unchanged:w.tick===t};}""")
++            require(result['failures']==4 and result['unchanged'])
++        check('Browser stepping rejects invalid counts before mutating simulated time',browser_step_boundary)
++
++        def fog_report_download():
++            page.evaluate("""() => {ironChoir.scenario('duel',42);ironChoir.visibility('sensors');const w=ironChoir.world;
++              for(const team of [0,1])ironChoir.issue(team?'opponent':'player',{type:'mission',ships:[w.ships.find(s=>s.team===team).id],mission:{kind:'hold'}});
++            }""")
++            with page.expect_download() as info: page.locator('#btn-report').click(force=True)
++            data=json.loads(Path(info.value.path()).read_text())
++            require(data['metrics'] is None)
++            require(len(data['commands'])==1 and all(e['actor']=='player' for e in data['commands']))
++            require(data['commandHistory']['completeReplay'] is False)
++            require(data['version']==json.loads((ROOT/'dist/build.json').read_text())['version'])
++            MEASURES['scopedReport']={'metrics':data['metrics'],'orders':len(data['commands']),'history':data['commandHistory']}
++        check('Actual Report download withholds hidden live counters and opposing order payloads',fog_report_download)
++
++        def detached_browser_order():
++            result=page.evaluate("""() => {const w=ironChoir.world,id=w.ships.find(s=>s.team===0).id,o={type:'mission',ships:[id],mission:{kind:'move',point:{x:180,y:240}}};o.unknown=o;
++                const r=ironChoir.issue('player',o);o.mission.point.x=999;const logged=w.commandLog.at(-1).order;
++                return{ok:r.ok,canonical:!('unknown' in logged),detached:logged.mission.point.x===180};}""")
++            require(all(result.values()))
++            page.evaluate('ironChoir.step(30);ironChoir.app.frameMap()');page.clock.run_for(32)
++            require(page.evaluate('renderProbe.ships().changed')>80)
++            shot(page,'v014-keystone-live.png')
++        check('Canonical browser orders detach transport data and preserve live rendering',detached_browser_order)
++
+         check('No unhandled exceptions or unexpected console errors in all browser fixtures',lambda: not ERRORS and not [e for e in CONSOLE if 'TEST_INJECTED_DRAW_FAULT' not in e and '[IRON CHOIR] graphics The graphics context was lost.' not in e])
+         check('Standalone gameplay and tests do not request external services or model APIs',lambda:not NETWORK)
+         browser.close()

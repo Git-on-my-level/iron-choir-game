@@ -1,0 +1,537 @@
+{
+  "format": "iron-choir-soak/1",
+  "build": {
+    "version": "0.14.0",
+    "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
+    "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
+  },
+  "harnessHash": "0ea976442640d979bf83674fa8f8f6900925900661d702750707c3e388923960",
+  "runtime": "v22.16.0",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "options": {
+    "seconds": 20,
+    "seeds": [
+      42
+    ],
+    "scenarios": [
+      "duel",
+      "ebbandrend"
+    ],
+    "mutate": true,
+    "repeat": true,
+    "wallMs": 180000,
+    "name": "v014-soak-faults"
+  },
+  "runs": [
+    {
+      "mode": "duel",
+      "seed": 42,
+      "batch": 30,
+      "completed": true,
+      "ended": true,
+      "winner": null,
+      "tick": 420,
+      "time": 14,
+      "wallMs": 1263,
+      "checks": 15,
+      "interventions": [
+        {
+          "tick": 300,
+          "kind": "disableSubsystem",
+          "subsystem": "weapons",
+          "ship": "b1",
+          "root": "b1"
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "time": 0,
+          "bodies": 2,
+          "parts": 462,
+          "projectiles": 0,
+          "stateHash": "d728c4ac19f2966a3d5679225d20321caf5e8ef617703e8dd7de6f55515e1816",
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0
+          }
+        },
+        {
+          "tick": 300,
+          "time": 10,
+          "bodies": 2,
+          "parts": 459,
+          "projectiles": 8,
+          "stateHash": "86b1c9941329fffe84ae10bcc248cec75cc30f1f5a00e9d719af60c0e1bd5c03",
+          "metrics": {
+            "shots": 24,
+            "hits": 20,
+            "splits": 0,
+            "partsLost": 3,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "tacticalSwitches": 2,
+            "underShieldHits": 6
+          }
+        },
+        {
+          "tick": 420,
+          "time": 14,
+          "bodies": 3,
+          "parts": 361,
+          "projectiles": 0,
+          "stateHash": "87700966ed13ec0061946d85440cc67962c49b0e0ad0ca08571e60d47a3f33cf",
+          "metrics": {
+            "shots": 26,
+            "hits": 36,
+            "splits": 1,
+            "partsLost": 101,
+            "rejected": 0,
+            "collisions": 1,
+            "collisionDamage": 2510.789458925152,
+            "intercepted": 0,
+            "repaired": 0,
+            "tacticalSwitches": 5,
+            "underShieldHits": 14
+          }
+        }
+      ],
+      "metrics": {
+        "shots": 26,
+        "hits": 36,
+        "splits": 1,
+        "partsLost": 101,
+        "rejected": 0,
+        "collisions": 1,
+        "collisionDamage": 2510.789458925152,
+        "intercepted": 0,
+        "repaired": 0,
+        "tacticalSwitches": 5,
+        "underShieldHits": 14
+      },
+      "repeatMatches": true
+    },
+    {
+      "mode": "duel",
+      "seed": 42,
+      "batch": 3,
+      "completed": true,
+      "ended": true,
+      "winner": null,
+      "tick": 420,
+      "time": 14,
+      "wallMs": 844,
+      "checks": 15,
+      "interventions": [
+        {
+          "tick": 300,
+          "kind": "disableSubsystem",
+          "subsystem": "weapons",
+          "ship": "b1",
+          "root": "b1"
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "time": 0,
+          "bodies": 2,
+          "parts": 462,
+          "projectiles": 0,
+          "stateHash": "d728c4ac19f2966a3d5679225d20321caf5e8ef617703e8dd7de6f55515e1816",
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0
+          }
+        },
+        {
+          "tick": 300,
+          "time": 10,
+          "bodies": 2,
+          "parts": 459,
+          "projectiles": 8,
+          "stateHash": "86b1c9941329fffe84ae10bcc248cec75cc30f1f5a00e9d719af60c0e1bd5c03",
+          "metrics": {
+            "shots": 24,
+            "hits": 20,
+            "splits": 0,
+            "partsLost": 3,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "tacticalSwitches": 2,
+            "underShieldHits": 6
+          }
+        },
+        {
+          "tick": 420,
+          "time": 14,
+          "bodies": 3,
+          "parts": 361,
+          "projectiles": 0,
+          "stateHash": "87700966ed13ec0061946d85440cc67962c49b0e0ad0ca08571e60d47a3f33cf",
+          "metrics": {
+            "shots": 26,
+            "hits": 36,
+            "splits": 1,
+            "partsLost": 101,
+            "rejected": 0,
+            "collisions": 1,
+            "collisionDamage": 2510.789458925152,
+            "intercepted": 0,
+            "repaired": 0,
+            "tacticalSwitches": 5,
+            "underShieldHits": 14
+          }
+        }
+      ],
+      "metrics": {
+        "shots": 26,
+        "hits": 36,
+        "splits": 1,
+        "partsLost": 101,
+        "rejected": 0,
+        "collisions": 1,
+        "collisionDamage": 2510.789458925152,
+        "intercepted": 0,
+        "repaired": 0,
+        "tacticalSwitches": 5,
+        "underShieldHits": 14
+      }
+    },
+    {
+      "mode": "ebbandrend",
+      "seed": 42,
+      "batch": 30,
+      "completed": true,
+      "ended": false,
+      "winner": null,
+      "tick": 600,
+      "time": 20,
+      "wallMs": 18142,
+      "checks": 21,
+      "interventions": [
+        {
+          "tick": 150,
+          "kind": "exciseTissue",
+          "ship": "b1",
+          "root": "b1"
+        },
+        {
+          "tick": 300,
+          "kind": "disableSubsystem",
+          "subsystem": "weapons",
+          "ship": "b1",
+          "root": "b1"
+        },
+        {
+          "tick": 450,
+          "kind": "cutShip",
+          "ship": "r1",
+          "root": "r1"
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "time": 0,
+          "bodies": 19,
+          "parts": 5684,
+          "projectiles": 0,
+          "stateHash": "a080b047d04765aa32585f0d220318e7130d436fd4e903e0165d587100634c9c",
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0
+          }
+        },
+        {
+          "tick": 300,
+          "time": 10,
+          "bodies": 26,
+          "parts": 5643,
+          "projectiles": 32,
+          "stateHash": "60308d745ebcee5980763f42eec122d5f9407058c2d3c9b2523d958fcdf5ecea",
+          "metrics": {
+            "shots": 132,
+            "hits": 181,
+            "splits": 7,
+            "partsLost": 124,
+            "rejected": 0,
+            "collisions": 3,
+            "collisionDamage": 606.562680677823,
+            "intercepted": 2,
+            "repaired": 11258.838782963452,
+            "tacticalSwitches": 29,
+            "passiveRepaired": 728.4400036432758,
+            "regenRecharged": 1635.8999999999974,
+            "burstRepaired": 10530.398779320167,
+            "regrownParts": 87,
+            "regrownMass": 1673.0950000000003,
+            "biomassSpent": 13942.458333333328,
+            "regenWorkSpent": 14205.94832463996,
+            "energyDrained": 840,
+            "meleeShieldDamage": 1168.7404044762716,
+            "rockDamage": 24,
+            "defenseShots": 2,
+            "meleeHits": 89,
+            "meleeHullDamage": 3262.316256398641,
+            "underShieldHits": 82,
+            "friendlyCollisionDamage": 4.620855571049812,
+            "friendlyFragmentCollisionDamage": 4.620855571049812
+          }
+        },
+        {
+          "tick": 600,
+          "time": 20,
+          "bodies": 44,
+          "parts": 5421,
+          "projectiles": 37,
+          "stateHash": "59b8c1aae9790af1f56078d4115ee840ae9307f97d00f17b5d5bd74d6c77768b",
+          "metrics": {
+            "shots": 334,
+            "hits": 745,
+            "splits": 25,
+            "partsLost": 438,
+            "rejected": 0,
+            "collisions": 24,
+            "collisionDamage": 3691.472163650783,
+            "intercepted": 7,
+            "repaired": 22997.438589259014,
+            "tacticalSwitches": 58,
+            "passiveRepaired": 2112.4184482458454,
+            "regenRecharged": 5008.429400251137,
+            "burstRepaired": 20885.02014101322,
+            "regrownParts": 191,
+            "regrownMass": 4261.270000000001,
+            "biomassSpent": 35510.58333333329,
+            "regenWorkSpent": 28249.76812920679,
+            "energyDrained": 1680,
+            "meleeShieldDamage": 1817.4610700014548,
+            "rockDamage": 197.37927520282483,
+            "defenseShots": 9,
+            "meleeHits": 295,
+            "meleeHullDamage": 14683.288946820641,
+            "underShieldHits": 262,
+            "friendlyCollisionDamage": 47.41503404486499,
+            "friendlyFragmentCollisionDamage": 47.41503404486499,
+            "screenAbsorbed": 153.30008467031303
+          }
+        }
+      ],
+      "metrics": {
+        "shots": 334,
+        "hits": 745,
+        "splits": 25,
+        "partsLost": 438,
+        "rejected": 0,
+        "collisions": 24,
+        "collisionDamage": 3691.472163650783,
+        "intercepted": 7,
+        "repaired": 22997.438589259014,
+        "tacticalSwitches": 58,
+        "passiveRepaired": 2112.4184482458454,
+        "regenRecharged": 5008.429400251137,
+        "burstRepaired": 20885.02014101322,
+        "regrownParts": 191,
+        "regrownMass": 4261.270000000001,
+        "biomassSpent": 35510.58333333329,
+        "regenWorkSpent": 28249.76812920679,
+        "energyDrained": 1680,
+        "meleeShieldDamage": 1817.4610700014548,
+        "rockDamage": 197.37927520282483,
+        "defenseShots": 9,
+        "meleeHits": 295,
+        "meleeHullDamage": 14683.288946820641,
+        "underShieldHits": 262,
+        "friendlyCollisionDamage": 47.41503404486499,
+        "friendlyFragmentCollisionDamage": 47.41503404486499,
+        "screenAbsorbed": 153.30008467031303
+      },
+      "repeatMatches": true
+    },
+    {
+      "mode": "ebbandrend",
+      "seed": 42,
+      "batch": 3,
+      "completed": true,
+      "ended": false,
+      "winner": null,
+      "tick": 600,
+      "time": 20,
+      "wallMs": 15109,
+      "checks": 21,
+      "interventions": [
+        {
+          "tick": 150,
+          "kind": "exciseTissue",
+          "ship": "b1",
+          "root": "b1"
+        },
+        {
+          "tick": 300,
+          "kind": "disableSubsystem",
+          "subsystem": "weapons",
+          "ship": "b1",
+          "root": "b1"
+        },
+        {
+          "tick": 450,
+          "kind": "cutShip",
+          "ship": "r1",
+          "root": "r1"
+        }
+      ],
+      "samples": [
+        {
+          "tick": 0,
+          "time": 0,
+          "bodies": 19,
+          "parts": 5684,
+          "projectiles": 0,
+          "stateHash": "a080b047d04765aa32585f0d220318e7130d436fd4e903e0165d587100634c9c",
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0
+          }
+        },
+        {
+          "tick": 300,
+          "time": 10,
+          "bodies": 26,
+          "parts": 5643,
+          "projectiles": 32,
+          "stateHash": "60308d745ebcee5980763f42eec122d5f9407058c2d3c9b2523d958fcdf5ecea",
+          "metrics": {
+            "shots": 132,
+            "hits": 181,
+            "splits": 7,
+            "partsLost": 124,
+            "rejected": 0,
+            "collisions": 3,
+            "collisionDamage": 606.562680677823,
+            "intercepted": 2,
+            "repaired": 11258.838782963452,
+            "tacticalSwitches": 29,
+            "passiveRepaired": 728.4400036432758,
+            "regenRecharged": 1635.8999999999974,
+            "burstRepaired": 10530.398779320167,
+            "regrownParts": 87,
+            "regrownMass": 1673.0950000000003,
+            "biomassSpent": 13942.458333333328,
+            "regenWorkSpent": 14205.94832463996,
+            "energyDrained": 840,
+            "meleeShieldDamage": 1168.7404044762716,
+            "rockDamage": 24,
+            "defenseShots": 2,
+            "meleeHits": 89,
+            "meleeHullDamage": 3262.316256398641,
+            "underShieldHits": 82,
+            "friendlyCollisionDamage": 4.620855571049812,
+            "friendlyFragmentCollisionDamage": 4.620855571049812
+          }
+        },
+        {
+          "tick": 600,
+          "time": 20,
+          "bodies": 44,
+          "parts": 5421,
+          "projectiles": 37,
+          "stateHash": "59b8c1aae9790af1f56078d4115ee840ae9307f97d00f17b5d5bd74d6c77768b",
+          "metrics": {
+            "shots": 334,
+            "hits": 745,
+            "splits": 25,
+            "partsLost": 438,
+            "rejected": 0,
+            "collisions": 24,
+            "collisionDamage": 3691.472163650783,
+            "intercepted": 7,
+            "repaired": 22997.438589259014,
+            "tacticalSwitches": 58,
+            "passiveRepaired": 2112.4184482458454,
+            "regenRecharged": 5008.429400251137,
+            "burstRepaired": 20885.02014101322,
+            "regrownParts": 191,
+            "regrownMass": 4261.270000000001,
+            "biomassSpent": 35510.58333333329,
+            "regenWorkSpent": 28249.76812920679,
+            "energyDrained": 1680,
+            "meleeShieldDamage": 1817.4610700014548,
+            "rockDamage": 197.37927520282483,
+            "defenseShots": 9,
+            "meleeHits": 295,
+            "meleeHullDamage": 14683.288946820641,
+            "underShieldHits": 262,
+            "friendlyCollisionDamage": 47.41503404486499,
+            "friendlyFragmentCollisionDamage": 47.41503404486499,
+            "screenAbsorbed": 153.30008467031303
+          }
+        }
+      ],
+      "metrics": {
+        "shots": 334,
+        "hits": 745,
+        "splits": 25,
+        "partsLost": 438,
+        "rejected": 0,
+        "collisions": 24,
+        "collisionDamage": 3691.472163650783,
+        "intercepted": 7,
+        "repaired": 22997.438589259014,
+        "tacticalSwitches": 58,
+        "passiveRepaired": 2112.4184482458454,
+        "regenRecharged": 5008.429400251137,
+        "burstRepaired": 20885.02014101322,
+        "regrownParts": 191,
+        "regrownMass": 4261.270000000001,
+        "biomassSpent": 35510.58333333329,
+        "regenWorkSpent": 28249.76812920679,
+        "energyDrained": 1680,
+        "meleeShieldDamage": 1817.4610700014548,
+        "rockDamage": 197.37927520282483,
+        "defenseShots": 9,
+        "meleeHits": 295,
+        "meleeHullDamage": 14683.288946820641,
+        "underShieldHits": 262,
+        "friendlyCollisionDamage": 47.41503404486499,
+        "friendlyFragmentCollisionDamage": 47.41503404486499,
+        "screenAbsorbed": 153.30008467031303
+      }
+    }
+  ],
+  "passed": true,
+  "note": "Fixed-step integration, not FPS, balance proof, portable replay, or a save format. Fault injection is explicitly recorded. A run completes at its requested duration or a real declared battle end. Repetition checks this runtime and build only."
+}

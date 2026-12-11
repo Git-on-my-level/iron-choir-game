@@ -1,0 +1,147 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 35,
+  "total": 35,
+  "tests": [
+    {
+      "name": "Same seed and accepted command stream produce identical state",
+      "passed": true
+    },
+    {
+      "name": "Stepping in different batches does not alter the simulation",
+      "passed": true
+    },
+    {
+      "name": "Four hull templates generate monotonically larger physical hulls",
+      "passed": true
+    },
+    {
+      "name": "More armor costs mass and acceleration, not a hidden class bonus",
+      "passed": true
+    },
+    {
+      "name": "Engine power competes with weapon output",
+      "passed": true
+    },
+    {
+      "name": "Drive loss removes forward acceleration but leaves independent guns and turning",
+      "passed": true
+    },
+    {
+      "name": "Main sensor destruction degrades sensing, surviving fire-control optics still work",
+      "passed": true
+    },
+    {
+      "name": "Severed buses disconnect intact weapons",
+      "passed": true
+    },
+    {
+      "name": "Zero weapon allocation does not falsely end a battle",
+      "passed": true
+    },
+    {
+      "name": "Capacitors cannot create energy with no generation",
+      "passed": true
+    },
+    {
+      "name": "Network allocation never supplies above generation plus stored energy",
+      "passed": true
+    },
+    {
+      "name": "Structural cuts split ships without duplicating parts or capacitor charge",
+      "passed": true
+    },
+    {
+      "name": "Structural cuts do not multiply shield charge",
+      "passed": true
+    },
+    {
+      "name": "A independently supplied separated section can remain armed",
+      "passed": true
+    },
+    {
+      "name": "Destroyed cells are removed from the collision grid",
+      "passed": true
+    },
+    {
+      "name": "No thrusters means angular momentum persists, not magical rotation",
+      "passed": true
+    },
+    {
+      "name": "Far-away hostiles are not exposed through actor observations",
+      "passed": true
+    },
+    {
+      "name": "Solid terrain blocks sensors while nebulae attenuate their range",
+      "passed": true
+    },
+    {
+      "name": "Known contacts become ghosts, then expire rather than leaking current positions",
+      "passed": true
+    },
+    {
+      "name": "Movement-only agent cannot allocate power",
+      "passed": true
+    },
+    {
+      "name": "Unit scope prevents controlling enemy or unrelated ships",
+      "passed": true
+    },
+    {
+      "name": "Priority cannot be amplified by an order",
+      "passed": true
+    },
+    {
+      "name": "Delegation cannot amplify channels, scope, priority, visibility, or code permissions",
+      "passed": true
+    },
+    {
+      "name": "Revoking a parent invalidates descendant observations and orders",
+      "passed": true
+    },
+    {
+      "name": "Overlapping agents can independently command different channels",
+      "passed": true
+    },
+    {
+      "name": "Manual possession expires back to the original persistent mission",
+      "passed": true
+    },
+    {
+      "name": "Releasing human overrides does not erase delegated agent missions",
+      "passed": true
+    },
+    {
+      "name": "Invalid data and unknown references are rejected, not accepted as simulation state",
+      "passed": true
+    },
+    {
+      "name": "Reserved actor IDs cannot poison snapshot object namespaces",
+      "passed": true
+    },
+    {
+      "name": "100 scoped actors can coexist without requiring role-specific classes",
+      "passed": true
+    },
+    {
+      "name": "Ship-fitting input is bounded and validated",
+      "passed": true
+    },
+    {
+      "name": "Captain compiler erases type-only SDK imports and rejects runtime dependencies",
+      "passed": true
+    },
+    {
+      "name": "Combat damages parts and stays numerically finite across a fleet engagement",
+      "passed": true
+    },
+    {
+      "name": "Temporary doctrine leases restore the original fitting doctrine",
+      "passed": true
+    },
+    {
+      "name": "Malformed local policy names are rejected before a controller can run",
+      "passed": true
+    }
+  ]
+}

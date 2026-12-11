@@ -1,0 +1,414 @@
+{
+  "passed": 70,
+  "total": 71,
+  "durationMs": 46103,
+  "mode": "managed",
+  "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0",
+  "tests": [
+    {
+      "name": "Zero-sized startup is a waiting state, not a drawImage exception",
+      "passed": true,
+      "ms": 34
+    },
+    {
+      "name": "Reveal without a window-resize event starts real ship pixels, minimap and simulation",
+      "passed": true,
+      "ms": 1375
+    },
+    {
+      "name": "Animation lifecycle advances ticks and visible waypoint movement, not only UI counters",
+      "passed": true,
+      "ms": 820
+    },
+    {
+      "name": "Tactical pause freezes physics; resume does not catch up paused wall time",
+      "passed": true,
+      "ms": 129
+    },
+    {
+      "name": "Container-only resize and hide/reveal preserve a nonzero surface without invisible simulation",
+      "passed": true,
+      "ms": 282
+    },
+    {
+      "name": "Negative control: vessel-pixel assertion rejects a live background with every ship draw removed",
+      "passed": true,
+      "ms": 85
+    },
+    {
+      "name": "Negative control: blank-surface assertion rejects black pixels even while HUD and counters exist",
+      "passed": true,
+      "ms": 99
+    },
+    {
+      "name": "A drawing exception pauses safely, explains the failure, survives RAF, and recovers visible ships",
+      "passed": true,
+      "ms": 246
+    },
+    {
+      "name": "Context-loss event path surfaces a recoverable graphics fault (synthetic lifecycle fixture)",
+      "passed": true,
+      "ms": 162
+    },
+    {
+      "name": "Report button downloads parseable build-linked diagnostics with no credential fields",
+      "passed": true,
+      "ms": 40
+    },
+    {
+      "name": "Shipping standalone initializes every registered scenario card without fetching remote assets",
+      "passed": true,
+      "ms": 35
+    },
+    {
+      "name": "ebbandrend: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 1030
+    },
+    {
+      "name": "glassandiron: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 407
+    },
+    {
+      "name": "counterpoint: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 916
+    },
+    {
+      "name": "manyhands: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 535
+    },
+    {
+      "name": "oblique: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 703
+    },
+    {
+      "name": "secondnature: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 693
+    },
+    {
+      "name": "firsthunger: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 698
+    },
+    {
+      "name": "nervecut: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 700
+    },
+    {
+      "name": "sporegarden: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 461
+    },
+    {
+      "name": "endless: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 756
+    },
+    {
+      "name": "salvage: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 272
+    },
+    {
+      "name": "reactorrun: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 625
+    },
+    {
+      "name": "tutorial: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 196
+    },
+    {
+      "name": "duel: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 235
+    },
+    {
+      "name": "damage: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 239
+    },
+    {
+      "name": "skirmish: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 481
+    },
+    {
+      "name": "nebula: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 426
+    },
+    {
+      "name": "collision: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 261
+    },
+    {
+      "name": "convoy: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 414
+    },
+    {
+      "name": "relay: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 225
+    },
+    {
+      "name": "siege: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 236
+    },
+    {
+      "name": "grand: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 906
+    },
+    {
+      "name": "scale: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 1016
+    },
+    {
+      "name": "station: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 330
+    },
+    {
+      "name": "ramming: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 244
+    },
+    {
+      "name": "bombing: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 199
+    },
+    {
+      "name": "metropolis: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 391
+    },
+    {
+      "name": "reactors: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 297
+    },
+    {
+      "name": "broadside: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 496
+    },
+    {
+      "name": "strike: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 274
+    },
+    {
+      "name": "trench: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 314
+    },
+    {
+      "name": "shapes: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 189
+    },
+    {
+      "name": "carrier: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 340
+    },
+    {
+      "name": "halo: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 343
+    },
+    {
+      "name": "alienfleet: shipping renderer draws the scenario and survives its first physics steps",
+      "passed": true,
+      "ms": 434
+    },
+    {
+      "name": "Every new fitting has a nonblank preview; fitting-to-battle preserves physical modules",
+      "passed": true,
+      "ms": 2465
+    },
+    {
+      "name": "Tutorial enables live fire explicitly; mixed-weapon battle remains rendered after combat",
+      "passed": true,
+      "ms": 1542
+    },
+    {
+      "name": "Remembered fog contact survives unseen movement and unseen removal without following truth",
+      "passed": true,
+      "ms": 356
+    },
+    {
+      "name": "Enemy silhouettes contribute actual pixels; suppressing contact drawing fails the same probe",
+      "passed": true,
+      "ms": 749
+    },
+    {
+      "name": "Hero possession and break-away preserve the command handoff",
+      "passed": true,
+      "ms": 118
+    },
+    {
+      "name": "Mixed fleet produces main-view and minimap evidence without a render fault",
+      "passed": true,
+      "ms": 2538
+    },
+    {
+      "name": "Kilometer hull fitting changes produce visible physical layers and real pulse storage",
+      "passed": true,
+      "ms": 1143
+    },
+    {
+      "name": "Selection centers a capital without equalizing ship sizes; Focus fits its actual bounds",
+      "passed": true,
+      "ms": 643
+    },
+    {
+      "name": "Capital and contact rendering caches bound texture dimensions independently of world size",
+      "passed": true,
+      "ms": 1154
+    },
+    {
+      "name": "Visible reserve controls and target policy issue real validated game commands",
+      "passed": true,
+      "ms": 193
+    },
+    {
+      "name": "Impact remains physical without noisy floating or feed labels",
+      "passed": true,
+      "ms": 284
+    },
+    {
+      "name": "Visible sandbox controls switch both AI teams while retaining a public station survey",
+      "passed": true,
+      "ms": 400
+    },
+    {
+      "name": "The station contributes actual wall pixels but does not fill or intercept clicks in the nave",
+      "passed": true,
+      "ms": 860
+    },
+    {
+      "name": "Port/starboard controls and gunnery readouts drive actual lateral fleet fire",
+      "passed": true,
+      "ms": 2329
+    },
+    {
+      "name": "Foundry battery and bomb controls persist into real fitted hardware",
+      "passed": true,
+      "ms": 541
+    },
+    {
+      "name": "Escape controls do not clamp a distant run-up ship back into the obsolete 14 km map",
+      "passed": true,
+      "ms": 141
+    },
+    {
+      "name": "Curated operations are visible while focused legacy labs remain deliberately expandable",
+      "passed": true,
+      "ms": 272
+    },
+    {
+      "name": "Visible carrier controls preserve reserve, launch actual vessel pixels, recall, and select the wing",
+      "passed": true,
+      "ms": 1468
+    },
+    {
+      "name": "Foundry material/field readouts and bomber-wing selection persist into real hardware",
+      "passed": true,
+      "ms": 1262
+    },
+    {
+      "name": "The ring has actual visible material and its empty court does not intercept ship selection",
+      "passed": true,
+      "ms": 724
+    },
+    {
+      "name": "10x advances fixed ticks faster, remains visibly rendered, pauses safely, and reports actual progress",
+      "passed": true,
+      "ms": 1223
+    },
+    {
+      "name": "Defend/Assault and Reactor focus buttons emit valid real commands without bypassing permissions",
+      "passed": true,
+      "ms": 381
+    },
+    {
+      "name": "Physical drifting rocks contribute actual pixels; breaking one removes its original visual and collider",
+      "passed": true,
+      "ms": 256
+    },
+    {
+      "name": "Reactor-run rendering shows the real fortress, clear trench and an observed weak-point route",
+      "passed": true,
+      "ms": 1137
+    },
+    {
+      "name": "Browser suite setup/execution",
+      "passed": false,
+      "error": "Clock.pause_at: Error: Cannot fast-forward to the past\n    at ClockController._innerFastForwardTo (eval at evaluate (:290:30), <anonymous>:196:13)\n    at ClockController.pauseAt (eval at evaluate (:290:30), <anonymous>:127:16)\n    at async <anonymous>:316:30"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "[IRON CHOIR] frame TEST_INJECTED_DRAW_FAULT",
+    "[IRON CHOIR] graphics The graphics context was lost. Recover rendering, then resume when the battlefield is visible."
+  ],
+  "externalRequests": [],
+  "measurements": {
+    "browser": {
+      "engine": "chromium",
+      "version": "144.0.7559.96"
+    },
+    "hiddenReveal": {
+      "surface": {
+        "width": 1568,
+        "height": 928,
+        "cssWidth": 1568,
+        "cssHeight": 928,
+        "lit": 363776,
+        "colorful": 148111,
+        "range": 222
+      },
+      "vessels": {
+        "changed": 6285,
+        "energy": 721832,
+        "rect": {
+          "x": 654,
+          "y": 384,
+          "width": 260,
+          "height": 160
+        },
+        "ship": "b1"
+      }
+    },
+    "reportBytes": 59839,
+    "habitatPixels": {
+      "changed": 80822,
+      "voidChanged": 0
+    },
+    "tenTimesSpeed": {
+      "tick": 297,
+      "actual": 9.584915904332425,
+      "speed": 10
+    },
+    "rockPixels": {
+      "changed": 457083,
+      "x": 111.21412711218,
+      "y": -108.5898261051625,
+      "id": "a0"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+PASS Malformed release-string: rejection, no throw or partial command mutation
+PASS Malformed release-object: rejection, no throw or partial command mutation
+PASS Malformed release-null: rejection, no throw or partial command mutation
+PASS Malformed release-array-entry: rejection, no throw or partial command mutation
+PASS Malformed mission-null: rejection, no throw or partial command mutation
+PASS Malformed mission-array: rejection, no throw or partial command mutation
+PASS Malformed waypoint-null: rejection, no throw or partial command mutation
+PASS Malformed waypoint-array: rejection, no throw or partial command mutation
+PASS Malformed nonfinite-waypoint: rejection, no throw or partial command mutation
+PASS Malformed target-object: rejection, no throw or partial command mutation
+PASS Malformed target-null: rejection, no throw or partial command mutation
+PASS Malformed mission-target-number: rejection, no throw or partial command mutation
+PASS Malformed power-null: rejection, no throw or partial command mutation
+PASS Malformed power-nan: rejection, no throw or partial command mutation
+PASS Malformed zero-power: rejection, no throw or partial command mutation
+PASS Malformed manual-infinite: rejection, no throw or partial command mutation
+PASS Malformed nonstring-note: rejection, no throw or partial command mutation
+PASS Malformed wrong-enum: rejection, no throw or partial command mutation
+PASS Malformed negative-duration: rejection, no throw or partial command mutation
+PASS Malformed array-ships: rejection, no throw or partial command mutation
+PASS Canonical orders detach nested data, deduplicate subjects and discard cyclic unknown fields
+PASS Accepted commands and command logs have no transport aliases
+PASS Malformed grant flags cannot become live authority
+PASS Actor grants project fields instead of accepting forged team/parent or executable transport data
+PASS Canonical grants cannot amplify parent authority
+PASS The empty-bank exploit cannot lend discharge throughput to a charged bank
+PASS Each capacitor independently respects energy, discharge rate, zero rating, and dead state
+PASS 256 deterministic allocation fixtures preserve per-source throughput and total energy
+PASS Invalid resource withdrawals do not mutate inventory
+PASS Repeated regeneration spends cannot reuse the same phase budget
+PASS Invalid direct regeneration/support time cannot mint work or mutate inventory
+PASS Maintenance cache rechecks neural eligibility after a power-only control change
+PASS Fragment lifecycle has explicit ownership and detached mutable captain state
+PASS Actual structural cuts do not alias power/orders or duplicate rooted physical IDs
+PASS All current hulls begin with valid committed physical state
+PASS Live cuts, excision, and reconstruction remain valid across committed ticks
+PASS Catalog defaults validate every live reference and range
+PASS Content authoring rejects unknown-map at an identifiable path
+PASS Content authoring rejects nonfinite-damage at an identifiable path
+PASS Content authoring rejects zero-cooldown at an identifiable path
+PASS Content authoring rejects guided-beam at an identifiable path
+PASS Content authoring rejects invalid-fleet-count at an identifiable path
+PASS Content authoring rejects unknown-default at an identifiable path
+PASS Content authoring rejects invalid-behavior at an identifiable path
+PASS Content authoring rejects reversed-recovery at an identifiable path
+PASS Content authoring rejects bad-terrain at an identifiable path
+PASS Operation lookup excludes object-prototype names
+PASS Audit is read-only and detects nonfinite physics with a bounded useful path
+PASS Audit negative control detects duplicate ownership
+PASS Audit negative control detects overfilled capacitor
+PASS Audit negative control detects wrong tick time
+PASS Audit negative control detects stale grid owner
+PASS Audit negative control detects friendly counter mismatch
+PASS Canonical witnesses sort objects/maps/sets and preserve ordinary __proto__ data
+PASS Seed + admitted commands + committed ticks yield identical witnesses across batching
+PASS Invalid step counts fail before mutation; zero is an exact no-op
+PASS Negative/nonfinite power dt fails before physical mutation
+PASS Scenario creation validates transport at the public constructor, including null fleets
+PASS Fog-limited diagnostic reports withhold global live counters and opposing orders
+PASS Scoped diagnostics do not reveal parent or sibling mission payloads
+PASS Zero report limit exports zero orders; full counters require open/ended/omniscient state
+PASS Revoked actors cannot obtain scoped diagnostic reports
+62/62 contracts checks passed

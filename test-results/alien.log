@@ -1,0 +1,31 @@
+PASS Six hollow hull families are single connected bodies with finite physical capabilities
+PASS Every hollow power connection crosses an occupied adjacent cell, not the central void
+PASS Ring gates and the empty court pass ships and shots; rim material still collides
+PASS Mobile open capital has a mass / thrust advantage under matched propulsion-only allocation
+PASS Armor layers and trusses remain a physical tradeoff on hollow hulls
+PASS Outboard emitters improve coupling but their location is destructible ordinary hardware
+PASS Resonance pays mass and utility power; no booster works through a severed network
+PASS Blueprint round trips preserve all wing settings and reject invalid stock instructions
+PASS Flight deck fitting reduces primary mounts and pays for hardware plus every stored craft
+PASS A ready deck creates a real separate ship without material overlap or duplicating mass
+PASS Blocked launch lanes preserve reserve and complete cycle rather than spawning into terrain
+PASS No observed enemy means no automatic launch; full visibility changes observations, not stock rules
+PASS Power loss halts deck work even with reserve and an observed target
+PASS Hold and recall are validated targeting-channel orders, not privileged module mutations
+PASS Flight controls preserve focus target and target priority on the same control channel
+PASS Per-deck active caps prevent all reserve appearing at once, and destroyed wings may be replaced
+PASS The side-wide deployment cap preserves stock without limiting a different side
+PASS Exhausting finite reserve never fabricates replacement ships
+PASS Recall retains physical damage, stored energy and depleted inventory; manual wing orders override
+PASS Launched descendants inherit only existing scope/channels and parent revocation still applies
+PASS Aggregate deck status does not label surviving stock exhausted because another bay is empty
+PASS Observation copies cannot mutate wing state or expose enemy exact deck stock
+PASS Destroyed bay loses unlaunched stock exactly once; already launched craft remain alive
+PASS Splitting a carrier neither clones deck IDs nor refunds already launched reserves
+PASS A gunless powered stocked carrier remains a threat; exhausted unarmed hull does not
+PASS Ion siphon is capped by real charge and only drains the struck connected island
+PASS Squared-distance face selection matches the previous brute-force hypot oracle on hollow snapshots
+PASS Ion is shield-specialized; shard clusters trade penetration/reach for a physical spread
+PASS Recommended menu is curated while previous scenario IDs remain addressable
+PASS An actual carrier opening launches both wing types without inter-vessel friendly impact or hidden spawning
+30/30 alien checks passed

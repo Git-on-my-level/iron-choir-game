@@ -1,0 +1,101 @@
+{
+  "requestedSpeed": 10.0,
+  "build": {
+    "version": "0.7.0",
+    "sourceHash": "f3a98b9a9221011150655154d9042ea4a3fa0241fc58d58cdcc80298c4cd3250",
+    "artifactHash": "b13aa5ce8ec95f80b6497a2311176e4771f6511f0ee15adff97f2a2bf8d67ee4"
+  },
+  "browserMode": "managed",
+  "resolution": [
+    1440,
+    960
+  ],
+  "deviceScaleFactor": 1,
+  "scenes": [
+    {
+      "wallSeconds": 3.5325,
+      "simulatedSeconds": 32.93333333333333,
+      "renderCpuMs": {
+        "count": 150,
+        "mean": 1.4793333333233993,
+        "p50": 1.2999999998137355,
+        "p95": 2.2000000001862645,
+        "p99": 3.7000000001862645,
+        "max": 12.199999999720603
+      },
+      "frameIntervalMs": {
+        "count": 150,
+        "mean": 23.375999999999998,
+        "p50": 16.700000000000045,
+        "p95": 33.40000000000009,
+        "p99": 33.400000000000546,
+        "max": 33.400000000000546
+      },
+      "bodies": 9,
+      "parts": 2635,
+      "projectiles": 0,
+      "metrics": {
+        "shots": 18,
+        "hits": 18,
+        "splits": 0,
+        "partsLost": 0,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6
+      },
+      "runtimeErrors": [],
+      "mode": "reactorrun",
+      "seed": 42,
+      "initialWarmupSeconds": 5,
+      "pageErrors": []
+    },
+    {
+      "wallSeconds": 4.912700000000187,
+      "simulatedSeconds": 27.133333333333333,
+      "renderCpuMs": {
+        "count": 150,
+        "mean": 1.6273333333339541,
+        "p50": 1.3999999999068677,
+        "p95": 3.5,
+        "p99": 5.2999999998137355,
+        "max": 10.5
+      },
+      "frameIntervalMs": {
+        "count": 150,
+        "mean": 32.576666666665425,
+        "p50": 33.30000000000018,
+        "p95": 49.99999999999977,
+        "p99": 50,
+        "max": 50.09999999999991
+      },
+      "bodies": 23,
+      "parts": 4786,
+      "projectiles": 13,
+      "metrics": {
+        "shots": 429,
+        "hits": 386,
+        "splits": 4,
+        "partsLost": 247,
+        "rejected": 0,
+        "collisions": 44,
+        "collisionDamage": 6025.68184781759,
+        "intercepted": 1,
+        "repaired": 0,
+        "underShieldHits": 66,
+        "craftLaunched": 9,
+        "weakpointRuns": 4,
+        "wingSorties": 1
+      },
+      "runtimeErrors": [],
+      "mode": "carrier",
+      "seed": 42,
+      "initialWarmupSeconds": 5,
+      "pageErrors": []
+    }
+  ],
+  "note": "Short headless browser sample in a shared Linux runner, not display-device performance certification. Render CPU, rAF interval, and simulation/wall-time progress are distinct. Managed mode injects identical standalone HTML bytes and does not certify file/HTTP navigation.",
+  "browserVersion": "144.0.7559.96"
+}

@@ -1,0 +1,68 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 15,
+  "total": 15,
+  "tests": [
+    {
+      "name": "MCP lifecycle negotiates protocol and declares tools/resources",
+      "passed": true
+    },
+    {
+      "name": "MCP observation exposes authorized friendly ships, not raw hostile modules",
+      "passed": true
+    },
+    {
+      "name": "A real MCP order reaches the game and returns its authoritative receipt",
+      "passed": true
+    },
+    {
+      "name": "MCP does not bypass channel permission checks",
+      "passed": true
+    },
+    {
+      "name": "A token cannot impersonate another actor through order payloads",
+      "passed": true
+    },
+    {
+      "name": "Delegated external actors receive narrower grants and their own credentials",
+      "passed": true
+    },
+    {
+      "name": "Delegation amplification is rejected at the game boundary",
+      "passed": true
+    },
+    {
+      "name": "Arbitrary source installation needs separate trusted-code authority",
+      "passed": true
+    },
+    {
+      "name": "TypeScript compilation is available without granting execution",
+      "passed": true
+    },
+    {
+      "name": "Read-only SDK resource is served over MCP",
+      "passed": true
+    },
+    {
+      "name": "Design trials run separately and do not mutate the live battle",
+      "passed": true
+    },
+    {
+      "name": "Host credentials are required to mint agent tokens",
+      "passed": true
+    },
+    {
+      "name": "Forged web origins are rejected",
+      "passed": true
+    },
+    {
+      "name": "Receipts are not readable by unrelated agents",
+      "passed": true
+    },
+    {
+      "name": "Revocation invalidates existing external credentials",
+      "passed": true
+    }
+  ],
+  "note": "Tests use a real MCP stdio subprocess and HTTP bridge with a headless game client. No actual Claude Code model/client session was used."
+}

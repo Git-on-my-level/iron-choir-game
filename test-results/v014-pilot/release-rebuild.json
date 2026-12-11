@@ -1,0 +1,99 @@
+{
+  "build": {
+    "version": "0.14.0",
+    "sourceHash": "9abf41b09d92cb25ac8be08f5d9e8bfcd2cb983042b1280a1b4f05190139b334",
+    "artifactHash": "553629d815f34300614f0bc556dee91734f3aeaa5d1a905acb08fa082f469836"
+  },
+  "harnessHash": "4b43f4a0b7d9ad2776bd5d5924d3dc19d61670f2d6b7f03e34f049998b96de87",
+  "runtime": "v22.16.0",
+  "passed": true,
+  "checks": [
+    {
+      "name": "Source-only build reproduces every compiled output, SDK, catalog, metadata and standalone byte for byte",
+      "passed": true,
+      "ms": 8019
+    },
+    {
+      "name": "Deleted emitted modules cannot survive or leak into a rebuilt browser bundle",
+      "passed": true,
+      "ms": 6083
+    },
+    {
+      "name": "Invalid content fails publication and preserves all previously emitted artifacts",
+      "passed": true,
+      "ms": 4969
+    },
+    {
+      "name": "Type errors fail publication and preserve all previously emitted artifacts",
+      "passed": true,
+      "ms": 4350
+    },
+    {
+      "name": "Failed builds clean staging directories and a subsequent correct build reproduces exactly",
+      "passed": true,
+      "ms": 5488
+    }
+  ],
+  "outputs": {
+    "dist/app.js": "32021b44a7c2eb390f3415b44eb22fbd3928d7281927e1d7e14d2fd652267f95",
+    "dist/build.json": "22fef6bb9555593a81e09e1e979e414a04df6d6a4ee8b99e614364f6e8081567",
+    "dist/captain-sdk.d.ts": "f340736718de8994b5a850949037907351a904825808adf8ef3391d6e610c49a",
+    "dist/catalog.json": "7aec5179f8e9ba1fac92d2d42ca912aa2f22ff630c4d89c706826681fc138c1e",
+    "dist/index.html": "553629d815f34300614f0bc556dee91734f3aeaa5d1a905acb08fa082f469836",
+    "dist/modules/agents/runtime.js": "e4c4bac0b3b9d58cf68f735b5b36afe5d6cbee027ec5dc7ed7e0e3cc4a9a7ee4",
+    "dist/modules/agents/sdk.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "dist/modules/core/ai-capabilities.js": "4994a8e73e4c5edcde993f4019e26f2949f139d6948f4c5563fef04fe204fe2a",
+    "dist/modules/core/alien-hulls.js": "a2ef091a86ac3bb937aecbc74aa5f0ba704ecc44159b58ab7c70aa846942eb24",
+    "dist/modules/core/assault-navigation.js": "c529a50180439daff88864e89c5c2103794289e6259c644abb198d96d7d7c111",
+    "dist/modules/core/asteroids.js": "bad8cc6afd4a0c2e8de731cf048535f3c993efca6e61519cd2853be7ca78a5ad",
+    "dist/modules/core/behaviors.js": "9d23dbd4789eb76e08f45501e94160c33cddd765321459777add5cd654ef3951",
+    "dist/modules/core/carriers.js": "caeab619c8c77d9279a84e15e3a083abd3d2f4060651c67ccbefdbdb6ab150cf",
+    "dist/modules/core/catalog-validation.js": "12582bb29c1544fa6f21e85d25670058a4b35b9b8acf90b2e03d473e733fa14e",
+    "dist/modules/core/close-defense.js": "76943c6a5fc5dd829735cb3dae64f28b8805fb18f5aee3a8afe0dd34ce78143e",
+    "dist/modules/core/collisions.js": "df8e2a2ba9018bb436a52d3c9b60681d76cacef096d17b64dcd22f8b1f973f82",
+    "dist/modules/core/commands.js": "abbba329c8d1d4a2ed674c1b3bd17b27ae608d09693aefdc459d39f7f7cf6043",
+    "dist/modules/core/components.js": "b78afbf16fd90d51481c504b8e577155ebae077d43355eff152540353149dace",
+    "dist/modules/core/content.js": "e5bb25a4433a83da57be659a9662ae4022f0e22dcf310c85149cc7a116a713f4",
+    "dist/modules/core/engagement-motion.js": "d6ccf6e2a8bedff48161ef6c33c7d3de5cdadd8495d58f674212bcb768508659",
+    "dist/modules/core/fire-control.js": "764bade104a37a47cfe93276c4a95a5362a53605d86cba2fad2a90fc19fbf269",
+    "dist/modules/core/fleet-support.js": "491a22d0a69cb4a17153760d9d623433a559fb22cbf4e2a8e9f1495d3e038041",
+    "dist/modules/core/geometry.js": "688f3f47b4d9fde6f60c345d7ee8ea522881d9ea4a8e1abcfa62cfc82413e85b",
+    "dist/modules/core/invariants.js": "fdac526973d11b5595a677165dd2041e0a36c2e3933b5669e5ef87eb93ece05b",
+    "dist/modules/core/lifecycle.js": "d6a5d898f24d3d081bb980050cbc2cddba7a05d2bc74ed89afc164ca7e029aa3",
+    "dist/modules/core/material.js": "01a7d6fd96b3a7329b9658dd6c3c064786a0fb5d4bdc3c9a185b32c2dec79943",
+    "dist/modules/core/math.js": "a4e2052c6402df3ea4574d08b6291a302bfd07c869dd0bdc500ac508b11927df",
+    "dist/modules/core/metabolism.js": "1236cd689708380a6504900bd6c02e69caae61d354a38ae0f8ab7c8de8450a9b",
+    "dist/modules/core/navigation.js": "7d18b04f5066d5030ab2ac4e2114af4233f1073997823b3fcaacbb6c63d7a108",
+    "dist/modules/core/observation.js": "2b37dec0a23860546607f3e50a511357556bf8af27d4626aaddc387aa1944722",
+    "dist/modules/core/operation-packs.js": "404118b7e3cdb79646b6b2a11fa8683d793c42e0c1cd8277092fdaef1cf9d84a",
+    "dist/modules/core/operations.js": "eae9f9a04c7c9cb6948487ff21a4edf420e8849fb96f4b5b909f111fc01bca5d",
+    "dist/modules/core/permissions.js": "dffab0470c9264867b488d9fbcf07c426c58f28fcd8f07a11f13ddeeae827e2f",
+    "dist/modules/core/power-allocation.js": "1b25ad5f37c7f0720a96c0c9df5c92feb5271e38778264b9d7f4695e47ae797f",
+    "dist/modules/core/regeneration.js": "72c4768e42d9473a8ce34f0f429c7a87d4be489f92af6981d59902697c8a9bde",
+    "dist/modules/core/reporting.js": "7e38e91a7e3fa17e63713cd3233753ac2d43b3610dbde56ce3d9a9395a116322",
+    "dist/modules/core/resources.js": "d939ea843c1086fec6db6d3d22f7904e71d4727a93d1a9bea3b2174206344920",
+    "dist/modules/core/salvage.js": "30f117739b372c4fdab873c6a9b24a753f3214723cb35c2521d609de4c86a8af",
+    "dist/modules/core/scenarios.js": "4313345a2a4c914d68722f9b033908ad457048bd50c978662ffab09aa92b9736",
+    "dist/modules/core/ships.js": "421622cea802c71e0183566d73126358bcef87398d4516a54a2d791ad867fabd",
+    "dist/modules/core/simulation.js": "e2a629e19901ee7b4120e0e3de3680e3b175d2bf5fce87b9184617dd7f65ff8d",
+    "dist/modules/core/spatial.js": "2a852a5ab7e0121412c5d99679a49cb658f2afc0630e1fe03bd078ab0559f7c0",
+    "dist/modules/core/specialist-behaviors.js": "c255366d692dff70218c7c46628dc75eadecf2fe66c2b411fe467ac3633807fe",
+    "dist/modules/core/station-navigation.js": "2bd055e6eb40bd94713c0c49dbfa1bf2c71e39cb53d554479822894f3b8adc07",
+    "dist/modules/core/strike-runs.js": "3c80eae280d21ff53a5f6a1294b2c3ec869bc97d8f425a1c06f45b2b78a9bdbf",
+    "dist/modules/core/tactical-planner.js": "955f00672200480f53d86270453b54b6499d763c833ea4d28d1252792c57ae2a",
+    "dist/modules/core/tiles.js": "77e0fb20bf903b92cbaf050495ca0751eee8935fe7ec70d54f3f61e605e6762d",
+    "dist/modules/core/traffic.js": "321c6403126342c688fa7429cc5cfbc26ffce96d6c1d2217118293a2f0ff33ec",
+    "dist/modules/core/types.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "dist/modules/core/validation.js": "67d4382fcdf4f3b47b4d1553a284f6db4199351d8971be2811eff713e38a2f95",
+    "dist/modules/core/weapon-primitives.js": "6cd51503afb651851e38112173abf223eee0cd7cd9b1ab5981025ca88f30082a",
+    "dist/modules/web/bridge.js": "c38e50986f9e51aa8f2b019dfb616e9909254ce25c7c6292bbd2630f7eab1131",
+    "dist/modules/web/contact-model.js": "ebd4405ecdf1465401dd98a19295dc645d8fddfcfb6eb6fd8787dbc32e5d0640",
+    "dist/modules/web/dom.js": "aa6a79fbc7245d2531e8da0864eb6f39a8e24b28d86bb57517c7eacb906bb31c",
+    "dist/modules/web/main.js": "5f73efb17d24d4d35d1913870f5f84e3e77ff0451df32a24f2b897816bd81398",
+    "dist/modules/web/organic-renderer.js": "e6342a2df7e432025702bfa007129dac51e0535730497131046ab164264a08d1",
+    "dist/modules/web/panels.js": "861d56e060fd372d86f3a601c4628c47529ee3e21003d0ae65a7a999921ccfd1",
+    "dist/modules/web/renderer.js": "3ae8f8ec92505021b1fe31cfd7a5b4bb64eda164bd521f321e7ce2f2789ec1e3",
+    "PLAY.html": "553629d815f34300614f0bc556dee91734f3aeaa5d1a905acb08fa082f469836"
+  },
+  "elapsedMs": 29201
+}

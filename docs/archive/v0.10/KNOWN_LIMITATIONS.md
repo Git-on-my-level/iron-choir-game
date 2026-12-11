@@ -1,0 +1,15 @@
+# Known limitations — v0.10
+
+Read [VERIFICATION.md](VERIFICATION.md) for actual, build-linked evidence.
+
+**Physics and scale.** Crumpling means discrete destruction followed by residual contact, not continuous soft-body compression or bending. Collision/game-energy coefficients are simplified, not a material-science simulation. Query consolidation improves foundations but does not establish a named-device workload target. Late fragmentation and many active weapons remain stress cases; requested 10× is best-effort, with achieved speed displayed separately. Large wrecks and offscreen combat were not silently removed or simplified to meet a benchmark. Existing tiny-piece visual-debris behavior is unchanged.
+
+**Living systems.** Biomass is finite, repairs surviving parts only, and cannot regrow a destroyed brain or reconnect a missing nerve bridge. Living hulls have one authored brain each; the generic graph can accept multiple sources, but no multi-brain starting hull is included. No feeding, assimilation, reproduction, docking, manufacturing, faction economy or biological campaign is implemented. The stock roster is not cost-matched or competitively balanced. Small hunters can be disarmed before contact; large bodies and armor still matter.
+
+**Tactics and geometry.** Stable slots reduce unnecessary traffic crossings, not all congestion or friendly damage. Withdrawal and perimeter guarding are bounded heuristics, not optimal strategies. Some ordinary observed aim and navigation estimates still use conservative envelopes; final physical collision and shot intersection use material. The new maps compose existing asteroid/nebula components, not destructible terrain meshes or new environment simulation. Existing salvage/path/assault heuristics retain their earlier limits.
+
+**Presentation.** Living behavior is conveyed by material colors, vascular/cyst/gill animation, brain-dependent pulses, repair, movement and impacts. The body surface is not a deforming creature mesh. No new living-fleet sound design was added. Coarse zoom intentionally reduces anatomy detail. An immutable old contact is not a live view of hidden damage.
+
+**Verification.** Chromium graphics, controls, error recovery and actual local MCP subprocess boundaries are tested. The managed runner blocks actual file and HTTP browser navigation, so those launch paths need unrestricted local acceptance; `gate:false` is intentional. Safari, Firefox, physical mobile hardware and an actual Claude Code client/model session are not verified here. Shared-runner CPU and frame samples do not certify display-device performance.
+
+**Product boundaries.** This remains a desktop-browser prototype with complete source: no full campaign, save/resume replay files, multiplayer authority service, public mod marketplace or native installer. Typed content registries are extensible but not a user-facing mod loader. The local agent bridge and trusted-code sandbox are not a claim of exhaustive hostile-code security. Offline play needs no model or account.

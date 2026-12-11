@@ -1,0 +1,33 @@
+PASS Open-frame broadside fittings have real lateral guns and pay for their extra mass
+PASS Far outside range, a rushing opponent cannot make a slower capital fly backwards
+PASS Within its firing envelope, a capital still matches observed target drift
+PASS Broadside standoff uses the actual bank, not an oversized center-radius correction
+PASS Explicit targets bypass tactical commitment and unarmed contacts do not hold a commitment
+PASS Comparable target jitter does not continuously reverse the chosen capital approach
+PASS Two ordinary opposing broadside capitals both fire later volleys, not only an opening shot
+PASS A nearly depleted shield cannot erase a shell in the empty gap before the hull
+PASS A strong shield still absorbs a weak shot completely
+PASS Salvage range starts with genuinely remote cargo and more than 14 km of free run-up
+PASS Automatic salvage prefers a distant useful hull over rubble already at the target
+PASS A tug rejects a load its installed force cannot usefully accelerate
+PASS Retrieval is based on fresh reports, not a stale memory of remote mass
+PASS A useful ballistic shot releases kilometers before contact and is not immediately recaptured
+PASS A wide target can accept a crossing ballistic trajectory without a pixel-perfect aim point
+PASS A fast off-axis wreck is not released merely because it reached the planned speed
+PASS Manual move overrides a salvage run without applying a hidden grapple impulse
+PASS Own-view ballistic telemetry is a detached copy, not mutable world access
+PASS Battle moon contains normal-strength core, four local reactors, real collar and eight decks
+PASS Deep magazines trade real loaded mass and finite inventory for endurance, not instant swarm size
+PASS All eight fortress ports launch inside clear material with a real dogleg departure
+PASS Destroying a local flight deck consumes only its own stored fighters
+PASS Cutting the central reactor does not magically switch off every perimeter power plant
+PASS Huge close defenses retain short range and bounded damage instead of capital-scale hitscan
+PASS Lock acquisition takes time and worse sensor quality delays it
+PASS A burst overheats a close-defense mount, which has a genuine cooling window
+PASS Switching a local turret between attackers requires reacquisition and supports saturation
+PASS A powered inside-facing post actually damages a camper, with no unavoidable opening hit
+PASS An unpowered close-defense post cannot invent a shot
+PASS Removing a defense post opens a real blind spot; there is no ship-wide replacement aura
+PASS An explicit throw destination cannot be replaced by another convenient enemy intersection
+PASS A fast crossing takes less local-post damage than camping and survives the pass
+32/32 tactics checks passed

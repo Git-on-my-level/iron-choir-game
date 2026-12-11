@@ -1,0 +1,196 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 37,
+  "total": 37,
+  "elapsedMs": 4703.345752,
+  "tests": [
+    {
+      "name": "The size ladder is physical: length increases while acceleration and maximum speed fall",
+      "passed": true,
+      "ms": 172.07573299999999
+    },
+    {
+      "name": "Kilometer hulls are not expanded into millions of legacy cells",
+      "passed": true,
+      "ms": 288.79795900000005
+    },
+    {
+      "name": "Mixed-size packing conserves mundane material mass and HP",
+      "passed": true,
+      "ms": 3.0157110000000102
+    },
+    {
+      "name": "Structural adjacency is reciprocal across the entire edge of a large piece",
+      "passed": true,
+      "ms": 65.80972900000006
+    },
+    {
+      "name": "Wedge hit testing respects the empty half, not just the rectangular bounding box",
+      "passed": true,
+      "ms": 0.4019460000000663
+    },
+    {
+      "name": "Larger tile hit testing finds a material face rather than skipping to the center",
+      "passed": true,
+      "ms": 67.41167899999994
+    },
+    {
+      "name": "Additional armor layers change physical material and mass, not just an abstract HP multiplier",
+      "passed": true,
+      "ms": 38.43639600000006
+    },
+    {
+      "name": "Prow armor, spaced voids, and citadel walls create different actual layouts",
+      "passed": true,
+      "ms": 67.17113699999993
+    },
+    {
+      "name": "Truss structure trades material and survivability for lower mass",
+      "passed": true,
+      "ms": 33.32414000000006
+    },
+    {
+      "name": "All armor, structure, reactor and shield fields survive blueprint validation",
+      "passed": true,
+      "ms": 2.185479999999984
+    },
+    {
+      "name": "A split keeps individual part IDs and capacitor energy unique across child bodies",
+      "passed": true,
+      "ms": 35.148686999999995
+    },
+    {
+      "name": "Reactor architectures have distinct sustained generation and storage, not hidden class bonuses",
+      "passed": true,
+      "ms": 66.34136799999999
+    },
+    {
+      "name": "Pulse discharge is energy-accounted and bounded by installed capacitor throughput",
+      "passed": true,
+      "ms": 15.63654699999995
+    },
+    {
+      "name": "Charge posture accumulates reserve and suppresses burst capability without creating energy",
+      "passed": true,
+      "ms": 12.933691999999951
+    },
+    {
+      "name": "Empty pulse storage depletes gracefully without negative charge or infinite supply",
+      "passed": true,
+      "ms": 84.10311800000011
+    },
+    {
+      "name": "A destroyed charged capacitor queues its stored energy once, never twice",
+      "passed": true,
+      "ms": 14.754026999999951
+    },
+    {
+      "name": "One blast shares a finite damage budget across every nearby ship",
+      "passed": true,
+      "ms": 25.85206100000005
+    },
+    {
+      "name": "Volatile reactor breach is more violent than stable generation and is processed without recursive calls",
+      "passed": true,
+      "ms": 30.01661100000001
+    },
+    {
+      "name": "Expanded shields gain capacity but demand more power and recharge more slowly",
+      "passed": true,
+      "ms": 36.05994399999986
+    },
+    {
+      "name": "A shot launched outside a shield is absorbed; a shot launched under it reaches armor",
+      "passed": true,
+      "ms": 16.592900999999983
+    },
+    {
+      "name": "Predictive aim leads a transverse target by exactly one calculated flight time",
+      "passed": true,
+      "ms": 0.16247500000008586
+    },
+    {
+      "name": "Mount ranges and batteries scale with physical equipment, with secondary guns retained",
+      "passed": true,
+      "ms": 54.51942599999984
+    },
+    {
+      "name": "Targeting prioritizes an active threat over nearby confirmed harmless wreckage; Finish and direct orders can override",
+      "passed": true,
+      "ms": 1.2835119999999733
+    },
+    {
+      "name": "Player and agent target-policy and energy-mode orders use the same validated command bus",
+      "passed": true,
+      "ms": 15.009787999999844
+    },
+    {
+      "name": "A fighter near a station surface can resolve it even far from its center",
+      "passed": true,
+      "ms": 57.90718900000002
+    },
+    {
+      "name": "Sensor destruction reduces tracking and PD fire control without making powered guns blind at knife range",
+      "passed": true,
+      "ms": 11.194694000000027
+    },
+    {
+      "name": "Fog memory does not observe later damage and never copies a whole hull into each fragment",
+      "passed": true,
+      "ms": 30.528720999999905
+    },
+    {
+      "name": "Scoped agent observations exclude renderer geometry and hidden module truth",
+      "passed": true,
+      "ms": 11.408069999999952
+    },
+    {
+      "name": "A stale observation yields a bounded search, never pursuit of the live hidden coordinates",
+      "passed": true,
+      "ms": 7.964261000000079
+    },
+    {
+      "name": "Anchored station collisions do not translate or spin the station",
+      "passed": true,
+      "ms": 54.38522799999987
+    },
+    {
+      "name": "Anchor loss removes anchoring through capabilities, not a station-class state transition",
+      "passed": true,
+      "ms": 77.00592899999992
+    },
+    {
+      "name": "City infrastructure is one continuous navigable body with mixed-allegiance occupants",
+      "passed": true,
+      "ms": 102.08631700000001
+    },
+    {
+      "name": "Paired ramming and bombing labs start with identical physical fittings and station defenses",
+      "passed": true,
+      "ms": 141.573171
+    },
+    {
+      "name": "Cleared operation outskirts neither teleport nor apply invisible abrasion/drag",
+      "passed": true,
+      "ms": 22.09135900000001
+    },
+    {
+      "name": "New scale scenes reproduce the same physical simulation independent of batch stepping",
+      "passed": true,
+      "ms": 2904.294226
+    },
+    {
+      "name": "An armed collision course remains a threat after all guns are destroyed",
+      "passed": true,
+      "ms": 5.70175399999971
+    },
+    {
+      "name": "Capital ships reserve turning clearance instead of crushing their own broadside neighbors",
+      "passed": true,
+      "ms": 92.86779699999988
+    }
+  ],
+  "measurements": {
+    "scope": "Physical and information invariants; not exhaustive geometry, learned policy security, or competitive balance certification."
+  }
+}

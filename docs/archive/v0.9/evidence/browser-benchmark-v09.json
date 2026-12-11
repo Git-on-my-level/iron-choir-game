@@ -1,0 +1,144 @@
+{
+  "requestedSpeed": 1.0,
+  "build": {
+    "version": "0.9.0",
+    "sourceHash": "cb2f9912d5bcebdd71efcfc6b888c315858cc86f561ba7ef7c11be971f077e3e",
+    "artifactHash": "b72d87f71e08170454367fa1a825f79130cb848b93e7257b1316bab30f7ba15a"
+  },
+  "browserMode": "managed",
+  "resolution": [
+    1440,
+    960
+  ],
+  "deviceScaleFactor": 1,
+  "scenes": [
+    {
+      "wallSeconds": 10.515700000000185,
+      "simulatedSeconds": 8.8,
+      "renderCpuMs": {
+        "count": 150,
+        "mean": 7.312666666656733,
+        "p50": 4.2999999998137355,
+        "p95": 26.100000000093132,
+        "p99": 46.89999999990687,
+        "max": 69.29999999981374
+      },
+      "frameIntervalMs": {
+        "count": 150,
+        "mean": 69.83399999999938,
+        "p50": 66.69999999999891,
+        "p95": 116.59999999999854,
+        "p99": 116.70000000000073,
+        "max": 133.29999999999927
+      },
+      "bodies": 35,
+      "parts": 6322,
+      "projectiles": 41,
+      "metrics": {
+        "shots": 239,
+        "hits": 223,
+        "splits": 6,
+        "partsLost": 158,
+        "rejected": 0,
+        "collisions": 4,
+        "collisionDamage": 1075.1259178398873,
+        "intercepted": 0,
+        "repaired": 0,
+        "friendlyCollisionDamage": 1075.1259178398875,
+        "craftLaunched": 6,
+        "underShieldHits": 71,
+        "shieldSuppressed": 4,
+        "weakpointRuns": 1
+      },
+      "runtimeErrors": [],
+      "mode": "alienfleet",
+      "seed": 42,
+      "initialWarmupSeconds": 20,
+      "pageErrors": []
+    },
+    {
+      "wallSeconds": 7.246299999999814,
+      "simulatedSeconds": 6.666666666666668,
+      "renderCpuMs": {
+        "count": 150,
+        "mean": 1.5166666666573534,
+        "p50": 1.3999999999068677,
+        "p95": 2.5,
+        "p99": 4.7999999998137355,
+        "max": 8.5
+      },
+      "frameIntervalMs": {
+        "count": 150,
+        "mean": 48.28333333333271,
+        "p50": 49.899999999999636,
+        "p95": 83.30000000000018,
+        "p99": 159.39999999990687,
+        "max": 350
+      },
+      "bodies": 4,
+      "parts": 1315,
+      "projectiles": 0,
+      "metrics": {
+        "shots": 0,
+        "hits": 0,
+        "splits": 0,
+        "partsLost": 0,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0
+      },
+      "runtimeErrors": [],
+      "mode": "salvage",
+      "seed": 42,
+      "initialWarmupSeconds": 20,
+      "pageErrors": []
+    },
+    {
+      "wallSeconds": 9.538199999999721,
+      "simulatedSeconds": 9.333333333333332,
+      "renderCpuMs": {
+        "count": 150,
+        "mean": 10.129999999981374,
+        "p50": 5.399999999906868,
+        "p95": 33.3000000002794,
+        "p99": 49.200000000186265,
+        "max": 73.60000000009313
+      },
+      "frameIntervalMs": {
+        "count": 150,
+        "mean": 63.08266666666481,
+        "p50": 66.59999999999854,
+        "p95": 100.09999999999854,
+        "p99": 116.70000000000073,
+        "max": 133.39999999999964
+      },
+      "bodies": 17,
+      "parts": 3272,
+      "projectiles": 0,
+      "metrics": {
+        "shots": 43,
+        "hits": 44,
+        "splits": 0,
+        "partsLost": 5,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6,
+        "underShieldHits": 34,
+        "craftLaunched": 8,
+        "defenseShots": 8
+      },
+      "runtimeErrors": [],
+      "mode": "reactorrun",
+      "seed": 42,
+      "initialWarmupSeconds": 20,
+      "pageErrors": []
+    }
+  ],
+  "note": "Short headless browser sample in a shared Linux runner, not display-device performance certification. Render CPU, rAF interval, and simulation/wall-time progress are distinct. Managed mode injects identical standalone HTML bytes and does not certify file/HTTP navigation.",
+  "browserVersion": "144.0.7559.96"
+}

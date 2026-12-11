@@ -1,0 +1,244 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 35,
+  "total": 35,
+  "elapsedMs": 12556.49124,
+  "tests": [
+    {
+      "name": "Mule is an ordinary validated fitting; grapples are physical powered components",
+      "passed": true,
+      "ms": 26.457044000000003
+    },
+    {
+      "name": "Both new scenarios retain transportable IDs and the curated menu remains bounded",
+      "passed": true,
+      "ms": 0.1549229999999966
+    },
+    {
+      "name": "Grapple exchange conserves total linear AND world angular momentum",
+      "passed": true,
+      "ms": 108.12367599999999
+    },
+    {
+      "name": "Grapple force is bounded by hardware supply and installed engine reaction capacity",
+      "passed": true,
+      "ms": 58.75343099999998
+    },
+    {
+      "name": "No supplied grapple power means no impulse or free wreck propulsion",
+      "passed": true,
+      "ms": 48.32525100000001
+    },
+    {
+      "name": "Grapples cannot move anchored infrastructure through a forced push plan",
+      "passed": true,
+      "ms": 54.32046700000001
+    },
+    {
+      "name": "Manual helm suspends an automatic grapple without erasing the long-lived mission",
+      "passed": true,
+      "ms": 55.38171
+    },
+    {
+      "name": "Expired local observations cannot guide a grapple using hidden world truth",
+      "passed": true,
+      "ms": 43.97072599999996
+    },
+    {
+      "name": "An intervening physical rock blocks coupling",
+      "passed": true,
+      "ms": 52.45760000000001
+    },
+    {
+      "name": "Fast wrecks require velocity matching; the coupling is not an unlimited catch",
+      "passed": true,
+      "ms": 38.57905200000005
+    },
+    {
+      "name": "Releasing a wreck stops applying force; no teleport or reclassification occurs",
+      "passed": true,
+      "ms": 37.29112900000007
+    },
+    {
+      "name": "Only observed non-anchored derelicts are auto ammunition; armed ships require explicit intent",
+      "passed": true,
+      "ms": 38.12672199999997
+    },
+    {
+      "name": "Salvage AI does not fire its batteries into its own selected wreck ammunition",
+      "passed": true,
+      "ms": 41.954792
+    },
+    {
+      "name": "Push intent is scoped through the normal movement channel",
+      "passed": true,
+      "ms": 45.25326699999994
+    },
+    {
+      "name": "Own-view contribution and push reports are detached from mutable simulation state",
+      "passed": true,
+      "ms": 49.89488300000005
+    },
+    {
+      "name": "Eidolon flight decks begin inside the physical envelope, in clear protected courts",
+      "passed": true,
+      "ms": 91.04185900000004
+    },
+    {
+      "name": "Protected launches consume finite stock and transfer existing material mass",
+      "passed": true,
+      "ms": 67.19283599999994
+    },
+    {
+      "name": "Every protected port reserves a swept departure line through actual material",
+      "passed": true,
+      "ms": 63.31505000000004
+    },
+    {
+      "name": "Launch routing follows rotated mothers, without changing stored hull geometry",
+      "passed": true,
+      "ms": 80.24133500000005
+    },
+    {
+      "name": "A carrier stabilizes its launch heading while a wing is in the gallery",
+      "passed": true,
+      "ms": 67.00112899999999
+    },
+    {
+      "name": "A physical obstruction postpones a protected launch without spending stock",
+      "passed": true,
+      "ms": 115.67967999999996
+    },
+    {
+      "name": "Lastlight owns a finite physical fighter reserve; no timer repairs or refills it",
+      "passed": true,
+      "ms": 274.8746410000001
+    },
+    {
+      "name": "Siege arrivals are external attacker waves, not extra defender hangar inventory",
+      "passed": true,
+      "ms": 299.5650310000001
+    },
+    {
+      "name": "Later siege waves escalate with ordinary pusher, capital and carrier fittings",
+      "passed": true,
+      "ms": 0.42113399999993817
+    },
+    {
+      "name": "A blocked first entry coordinate does not stall every later wave",
+      "passed": true,
+      "ms": 401.90585399999986
+    },
+    {
+      "name": "Physical-body backpressure delays a siege wave without spending IDs or deleting wrecks",
+      "passed": true,
+      "ms": 289.49305700000014
+    },
+    {
+      "name": "Surviving beyond the display duration does not secretly kill the fortress or grant a win",
+      "passed": true,
+      "ms": 279.02137700000003
+    },
+    {
+      "name": "The siege ends on destruction of its real core, not on a wave counter",
+      "passed": true,
+      "ms": 270.8680909999998
+    },
+    {
+      "name": "Station close defenses have exposed independent arcs instead of buried gun sockets",
+      "passed": true,
+      "ms": 112.33994299999995
+    },
+    {
+      "name": "The fortress responds with real primary and secondary fire during an actual approach",
+      "passed": true,
+      "ms": 5293.586132
+    },
+    {
+      "name": "Ion escorts land shield work rather than silently waiting behind their own hull",
+      "passed": true,
+      "ms": 2073.143266000001
+    },
+    {
+      "name": "Ion suppression is local and temporary; it cannot stop every shield face indefinitely",
+      "passed": true,
+      "ms": 20.71259999999893
+    },
+    {
+      "name": "School opening maneuvers do not ram friendly vessels before the engagement develops",
+      "passed": true,
+      "ms": 1735.9230770000013
+    },
+    {
+      "name": "Navigation brakes against a real friendly spar without making the hollow court solid",
+      "passed": true,
+      "ms": 53.018974999999045
+    },
+    {
+      "name": "New scenario stepping is deterministic with no wall-clock or random model decisions",
+      "passed": true,
+      "ms": 234.4297200000001
+    }
+  ],
+  "measurements": {
+    "fortress30s": {
+      "shots": 15,
+      "shieldDamage": 837.0491526258767,
+      "hullDamage": 350.904,
+      "ionDrain": 0,
+      "supportSeconds": 0,
+      "primaryShots": 6,
+      "secondaryShots": 9,
+      "coolingMounts": 2,
+      "acquiringMounts": 0,
+      "blocked": "No observed contact in an unobstructed mount arc",
+      "lastVolley": 29.433333333333334,
+      "defenseShots": 9,
+      "metrics": {
+        "shots": 50,
+        "hits": 52,
+        "splits": 0,
+        "partsLost": 5,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6,
+        "underShieldHits": 40,
+        "craftLaunched": 8,
+        "defenseShots": 9
+      }
+    },
+    "siphons20s": [
+      {
+        "name": "Siphon 1",
+        "shots": 9,
+        "shieldDamage": 2086.8189777177677,
+        "hullDamage": 0,
+        "ionDrain": 0,
+        "supportSeconds": 0,
+        "primaryShots": 9,
+        "secondaryShots": 0,
+        "coolingMounts": 0,
+        "acquiringMounts": 0,
+        "blocked": "No observed contact in an unobstructed mount arc",
+        "lastVolley": 19.7
+      },
+      {
+        "name": "Siphon 2",
+        "shots": 9,
+        "shieldDamage": 2086.8189777177677,
+        "hullDamage": 0,
+        "ionDrain": 0,
+        "supportSeconds": 0,
+        "primaryShots": 9,
+        "secondaryShots": 0,
+        "coolingMounts": 0,
+        "acquiringMounts": 0,
+        "blocked": "No observed contact in an unobstructed mount arc",
+        "lastVolley": 19.9
+      }
+    ]
+  }
+}

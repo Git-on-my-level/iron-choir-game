@@ -1,0 +1,151 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 27,
+  "total": 27,
+  "elapsedMs": 24886.095094999997,
+  "tests": [
+    {
+      "name": "Cached weapon data is immutable and invalidates for caliber, mount arc and weapon-kind edits",
+      "passed": true,
+      "ms": 52.06939799999999
+    },
+    {
+      "name": "Full visibility is an equal simulation rule for both teams, not a renderer-only cheat",
+      "passed": true,
+      "ms": 26.30444899999999
+    },
+    {
+      "name": "Leaving full visibility erases privileged contacts instead of keeping omniscient memory",
+      "passed": true,
+      "ms": 14.583169999999996
+    },
+    {
+      "name": "Civic sight requires a powered neutral transmitter, while the immutable survey persists",
+      "passed": true,
+      "ms": 163.71819
+    },
+    {
+      "name": "Survey observations are detached geometry, with no live damage or enemy internal module data",
+      "passed": true,
+      "ms": 135.42179800000002
+    },
+    {
+      "name": "Scenario visibility and physical battery configuration survive strict validation",
+      "passed": true,
+      "ms": 0.8898810000000026
+    },
+    {
+      "name": "Orison is a continuous 34 km body, not a filled convex slab or disconnected decoration",
+      "passed": true,
+      "ms": 124.48771299999993
+    },
+    {
+      "name": "A ship inside the nave has no hull contact; placing it in a real wall does",
+      "passed": true,
+      "ms": 63.501102999999944
+    },
+    {
+      "name": "Terrain and a concave fragment also respect the habitat void, not just mobile ship collisions",
+      "passed": true,
+      "ms": 48.725974000000065
+    },
+    {
+      "name": "Public pathfinding finds the gate and a navigable inner dock without intersecting material",
+      "passed": true,
+      "ms": 135.15001399999994
+    },
+    {
+      "name": "An autonomous ship actually traverses the gate without taking damage from empty space",
+      "passed": true,
+      "ms": 713.980127
+    },
+    {
+      "name": "Broadside layouts mount more real guns and pay mass, power and budget costs",
+      "passed": true,
+      "ms": 30.586201999999957
+    },
+    {
+      "name": "Large primary batteries gain reach and punch while losing cycle and tracking speed",
+      "passed": true,
+      "ms": 191.1113130000001
+    },
+    {
+      "name": "Capital broadside doctrine fires laterally at long range without first pointing its nose at the enemy",
+      "passed": true,
+      "ms": 1501.683704
+    },
+    {
+      "name": "A damaged bank changes preferred facing; an explicit side remains a controllable override",
+      "passed": true,
+      "ms": 61.57856500000025
+    },
+    {
+      "name": "Opposite banks may engage different visible targets rather than sharing one impossible gun solution",
+      "passed": true,
+      "ms": 107.25940100000025
+    },
+    {
+      "name": "Broadside, port/starboard and strike-run missions use the same permission-checked command bus",
+      "passed": true,
+      "ms": 246.34829200000013
+    },
+    {
+      "name": "A missile already crossing a large observed face flies straight instead of chasing its center",
+      "passed": true,
+      "ms": 85.51908700000013
+    },
+    {
+      "name": "A required missile correction is rate-limited and preserves the original hull-local aim anchor",
+      "passed": true,
+      "ms": 52.84395199999972
+    },
+    {
+      "name": "Guidance sees reported coordinates only; destroying the source radio makes missiles coast",
+      "passed": true,
+      "ms": 53.56731200000013
+    },
+    {
+      "name": "A bomber does not mistake a coarse radar bounding circle for a material hull face",
+      "passed": true,
+      "ms": 75.2713920000001
+    },
+    {
+      "name": "Breach bombs inherit motion, stay unguided, and impose a real long reload",
+      "passed": true,
+      "ms": 13.16895199999999
+    },
+    {
+      "name": "Default bombers complete release, egress and rearm, then return for another attack",
+      "passed": true,
+      "ms": 3970.908844
+    },
+    {
+      "name": "The ramming lab supplies a genuine 32 km run-up and reaches cruise before contact",
+      "passed": true,
+      "ms": 888.0244280000006
+    },
+    {
+      "name": "Long-run-up ram and stand-off experiments retain matched fittings and reference budgets",
+      "passed": true,
+      "ms": 171.4984719999993
+    },
+    {
+      "name": "City sandbox actually enters combat instead of parking opposing wings outside firing range",
+      "passed": true,
+      "ms": 14276.980139000001
+    },
+    {
+      "name": "New scenario actions replay identically despite different step batching",
+      "passed": true,
+      "ms": 1647.5477999999966
+    }
+  ],
+  "measurements": {
+    "build": {
+      "version": "0.14.0",
+      "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
+      "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
+    },
+    "scope": "Deterministic invariants and limited seeded behavioral fixtures; no exhaustive balance or hardware certification."
+  }
+}

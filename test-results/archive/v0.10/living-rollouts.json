@@ -1,0 +1,5101 @@
+{
+  "schema": 1,
+  "build": {
+    "version": "0.10.0",
+    "sourceHash": "59305d349a29a089d8b75b93cb898871435e0cc100ba266da449695c79cba51b",
+    "artifactHash": "c34f386f67d1294b2a6db0de799a5488c5bd1e291b6cef831aa18f02435c8e38"
+  },
+  "node": "v22.16.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCpus": 5,
+  "scenes": [
+    {
+      "mode": "firsthunger",
+      "seed": 42,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 20.078326355999998,
+      "initial": {
+        "bodies": 28,
+        "parts": 6697
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 11.147160151111109,
+        "p50": 9.012166000000434,
+        "p95": 23.575244999999995,
+        "p99": 44.39097799999945,
+        "max": 193.91607000000022
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 9.290377157777733,
+        "p50": 7.8386739999987185,
+        "p95": 16.598057999999583,
+        "p99": 27.819711999998617,
+        "max": 61.684360999999626
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.582423941666664,
+            "p50": 5.843612000000007,
+            "p95": 14.75018799999998,
+            "p99": 20.302239000000043,
+            "max": 60.87626399999999
+          },
+          "bodies": 28,
+          "parts": 6696,
+          "active": 28,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 9.91069205833333,
+            "p50": 8.651059999999916,
+            "p95": 18.97668900000008,
+            "p99": 20.877577999999858,
+            "max": 35.33751900000016
+          },
+          "bodies": 31,
+          "parts": 6566,
+          "active": 28,
+          "passive": 3
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 9.314387999999985,
+            "p50": 8.317055999999866,
+            "p95": 15.672870999999759,
+            "p99": 17.416003000000273,
+            "max": 32.92823099999987
+          },
+          "bodies": 31,
+          "parts": 6463,
+          "active": 27,
+          "passive": 4
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 10.596893341666695,
+            "p50": 9.76440199999979,
+            "p95": 16.8447299999998,
+            "p99": 21.266336000000138,
+            "max": 37.03208799999993
+          },
+          "bodies": 38,
+          "parts": 6418,
+          "active": 28,
+          "passive": 10
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 17.61988464166665,
+            "p50": 10.394593000000896,
+            "p95": 48.363180000000284,
+            "p99": 96.80966799999987,
+            "max": 193.91607000000022
+          },
+          "bodies": 40,
+          "parts": 6137,
+          "active": 27,
+          "passive": 13
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 10.879342841666752,
+            "p50": 9.348613999999543,
+            "p95": 25.186252000000422,
+            "p99": 27.08894699999928,
+            "max": 30.136825999999928
+          },
+          "bodies": 41,
+          "parts": 6063,
+          "active": 26,
+          "passive": 15
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 13.243421725000045,
+            "p50": 10.317616000000271,
+            "p95": 30.9581560000006,
+            "p99": 36.66302799999903,
+            "max": 78.9217349999999
+          },
+          "bodies": 53,
+          "parts": 5913,
+          "active": 29,
+          "passive": 24
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 12.044925791666705,
+            "p50": 9.40271600000051,
+            "p95": 24.808423999998922,
+            "p99": 33.56368900000052,
+            "max": 41.09044200000062
+          },
+          "bodies": 58,
+          "parts": 5740,
+          "active": 27,
+          "passive": 31
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 12.835283350000054,
+            "p50": 10.725542000000132,
+            "p95": 27.469090000000506,
+            "p99": 33.12522999999965,
+            "max": 53.3375759999999
+          },
+          "bodies": 63,
+          "parts": 5586,
+          "active": 26,
+          "passive": 37
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 13.863184108333325,
+            "p50": 11.40085199999885,
+            "p95": 31.694478999999774,
+            "p99": 44.39097799999945,
+            "max": 63.112481000000116
+          },
+          "bodies": 71,
+          "parts": 5534,
+          "active": 29,
+          "passive": 42
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 11.534519424999887,
+            "p50": 9.115090999999666,
+            "p95": 23.621272000000317,
+            "p99": 34.27871899999991,
+            "max": 58.45542600000044
+          },
+          "bodies": 77,
+          "parts": 5327,
+          "active": 29,
+          "passive": 48
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 12.040780849999935,
+            "p50": 9.035900999999285,
+            "p95": 27.819711999998617,
+            "p99": 44.17151399999784,
+            "max": 47.08973900000092
+          },
+          "bodies": 79,
+          "parts": 5193,
+          "active": 29,
+          "passive": 50
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 10.121140708333163,
+            "p50": 8.412570000000414,
+            "p95": 16.598057999999583,
+            "p99": 18.928957000000082,
+            "max": 61.684360999999626
+          },
+          "bodies": 81,
+          "parts": 5167,
+          "active": 30,
+          "passive": 51
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.297897466666745,
+            "p50": 7.554253999998764,
+            "p95": 14.190844000000652,
+            "p99": 15.648313000001508,
+            "max": 17.420890000001236
+          },
+          "bodies": 86,
+          "parts": 5082,
+          "active": 31,
+          "passive": 55
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.3226240166666985,
+            "p50": 6.850252000000182,
+            "p95": 10.689478000000236,
+            "p99": 14.360916000001453,
+            "max": 16.787264000002324
+          },
+          "bodies": 89,
+          "parts": 4943,
+          "active": 30,
+          "passive": 58
+        }
+      ],
+      "metrics": {
+        "shots": 1284,
+        "hits": 1435,
+        "splits": 53,
+        "partsLost": 2081,
+        "rejected": 0,
+        "collisions": 46,
+        "collisionDamage": 712.3860469902726,
+        "intercepted": 131,
+        "repaired": 18394.451464492813,
+        "weakpointRuns": 4,
+        "rockDamage": 6191.255446218474,
+        "underShieldHits": 46,
+        "friendlyCollisionDamage": 413.4993642823433,
+        "craftLaunched": 8,
+        "wingSorties": 1,
+        "defenseShots": 121,
+        "rocksFractured": 1
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "r1",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 663,
+          "biomass": 6203.681413297061,
+          "shots": 81,
+          "primaryShots": 9,
+          "damage": 8295.03129542827,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "r2",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 340,
+          "biomass": 1363.5477996641703,
+          "shots": 98,
+          "primaryShots": 34,
+          "damage": 17214.020445990413,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r3",
+          "root": "r3",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 425,
+          "biomass": 2875.7112179579826,
+          "shots": 81,
+          "primaryShots": 28,
+          "damage": 24956.725319907837,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r4",
+          "root": "r4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 253,
+          "biomass": 1703.5875129037086,
+          "shots": 56,
+          "primaryShots": 32,
+          "damage": 3276.677770630719,
+          "trace": "Matching velocity / holding range · 1686 m"
+        },
+        {
+          "id": "r5",
+          "root": "r5",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 255,
+          "biomass": 1664.0000000000052,
+          "shots": 63,
+          "primaryShots": 52,
+          "damage": 10580.483998003641,
+          "trace": "Closing to firing envelope · 1536 m"
+        },
+        {
+          "id": "r6",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 121,
+          "biomass": 0,
+          "shots": 65,
+          "primaryShots": 29,
+          "damage": 9423.01447311912,
+          "trace": "Matching velocity / holding range · 1442 m"
+        },
+        {
+          "id": "r7",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 172,
+          "biomass": 22.198950827771053,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 245 m"
+        },
+        {
+          "id": "r8",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 136,
+          "biomass": 12.587654219589314,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 313 m"
+        },
+        {
+          "id": "r9",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 152,
+          "biomass": 0,
+          "shots": 2,
+          "primaryShots": 2,
+          "damage": 0.16413584540795817,
+          "trace": "Closing to firing envelope · 290 m"
+        },
+        {
+          "id": "r10",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 141,
+          "biomass": 169.06249000230184,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 12.534602985233757,
+          "trace": "Closing to firing envelope · 189 m"
+        },
+        {
+          "id": "r11",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 201,
+          "biomass": 114.60548427330012,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 340 m"
+        },
+        {
+          "id": "r12",
+          "root": "r12",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 208,
+          "biomass": 500,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Clearing friendly hull · exterior departure lane"
+        },
+        {
+          "id": "r13",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 149,
+          "biomass": 293.54384024123556,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 3.1774667499251708,
+          "trace": "Closing to firing envelope · 270 m"
+        },
+        {
+          "id": "r14",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 180,
+          "biomass": 149.9706647005909,
+          "shots": 50,
+          "primaryShots": 50,
+          "damage": 1551.0177624735431,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f92",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 3.0615764403235324,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r10-f95",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 12,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f323",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 12.168873039739015,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f489",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.0770045084607798,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f492",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.2964988848975384,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f502",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.8026337912279984,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f503",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.2694919647526172,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f635",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r2-f650",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f744",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.31092138188089247,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r2-f749",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r2-f778",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.8052004729196027,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f868",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r2-f883",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.6127459020097414,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f939",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f979",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.12201797345031745,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1036",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1212",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1247",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1249",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1303",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "firsthunger",
+      "seed": 7,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 14.131673258000003,
+      "initial": {
+        "bodies": 28,
+        "parts": 6697
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 7.84739184888886,
+        "p50": 7.252870000000257,
+        "p95": 12.35075599999982,
+        "p99": 15.154888000000938,
+        "max": 22.213645000003453
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 8.009048519999915,
+        "p50": 7.2992599999997765,
+        "p95": 11.933546000000206,
+        "p99": 14.537086000000272,
+        "max": 22.213645000003453
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 5.110814041666769,
+            "p50": 4.326352000000043,
+            "p95": 9.50093299999935,
+            "p99": 12.772443000001658,
+            "max": 18.761583999999857
+          },
+          "bodies": 28,
+          "parts": 6696,
+          "active": 28,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 6.506100324999867,
+            "p50": 5.735849000000599,
+            "p95": 10.906034999999974,
+            "p99": 12.531348000000435,
+            "max": 13.097713999999542
+          },
+          "bodies": 31,
+          "parts": 6566,
+          "active": 28,
+          "passive": 3
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.3432776833330236,
+            "p50": 6.8329759999978705,
+            "p95": 10.041629999999714,
+            "p99": 11.811131000002206,
+            "max": 13.910360999998375
+          },
+          "bodies": 31,
+          "parts": 6463,
+          "active": 27,
+          "passive": 4
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.125983825000032,
+            "p50": 7.249664999999368,
+            "p95": 12.192015000000538,
+            "p99": 13.647092999999586,
+            "max": 16.63022600000113
+          },
+          "bodies": 38,
+          "parts": 6418,
+          "active": 28,
+          "passive": 10
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.780871833333094,
+            "p50": 7.964003000000957,
+            "p95": 13.370364999998856,
+            "p99": 15.287238000000798,
+            "max": 18.457009000001563
+          },
+          "bodies": 40,
+          "parts": 6123,
+          "active": 27,
+          "passive": 13
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.61195851666674,
+            "p50": 6.829539999998815,
+            "p95": 10.938202999997884,
+            "p99": 12.363264999999956,
+            "max": 13.296031999998377
+          },
+          "bodies": 42,
+          "parts": 5986,
+          "active": 27,
+          "passive": 15
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.851399808333493,
+            "p50": 7.19268799999918,
+            "p95": 11.687563999999838,
+            "p99": 13.627512999999453,
+            "max": 14.839812000001984
+          },
+          "bodies": 50,
+          "parts": 5928,
+          "active": 30,
+          "passive": 20
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.605168316666793,
+            "p50": 7.976120999999694,
+            "p95": 13.328381000002992,
+            "p99": 15.134739999997691,
+            "max": 19.302490000001853
+          },
+          "bodies": 52,
+          "parts": 5742,
+          "active": 28,
+          "passive": 24
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.776538466666807,
+            "p50": 8.184997000000294,
+            "p95": 13.564609000000928,
+            "p99": 14.589015000001382,
+            "max": 17.20248100000026
+          },
+          "bodies": 56,
+          "parts": 5617,
+          "active": 27,
+          "passive": 29
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 9.038616249999935,
+            "p50": 8.267010999999911,
+            "p95": 13.997142000000167,
+            "p99": 16.031582999999955,
+            "max": 20.61050499999692
+          },
+          "bodies": 59,
+          "parts": 5582,
+          "active": 28,
+          "passive": 31
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.024442783333264,
+            "p50": 7.345819999998639,
+            "p95": 12.244576000000961,
+            "p99": 15.238510999999562,
+            "max": 17.068578999998863
+          },
+          "bodies": 63,
+          "parts": 5479,
+          "active": 27,
+          "passive": 36
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.800501983333288,
+            "p50": 7.219829000001482,
+            "p95": 11.328271999998833,
+            "p99": 11.694014000000607,
+            "max": 13.606070000001637
+          },
+          "bodies": 72,
+          "parts": 5383,
+          "active": 27,
+          "passive": 45
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.252799433333317,
+            "p50": 7.687605999999505,
+            "p95": 12.052279999999882,
+            "p99": 13.809352000000217,
+            "max": 14.991007000000536
+          },
+          "bodies": 76,
+          "parts": 5409,
+          "active": 29,
+          "passive": 47
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.844422091666699,
+            "p50": 7.179248000000371,
+            "p95": 12.351907000003848,
+            "p99": 14.488062000003993,
+            "max": 15.299065999999584
+          },
+          "bodies": 78,
+          "parts": 5311,
+          "active": 28,
+          "passive": 50
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.037982374999775,
+            "p50": 7.267991999993683,
+            "p95": 11.933546000000206,
+            "p99": 13.120957999999519,
+            "max": 22.213645000003453
+          },
+          "bodies": 82,
+          "parts": 5236,
+          "active": 28,
+          "passive": 54
+        }
+      ],
+      "metrics": {
+        "shots": 1270,
+        "hits": 1507,
+        "splits": 46,
+        "partsLost": 1795,
+        "rejected": 0,
+        "collisions": 49,
+        "collisionDamage": 538.7447363176764,
+        "intercepted": 150,
+        "repaired": 16779.68117143995,
+        "weakpointRuns": 4,
+        "rockDamage": 7862.743443134643,
+        "underShieldHits": 41,
+        "friendlyCollisionDamage": 189.69318347107404,
+        "craftLaunched": 8,
+        "defenseShots": 111,
+        "wingSorties": 1,
+        "rocksFractured": 1
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "r1",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 669,
+          "biomass": 7397.6045766181605,
+          "shots": 82,
+          "primaryShots": 12,
+          "damage": 6832.462646009174,
+          "trace": "Mandibles working · material contact required"
+        },
+        {
+          "id": "r2",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 371,
+          "biomass": 1335.3479930558728,
+          "shots": 84,
+          "primaryShots": 35,
+          "damage": 9608.469489189036,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r3",
+          "root": "r3",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 426,
+          "biomass": 3116.198289973686,
+          "shots": 100,
+          "primaryShots": 39,
+          "damage": 24170.7672788364,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r4",
+          "root": "r4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 253,
+          "biomass": 1700.933301325086,
+          "shots": 45,
+          "primaryShots": 31,
+          "damage": 4716.129749565443,
+          "trace": "Matching velocity / holding range · 1702 m"
+        },
+        {
+          "id": "r5",
+          "root": "r5",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 255,
+          "biomass": 1664.0000000000052,
+          "shots": 56,
+          "primaryShots": 52,
+          "damage": 9455.25043203718,
+          "trace": "Closing to firing envelope · 1630 m"
+        },
+        {
+          "id": "r6",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 125,
+          "biomass": 0,
+          "shots": 59,
+          "primaryShots": 30,
+          "damage": 7542.440199251374,
+          "trace": "Closing to firing envelope · 1438 m"
+        },
+        {
+          "id": "r7",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 145,
+          "biomass": 218.14509445926836,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.1581454311011702,
+          "trace": "Closing to firing envelope · 275 m"
+        },
+        {
+          "id": "r8",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 133,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 246 m"
+        },
+        {
+          "id": "r9",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 157,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 407 m"
+        },
+        {
+          "id": "r10",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 141,
+          "biomass": 192.5960110849412,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 14.487120649610489,
+          "trace": "Closing to firing envelope · 191 m"
+        },
+        {
+          "id": "r11",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 153,
+          "biomass": 192.95698131951235,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.048908089978244,
+          "trace": "Closing to firing envelope · 252 m"
+        },
+        {
+          "id": "r12",
+          "root": "r12",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 208,
+          "biomass": 500,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Clearing friendly hull · exterior departure lane"
+        },
+        {
+          "id": "r13",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 170,
+          "biomass": 49.08167240760164,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.9783948463104772,
+          "trace": "Closing to firing envelope · 243 m"
+        },
+        {
+          "id": "r14",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 40,
+          "biomass": 0,
+          "shots": 29,
+          "primaryShots": 29,
+          "damage": 1378.0111281968093,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f92",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.69653598969059,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r10-f94",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 11.299954106696182,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r10-f95",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 12,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r9-f263",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 87.41188803819571,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f325",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f388",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 4.583656109940388,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f487",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f494",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f598",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f756",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r11-f793",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 1.2543523670647143,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r14-f954",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 16,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.6389761095255269,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r14-f983",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 45,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1021",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1023",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f1027",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.1581454311011702,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r14-f1075",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 34,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r14-f1077",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1219",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 27,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r11-f1249",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 21,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 1.968541733063053,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1306",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1317",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "firsthunger",
+      "seed": 120,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 13.788961580999995,
+      "initial": {
+        "bodies": 28,
+        "parts": 6697
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 7.657100297777643,
+        "p50": 7.135062000001199,
+        "p95": 12.044752999994671,
+        "p99": 15.376561999997648,
+        "max": 20.771930000002612
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 7.705430973333487,
+        "p50": 7.052626999997301,
+        "p95": 11.807454000001599,
+        "p99": 14.823137999999744,
+        "max": 20.771930000002612
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.458977383333271,
+            "p50": 4.0891130000018165,
+            "p95": 6.667766999999003,
+            "p99": 7.957383000000846,
+            "max": 10.86477300000115
+          },
+          "bodies": 28,
+          "parts": 6696,
+          "active": 28,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 6.1692287749997075,
+            "p50": 5.6675670000040554,
+            "p95": 9.81504799999675,
+            "p99": 11.469295000002603,
+            "max": 13.467000999997254
+          },
+          "bodies": 31,
+          "parts": 6565,
+          "active": 28,
+          "passive": 3
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.319809808333048,
+            "p50": 6.875469999999041,
+            "p95": 10.147569000000658,
+            "p99": 10.576368000001821,
+            "max": 12.730368999997154
+          },
+          "bodies": 31,
+          "parts": 6463,
+          "active": 27,
+          "passive": 4
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.57337914999977,
+            "p50": 7.716519999994489,
+            "p95": 13.3946219999998,
+            "p99": 14.113366999998107,
+            "max": 19.67681199999788
+          },
+          "bodies": 39,
+          "parts": 6418,
+          "active": 28,
+          "passive": 11
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.97296806666618,
+            "p50": 8.296876000000339,
+            "p95": 12.81640800000605,
+            "p99": 17.627942999999505,
+            "max": 19.203231999999844
+          },
+          "bodies": 41,
+          "parts": 6127,
+          "active": 27,
+          "passive": 14
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.210061049999906,
+            "p50": 7.448484000000462,
+            "p95": 11.935779999999795,
+            "p99": 13.81285200000275,
+            "max": 17.594732000005024
+          },
+          "bodies": 44,
+          "parts": 6044,
+          "active": 27,
+          "passive": 17
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.591658874999788,
+            "p50": 7.0058959999951185,
+            "p95": 11.083051000001433,
+            "p99": 11.846593999995093,
+            "max": 13.04805800000031
+          },
+          "bodies": 55,
+          "parts": 5903,
+          "active": 30,
+          "passive": 25
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.638131350000004,
+            "p50": 6.730309999999008,
+            "p95": 11.759062000004633,
+            "p99": 14.066355000002659,
+            "max": 15.514210999994248
+          },
+          "bodies": 59,
+          "parts": 5662,
+          "active": 26,
+          "passive": 33
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.701497441666531,
+            "p50": 7.10828099999344,
+            "p95": 11.328041000000667,
+            "p99": 13.532499000000826,
+            "max": 15.769055999997363
+          },
+          "bodies": 63,
+          "parts": 5517,
+          "active": 28,
+          "passive": 35
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.126562116666234,
+            "p50": 7.396346000001358,
+            "p95": 12.438616999999795,
+            "p99": 13.436744999999064,
+            "max": 15.95057999999699
+          },
+          "bodies": 70,
+          "parts": 5332,
+          "active": 28,
+          "passive": 42
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 9.143086749999748,
+            "p50": 8.357217000004312,
+            "p95": 14.338205999993079,
+            "p99": 14.948769000002358,
+            "max": 18.332205999999132
+          },
+          "bodies": 74,
+          "parts": 5171,
+          "active": 28,
+          "passive": 46
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.899368166666681,
+            "p50": 7.37663700000121,
+            "p95": 11.36000100000092,
+            "p99": 13.277419999998529,
+            "max": 18.42307399999845
+          },
+          "bodies": 78,
+          "parts": 4974,
+          "active": 28,
+          "passive": 50
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 8.170776266666932,
+            "p50": 7.299369000000297,
+            "p95": 12.244245000001683,
+            "p99": 14.823137999999744,
+            "max": 20.771930000002612
+          },
+          "bodies": 82,
+          "parts": 4880,
+          "active": 28,
+          "passive": 54
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.434014474999943,
+            "p50": 6.763330000001588,
+            "p95": 11.280500000000757,
+            "p99": 12.649946999998065,
+            "max": 16.157202000002144
+          },
+          "bodies": 85,
+          "parts": 4791,
+          "active": 27,
+          "passive": 58
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 7.446984791666909,
+            "p50": 6.559301999994204,
+            "p95": 11.807454000001599,
+            "p99": 14.025502999997116,
+            "max": 20.07997400000022
+          },
+          "bodies": 90,
+          "parts": 4673,
+          "active": 26,
+          "passive": 64
+        }
+      ],
+      "metrics": {
+        "shots": 1326,
+        "hits": 1721,
+        "splits": 55,
+        "partsLost": 2292,
+        "rejected": 0,
+        "collisions": 57,
+        "collisionDamage": 1671.705408367681,
+        "intercepted": 115,
+        "repaired": 16526.12911725969,
+        "weakpointRuns": 6,
+        "rockDamage": 5618.6928338182015,
+        "underShieldHits": 38,
+        "friendlyCollisionDamage": 1162.0474943134773,
+        "craftLaunched": 7,
+        "wingSorties": 2,
+        "defenseShots": 120
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "r1",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 663,
+          "biomass": 6661.963359744442,
+          "shots": 88,
+          "primaryShots": 16,
+          "damage": 10042.758719642676,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "r2",
+          "root": "r2",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 356,
+          "biomass": 1370.6592142561758,
+          "shots": 103,
+          "primaryShots": 41,
+          "damage": 21170.098480479053,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r3",
+          "root": "r3",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 426,
+          "biomass": 3188.1978125277187,
+          "shots": 110,
+          "primaryShots": 39,
+          "damage": 25616.28093310863,
+          "trace": "Living perimeter · persistent guard station"
+        },
+        {
+          "id": "r4",
+          "root": "r4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 212,
+          "biomass": 1382.601155851925,
+          "shots": 51,
+          "primaryShots": 30,
+          "damage": 5057.829659082658,
+          "trace": "Closing to firing envelope · 1412 m"
+        },
+        {
+          "id": "r5",
+          "root": "r5",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 255,
+          "biomass": 1664.0000000000052,
+          "shots": 61,
+          "primaryShots": 46,
+          "damage": 9789.482171390275,
+          "trace": "Closing to firing envelope · 1608 m"
+        },
+        {
+          "id": "r6",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 161,
+          "biomass": 413.41484740870726,
+          "shots": 56,
+          "primaryShots": 29,
+          "damage": 7494.6220865008845,
+          "trace": "Matching velocity / holding range · 1189 m"
+        },
+        {
+          "id": "r7",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 155,
+          "biomass": 149.37345048485372,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.2794863354650688,
+          "trace": "Closing to firing envelope · 140 m"
+        },
+        {
+          "id": "r8",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 106,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 65.02771401172319,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r9",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 160,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 68.14965729590448,
+          "trace": "Closing to firing envelope · 356 m"
+        },
+        {
+          "id": "r10",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 141,
+          "biomass": 169.06249000221266,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 12.534602985348247,
+          "trace": "Closing to firing envelope · 300 m"
+        },
+        {
+          "id": "r11",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 179,
+          "biomass": 497.0833333333334,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 251 m"
+        },
+        {
+          "id": "r12",
+          "root": "r12",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 208,
+          "biomass": 500,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "r13",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 148,
+          "biomass": 160.24108751782984,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "No motion or weapon capability"
+        },
+        {
+          "id": "r14",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 183,
+          "biomass": 0,
+          "shots": 47,
+          "primaryShots": 47,
+          "damage": 2307.979254257389,
+          "trace": "No surviving powered propulsion · remaining weapon orders continue"
+        },
+        {
+          "id": "r1-f92",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.6964814738262133,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r10-f95",
+          "root": "r10",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 12,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f228",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.46147771470525345,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r1-f320",
+          "root": "r1",
+          "hull": "myriarch",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 40.47945944395505,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f359",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 63.135558862110344,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r9-f394",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 32.750414682854505,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f495",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f496",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r9-f499",
+          "root": "r9",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 3.2249483981246816,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f501",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r7-f624",
+          "root": "r7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f792",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.4286336060400214,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r11-f910",
+          "root": "r11",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r14-f1004",
+          "root": "r14",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1055",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1125",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 22,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1192",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r8-f1227",
+          "root": "r8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r4-f1291",
+          "root": "r4",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 33.31295903255537,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1306",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1307",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r4-f1316",
+          "root": "r4",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r6-f1319",
+          "root": "r6",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "r13-f1332",
+          "root": "r13",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "nervecut",
+      "seed": 42,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 3.462734604000005,
+      "initial": {
+        "bodies": 7,
+        "parts": 2093
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 1.9220533927777717,
+        "p50": 1.784724000004644,
+        "p95": 3.167822999996133,
+        "p99": 4.70886800000153,
+        "max": 8.908068000004278
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 1.8173580533333007,
+        "p50": 1.700366999997641,
+        "p95": 2.7536069999987376,
+        "p99": 3.66993000000366,
+        "max": 4.7968219999966095
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.3707671166666235,
+            "p50": 1.178769000005559,
+            "p95": 2.227662000004784,
+            "p99": 2.457699999999022,
+            "max": 8.908068000004278
+          },
+          "bodies": 7,
+          "parts": 2093,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.4535429583334312,
+            "p50": 1.1999310000028345,
+            "p95": 2.2885539999988396,
+            "p99": 3.2254790000006324,
+            "max": 5.237286000003223
+          },
+          "bodies": 7,
+          "parts": 2091,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.7927278916667395,
+            "p50": 1.5568710000006831,
+            "p95": 3.0774559999990743,
+            "p99": 4.1105349999998,
+            "max": 5.942731000002823
+          },
+          "bodies": 7,
+          "parts": 2062,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6149794666668338,
+            "p50": 1.4309900000007474,
+            "p95": 2.5582419999991544,
+            "p99": 3.471239999998943,
+            "max": 3.911284000001615
+          },
+          "bodies": 7,
+          "parts": 2029,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.144990300000245,
+            "p50": 1.8859169999996084,
+            "p95": 3.2848290000038105,
+            "p99": 4.337929000001168,
+            "max": 7.117815000005066
+          },
+          "bodies": 12,
+          "parts": 1981,
+          "active": 7,
+          "passive": 5
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.061745891666639,
+            "p50": 1.8764920000030543,
+            "p95": 3.1707770000066375,
+            "p99": 3.9696029999977327,
+            "max": 4.295914999995148
+          },
+          "bodies": 15,
+          "parts": 1848,
+          "active": 8,
+          "passive": 7
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.065545116666605,
+            "p50": 1.862861999994493,
+            "p95": 3.262555000001157,
+            "p99": 4.456307000000379,
+            "max": 5.904442999999446
+          },
+          "bodies": 16,
+          "parts": 1733,
+          "active": 9,
+          "passive": 7
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.0649473249996544,
+            "p50": 1.9174539999949047,
+            "p95": 2.812636000002385,
+            "p99": 3.129393999995955,
+            "max": 5.7412919999987935
+          },
+          "bodies": 26,
+          "parts": 1571,
+          "active": 9,
+          "passive": 17
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.223874108333439,
+            "p50": 2.047020000005432,
+            "p95": 3.2648190000036266,
+            "p99": 3.4608749999970314,
+            "max": 7.355014000000665
+          },
+          "bodies": 28,
+          "parts": 1555,
+          "active": 9,
+          "passive": 19
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.4802547916667512,
+            "p50": 2.1018029999977443,
+            "p95": 4.468124999999418,
+            "p99": 5.858112999994773,
+            "max": 8.423345999995945
+          },
+          "bodies": 28,
+          "parts": 1539,
+          "active": 9,
+          "passive": 19
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.1798028249995696,
+            "p50": 1.9845859999986715,
+            "p95": 3.6528639999960433,
+            "p99": 4.60928899999999,
+            "max": 5.146860000000743
+          },
+          "bodies": 28,
+          "parts": 1522,
+          "active": 9,
+          "passive": 19
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.059343233333372,
+            "p50": 1.8535479999991367,
+            "p95": 3.6248019999984535,
+            "p99": 4.180672000002232,
+            "max": 4.743802000004507
+          },
+          "bodies": 28,
+          "parts": 1514,
+          "active": 7,
+          "passive": 21
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.9337880666667844,
+            "p50": 1.758114000003843,
+            "p95": 3.076195000001462,
+            "p99": 3.678453000000445,
+            "max": 3.9329670000006445
+          },
+          "bodies": 28,
+          "parts": 1500,
+          "active": 7,
+          "passive": 21
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6097825333332973,
+            "p50": 1.4585020000013174,
+            "p95": 2.2565660000036587,
+            "p99": 2.4922329999972135,
+            "max": 3.2320089999993797
+          },
+          "bodies": 30,
+          "parts": 1492,
+          "active": 7,
+          "passive": 23
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.7747092666665898,
+            "p50": 1.655388999999559,
+            "p95": 2.963684000002104,
+            "p99": 3.567825999998604,
+            "max": 4.7968219999966095
+          },
+          "bodies": 31,
+          "parts": 1473,
+          "active": 7,
+          "passive": 24
+        }
+      ],
+      "metrics": {
+        "shots": 321,
+        "hits": 358,
+        "splits": 24,
+        "partsLost": 596,
+        "rejected": 0,
+        "collisions": 14,
+        "collisionDamage": 75.01550109690885,
+        "intercepted": 5,
+        "repaired": 10114.02908847033,
+        "weakpointRuns": 2,
+        "rockDamage": 1061.8802719725666,
+        "underShieldHits": 30,
+        "defenseShots": 46,
+        "friendlyCollisionDamage": 6.570378114535109
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 682,
+          "biomass": 5457.143182299118,
+          "shots": 63,
+          "primaryShots": 0,
+          "damage": 10257.084920249827,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 216,
+          "biomass": 783.0542948846676,
+          "shots": 53,
+          "primaryShots": 37,
+          "damage": 8732.992078940075,
+          "trace": "Closing to firing envelope · 1431 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 198,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 320 m"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 68,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f107",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 10,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 2.6611361666160787,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f108",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 9,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f208",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f214",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f215",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f239",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f240",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b2-f329",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b2-f330",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "nervecut",
+      "seed": 7,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 3.1524397739999985,
+      "initial": {
+        "bodies": 7,
+        "parts": 2093
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 1.7495258655554629,
+        "p50": 1.6213280000010855,
+        "p95": 2.791133999999147,
+        "p99": 4.076154000002134,
+        "max": 10.285043000003498
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 1.620042771111055,
+        "p50": 1.4617570000045816,
+        "p95": 2.368876000000455,
+        "p99": 2.963294000001042,
+        "max": 4.0065990000002785
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.2345887333330514,
+            "p50": 1.0072500000023865,
+            "p95": 2.0712270000003628,
+            "p99": 2.239380999999412,
+            "max": 5.667115999996895
+          },
+          "bodies": 7,
+          "parts": 2093,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.4506933750002038,
+            "p50": 1.1331500000014785,
+            "p95": 2.7358800000001793,
+            "p99": 3.765674999995099,
+            "max": 10.285043000003498
+          },
+          "bodies": 7,
+          "parts": 2091,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6243658333333466,
+            "p50": 1.386223000001337,
+            "p95": 2.7780239999992773,
+            "p99": 3.458790999997291,
+            "max": 6.065547000005608
+          },
+          "bodies": 7,
+          "parts": 2064,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6687434833329462,
+            "p50": 1.43606799999543,
+            "p95": 2.788078999998106,
+            "p99": 4.0510360000043875,
+            "max": 5.542537000001175
+          },
+          "bodies": 7,
+          "parts": 2037,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.9184638749997853,
+            "p50": 1.60475199999928,
+            "p95": 3.7378529999987222,
+            "p99": 4.15486200000305,
+            "max": 5.912650999998732
+          },
+          "bodies": 8,
+          "parts": 1977,
+          "active": 7,
+          "passive": 1
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.7572505333332324,
+            "p50": 1.6507720000008703,
+            "p95": 2.621798000000126,
+            "p99": 2.9780459999965387,
+            "max": 4.076154000002134
+          },
+          "bodies": 11,
+          "parts": 1880,
+          "active": 7,
+          "passive": 4
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.9869331999997788,
+            "p50": 1.8269280000022263,
+            "p95": 2.837473999999929,
+            "p99": 3.4480750000002445,
+            "max": 4.278688999998849
+          },
+          "bodies": 16,
+          "parts": 1722,
+          "active": 9,
+          "passive": 7
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.3704649083334517,
+            "p50": 2.2055699999982608,
+            "p95": 3.3850300000049174,
+            "p99": 4.420313000002352,
+            "max": 4.76555499999813
+          },
+          "bodies": 21,
+          "parts": 1643,
+          "active": 8,
+          "passive": 13
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.014778208332973,
+            "p50": 1.8535080000001471,
+            "p95": 2.8497629999983474,
+            "p99": 2.9722170000022743,
+            "max": 4.0036439999967115
+          },
+          "bodies": 24,
+          "parts": 1595,
+          "active": 8,
+          "passive": 16
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.9079787916667557,
+            "p50": 1.7230209999979706,
+            "p95": 2.7943689999956405,
+            "p99": 3.2563259999951697,
+            "max": 3.8917860000001383
+          },
+          "bodies": 24,
+          "parts": 1565,
+          "active": 8,
+          "passive": 16
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.8097986083332216,
+            "p50": 1.6499800000019604,
+            "p95": 2.4882570000045234,
+            "p99": 2.779049999997369,
+            "max": 4.738353000000643
+          },
+          "bodies": 24,
+          "parts": 1562,
+          "active": 8,
+          "passive": 16
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.587352358333313,
+            "p50": 1.4027179999975488,
+            "p95": 2.25498399999924,
+            "p99": 3.433894000001601,
+            "max": 4.311368999995466
+          },
+          "bodies": 24,
+          "parts": 1556,
+          "active": 8,
+          "passive": 16
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6226891583328324,
+            "p50": 1.4728329999998095,
+            "p95": 2.2557549999983166,
+            "p99": 2.463219000004756,
+            "max": 2.5754680000027292
+          },
+          "bodies": 25,
+          "parts": 1533,
+          "active": 8,
+          "passive": 17
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.627558483333572,
+            "p50": 1.4438589999990654,
+            "p95": 2.3170680000039283,
+            "p99": 2.6732459999984712,
+            "max": 4.0065990000002785
+          },
+          "bodies": 25,
+          "parts": 1505,
+          "active": 8,
+          "passive": 17
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.661228433333478,
+            "p50": 1.4976309999983641,
+            "p95": 2.6365509999959613,
+            "p99": 2.963294000001042,
+            "max": 3.613135000006878
+          },
+          "bodies": 27,
+          "parts": 1490,
+          "active": 8,
+          "passive": 19
+        }
+      ],
+      "metrics": {
+        "shots": 309,
+        "hits": 483,
+        "splits": 20,
+        "partsLost": 572,
+        "rejected": 0,
+        "collisions": 7,
+        "collisionDamage": 23.243104562157097,
+        "intercepted": 0,
+        "repaired": 11084.453456937028,
+        "weakpointRuns": 2,
+        "rockDamage": 1026.5570652693634,
+        "underShieldHits": 27,
+        "defenseShots": 47,
+        "friendlyCollisionDamage": 23.06262249329175
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 692,
+          "biomass": 5158.298538601166,
+          "shots": 68,
+          "primaryShots": 0,
+          "damage": 9667.15227479231,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 227,
+          "biomass": 113.07590344918103,
+          "shots": 41,
+          "primaryShots": 29,
+          "damage": 7906.740969991363,
+          "trace": "Closing to firing envelope · 1772 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 179,
+          "biomass": 104.24000000000625,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Returning to operation envelope"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 31,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 6.602449835786688,
+          "trace": "Returning to operation envelope"
+        },
+        {
+          "id": "b4-f103",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f137",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f145",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.10139442071086573,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f146",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f205",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 11,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 8.414802208399353,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f211",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 8,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f231",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f239",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 7,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.03034520832344978,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b3-f300",
+          "root": "b3",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b2-f326",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f330",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "nervecut",
+      "seed": 120,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 3.1420427950000014,
+      "initial": {
+        "bodies": 7,
+        "parts": 2093
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 1.7438759372222152,
+        "p50": 1.601967999995395,
+        "p95": 2.9133179999989807,
+        "p99": 4.342024999998102,
+        "max": 6.813766999999643
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 1.3937631911110657,
+        "p50": 1.2557760000054259,
+        "p95": 2.157948000000033,
+        "p99": 2.841919999998936,
+        "max": 3.326811999999336
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.4438257666666687,
+            "p50": 1.2492659999988973,
+            "p95": 2.540946000000986,
+            "p99": 3.2175869999991846,
+            "max": 6.813766999999643
+          },
+          "bodies": 7,
+          "parts": 2093,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.5661993916670933,
+            "p50": 1.3431879999989178,
+            "p95": 2.682208999998693,
+            "p99": 3.3960970000043744,
+            "max": 4.8349489999964135
+          },
+          "bodies": 7,
+          "parts": 2091,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6426356749998376,
+            "p50": 1.4602439999944181,
+            "p95": 2.802171000003,
+            "p99": 3.917825000004086,
+            "max": 4.694626999997126
+          },
+          "bodies": 7,
+          "parts": 2065,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.6216750333335463,
+            "p50": 1.4449909999966621,
+            "p95": 2.56639400000131,
+            "p99": 3.2075719999993453,
+            "max": 4.614165999999386
+          },
+          "bodies": 7,
+          "parts": 2040,
+          "active": 7,
+          "passive": 0
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.8727169666666061,
+            "p50": 1.6564399999988382,
+            "p95": 3.128992999998445,
+            "p99": 3.665293999998539,
+            "max": 4.442416999998386
+          },
+          "bodies": 9,
+          "parts": 1979,
+          "active": 7,
+          "passive": 2
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.9192985666664149,
+            "p50": 1.7959810000029393,
+            "p95": 2.8924469999983557,
+            "p99": 3.6250530000033905,
+            "max": 4.58998900000006
+          },
+          "bodies": 9,
+          "parts": 1898,
+          "active": 7,
+          "passive": 2
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.2647225583334754,
+            "p50": 2.0697549999968032,
+            "p95": 3.249895999993896,
+            "p99": 4.392410999993444,
+            "max": 6.517579999999725
+          },
+          "bodies": 18,
+          "parts": 1710,
+          "active": 9,
+          "passive": 9
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.3569556583330873,
+            "p50": 2.159480000002077,
+            "p95": 3.6094989999983227,
+            "p99": 4.500243999995291,
+            "max": 5.668086999998195
+          },
+          "bodies": 20,
+          "parts": 1616,
+          "active": 8,
+          "passive": 12
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.1006313416670914,
+            "p50": 1.9167930000039632,
+            "p95": 3.282866000001377,
+            "p99": 3.996072000001732,
+            "max": 6.041761000000406
+          },
+          "bodies": 20,
+          "parts": 1566,
+          "active": 7,
+          "passive": 13
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.963189583333345,
+            "p50": 1.81478000000061,
+            "p95": 3.0744510000004084,
+            "p99": 3.4869439999965834,
+            "max": 5.000539000000572
+          },
+          "bodies": 21,
+          "parts": 1543,
+          "active": 7,
+          "passive": 14
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.7766663833330312,
+            "p50": 1.6160999999992782,
+            "p95": 2.4966589999967255,
+            "p99": 3.801530000004277,
+            "max": 5.039257000004
+          },
+          "bodies": 21,
+          "parts": 1529,
+          "active": 7,
+          "passive": 14
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.4908598750002662,
+            "p50": 1.3390110000036657,
+            "p95": 2.362066000001505,
+            "p99": 3.1959050000004936,
+            "max": 3.326811999999336
+          },
+          "bodies": 21,
+          "parts": 1521,
+          "active": 7,
+          "passive": 14
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.3540601250003723,
+            "p50": 1.2555859999993118,
+            "p95": 1.9425829999963753,
+            "p99": 2.173532000000705,
+            "max": 2.238429000004544
+          },
+          "bodies": 22,
+          "parts": 1491,
+          "active": 7,
+          "passive": 15
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.3137671666663058,
+            "p50": 1.2010230000014417,
+            "p95": 1.8706039999960922,
+            "p99": 2.0883020000037504,
+            "max": 2.5481270000018412
+          },
+          "bodies": 22,
+          "parts": 1465,
+          "active": 7,
+          "passive": 15
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 1.470934966666088,
+            "p50": 1.3502579999985755,
+            "p95": 2.5389429999995627,
+            "p99": 2.9551309999951627,
+            "max": 2.969483000000764
+          },
+          "bodies": 22,
+          "parts": 1442,
+          "active": 7,
+          "passive": 15
+        }
+      ],
+      "metrics": {
+        "shots": 332,
+        "hits": 357,
+        "splits": 15,
+        "partsLost": 615,
+        "rejected": 0,
+        "collisions": 6,
+        "collisionDamage": 84.1487002275287,
+        "intercepted": 1,
+        "repaired": 9254.02127299256,
+        "weakpointRuns": 2,
+        "rockDamage": 1046.8642623304472,
+        "underShieldHits": 30,
+        "defenseShots": 57
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "myriarch",
+          "brain": 1,
+          "control": 1,
+          "parts": 687,
+          "biomass": 6291.745434266064,
+          "shots": 71,
+          "primaryShots": 0,
+          "damage": 10950.443848253086,
+          "trace": "Stalking surface · closing to mandible reach"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 244,
+          "biomass": 790.6854797733251,
+          "shots": 47,
+          "primaryShots": 33,
+          "damage": 7906.641613173892,
+          "trace": "Closing to firing envelope · 1815 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 155,
+          "biomass": 12.757711955580376,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 17.82057162409205,
+          "trace": "Matching velocity / holding range · 417 m"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 68,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 444 m"
+        },
+        {
+          "id": "b4-f104",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 12,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 13.52125587658681,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f105",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 9,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 6.8873356052080075,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f182",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 5.086178915461683,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b4-f302",
+          "root": "b4",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "sporegarden",
+      "seed": 42,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 5.499501240000005,
+      "initial": {
+        "bodies": 17,
+        "parts": 3218
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 3.0534330172221638,
+        "p50": 2.8098019999961252,
+        "p95": 5.60816600000544,
+        "p99": 7.045775999999023,
+        "max": 11.621072999994794
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 2.2509809155554263,
+        "p50": 2.0223229999974137,
+        "p95": 3.6674569999959203,
+        "p99": 4.469837999997253,
+        "max": 4.933879000003799
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.735355050000241,
+            "p50": 2.1726500000004307,
+            "p95": 5.458880999998655,
+            "p99": 7.460171999999147,
+            "max": 7.553133000001253
+          },
+          "bodies": 17,
+          "parts": 3215,
+          "active": 17,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.4151003083332396,
+            "p50": 2.9816609999979846,
+            "p95": 6.114090000002761,
+            "p99": 6.875169999999343,
+            "max": 7.431789000002027
+          },
+          "bodies": 18,
+          "parts": 3141,
+          "active": 17,
+          "passive": 1
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.258752158332997,
+            "p50": 3.5658239999975194,
+            "p95": 7.016193000003113,
+            "p99": 8.858473000000231,
+            "max": 11.621072999994794
+          },
+          "bodies": 20,
+          "parts": 3000,
+          "active": 15,
+          "passive": 5
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.209054383333266,
+            "p50": 3.8646240000016405,
+            "p95": 6.719986000003701,
+            "p99": 7.293751999997767,
+            "max": 9.310295000002952
+          },
+          "bodies": 25,
+          "parts": 2761,
+          "active": 16,
+          "passive": 9
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.078858799999883,
+            "p50": 3.709739999998419,
+            "p95": 6.21060099999886,
+            "p99": 6.813565999997081,
+            "max": 9.785241999998107
+          },
+          "bodies": 27,
+          "parts": 2626,
+          "active": 15,
+          "passive": 12
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.9082582916668493,
+            "p50": 3.71622099999513,
+            "p95": 5.568176000000676,
+            "p99": 6.375334999996994,
+            "max": 8.478820000003907
+          },
+          "bodies": 30,
+          "parts": 2577,
+          "active": 13,
+          "passive": 17
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.2225695416667803,
+            "p50": 2.980360000001383,
+            "p95": 4.718873999998323,
+            "p99": 5.375745999997889,
+            "max": 6.630250000001979
+          },
+          "bodies": 32,
+          "parts": 2435,
+          "active": 14,
+          "passive": 18
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.3220925333331857,
+            "p50": 3.015321999999287,
+            "p95": 5.518592000000353,
+            "p99": 6.592152000004717,
+            "max": 6.703240000002552
+          },
+          "bodies": 33,
+          "parts": 2379,
+          "active": 13,
+          "passive": 20
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.792956333333556,
+            "p50": 2.604482000002463,
+            "p95": 4.2731910000002244,
+            "p99": 4.608716999995522,
+            "max": 4.738703999995778
+          },
+          "bodies": 33,
+          "parts": 2363,
+          "active": 13,
+          "passive": 20
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.506181449999834,
+            "p50": 2.236446999995678,
+            "p95": 4.080920000000333,
+            "p99": 4.825505000000703,
+            "max": 5.424338999997417
+          },
+          "bodies": 36,
+          "parts": 2313,
+          "active": 13,
+          "passive": 23
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.3899478083332117,
+            "p50": 2.208935000002384,
+            "p95": 3.7848940000039875,
+            "p99": 4.38344700000016,
+            "max": 6.672314000003098
+          },
+          "bodies": 36,
+          "parts": 2295,
+          "active": 13,
+          "passive": 23
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.2667588416665847,
+            "p50": 2.0566449999969336,
+            "p95": 3.6445830000011483,
+            "p99": 4.116344999994908,
+            "max": 4.933879000003799
+          },
+          "bodies": 36,
+          "parts": 2252,
+          "active": 13,
+          "passive": 23
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.319393149999875,
+            "p50": 2.070636000004015,
+            "p95": 3.6112519999951473,
+            "p99": 4.685033000001567,
+            "max": 4.7743180000034044
+          },
+          "bodies": 39,
+          "parts": 2204,
+          "active": 13,
+          "passive": 26
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.127179508332968,
+            "p50": 1.8634429999947315,
+            "p95": 3.4710399999967194,
+            "p99": 4.1184270000012475,
+            "max": 4.251918999994814
+          },
+          "bodies": 39,
+          "parts": 2168,
+          "active": 13,
+          "passive": 26
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.249037099999987,
+            "p50": 2.0286829999968177,
+            "p95": 3.7120839999988675,
+            "p99": 4.165117000004102,
+            "max": 4.469837999997253
+          },
+          "bodies": 39,
+          "parts": 2149,
+          "active": 13,
+          "passive": 26
+        }
+      ],
+      "metrics": {
+        "shots": 596,
+        "hits": 695,
+        "splits": 22,
+        "partsLost": 1020,
+        "rejected": 0,
+        "collisions": 18,
+        "collisionDamage": 1890.896932568765,
+        "intercepted": 2,
+        "repaired": 3984.773688594589,
+        "rockDamage": 4443.383759843251,
+        "underShieldHits": 43,
+        "friendlyCollisionDamage": 1365.5070569390714,
+        "defenseShots": 66
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 425,
+          "biomass": 4354.413445152991,
+          "shots": 63,
+          "primaryShots": 23,
+          "damage": 13669.756659050632,
+          "trace": "Matching velocity / holding range · 2250 m"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 232,
+          "biomass": 678.9065959185444,
+          "shots": 46,
+          "primaryShots": 6,
+          "damage": 5954.311840608007,
+          "trace": "Opening range · 1033 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 245,
+          "biomass": 1078.6010641824232,
+          "shots": 85,
+          "primaryShots": 27,
+          "damage": 12300.877446809325,
+          "trace": "Opening range · 1431 m"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 254,
+          "biomass": 1368.3523313128069,
+          "shots": 32,
+          "primaryShots": 32,
+          "damage": 7757.843523052768,
+          "trace": "Closing to firing envelope · 1770 m"
+        },
+        {
+          "id": "b5",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 190,
+          "biomass": 133.60410624590537,
+          "shots": 4,
+          "primaryShots": 4,
+          "damage": 500.6389673890581,
+          "trace": "Closing to firing envelope · 495 m"
+        },
+        {
+          "id": "b6",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 80,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.7440825460400746,
+          "trace": "Sweeping operation center for contact"
+        },
+        {
+          "id": "b7",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 149,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 1.3458051854395787,
+          "trace": "Closing to firing envelope · 419 m"
+        },
+        {
+          "id": "b8",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 199,
+          "biomass": 258.3007687228831,
+          "shots": 1,
+          "primaryShots": 1,
+          "damage": 139.7874003961573,
+          "trace": "Closing to firing envelope · 500 m"
+        },
+        {
+          "id": "b6-f289",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.10676148999803328,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b6-f319",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b5-f468",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 1.0497280446428714,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b6-f488",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.6468750154828817,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f559",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f566",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 4,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "sporegarden",
+      "seed": 7,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 5.640618021000002,
+      "initial": {
+        "bodies": 17,
+        "parts": 3218
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 3.131635538333414,
+        "p50": 2.9878609999941546,
+        "p95": 5.180790999998862,
+        "p99": 6.260341000001063,
+        "max": 8.057854999991832
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 2.4173112244444526,
+        "p50": 2.1338919999980135,
+        "p95": 3.953729000000749,
+        "p99": 5.067280000002938,
+        "max": 8.057854999991832
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.634209208333414,
+            "p50": 2.2614840000023833,
+            "p95": 4.703529999998864,
+            "p99": 5.2298159999991185,
+            "max": 6.666292999994766
+          },
+          "bodies": 17,
+          "parts": 3215,
+          "active": 17,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.485357333333377,
+            "p50": 3.1876530000008643,
+            "p95": 5.787195999997493,
+            "p99": 6.335774999999558,
+            "max": 6.793014000002586
+          },
+          "bodies": 19,
+          "parts": 3128,
+          "active": 17,
+          "passive": 2
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.9271727749998413,
+            "p50": 3.750883000000613,
+            "p95": 6.193630000001576,
+            "p99": 6.700414999999339,
+            "max": 8.006538000001456
+          },
+          "bodies": 20,
+          "parts": 3013,
+          "active": 16,
+          "passive": 4
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.5528550083340935,
+            "p50": 3.2615440000008675,
+            "p95": 5.165730000000622,
+            "p99": 6.033619000001636,
+            "max": 6.951854999992065
+          },
+          "bodies": 22,
+          "parts": 2851,
+          "active": 16,
+          "passive": 6
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.4027014499994643,
+            "p50": 3.16220500000054,
+            "p95": 5.261843000000226,
+            "p99": 5.3600619999924675,
+            "max": 6.384359000003315
+          },
+          "bodies": 24,
+          "parts": 2749,
+          "active": 17,
+          "passive": 7
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.7369229500009777,
+            "p50": 3.4463830000022426,
+            "p95": 5.504631000003428,
+            "p99": 5.780016000004252,
+            "max": 7.771002000008593
+          },
+          "bodies": 30,
+          "parts": 2589,
+          "active": 15,
+          "passive": 15
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.646746083333831,
+            "p50": 3.3737339999934193,
+            "p95": 5.2871610000001965,
+            "p99": 5.444319000001997,
+            "max": 6.121069999993779
+          },
+          "bodies": 31,
+          "parts": 2524,
+          "active": 13,
+          "passive": 18
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.361869866666651,
+            "p50": 3.154863000003388,
+            "p95": 4.833186999996542,
+            "p99": 5.199279000007664,
+            "max": 5.305829999997513
+          },
+          "bodies": 33,
+          "parts": 2473,
+          "active": 11,
+          "passive": 22
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.0595657250005996,
+            "p50": 2.8130070000042906,
+            "p95": 4.538611999989371,
+            "p99": 4.926347000000533,
+            "max": 5.034450000006473
+          },
+          "bodies": 35,
+          "parts": 2396,
+          "active": 10,
+          "passive": 25
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.4619891416662236,
+            "p50": 3.1401000000041677,
+            "p95": 5.440373000004911,
+            "p99": 6.1503150000062305,
+            "max": 7.4116289999947185
+          },
+          "bodies": 37,
+          "parts": 2305,
+          "active": 10,
+          "passive": 27
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.8793943916659677,
+            "p50": 2.5833499999862397,
+            "p95": 4.776490000003832,
+            "p99": 5.474739999990561,
+            "max": 6.114881000001333
+          },
+          "bodies": 37,
+          "parts": 2194,
+          "active": 10,
+          "passive": 27
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.7160917666667954,
+            "p50": 2.401685999997426,
+            "p95": 4.483728999999585,
+            "p99": 5.738553999995929,
+            "max": 8.057854999991832
+          },
+          "bodies": 37,
+          "parts": 2158,
+          "active": 10,
+          "passive": 27
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.266579591666596,
+            "p50": 1.979537999999593,
+            "p95": 3.5868350000091596,
+            "p99": 4.021331000010832,
+            "max": 5.625741999989259
+          },
+          "bodies": 38,
+          "parts": 2144,
+          "active": 10,
+          "passive": 28
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.5326626583332352,
+            "p50": 2.1916690000070957,
+            "p95": 4.109765000001062,
+            "p99": 4.947669000001042,
+            "max": 6.710640000004787
+          },
+          "bodies": 39,
+          "parts": 2107,
+          "active": 10,
+          "passive": 29
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.3104151250001452,
+            "p50": 2.095524000003934,
+            "p95": 3.4852519999985816,
+            "p99": 4.313070999996853,
+            "max": 5.906757000004291
+          },
+          "bodies": 39,
+          "parts": 2083,
+          "active": 10,
+          "passive": 29
+        }
+      ],
+      "metrics": {
+        "shots": 686,
+        "hits": 698,
+        "splits": 22,
+        "partsLost": 1077,
+        "rejected": 0,
+        "collisions": 18,
+        "collisionDamage": 347.9140248424126,
+        "intercepted": 6,
+        "repaired": 4362.753030094666,
+        "rockDamage": 5752.834899887944,
+        "underShieldHits": 58,
+        "defenseShots": 67,
+        "friendlyCollisionDamage": 6.322053378437801,
+        "rocksFractured": 4
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 424,
+          "biomass": 4473.462713640907,
+          "shots": 61,
+          "primaryShots": 22,
+          "damage": 11537.456040560717,
+          "trace": "Closing to firing envelope · 2647 m"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 224,
+          "biomass": 322.28475688290433,
+          "shots": 53,
+          "primaryShots": 6,
+          "damage": 5231.574877850443,
+          "trace": "Closing to firing envelope · 1429 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 246,
+          "biomass": 558.5053281353528,
+          "shots": 104,
+          "primaryShots": 18,
+          "damage": 16640.77455314282,
+          "trace": "Closing to firing envelope · 1434 m"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 255,
+          "biomass": 1800,
+          "shots": 70,
+          "primaryShots": 52,
+          "damage": 7482.628950367955,
+          "trace": "Closing to firing envelope · 1467 m"
+        },
+        {
+          "id": "b5",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 199,
+          "biomass": 286.7233333333403,
+          "shots": 5,
+          "primaryShots": 5,
+          "damage": 384.2153352270835,
+          "trace": "Closing to firing envelope · 474 m"
+        },
+        {
+          "id": "b6",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 149,
+          "biomass": 7.921816713189316,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 155.25352775344152,
+          "trace": "No surviving powered propulsion · remaining weapon orders continue"
+        },
+        {
+          "id": "b7",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 106,
+          "biomass": 0,
+          "shots": 3,
+          "primaryShots": 3,
+          "damage": 221.13537875552376,
+          "trace": "Matching velocity / holding range · 493 m"
+        },
+        {
+          "id": "b8",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 166,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 131 m"
+        },
+        {
+          "id": "b5-f92",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b6-f284",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.06356395277979547,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b6-f323",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.3785250809288726,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b8-f441",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f482",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.8399768521765931,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f511",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f648",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b8-f680",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 3,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    },
+    {
+      "mode": "sporegarden",
+      "seed": 120,
+      "requestedSeconds": 60,
+      "completedSeconds": 60,
+      "truncated": false,
+      "wallSeconds": 5.243714705999999,
+      "initial": {
+        "bodies": 17,
+        "parts": 3218
+      },
+      "stepMs": {
+        "n": 1800,
+        "mean": 2.9112620999997874,
+        "p50": 2.746856999990996,
+        "p95": 5.049411999993026,
+        "p99": 6.565291000006255,
+        "max": 8.548645999995642
+      },
+      "tailStepMs": {
+        "n": 450,
+        "mean": 2.1721105977770963,
+        "p50": 1.9663589999981923,
+        "p95": 3.482919000001857,
+        "p99": 4.0462379999953555,
+        "max": 4.460343999991892
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.2536653833340097,
+            "p50": 1.9673400000028778,
+            "p95": 3.9482609999977285,
+            "p99": 4.26325600000564,
+            "max": 5.369565999993938
+          },
+          "bodies": 17,
+          "parts": 3216,
+          "active": 17,
+          "passive": 0
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.2165956749999167,
+            "p50": 2.9881009999953676,
+            "p95": 5.547405000004801,
+            "p99": 6.136674000008497,
+            "max": 6.952035000009346
+          },
+          "bodies": 17,
+          "parts": 3139,
+          "active": 17,
+          "passive": 0
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.9660211833328503,
+            "p50": 3.5922730000020238,
+            "p95": 6.627364999993006,
+            "p99": 7.267500999994809,
+            "max": 8.208281999992323
+          },
+          "bodies": 19,
+          "parts": 2999,
+          "active": 15,
+          "passive": 4
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.6881857833332714,
+            "p50": 3.331500000000233,
+            "p95": 5.907087999992655,
+            "p99": 6.711652000012691,
+            "max": 7.025506000005407
+          },
+          "bodies": 24,
+          "parts": 2773,
+          "active": 15,
+          "passive": 9
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.9030468999991474,
+            "p50": 3.5651320000033593,
+            "p95": 6.107301000010921,
+            "p99": 7.078154999995604,
+            "max": 7.219028999999864
+          },
+          "bodies": 28,
+          "parts": 2612,
+          "active": 15,
+          "passive": 13
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.122420716667572,
+            "p50": 3.8676790000026813,
+            "p95": 5.9833030000008876,
+            "p99": 6.565291000006255,
+            "max": 8.548645999995642
+          },
+          "bodies": 31,
+          "parts": 2525,
+          "active": 14,
+          "passive": 17
+        },
+        {
+          "fromTick": 720,
+          "tick": 840,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.3320147916657636,
+            "p50": 2.9661080000078073,
+            "p95": 5.176804999995511,
+            "p99": 5.673835999987205,
+            "max": 6.179550000000745
+          },
+          "bodies": 32,
+          "parts": 2429,
+          "active": 12,
+          "passive": 20
+        },
+        {
+          "fromTick": 840,
+          "tick": 960,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.2679879000002985,
+            "p50": 3.0024629999970784,
+            "p95": 4.749370000005001,
+            "p99": 5.429808000000776,
+            "max": 6.71440199999779
+          },
+          "bodies": 32,
+          "parts": 2395,
+          "active": 12,
+          "passive": 20
+        },
+        {
+          "fromTick": 960,
+          "tick": 1080,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.8163896583334767,
+            "p50": 2.57229300000472,
+            "p95": 4.0561129999987315,
+            "p99": 4.578542000002926,
+            "max": 4.92348199999833
+          },
+          "bodies": 34,
+          "parts": 2372,
+          "active": 12,
+          "passive": 22
+        },
+        {
+          "fromTick": 1080,
+          "tick": 1200,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.3940703833327763,
+            "p50": 2.180993000001763,
+            "p95": 3.4968599999992875,
+            "p99": 3.934529999998631,
+            "max": 4.080149999994319
+          },
+          "bodies": 36,
+          "parts": 2350,
+          "active": 12,
+          "passive": 24
+        },
+        {
+          "fromTick": 1200,
+          "tick": 1320,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.1034386499999527,
+            "p50": 1.9880810000031488,
+            "p95": 3.235474000000977,
+            "p99": 3.655735000007553,
+            "max": 3.7759599999990314
+          },
+          "bodies": 36,
+          "parts": 2324,
+          "active": 11,
+          "passive": 25
+        },
+        {
+          "fromTick": 1320,
+          "tick": 1440,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.1425967416666634,
+            "p50": 1.8525269999954617,
+            "p95": 3.5450520000013057,
+            "p99": 3.9105429999908665,
+            "max": 4.064245000001392
+          },
+          "bodies": 40,
+          "parts": 2276,
+          "active": 11,
+          "passive": 29
+        },
+        {
+          "fromTick": 1440,
+          "tick": 1560,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.2029024499983887,
+            "p50": 1.9859380000125384,
+            "p95": 3.502647999994224,
+            "p99": 3.7909030000009807,
+            "max": 4.460343999991892
+          },
+          "bodies": 41,
+          "parts": 2222,
+          "active": 11,
+          "passive": 30
+        },
+        {
+          "fromTick": 1560,
+          "tick": 1680,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.184832199999801,
+            "p50": 1.9964040000049863,
+            "p95": 3.322797000000719,
+            "p99": 3.7381339999992633,
+            "max": 4.439973000000464
+          },
+          "bodies": 42,
+          "parts": 2203,
+          "active": 11,
+          "passive": 31
+        },
+        {
+          "fromTick": 1680,
+          "tick": 1800,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.0747630833329214,
+            "p50": 1.8809500000061234,
+            "p95": 3.174012000003131,
+            "p99": 3.448076000000583,
+            "max": 4.43641700000444
+          },
+          "bodies": 44,
+          "parts": 2182,
+          "active": 11,
+          "passive": 33
+        }
+      ],
+      "metrics": {
+        "shots": 624,
+        "hits": 860,
+        "splits": 27,
+        "partsLost": 983,
+        "rejected": 0,
+        "collisions": 10,
+        "collisionDamage": 38.62797124757619,
+        "intercepted": 3,
+        "repaired": 3637.215332423319,
+        "rockDamage": 2221.993219508445,
+        "underShieldHits": 43,
+        "friendlyCollisionDamage": 17.7727754181331,
+        "defenseShots": 57
+      },
+      "ended": false,
+      "winner": null,
+      "organic": [
+        {
+          "id": "b1",
+          "root": "b1",
+          "hull": "bastionleaf",
+          "brain": 1,
+          "control": 1,
+          "parts": 425,
+          "biomass": 4025.109909790133,
+          "shots": 71,
+          "primaryShots": 20,
+          "damage": 11207.512223576985,
+          "trace": "Closing to firing envelope · 2646 m"
+        },
+        {
+          "id": "b2",
+          "root": "b2",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 239,
+          "biomass": 1160.9205271187357,
+          "shots": 44,
+          "primaryShots": 6,
+          "damage": 5258.9553250796625,
+          "trace": "Closing to firing envelope · 1039 m"
+        },
+        {
+          "id": "b3",
+          "root": "b3",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 225,
+          "biomass": 864.8632069937946,
+          "shots": 86,
+          "primaryShots": 16,
+          "damage": 12801.275765376557,
+          "trace": "Closing to firing envelope · 1421 m"
+        },
+        {
+          "id": "b4",
+          "root": "b4",
+          "hull": "vesper",
+          "brain": 1,
+          "control": 1,
+          "parts": 255,
+          "biomass": 1800,
+          "shots": 37,
+          "primaryShots": 37,
+          "damage": 8245.218907556924,
+          "trace": "Closing to firing envelope · 1827 m"
+        },
+        {
+          "id": "b5",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 77,
+          "biomass": 0,
+          "shots": 5,
+          "primaryShots": 5,
+          "damage": 116.09833396946158,
+          "trace": "Closing to firing envelope · 430 m"
+        },
+        {
+          "id": "b6",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 163,
+          "biomass": 233.40003570698534,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 337 m"
+        },
+        {
+          "id": "b7",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 180,
+          "biomass": 161.24803713956496,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 328 m"
+        },
+        {
+          "id": "b8",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 1,
+          "control": 1,
+          "parts": 197,
+          "biomass": 17.242950827773203,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Closing to firing envelope · 471 m"
+        },
+        {
+          "id": "b8-f449",
+          "root": "b8",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b7-f512",
+          "root": "b7",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 2,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b5-f553",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b5-f570",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 6,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0.40702878657169794,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b5-f590",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 22,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 15.78834753949325,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b5-f602",
+          "root": "b5",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 1,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        },
+        {
+          "id": "b6-f652",
+          "root": "b6",
+          "hull": "gnath",
+          "brain": 0,
+          "control": 0,
+          "parts": 5,
+          "biomass": 0,
+          "shots": 0,
+          "primaryShots": 0,
+          "damage": 0,
+          "trace": "Neural path lost · no powered brain in surviving tissue"
+        }
+      ]
+    }
+  ],
+  "note": "Shared headless Linux runner; serial CPU sampling, not named-device certification. Baseline and candidate simulate changed mechanics, so equal seed/window is not an identical instruction trace. No rendering in these measurements. Truncation is explicit."
+}

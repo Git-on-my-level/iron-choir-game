@@ -1,0 +1,711 @@
+import {validateScenario} from './validation';
+import {contactSurface,predictedContact} from './fire-control';
+import {updateFleetSupport} from './fleet-support';
+import {specialistMotion} from './specialist-behaviors';
+import {chargeReady,resetCharge} from './weapon-primitives';
+import {assessShip,canRecoverOffense} from './ai-capabilities';
+import {selectTactic,orderedTactic,tacticalPower,recordProgress} from './tactical-planner';
+import {screeningMotion,supportBatteryMotion,recoveryMotion} from './engagement-motion';
+import {behaviorMotion} from './behaviors';
+import {trafficSlot,signedLane} from './traffic';
+import {hasHeavyBank} from './fire-control';
+import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery} from './components';
+import {indexPhase,endIndexPhase,queryBodies} from './spatial';
+import {coolDefense,defenseReady,heatDefense} from './close-defense';
+import {planPusher,updateGrapples} from './salvage';
+import {departureMotion} from './carriers';
+import {batteryEnvelope,mountHasLine, mountMuzzle, chooseTacticalTarget} from './fire-control';
+import {spreadVelocity} from './navigation';
+import {gapRun,weakpointAim} from './assault-navigation';
+import {seedOutskirts,advanceRocks,fractureRocks,strikeRock,rockPolygon} from './asteroids';
+import {segmentPolygon} from './tiles';
+import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation} from './carriers';
+import {routeWaypoint} from './station-navigation';
+import {strikeRun} from './strike-runs';
+import {mountStats,interceptPoint,targetSurface,chooseTarget,inMountArc,broadsideBearing,guideProjectile,targetScore} from './fire-control';
+import {raycastTile,tileWidth,tileHeight} from './tiles';
+import { authoredFleets, configureOperation, updateObjective, updateReinforcements } from "./scenarios";
+import { arrivalVelocity, limited, combatVelocity, reportedStoppingDistance, avoidTraffic } from "./navigation";
+import { collideHulls } from "./collisions";
+import { CELL, clamp, random, dist, normalize, rotate, normAngle, key, segmentCircle, DT } from "./math";
+import { blueprint, HULLS, isWeapon, WEAPONS, DOCTRINES, weaponDelivery, isGuided, isInterceptable, ARMORS } from "./content";
+import { makeShip, event, damagePart, splitDisconnected, resolvePower, repairSurvivors, processBreaches } from "./ships";
+import { refreshSensors, contactsForShip, obscured } from "./observation";
+import { winningIntent } from "./permissions";
+import { HullId, Blueprint, Contact, DoctrineId, Mission, Part, Projectile, ScenarioConfig, Ship, Team, Vec, World } from './types';
+import { hash } from './math';
+import { rebuildGrid } from './ships';
+import { issue } from './permissions';
+export function createWorld(config: ScenarioConfig): World {
+    config = validateScenario(config);
+    const w: World = { version: 1, seed: config.seed, rng: config.seed >>> 0, tick: 0, time: 0, nextId: 1, ships: [], projectiles: [], effects: [], terrain: [], actors: [{ id: 'player', name: 'Fleet command', team: 0, scope: 'all', observe: 'fleet', channels: ['movement', 'targeting', 'power', 'doctrine'], priority: 100, canDelegate: true, expires: 86400, enabled: true, kind: 'player', canInstallCode: true }, { id: 'opponent', name: 'Opposing command', team: 1, scope: 'all', observe: 'fleet', channels: ['movement', 'targeting', 'power', 'doctrine'], priority: 100, canDelegate: true, expires: 86400, enabled: true, kind: 'player', canInstallCode: true }], events: [], eventSeq: 0, contacts: [new Map(), new Map()], localContacts: new Map(), mode: config.mode, width: 5200, height: 3800, paused: true, speed: 1, visibility:config.visibility||'sensors', omniscient: false, commandLog: [], initialConfig: JSON.parse(JSON.stringify(config)), winner: null, ended: false, metrics: { shots: 0, hits: 0, splits: 0, partsLost: 0, rejected: 0, collisions: 0, collisionDamage: 0, intercepted: 0, repaired: 0 }, impactPairs: new Map(), contactCache: new Map(), cachedSpatial: new Map() };
+    let counts: number[];
+    switch (config.mode) {
+        case 'tutorial':
+        case 'duel':
+        case 'damage':
+            counts = [0, 1, 0, 0];
+            break;
+        case 'collision':
+            counts = [0, 0, 0, 1];
+            break;
+        case 'grand':
+            counts = [34, 17, 7, 2];
+            break;
+        case 'nebula':
+            counts = [7, 4, 2, 1];
+            break;
+        default: counts = [9, 5, 3, 1];
+    }
+    const hulls: HullId[] = ['needle', 'cormorant', 'bastion', 'leviathan'];
+    for (const team of [0, 1] as const) {
+        const authored = authoredFleets(config.mode);
+        const custom = (team === 0 ? config.blue : config.red) || (team === 0 ? authored?.blue : authored?.red);
+        const fleet = custom || hulls.map((h, i) => ({ blueprint: blueprint(h, { weapon: h === 'needle' ? 'beam' : h === 'bastion' && team === 1 ? 'missile' : 'railgun', defense: h === 'cormorant' && team === 0 && !['duel', 'damage', 'tutorial'].includes(config.mode) ? 'pd' : 'shield' }), count: counts[i] }));
+        let index = 0;
+        let depth = 360;
+        let previousHalfLength = 0;
+        const total = fleet.reduce((v, f) => v + f.count, 0);
+        for (const f of fleet) {
+            if (f.count <= 0)
+                continue;
+            const halfLength = HULLS[f.blueprint.hull].nx * (HULLS[f.blueprint.hull].cell||CELL) / 2;
+            if (previousHalfLength)
+                depth += previousHalfLength + halfLength + 80;
+            const columns = Math.max(1, Math.ceil(f.count / 7));
+            for (let i = 0; i < clamp(f.count, 0, 70); i++) {
+                if (index >= 120)
+                    break;
+                const rank = Math.max(0, hulls.indexOf(f.blueprint.hull));
+                const spread = Math.max(total > 40 ? 145 : total > 8 ? 170 : 200, HULLS[f.blueprint.hull].ny * (HULLS[f.blueprint.hull].cell||CELL) + 42);
+                const column = i % Math.max(1, Math.ceil(f.count / 7));
+                const row = Math.floor(i / Math.max(1, Math.ceil(f.count / 7)));
+                const rows = Math.ceil(f.count / Math.max(1, Math.ceil(f.count / 7)));
+                const x = (team === 0 ? -1 : 1) * (total === 1 ? 470 + halfLength : depth + halfLength + column * (HULLS[f.blueprint.hull].nx * (HULLS[f.blueprint.hull].cell||CELL) + 42));
+                const y = (row - (rows - 1) / 2) * spread + (team === 0 ? -1 : 1) * (rank % 2) * 35;
+                const name = custom ? (total === 1 ? f.blueprint.name : `${f.blueprint.name} ${i + 1}`) : total === 1 ? (team === 0 ? 'Resolute' : 'Vesper') : (rank === 3 ? (team === 0 ? 'UNS Cathedral' : 'ISS Black Sun') : `${team === 0 ? 'UNS' : 'ISS'} ${['Wisp', 'Kestrel', 'Bastion', 'Leviathan'][rank]} ${i + 1}`);
+                const bp = { ...f.blueprint, name };
+                const s = makeShip(bp, `${team === 0 ? 'b' : 'r'}${++index}`, team, x, y, team === 0 ? 0 : Math.PI);
+                w.ships.push(s);
+            }
+            depth += (columns - 1) * (HULLS[f.blueprint.hull].nx * (HULLS[f.blueprint.hull].cell||CELL) + 42);
+            previousHalfLength = halfLength;
+        }
+    }
+    if (config.mode === 'collision') {
+        for (const s of w.ships) {
+            s.x = s.team === 0 ? -350 : 350;
+            s.y = s.team === 0 ? -20 : 20;
+            disableSubsystem(w, s.id, 'engine');
+            disableSubsystem(w, s.id, 'thruster');
+            s.vx = s.team === 0 ? 95 : -95;
+            s.vy = 0;
+            s.doctrine = s.initial.doctrine = 'sentry';
+            for (const p of s.parts)
+                if (isWeapon(p.kind) || p.kind === 'pd')
+                    p.cooldown = 86400;
+        }
+        w.events = [];
+        w.eventSeq = 0;
+        event(w, 'system', 'Impact range: two drifting dreadnoughts. Drives disabled and weapons safed; shields do not stop hull contact. Restart to repeat.', 0);
+    }
+    if (config.mode === 'damage') {
+        const s = w.ships.find(s => s.team === 0)!;
+        for (const p of s.parts.filter(p => p.kind === 'engine'))
+            damagePart(w, s, p, 999);
+        splitDisconnected(w, s);
+        resolvePower(s, 0);
+        s.doctrine = s.initial.doctrine = 'sentry';
+        event(w, 'system', 'Damage lab: main drives severed. Rotation and weapons remain independent.', 0, s.id);
+    }
+    if (config.mode === 'nebula' || config.terrain) {
+        w.terrain.push({ id: 'n1', kind: 'nebula', x: 80, y: -330, radius: 490, seed: 4 }, { id: 'n2', kind: 'nebula', x: -120, y: 530, radius: 320, seed: 13 });
+        for (let i = 0; i < 9; i++)
+            w.terrain.push({ id: `a${i}`, kind: 'asteroid', x: (random(w) - .5) * 1100, y: (random(w) - .5) * 2100, radius: 35 + random(w) * 55, seed: i * 17 + 23 });
+    }
+    else if (config.mode === 'skirmish' || config.mode === 'grand') {
+        w.terrain.push({ id: 'a1', kind: 'asteroid', x: 0, y: -660, radius: 88, seed: 90 }, { id: 'a2', kind: 'asteroid', x: 90, y: 730, radius: 110, seed: 22 });
+    }
+    configureOperation(w);
+    const extent=Math.max(2000,...w.ships.map(s=>Math.hypot(s.x,s.y)+s.radius));
+    w.width=Math.max(5200,extent*2.6);w.height=w.width*.85;
+    w.bounds={center:{x:0,y:0},radius:extent+Math.max(1200,extent*.3),band:Math.max(700,extent*.15)};
+    seedOutskirts(w,extent);
+    for(const s of w.ships)s.home={x:s.x,y:s.y};
+    refreshSensors(w);
+    if(w.mode==='reactorrun'){const station=w.ships.find(s=>s.team===1&&s.hull==='umbra');if(station)for(const s of w.ships.filter(s=>s.team===0))issue(w,'player',{type:'target',ships:[s.id],target:station.id,focus:'reactors',priority:15});}
+    event(w, 'system', `${w.ships.length} vessels deployed. Captains standing by.`, 0);
+    return w;
+}
+
+export function weaponRange(s:Ship):number{return Math.max(280,...s.parts.filter(p=>p.hp>0&&isWeapon(p.kind)).map(p=>mountStats(p).range));}
+
+export function planCaptain(w: World, s: Ship): void {
+    const dIntent = winningIntent(w, s, 'doctrine');
+    s.doctrine = dIntent?.doctrine || s.initial.doctrine;
+    const doctrine = DOCTRINES[s.doctrine];
+    const nav = winningIntent(w, s, 'movement'), targetOrder = winningIntent(w, s, 'targeting'), power = winningIntent(w, s, 'power');
+    for (const c of ['movement', 'targeting', 'power', 'doctrine'] as const)
+        s.activeBy[c] = winningIntent(w, s, c)?.actor || 'captain';
+    if(s.neutral){s.desired={x:s.x,y:s.y};s.desiredVelocity={x:0,y:0};s.trace='Civic infrastructure · broadcasting navigation';return;}
+    const reports = contactsForShip(w, s);
+    const contacts = reports.filter(c => !c.neutral&&w.time - c.seen < 3);
+    const home=sortieHome(w,s);if(s.sortie&&home)s.sortie.home=home.id;
+    let mission:Mission = nav?.mission || (home?wingMission(w,s,home):undefined) || { kind: doctrine.id === 'pusher' ? 'push' : doctrine.id === 'sentry' ? 'hold' : doctrine.id==='broadside'?'broadside':doctrine.id==='bomber'?'strike':'engage' };
+    s.currentMission = { ...mission };if(mission.kind!=='hold')s.holdAt=undefined;
+    let target=chooseTacticalTarget(w,s,contacts,targetOrder?.targetPolicy||s.initial.targetPolicy||'threat',targetOrder?.target||(mission.kind==='push'?undefined:mission.target));
+    if(nav)orderedTactic(w,s,nav);
+    else if((!home||assessShip(s).installedWeapons===0)&&dIntent?.doctrine!=='sentry'&&s.doctrine!=='sentry'&&s.doctrine!=='pusher'){
+        const old=s.tactical,plan=selectTactic(w,s,contacts,doctrine,target,targetOrder?.target);
+        if(old?.role!==plan.role||old?.target!==plan.target)s.avoidance=undefined;
+        if(plan.role==='ram'){target=contacts.find(c=>c.id===plan.target);mission={kind:'ram',target:target?.id};}
+        s.currentMission={...mission};
+    }else s.tactical=undefined;
+    s.aim = target?.id;
+    const d = target ? dist(s, target) : Infinity;
+    const surface=target?targetSurface(s,target):undefined;
+    let range=(mission.range??(s.doctrine==='carrier'&&(s.cap.launchReady||0)>0?4000:weaponRange(s))*doctrine.range*.88)+(target&&surface?Math.max(0,dist(s,target)-dist(s,surface))+s.radius*.45:0);
+    const bank=target&&mission.kind==='broadside'?broadsideBearing(s,target,mission.side):undefined;
+    if(target&&bank&&mission.range===undefined)range=batteryEnvelope(s,target,bank.heading,doctrine.range*.96).range;
+    let desired: Vec = { x: s.x, y: s.y };
+    let face = mission.facing ?? s.angle;
+    let retreating = false;
+    s.desiredVelocity = undefined;
+    const departure=!nav?.mission&&home?departureMotion(w,s,home):undefined;
+    const allowPolicy=(!nav?.mission||nav.mission.kind==='engage'&&nav.mission.range===undefined)&&!nav?.manual;
+    let policy=allowPolicy&&(doctrine.behavior==='melee'||doctrine.behavior==='guard')?behaviorMotion(w,s,doctrine,target):undefined;
+    if(!nav&&s.tactical&&target){
+        if(!['melee','guard'].includes(s.tactical.role))policy=undefined;
+        if(s.tactical?.role==='recover')policy=recoveryMotion(w,s,target);
+        if(s.tactical?.role==='screen'){const ally=w.ships.find(a=>a.team===s.team&&a.id===s.tactical?.ally);if(ally)policy=screeningMotion(w,s,target,ally);}
+        if(s.tactical?.role==='fire-support')policy=supportBatteryMotion(w,s,target);
+        if(s.tactical?.role==='withdraw'){
+            const n=normalize(s.x-target.x,s.y-target.y),point={x:target.x+n.x*(target.radius+s.radius+Math.max(600,weaponRange(s)*.9)),y:target.y+n.y*(target.radius+s.radius+Math.max(600,weaponRange(s)*.9))};
+            policy={point,velocity:arrivalVelocity(s,point),heading:Math.atan2(target.y-s.y,target.x-s.x),trace:'Damaged · opening a bounded firing gap'};
+        }
+    }
+    if(!nav){const specialist=specialistMotion(w,s,target);if(specialist)policy=specialist;}
+    if(departure){desired=departure.point;s.desiredVelocity=departure.velocity;face=departure.heading;s.trace='Protected flight gallery · clearing launch aperture';}
+    else if(policy){desired=policy.point;s.desiredVelocity=policy.velocity;face=policy.heading;s.trace=policy.trace;}
+    else if(mission.kind==='push'){const push=planPusher(w,s,reports,mission);if(push){desired=push.point;s.desiredVelocity=push.velocity;face=push.heading;s.trace=push.trace;}else{s.pushPlan=undefined;s.trace='Following assault · seeking observed wreck ammunition';if(target){const n=normalize(s.x-target.x,s.y-target.y),stand=Math.max(target.radius+2600,Math.min(9000,range*1.5));desired={x:target.x+n.x*stand,y:target.y+n.y*stand};face=Math.atan2(target.y-s.y,target.x-s.x);}}}
+    else if(s.tactical?.role==='launch-support'&&!nav){
+        const station=carrierStation(w,s,target);desired=station.point;face=station.heading;
+        s.trace=`Carrier station · ${s.wingPlan?.phase||'preparing wing'}`;
+    }
+    else if (mission.kind === 'move' && mission.point) {
+        desired = { ...mission.point };
+        face = Math.atan2(desired.y - s.y, desired.x - s.x);
+        s.trace = dist(s, desired) < 20 ? 'Waypoint reached; holding' : 'Transiting to assigned waypoint';
+    }
+    else if (mission.kind === 'hold') {
+        desired = mission.point || (s.holdAt??(s.holdAt={x:s.x,y:s.y}));
+        face = mission.facing ?? (target ? Math.atan2(target.y - s.y, target.x - s.x) : s.angle);
+        s.trace = 'Holding position; weapons autonomous';
+    }
+    else if (mission.kind === 'retreat') {
+        retreating = true;
+        desired = mission.point || { x: (s.team === 0 ? -1 : 1) * 2200, y: s.y };
+        face = Math.atan2(desired.y - s.y, desired.x - s.x);
+        s.trace = 'Withdrawing under available thrust';
+    }
+    else if (mission.kind === 'escort' && mission.target) {
+        const anchor = w.ships.find(x => x.id === mission.target && x.team === s.team);
+        if (anchor) {
+            const toThreat = target ? normalize(target.x - anchor.x, target.y - anchor.y) : { x: s.team === 0 ? 1 : -1, y: 0 };
+            const slot=trafficSlot(w,s,`escort:${anchor.root}`);
+            const spacing = Math.max(160, s.radius*2.8+48);
+            const lane = signedLane(slot)*spacing;
+            const stand = Math.max(280, anchor.radius + s.radius + 80);
+            desired = { x: anchor.x + toThreat.x * stand - toThreat.y * lane, y: anchor.y + toThreat.y * stand + toThreat.x * lane };
+            // Escorting a hollow capital is not an instruction to cut through its spars.
+            // Route around its public friendly envelope only while the actual segment hits material.
+            if(anchor.compound&&castPart(anchor,s,desired)){
+                const a=Math.atan2(s.y-anchor.y,s.x-anchor.x),b=Math.atan2(desired.y-anchor.y,desired.x-anchor.x);
+                const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a)),next=a+Math.sign(delta||1)*Math.min(Math.abs(delta),.42);
+                const clearance=anchor.radius+s.radius+Math.max(180,s.radius*2);
+                desired={x:anchor.x+Math.cos(next)*clearance,y:anchor.y+Math.sin(next)*clearance};
+            }
+            const follow = arrivalVelocity(s, desired);
+            s.desiredVelocity = limited({ x: follow.x + anchor.vx, y: follow.y + anchor.vy }, s.cap.maxSpeed);
+            face = target ? Math.atan2(target.y - s.y, target.x - s.x) : anchor.angle;
+            s.trace = `Screening ${anchor.name}`;
+        }
+        else
+            s.trace = 'Escort reference unavailable; holding';
+    }
+    else if (target && mission.kind==='ram') {
+        const point=interceptPoint(s,targetSurface(s,target),Math.max(30,s.cap.maxSpeed),150);desired={x:point.x,y:point.y};
+        const direction=normalize(point.x-s.x,point.y-s.y);s.desiredVelocity={x:direction.x*s.cap.maxSpeed,y:direction.y*s.cap.maxSpeed};
+        face=Math.atan2(direction.y,direction.x);s.trace='Committed collision course · no special impact bonus';
+    }
+    else if(target&&(mission.kind==='strike'||mission.kind==='engage'&&target.radius>s.radius*7&&weaponRange(s)<target.radius*.8)){
+        const run=gapRun(w,s,target,targetOrder?.focus==='reactors')||strikeRun(w,s,target,mission.side??(s.id.charCodeAt(s.id.length-1)%2?1:-1));
+        desired=run.point;s.desiredVelocity=run.velocity;face=run.heading;s.trace=run.trace;
+        s.navigation={phase:run.trace,range:d,desiredRange:range,brakingDistance:reportedStoppingDistance(s)};
+    }
+    else if (target) {
+        const toward = normalize(target.x - s.x, target.y - s.y);
+        // An explicit Engage is face-and-track. Orbit is intentional, never a side effect of range keeping.
+        const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
+        const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
+        desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
+        s.desiredVelocity = combatVelocity(s, target, range, orbit, side);
+        if (mission.kind === 'flank') {
+            const key = `${nav?.id ?? 0}:${target.id}:${side}`;
+            if (s.flankAnchor?.key !== key)
+                s.flankAnchor = { key, axis: rotate(-toward.x, -toward.y, side * Math.PI * .52) };
+            desired = { x: target.x + s.flankAnchor.axis.x * range, y: target.y + s.flankAnchor.axis.y * range };
+            const v = arrivalVelocity(s, desired);
+            s.desiredVelocity = limited({ x: v.x + target.vx, y: v.y + target.vy }, s.cap.maxSpeed);
+        }
+        face = Math.atan2(target.y - s.y, target.x - s.x);
+        if(mission.kind==='broadside'){
+            const bearing=bank||broadsideBearing(s,target,mission.side);s.broadside={target:target.id,side:bearing.side};
+            if(d<range*1.4||s.cap.anchored)face=bearing.heading;
+            // Turning into a line is a maneuver, not a new gun buff or artificial orbit.
+        }
+        if (mission.point && mission.leash) {
+            const le = dist(desired, mission.point);
+            if (le > mission.leash) {
+                const v = normalize(desired.x - mission.point.x, desired.y - mission.point.y);
+                desired = { x: mission.point.x + v.x * mission.leash, y: mission.point.y + v.y * mission.leash };
+                s.desiredVelocity = arrivalVelocity(s, desired);
+            }
+        }
+        const closing = (s.vx - target.vx) * toward.x + (s.vy - target.vy) * toward.y;
+        s.trace = `${mission.kind==='broadside'?`Presenting ${s.broadside?.side===-1?'port':'starboard'} battery`:mission.kind === 'flank' ? 'Taking assigned attack bearing' : orbit ? 'Controlled orbit' : d > range * 1.1 ? 'Closing to firing envelope' : d < range * .9 ? 'Opening range' : 'Matching velocity / holding range'} · ${Math.round(range)} m`;
+        s.navigation = { phase: s.trace.split(' · ')[0], range: d, desiredRange: range, closingSpeed: closing, brakingDistance: reportedStoppingDistance(s) };
+    }
+    else {
+        const last=reports.filter(c=>!c.neutral).sort((a,b)=>b.seen-a.seen)[0];
+        if(last){
+            const age=w.time-last.seen,advance=Math.min(age,8),sweep=Math.max(0,age-5)*30;
+            const phase=w.time*.15+hash(s.id.length+s.id.charCodeAt(s.id.length-1))*6.28;
+            desired={x:last.x+last.vx*advance+Math.cos(phase)*Math.min(650,sweep),y:last.y+last.vy*advance+Math.sin(phase)*Math.min(650,sweep)};
+            s.trace='Searching last report · bounded local sweep';
+        }else{
+            const phase=w.time*.08+hash(s.id.charCodeAt(s.id.length-1))*6.28;
+            const reach=Math.min(1000,(w.bounds?.radius||2400)*.25);
+            desired={x:Math.cos(phase)*reach,y:Math.sin(phase)*reach};
+            s.trace='Sweeping operation center for contact';
+        }
+        face=dist(desired,s)>12?Math.atan2(desired.y-s.y,desired.x-s.x):s.angle;
+    }
+    if(s.sortie&&home&&!nav?.mission&&mission.kind==='move')s.trace=`Wing ${home.wingPlan?.phase||'muster'} · regrouping with ${home.name}`;
+    // A departing wing must go around its carrier, not accelerate through its rear shell.
+    // This is ordinary friendly-material routing; it does not grant collision immunity or use foes' hidden state.
+    if(!s.departure&&!['hold','ram','push'].includes(mission.kind))for(const ally of w.ships){
+        if(ally===s||ally.team!==s.team||ally.radius<s.radius*1.7||dist(s,ally)>ally.radius+s.radius+1400)continue;
+        if(!castPart(ally,s,desired))continue;
+        const a=Math.atan2(s.y-ally.y,s.x-ally.x),b=Math.atan2(desired.y-ally.y,desired.x-ally.x);
+        const clearance=ally.radius+s.radius+Math.max(220,s.radius*3),delta=Math.atan2(Math.sin(b-a),Math.cos(b-a));
+        const next=dist(s,ally)<clearance*.97?a:a+Math.sign(delta||1)*Math.min(Math.abs(delta),.38);
+        desired={x:ally.x+Math.cos(next)*clearance,y:ally.y+Math.sin(next)*clearance};
+        const v=arrivalVelocity(s,desired);s.desiredVelocity=limited({x:v.x+ally.vx,y:v.y+ally.vy},s.cap.maxSpeed);
+        face=Math.atan2(desired.y-s.y,desired.x-s.x);
+        s.trace='Clearing friendly hull · exterior departure lane';break;
+    }
+    // Doctrine pursuit stays within the public operation envelope. Direct player waypoints remain
+    // possible outside it, at the cost of traversing the debris belt, not invisible teleport walls.
+    if(w.bounds&&!['move','retreat','hold'].includes(mission.kind)){
+        const r=Math.hypot(desired.x-w.bounds.center.x,desired.y-w.bounds.center.y),limit=w.bounds.radius*.88;
+        if(r>limit){desired={x:w.bounds.center.x+(desired.x-w.bounds.center.x)/r*limit,y:w.bounds.center.y+(desired.y-w.bounds.center.y)/r*limit};s.desiredVelocity=arrivalVelocity(s,desired);s.trace='Returning to operation envelope';}
+    }
+
+    if(!nav?.manual&&w.chart&&!s.assault){
+        const route=routeWaypoint(w,s,desired);
+        if(route.routed){desired=route.point;s.desiredVelocity=arrivalVelocity(s,desired);face=Math.atan2(desired.y-s.y,desired.x-s.x);s.trace=route.blocked?'Charted passage too narrow / destination in material':'Transiting charted station passage';}
+    }
+    if (policy||!target || ['move', 'hold', 'retreat', 'escort'].includes(mission.kind))
+        s.navigation = { phase: s.trace, brakingDistance: reportedStoppingDistance(s) };
+    s.navigation.reason=capabilityReason(s);
+    if (s.cap.acceleration < .02 && dist(desired, s) > 40){
+        s.navigation.reason=s.navigation.reason||'No surviving powered propulsion';
+        s.trace = s.navigation.reason+' · remaining weapon orders continue';
+    }
+    if (!nav?.manual) {
+        s.desired = desired;
+        s.desiredAngle = face;
+    }
+    if (power?.power)
+        s.power = { ...power.power };
+    else s.power=tacticalPower(s,doctrine,mission,nav,d,range);
+    recordProgress(w,s);
+}
+
+function moveShip(w: World, s: Ship, dt: number): void {
+    if (!s.parts.length) return;
+    if(s.cap.anchored){s.vx=0;s.vy=0;s.omega=0;s.controlForce={x:0,y:0};s.throttle=0;return;}
+    if(s.cap.acceleration<=0&&s.cap.turn<=0){s.x+=s.vx*dt;s.y+=s.vy*dt;s.angle=normAngle(s.angle+s.omega*dt);s.throttle=0;s.controlForce={x:0,y:0};s.hitFlash=Math.max(0,s.hitFlash-dt);return;}
+    const owner=winningIntent(w,s,'movement');
+    const manual=owner?.manual;
+    let desired:Vec,face=s.desiredAngle;
+    if(manual){
+        face=manual.heading;
+        desired=rotate(manual.throttle*s.cap.maxSpeed,manual.strafe*s.cap.maxSpeed*.4,face);
+        s.trace='Manual helm · persistent mission resumes on release';
+        s.activeBy.movement=owner!.actor;
+        s.navigation={phase:'Manual helm',brakingDistance:reportedStoppingDistance(s)};
+    }else{
+        // Stationary intentions refresh arrival continuously instead of holding a stale full-speed setpoint.
+        desired=s.desiredVelocity?{...s.desiredVelocity}:arrivalVelocity(s,s.desired);
+        if(!s.avoidance||w.tick-s.avoidance.tick>=3){
+            const spread=s.currentMission.kind==='ram'||s.currentMission.kind==='push'||s.departure?desired:spreadVelocity(w,s,desired);
+            const avoid=avoidTraffic(w,s,spread,nearby(w,s.x,s.y,s.radius+Math.max(950,(reportedStoppingDistance(s)??5000)*2+300)));
+            s.avoidance={tick:w.tick,...avoid};
+        }
+        desired=s.avoidance.velocity;s.navigation.avoiding=s.avoidance.turnBlocked?'turn held for friendly clearance':s.avoidance.obstacle;
+    }
+    // Brake angular velocity before the required bearing, with no turn authority invented for damage.
+    const error=normAngle(face-s.angle);
+    const omega=(!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*s.cap.turn*Math.abs(error))*.86);
+    s.omega+=clamp(omega-s.omega,-s.cap.turn*dt,s.cap.turn*dt);
+    s.angle=normAngle(s.angle+s.omega*dt);
+    const dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
+    const ax=clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
+    const ay=clamp(dv.y,-s.cap.acceleration*.4,s.cap.acceleration*.4);
+    const acc=rotate(ax,ay,s.angle);
+    s.controlForce={x:ax/Math.max(.01,s.cap.acceleration),y:ay/Math.max(.01,s.cap.acceleration*.4)};
+    s.vx+=acc.x*dt;s.vy+=acc.y*dt;
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
+    s.throttle=Math.max(0,ax/Math.max(.01,s.cap.acceleration));
+    s.hitFlash=Math.max(0,s.hitFlash-dt);
+    s.navigation.brakingDistance=reportedStoppingDistance(s);
+}
+
+function rebuildSpatial(w:World,sweepSeconds=0):void {indexPhase(w,sweepSeconds);}
+function nearby(w:World,x:number,y:number,r:number):Ship[]{return queryBodies(w,x,y,r);}
+const castPart=raycastTile;
+
+function shieldSector(s: Ship, point: Vec): number { const p = rotate(point.x - s.x, point.y - s.y, -s.angle); return ((Math.round(Math.atan2(p.y, p.x) / (Math.PI / 2)) % 4) + 4) % 4; }
+
+export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
+    let hit: {
+        s: Ship;
+        t: number;
+        point: Vec;
+        part?: Part;
+        sector?: number;
+    } | undefined;
+    let terrainHit = Infinity;let hitRock:World['terrain'][number]|undefined;
+    for (const t of w.terrain) {
+        if (t.kind !== 'asteroid')
+            continue;
+        if((t.hp??1)<=0)continue;
+        const broad=segmentCircle(a,b,t,t.radius);
+        const time = broad===null?null:segmentPolygon(a,b,rockPolygon(t))??null;
+        if (time !== null && time < terrainHit){terrainHit = time;hitRock=t;}
+    }
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const candidates = nearby(w, mid.x, mid.y, dist(a, b) / 2 + 230);
+    for (const s of candidates) {
+        if (s.id===p.source || !s.parts.length)continue;
+        if(!s.neutral&&s.team===p.team){
+            // Contact tools cannot reach THROUGH a friendly hull. Preserve the game's
+            // no-friendly-weapon-damage rule while stopping at actual allied material.
+            if(weaponDelivery(p.kind)==='contact'){const blocker=castPart(s,a,b);if(blocker&&blocker.t<terrainHit){terrainHit=blocker.t;hitRock=undefined;}}
+            continue;
+        }
+        const circle = segmentCircle(a, b, s, (s.cap.shieldRadius||s.radius*1.08));
+        if (circle === null)
+            continue;
+        const cp = { x: a.x + (b.x - a.x) * circle, y: a.y + (b.y - a.y) * circle };
+        const sector = shieldSector(s, cp);
+        if (s.shields[sector] > .1 && dist(a,s)>(s.cap.shieldRadius||s.radius*1.08)+.01) {
+            if (!hit || circle < hit.t)
+                hit = { s, t: circle, point: cp, sector };
+            continue;
+        }
+        const part = castPart(s, a, b);
+        if (part && (!hit || part.t < hit.t))
+            hit = { s, t: part.t, point: part.point, part: part.part };
+    }
+    if (terrainHit <= (hit?.t ?? Infinity) && terrainHit !== Infinity) {
+        p.x = a.x + (b.x - a.x) * terrainHit;
+        p.y = a.y + (b.y - a.y) * terrainHit;
+        if(hitRock)strikeRock(w,hitRock,p.damage,undefined,{x:p.vx,y:p.vy});
+        w.effects.push({ kind: 'spark', x: p.x, y: p.y, vx: 0, vy: 0, life: .35, maxLife: .35, size: 15, team: p.team });
+        return true;
+    }
+    if (!hit)
+        return false;
+    p.x = hit.point.x;
+    p.y = hit.point.y;
+    const s = hit.s, source = w.ships.find(s => s.id === p.source);
+    w.metrics.hits++;
+    if (hit.sector !== undefined) {
+        const factor = WEAPONS[p.kind].shieldFactor;
+        const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
+        s.shields[i] -= absorbed;
+        if(weaponDelivery(p.kind)==='contact'){w.metrics.meleeShieldDamage=(w.metrics.meleeShieldDamage||0)+absorbed;if(source?.combat)source.combat.contactShieldDamage=(source.combat.contactShieldDamage||0)+absorbed;}
+        s.flash[i] = 1;
+        p.damage = Math.max(0, p.damage - absorbed / factor);
+        if(source){source.damageDealt+=absorbed;const stats=source.combat??(source.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});stats.shieldDamage+=absorbed;}
+        if(WEAPONS[p.kind].shieldDisruption&&absorbed>0){s.shieldDisruption??=[0,0,0,0];s.shieldDisruption[hit.sector!]=Math.max(s.shieldDisruption[hit.sector!],WEAPONS[p.kind].shieldDisruption||0);w.metrics.shieldSuppressed=(w.metrics.shieldSuppressed||0)+1;}
+
+        s.damageTaken += absorbed;
+        if(s.tactical?.role==='screen'&&absorbed>0)w.metrics.screenAbsorbed=(w.metrics.screenAbsorbed||0)+absorbed;
+        if (p.damage > 1) {
+            // A nearly empty shield must not erase the rest of a heavy shell just because
+            // the hull lies beyond THIS tick's segment. Residual energy keeps travelling.
+            const dir=normalize(b.x-a.x,b.y-a.y),inside={x:hit.point.x+dir.x*.03,y:hit.point.y+dir.y*.03};
+            p.x=inside.x;p.y=inside.y;
+            return dist(inside,b)>.03?traceShot(w,p,inside,b):false;
+        }
+        return true;
+    }
+    if (hit.part) {
+        if(dist(a,s)<(s.cap.shieldRadius||s.radius)&&s.shields.some(v=>v>.1))w.metrics.underShieldHits=(w.metrics.underShieldHits||0)+1;
+        let damage = p.damage;
+        if(WEAPONS[p.kind].drainFactor){const drained=drainLocalEnergy(w,s,hit.part,p.damage*(WEAPONS[p.kind].drainFactor||0));if(source?.combat)source.combat.ionDrain+=drained;if(drained>0)w.effects.push({kind:'ion',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.5,maxLife:.5,size:Math.max(30,(s.cellSize||7)*2),team:s.team});}
+        const material=ARMORS[hit.part.material||'steel'];
+        const resistance = (hit.part.kind === 'armor'||hit.part.armored) ? WEAPONS[p.kind].armorFactor*(WEAPONS[p.kind].damageType==='energy'?material.energy:material.kinetic) : 1;
+        const hpBefore=hit.part.hp;
+        damagePart(w, s, hit.part, damage * resistance, source);
+        if(weaponDelivery(p.kind)==='contact'){
+         const dealt=hpBefore-hit.part.hp;w.metrics.meleeHits=(w.metrics.meleeHits||0)+1;w.metrics.meleeHullDamage=(w.metrics.meleeHullDamage||0)+dealt;
+         if(source?.combat){source.combat.contactHits=(source.combat.contactHits||0)+1;source.combat.contactDamage=(source.combat.contactDamage||0)+dealt;}
+         const residual=Math.max(0,damage-dealt/Math.max(.0001,resistance));
+         if(hit.part.hp<=0&&p.penetration>0&&residual>1e-7){
+          const dir=normalize(b.x-a.x,b.y-a.y),next={x:hit.point.x+dir.x*.05,y:hit.point.y+dir.y*.05};
+          if((b.x-next.x)*dir.x+(b.y-next.y)*dir.y>0){p.damage=residual;p.penetration--;traceShot(w,p,next,b);}
+         }
+         w.effects.push({kind:s.cap.brains!==undefined?'blood':'spark',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.4,maxLife:.4,size:12*Math.sqrt(p.caliber||1),team:s.team});
+         return true;
+        }
+        if (WEAPONS[p.kind].splash > 0) {
+            for (const part of s.parts) {
+                if (part === hit.part || part.hp <= 0)
+                    continue;
+                const d = Math.hypot(part.x - hit.part.x, part.y - hit.part.y);
+                if (d < WEAPONS[p.kind].splash*(p.splashScale||1))
+                    damagePart(w, s, part, damage * .5 * (1 - d / (WEAPONS[p.kind].splash*(p.splashScale||1))) * (part.kind === 'armor'||part.armored ? WEAPONS[p.kind].armorFactor : 1), source);
+            }
+        }
+        else if (p.penetration > 0 && hit.part.hp <= 0) {
+            const dir = normalize(b.x - a.x, b.y - a.y);
+            let start = { x: hit.point.x + dir.x * (s.cellSize||CELL)*.1, y: hit.point.y + dir.y * (s.cellSize||CELL)*.1 };
+            for (let i = 0; i < p.penetration; i++) {
+                damage *= .67;
+                if(weaponDelivery(p.kind)==='contact'&&(b.x-start.x)*dir.x+(b.y-start.y)*dir.y<=0)break;
+                const extra = castPart(s, start, weaponDelivery(p.kind)==='contact'?b:{ x: start.x + dir.x * (s.cellSize||CELL) * 8, y: start.y + dir.y * (s.cellSize||CELL) * 8 });
+                if (!extra || damage < 4)
+                    break;
+                damagePart(w, s, extra.part, damage, source);
+                start = { x: extra.point.x + dir.x * (s.cellSize||CELL)*.1, y: extra.point.y + dir.y * (s.cellSize||CELL)*.1 };
+                if (extra.part.hp > 0)
+                    break;
+            }
+        }
+        w.effects.push({ kind: isInterceptable(p.kind) || (p.caliber||1)>4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: isGuided(p.kind) ? .8 : .32, maxLife: isGuided(p.kind) ? .8 : .32, size: (isInterceptable(p.kind)?45:12)*Math.sqrt(p.caliber||1), team: s.team });
+    }
+    return true;
+}
+
+export function fireWeapons(w: World, s: Ship): void {
+    // An earlier instantaneous volley may have severed this ship in this same phase.
+    if(s.dirty)resolvePower(s,0);
+    if(s.neutral||s.cap.firepower<=0&&!(s.staticParts?.modules||s.parts).some(p=>p.kind==='pd'&&p.supplied>.03))return;
+    const telemetry=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
+    telemetry.coolingMounts=0;telemetry.acquiringMounts=0;
+    const reports = contactsForShip(w, s).map(c=>predictedContact(c,w.time));
+    const focused=winningIntent(w,s,'targeting')?.target;
+    // A salvage captain preserves its ammunition. Explicit firing commands remain possible.
+    const contacts=reports.filter(c=>focused===c.id||s.doctrine!=='pusher'||c.assessment!=='unarmed');
+    const primeTarget = contacts.find(c => c.id === s.aim);
+    const pref = winningIntent(w, s, 'targeting');
+    const focus = pref?.focus || DOCTRINES[s.doctrine].focus;
+    // Rank the same observation set once, lazily. Sorting every candidate for every gun
+    // made large mixed fleets quadratic in mounts × contacts × structural parts.
+    // Stable sort preserves report-order ties; this does not decimate AI or alter physics.
+    let rankedContacts:Contact[]|undefined;const heavyBank=hasHeavyBank(s);
+    const intruders=contacts.filter(c=>!c.neutral&&c.assessment!=='unarmed'&&w.time-c.seen<1&&c.radius<s.radius*.25&&dist(s,c)<(s.cap.shieldRadius||s.radius)+500);
+    const candidates=()=>rankedContacts??(rankedContacts=contacts.map(c=>({c,score:targetScore(s,c,pref?.targetPolicy||s.initial.targetPolicy,heavyBank)}))
+        .sort((a,b)=>a.score-b.score).map(v=>v.c));
+    for (const part of s.staticParts?.modules||s.parts) {
+        if (part.hp <= 0)
+            continue;
+        part.cooldown = Math.max(0, part.cooldown - DT);
+        coolDefense(part,DT);
+        if(part.defenseCooling){telemetry.coolingMounts!++;continue;}
+        if (part.supplied < .03){resetCharge(part);continue;}
+        const offset = rotate(part.x, part.y, s.angle), pos = { x: s.x + offset.x, y: s.y + offset.y };
+        if (part.kind === 'pd' || part.kind === 'flak') {
+            const flak = part.kind === 'flak', tracking=s.cap.tracking||.25, reach=(flak?270:200)*(1+Math.log2(Math.max(1,part.weaponScale||1))*.4)*(.55+tracking*.65);
+            const missile = part.cooldown<=0 ? w.projectiles.find((p: Projectile) => isInterceptable(p.kind) && p.team !== s.team && p.life > 0 && dist(p, pos) < reach && !obscured(w, pos, p)&&mountHasLine(s,part,p)) : undefined;
+            if (missile&&part.cooldown<=0) {
+                const intercept = flak ? w.projectiles.filter((p: Projectile) => p.team !== s.team && isInterceptable(p.kind) && p.life > 0 && dist(p, missile) < 58 && dist(p, pos) < reach && !obscured(w, pos, p)&&mountHasLine(s,part,p)) : [missile];
+                for (const p of intercept)
+                    if (random(w) < (flak ? .65 : .7)*(.45+(s.cap.tracking||.25)*.65)) {
+                        p.life = 0;
+                        w.metrics.intercepted++;
+                    }
+                heatDefense(part);
+                part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);
+                w.effects.push({ kind: flak ? 'flak' : 'beam', x: flak ? missile.x : pos.x, y: flak ? missile.y : pos.y, vx: 0, vy: 0, life: flak ? .35 : .1, maxLife: flak ? .35 : .1, size: flak ? 58 : 1, team: s.team, to: { x: missile.x, y: missile.y } });
+                continue;
+            }
+            if (part.kind === 'pd')
+                continue;
+        }
+        if (!isWeapon(part.kind))continue;
+        const weapon=mountStats(part);
+        const solutions=new Map<string,ReturnType<typeof targetSurface>>();
+        const faceFor=(c:Contact)=>{let face=solutions.get(c.id);if(!face){face=weaponDelivery(part.kind)==='contact'?contactSurface(pos,c):weakpointAim(s,c)||targetSurface(pos,c,focus);solutions.set(c.id,face);}return face;};
+        const canTrain=(c:Contact)=>{if(c.neutral||w.time-c.seen>1||dist(pos,c)-c.radius>weapon.range)return false;const face=faceFor(c);return dist(pos,face)<=weapon.range&&inMountArc(s,part,Math.atan2(face.y-pos.y,face.x-pos.x))&&!obscured(w,pos,face)&&mountHasLine(s,part,face);};
+        // A ship's maneuver target is not a command to leave the opposite bank and close defenses idle.
+        // An explicit focus-fire order remains binding; ordinary doctrine gives each bank a local solution.
+        const target=pref?.target&&part.primary?(primeTarget&&canTrain(primeTarget)?primeTarget:undefined):
+            (!part.primary?intruders.slice().sort((a,b)=>dist(pos,a)-dist(pos,b)||a.id.localeCompare(b.id)).find(canTrain):undefined)||(primeTarget&&canTrain(primeTarget)?primeTarget:candidates().find(canTrain));
+        if(!target){resetCharge(part);telemetry.blocked='No observed contact in an unobstructed mount arc';continue;}
+        if(!defenseReady(s,part,target,DT)){telemetry.acquiringMounts!++;continue;}
+        const surface=faceFor(target),d=dist(pos,surface);
+        if(part.kind==='bomb'&&(s.assault?s.assault.phase!=='release':s.attackRun&&s.attackRun.phase!=='release'))continue;
+        if(d>weapon.range||d<2||obscured(w,pos,surface))continue;
+        const relative=part.kind==='bomb'?{...surface,vx:surface.vx-s.vx,vy:surface.vy-s.vy}:surface;
+        const solution=interceptPoint(pos,relative,isGuided(part.kind)?0:weapon.speed,weapon.range/Math.max(1,weapon.speed)+1);
+        // Good sensors improve the solution continuously rather than switching weapons off.
+        const tracking=Math.min(target.quality,s.cap.tracking||.25);
+        const spread=weaponDelivery(part.kind)==='contact'?0:(1-tracking)*Math.min(120,target.radius)*.35+(part.kind==='railgun'?3:1.5);
+        const tx=solution.x+(random(w)-.5)*spread,ty=solution.y+(random(w)-.5)*spread;
+        let angle=Math.atan2(ty-pos.y,tx-pos.x);
+        if(!inMountArc(s,part,angle))continue;
+        if((part.weaponScale||1)>2){
+            const local=normAngle(angle-s.angle),current=part.aimHeading??part.mountHeading??0;
+            part.aimHeading=current+clamp(normAngle(local-current),-weapon.turretRate*(part.fireControl||1)*DT,weapon.turretRate*(part.fireControl||1)*DT);
+            const tolerance=Math.min(part.primary?.14:.28,.025+target.radius*.65/Math.max(30,d));
+            if(Math.abs(normAngle(local-part.aimHeading))>tolerance){telemetry.blocked='Battery traversing to observed firing solution';continue;}
+            angle=s.angle+part.aimHeading;
+        }else part.aimHeading=normAngle(angle-s.angle);
+        if(part.cooldown>0)continue;
+        if(!mountHasLine(s,part,{x:pos.x+Math.cos(angle)*Math.max(d,part.width||7),y:pos.y+Math.sin(angle)*Math.max(d,part.height||7)})){telemetry.blocked='Own structure blocks the firing lane';continue;}
+
+        if(!chargeReady(part,target.id,w.time,DT)){telemetry.blocked='Focused emitter winding up on a continuous powered track';continue;}
+s.aimQuality=tracking;s.lastFired=w.time;part.lastShot=w.time;if(part.kind==='bomb')s.lastBombRelease=w.time;
+        heatDefense(part);if(part.closeDefense){telemetry.defenseShots=(telemetry.defenseShots||0)+1;w.metrics.defenseShots=(w.metrics.defenseShots||0)+1;}
+        part.cooldown = weapon.cooldown / Math.max(.15, part.supplied * clamp(part.hp / part.maxHp, .2, 1));
+        w.metrics.shots++;telemetry.shots++;if(part.primary)telemetry.primaryShots++;else telemetry.secondaryShots++;telemetry.lastVolley=w.time;telemetry.blocked=undefined;
+        const p: Projectile = { id: ++w.nextId, kind: part.kind, team: s.team, source: s.id, x: pos.x, y: pos.y, px: pos.x, py: pos.y, vx: Math.cos(angle) * weapon.speed+(part.kind==='bomb'?s.vx:0), vy: Math.sin(angle) * weapon.speed+(part.kind==='bomb'?s.vy:0), damage: weapon.damage, life: weapon.range / Math.max(1, weapon.speed) + 1, target: target.id, penetration: weapon.penetration, splashScale: Math.sqrt(part.weaponScale||1), caliber:part.weaponScale||1, guidanceAim:isGuided(part.kind)?rotate(surface.x-target.x,surface.y-target.y,-target.bearing):undefined,guidanceTurn:weapon.turnRate, trail: [] };
+        if((part.weaponScale||1)>2)w.effects.push({kind:'muzzle',x:pos.x,y:pos.y,vx:s.vx,vy:s.vy,life:.3,maxLife:.3,size:Math.max(15,(s.cellSize||7)*3),team:s.team,angle});
+        if (weaponDelivery(part.kind) === 'beam'||weaponDelivery(part.kind)==='contact') {
+            const sweep=weapon.contactSweep,rays=sweep?.rays||1;
+            for(let i=0;i<rays;i++){
+             const theta=angle+(rays>1?(i/(rays-1)-.5)*(sweep?.arc||0):0);
+             const end={x:pos.x+Math.cos(theta)*weapon.range,y:pos.y+Math.sin(theta)*weapon.range};
+             const ray={...p,damage:p.damage/rays},hit=traceShot(w,ray,pos,end);
+             w.effects.push({kind:weaponDelivery(part.kind)==='contact'?'bite':'beam',weapon:part.kind,x:pos.x,y:pos.y,vx:0,vy:0,life:.26,maxLife:.26,size:Math.max(2.5,Math.sqrt(part.weaponScale||1)*2),team:s.team,to:hit?{x:ray.x,y:ray.y}:end});
+            }
+        }
+        else if(weapon.pattern){const pattern=weapon.pattern;for(let i=0;i<pattern.count;i++){const a=angle+(i-(pattern.count-1)/2)*pattern.spacing+(random(w)-.5)*pattern.jitter;w.projectiles.push({...p,id:i===0?p.id:++w.nextId,vx:Math.cos(a)*weapon.speed,vy:Math.sin(a)*weapon.speed,trail:[]});}const extra=pattern.count-1;w.metrics.shots+=extra;telemetry.shots+=extra;if(part.primary)telemetry.primaryShots+=extra;else telemetry.secondaryShots+=extra;}
+        else
+            w.projectiles.push(p);
+    }
+}
+
+export function moveProjectiles(w: World): void {
+    for (const p of w.projectiles) {
+        if (p.life <= 0)
+            continue;
+        p.life -= DT;
+        if (isGuided(p.kind) && p.target) {
+            const source = w.ships.find(s => s.id === p.source);
+            const target = source && source.cap.comms > 100 ? contactsForShip(w, source).find(c => c.id === p.target) : undefined;
+            if (target && w.time - target.seen < 2) {
+                guideProjectile(p,target,DT);
+            }
+        }
+        const old = { x: p.x, y: p.y };
+        p.px = p.x;
+        p.py = p.y;
+        p.x += p.vx * DT;
+        p.y += p.vy * DT;
+        if (traceShot(w, p, old, { x: p.x, y: p.y }))
+            p.life = 0;
+        if (isGuided(p.kind) && w.tick % 2 === 0) {
+            p.trail.push(old);
+            if (p.trail.length > 12)
+                p.trail.shift();
+        }
+    }
+    w.projectiles = w.projectiles.filter(p => p.life > 0);
+}
+
+export function combatPower(s:Ship):number {
+    const gunThreat=s.cap.armed>0&&(s.cap.generation>1||s.cap.stored>1);
+    const kineticThreat=s.currentMission.kind==='ram'&&s.cap.mass>25&&(s.cap.acceleration>.1||Math.hypot(s.vx,s.vy)>30);
+    const pushThreat=(s.cap.grappleForce||0)>0&&s.cap.acceleration>.1;
+    const launchThreat=(s.cap.launchReady||0)>0&&(s.cap.reserveCraft||0)>0;
+    return !s.neutral&&(gunThreat||kineticThreat||launchThreat||pushThreat||canRecoverOffense(s))?s.cap.mass:0;
+}
+
+/** Public phase order is both a diagnostic and a contract for extension systems. */
+export const SIMULATION_PHASES=['arrivals','sensors-intent','resources','motion-contact','weapons','structure','telemetry'] as const;
+function commitStructure(w:World):void {
+ for(const s of w.ships.slice())if(s.dirty){splitDisconnected(w,s);resolvePower(s,0);}
+}
+export function step(w: World, steps = 1): void {
+ if(!Number.isSafeInteger(steps)||steps<0)throw Error('Step count must be a nonnegative safe integer');
+ for(let n=0;n<steps;n++){
+  w.tick++;w.time=w.tick*DT;
+  w.diagnostics={phase:'arrivals',phases:[],activeBodies:0,passiveBodies:0,spatialQueries:0,spatialCandidates:0,bruteCandidates:0};
+  const phase=(value:typeof SIMULATION_PHASES[number])=>{w.diagnostics!.phase=value;w.diagnostics!.phases.push(value);};
+  try{
+   phase('arrivals');updateReinforcements(w);rebuildSpatial(w);
+   phase('sensors-intent');
+   if(w.tick%6===1){refreshSensors(w);for(const s of w.ships)if(s.parts.length){
+    if(canAct(s))planCaptain(w,s);else{s.trace=capabilityReason(s)||'No motion or weapon capability';s.navigation.reason=s.trace;}
+   }}
+   phase('resources');
+   for(const s of w.ships){
+    if(needsControlRecovery(s))s.power={...(winningIntent(w,s,'power')?.power||DOCTRINES[s.initial.doctrine].approach)};
+    if(hasActiveSystems(s)||needsControlRecovery(s)||s.dirty||!s.staticParts){resolvePower(s,DT);if(s.cap.repairRate>0)repairSurvivors(w,s,DT);}
+    if(hasActiveSystems(s))w.diagnostics.activeBodies++;else w.diagnostics.passiveBodies++;
+   }
+   updateFleetSupport(w,DT);updateCarriers(w,DT);updateGrapples(w,DT);
+   phase('motion-contact');
+   const substeps=Math.min(12,Math.max(2,...w.ships.filter(s=>!s.cap.anchored).map(s=>Math.ceil(Math.hypot(s.vx,s.vy)*DT/Math.max(10,Math.min(s.radius*.25,(s.cellSize||7)*3))))));
+   for(let sub=0;sub<substeps;sub++){
+    advanceRocks(w,DT/substeps);
+    // A common pre-integration index is conservative for the bounded substep movement.
+    rebuildSpatial(w,DT/substeps);
+    for(const s of w.ships)moveShip(w,s,DT/substeps);
+    collideHulls(w);commitStructure(w);
+   }
+   phase('weapons');rebuildSpatial(w);
+   for(const s of w.ships)if(s.parts.length&&hasActiveSystems(s))fireWeapons(w,s);
+   moveProjectiles(w);
+   phase('structure');processBreaches(w);fractureRocks(w);commitStructure(w);
+   phase('telemetry');
+   for(const e of w.effects){e.life-=DT;e.x+=e.vx*DT;e.y+=e.vy*DT;}
+   w.effects=w.effects.filter(e=>e.life>0).slice(-1200);
+   updateObjective(w);
+   if(!w.objective&&w.tick%30===0){
+    const powers=[0,0];for(const s of w.ships)powers[s.team]+=combatPower(s);
+    if(w.time>4&&!w.ended&&(powers[0]===0||powers[1]===0)){
+     w.ended=true;w.winner=powers[0]===powers[1]?null:powers[0]>powers[1]?0:1;
+     event(w,'system',w.winner===0?'Battle won: opposing offensive capability neutralized.':w.winner===1?'Battle lost: fleet offensive capability neutralized.':'Battle ended: no offensive capability remains.',0);
+    }
+   }
+  }finally{endIndexPhase(w);}
+ }
+}
+
+export function disableSubsystem(w: World, shipId: string, kind: string): void { const s = w.ships.find(s => s.id === shipId); if (!s)
+    return; for (const p of s.parts.filter(p => (kind==='weapons'?isWeapon(p.kind):p.kind === kind) && p.hp > 0))
+    damagePart(w, s, p, p.maxHp*2); processBreaches(w); for(const body of w.ships.slice()){if(body.dirty)splitDisconnected(w,body);resolvePower(body,0);}  event(w, 'system', `Sandbox intervention: ${kind} modules removed from ${s.name}`, s.team, s.id); }
+
+export function cutShip(w:World,shipId:string):void {
+ const s=w.ships.find(s=>s.id===shipId);if(!s)return;
+ for(const p of s.parts.filter(p=>p.hp>0&&p.x-tileWidth(p)/2<=0&&p.x+tileWidth(p)/2>=0))damagePart(w,s,p,p.maxHp*2);
+ processBreaches(w);splitDisconnected(w,s);resolvePower(s,0);event(w,'system',`Sandbox intervention: transverse structural cut in ${s.name}`,s.team,s.id);
+}
+
+/** Explicit sandbox wound: remove a visible distal patch, leaving a real growth frontier. */
+export function exciseTissue(w:World,shipId:string):void {
+ const s=w.ships.find(s=>s.id===shipId);if(!s?.morphology)return;
+ const candidates=s.parts.filter(p=>p.hp>0&&!p.controlSource);if(!candidates.length)return;const front=Math.max(...candidates.map(p=>p.x));
+ const u=s.cellSize||7,center={x:front-u*1.5,y:Math.min(...candidates.filter(p=>p.x>front-u*5).map(p=>p.y))+u*2};
+ for(const p of candidates)if(Math.abs(p.x-center.x)<u*4&&Math.abs(p.y-center.y)<u*4)damagePart(w,s,p,p.maxHp*2);
+ processBreaches(w);splitDisconnected(w,s);resolvePower(s,0);
+ event(w,'system',`Sandbox intervention: distal tissue excised from ${s.name}. Resume to observe finite regrowth.`,s.team,s.id);
+}

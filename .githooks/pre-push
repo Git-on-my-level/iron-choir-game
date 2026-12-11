@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# Real navigation is mandatory on developer machines. No core-only or managed fallback.
+if [ "${IC_BROWSER_MODE:-navigation}" != "navigation" ]; then
+  echo "Pre-push requires real browser file + HTTP navigation. Unset IC_BROWSER_MODE." >&2
+  exit 1
+fi
+npm run check

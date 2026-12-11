@@ -1,0 +1,28 @@
+PASS Cached weapon data is immutable and invalidates for caliber, mount arc and weapon-kind edits
+PASS Full visibility is an equal simulation rule for both teams, not a renderer-only cheat
+PASS Leaving full visibility erases privileged contacts instead of keeping omniscient memory
+PASS Civic sight requires a powered neutral transmitter, while the immutable survey persists
+PASS Survey observations are detached geometry, with no live damage or enemy internal module data
+PASS Scenario visibility and physical battery configuration survive strict validation
+PASS Orison is a continuous 34 km body, not a filled convex slab or disconnected decoration
+PASS A ship inside the nave has no hull contact; placing it in a real wall does
+PASS Terrain and a concave fragment also respect the habitat void, not just mobile ship collisions
+PASS Public pathfinding finds the gate and a navigable inner dock without intersecting material
+PASS An autonomous ship actually traverses the gate without taking damage from empty space
+PASS Broadside layouts mount more real guns and pay mass, power and budget costs
+PASS Large primary batteries gain reach and punch while losing cycle and tracking speed
+PASS Capital broadside doctrine fires laterally at long range without first pointing its nose at the enemy
+PASS A damaged bank changes preferred facing; an explicit side remains a controllable override
+PASS Opposite banks may engage different visible targets rather than sharing one impossible gun solution
+PASS Broadside, port/starboard and strike-run missions use the same permission-checked command bus
+PASS A missile already crossing a large observed face flies straight instead of chasing its center
+PASS A required missile correction is rate-limited and preserves the original hull-local aim anchor
+PASS Guidance sees reported coordinates only; destroying the source radio makes missiles coast
+PASS A bomber does not mistake a coarse radar bounding circle for a material hull face
+PASS Breach bombs inherit motion, stay unguided, and impose a real long reload
+PASS Default bombers complete release, egress and rearm, then return for another attack
+PASS The ramming lab supplies a genuine 32 km run-up and reaches cruise before contact
+PASS Long-run-up ram and stand-off experiments retain matched fittings and reference budgets
+PASS City sandbox actually enters combat instead of parking opposing wings outside firing range
+PASS New scenario actions replay identically despite different step batching
+27/27 capitals checks passed

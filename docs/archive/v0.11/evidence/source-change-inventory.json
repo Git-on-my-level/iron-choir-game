@@ -1,0 +1,150 @@
+{
+  "baseline": "User-supplied IRON_CHOIR_0_10_SOURCE.zip",
+  "releaseBuild": {
+    "version": "0.11.0",
+    "sourceHash": "e8c1d30f46532142e3ca0ba258d576907ce32f8c9c3942777f00bea97b624af3",
+    "artifactHash": "b432547d365fbb301d4d1bb00c36b15c6066de95efb7d1e2300d6d64e498932f"
+  },
+  "changes": [
+    {
+      "path": "AGENTS.md",
+      "change": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "change": "modified"
+    },
+    {
+      "path": "README.md",
+      "change": "modified"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "change": "modified"
+    },
+    {
+      "path": "package.json",
+      "change": "modified"
+    },
+    {
+      "path": "public/template.html",
+      "change": "modified"
+    },
+    {
+      "path": "scripts/benchmark-unit-ai.cjs",
+      "change": "added"
+    },
+    {
+      "path": "scripts/build.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "scripts/check.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "src/agents/sdk.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/ai-capabilities.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/behaviors.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/content.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/engagement-motion.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/fire-control.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/navigation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/observation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/operation-packs.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/power-allocation.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/regeneration.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/scenarios.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/ships.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/simulation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/strike-runs.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/tactical-planner.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/types.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/main.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/organic-renderer.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/panels.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/renderer.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/style.css",
+      "change": "modified"
+    },
+    {
+      "path": "tests/alien.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "tests/living.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "tests/rendering.py",
+      "change": "modified"
+    },
+    {
+      "path": "tests/unit-ai.cjs",
+      "change": "added"
+    }
+  ]
+}

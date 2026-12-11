@@ -1,0 +1,46 @@
+PASS gnath: intrinsic healing survives empty fabrication and surge reserves
+PASS vesper: intrinsic healing survives empty fabrication and surge reserves
+PASS bastionleaf: intrinsic healing survives empty fabrication and surge reserves
+PASS myriarch: intrinsic healing survives empty fabrication and surge reserves
+PASS veilfin: intrinsic healing survives empty fabrication and surge reserves
+PASS An ordinary mechanical hull gains no intrinsic healing
+PASS Nonpositive and nonfinite repair timesteps cannot mend, recharge, or materialize
+PASS Destroying the brain earlier in the same phase blocks even passive repair immediately
+PASS Surge output is materially stronger than intrinsic mending and spends actual work, not substrate
+PASS An intact ship never wastes surge charge on nonexistent wounds
+PASS Hold conserves reserve while passive tissue continues healing
+PASS Hull pressure delays reserve recharge without suppressing passive mending
+PASS Healthy powered glands recharge a full reservoir in the authored out-of-pressure interval
+PASS Automatic surge waits for its restart threshold; explicit Mend now can spend a small reserve
+PASS No delivered gland power means no recharge, even with a nominal capacity
+PASS Per-gland reserve spending is bounded and cannot overdraw a partially stocked organ
+PASS Mending caps each part at maximum integrity and never revives a destroyed part object
+PASS Fresh anatomical glands start with neither catalytic reserve nor biomass copies
+PASS Fragmentation retains each physical reservoir once; inert fragments cannot drain or refill it
+PASS Regeneration orders obey power-channel authority and validation
+PASS Own regeneration telemetry is detached; enemy contact reports do not reveal reservoirs
+PASS A wounded, depleted mauler chooses recovery instead of an endless futile attack
+PASS A healthy mauler with a full reserve continues its attack rather than running away
+PASS Recovery ends early after integrity and reserve recover, and cannot immediately re-trigger
+PASS A mauler returns by its hard deadline even when the desired recovery was not achieved
+PASS Explicit movement still wins during a depleted living recovery window
+PASS Predicted contact uses bounded observed velocity without mutating the saved report
+PASS Material targeting finds surviving tissue instead of an old filled hull outline
+PASS Large mandibles articulate independently of slow naval turret scaling
+PASS A penetrating cut spends one finite damage budget across sequential real parts
+PASS Contact penetration cannot continue beyond its authored physical reach
+PASS A hollow opening is not a filled melee hitbox
+PASS A physical asteroid stops contact damage before it reaches the target
+PASS Friendly material stops a contact stroke without inflicting friendly weapon damage
+PASS Armored power conduits preserve paid backing and still require adjacent destructible material
+PASS Hollow fields trade stronger physical reserves for less hull and mass, not magical armor
+PASS Moving real emitters inward weakens coupling; destroying them removes the field
+PASS ebbandrend: registered, reproducible, non-overlapping ordinary deployment
+PASS glassandiron: registered, reproducible, non-overlapping ordinary deployment
+PASS Glass and Iron budgets are genuinely within 1.3 percent
+PASS Missed primary swings cannot conceal a stalled contact approach
+PASS Actual contact damage is recognized as useful progress without requiring body movement
+PASS An autonomous Gnath reaches and cuts an opposing hull without a scripted successful bite
+PASS Collision receipts preserve physical damage for independent allies
+PASS Collision receipts preserve physical damage for same-root fragments
+45/45 balance checks passed

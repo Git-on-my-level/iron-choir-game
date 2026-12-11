@@ -1,0 +1,66 @@
+/** Captain adapters compose the same arrival, battery-envelope and traffic primitives.
+ * Enemy input is a Contact only. Own-fleet stationing is not enemy omniscience. */
+import {World,Ship,Contact,Vec} from './types';
+import {PolicyMotion} from './behaviors';
+import {arrivalVelocity,limited} from './navigation';
+import {batteryEnvelope} from './fire-control';
+import {trafficSlot,signedLane} from './traffic';
+import {dist,normalize,normAngle,clamp} from './math';
+function following(s:Ship,point:Vec,ward:{vx:number;vy:number},heading:number,trace:string):PolicyMotion {
+ const v=arrivalVelocity(s,point);return{point,velocity:limited({x:v.x+ward.vx,y:v.y+ward.vy},s.cap.maxSpeed),heading,trace};
+}
+export function picketAlly(w:World,s:Ship):Ship|undefined {
+ return w.ships.filter(a=>a!==s&&a.team===s.team&&!a.neutral&&a.cap.mass>s.cap.mass*1.2&&(a.cap.armed>0||(a.cap.launchReady||0)>0))
+  .map(a=>({a,value:Math.sqrt(a.cap.mass)/(1+dist(s,a)/2200)/(1+w.ships.filter(q=>q!==s&&q.team===s.team&&q.tactical?.role==='picket'&&q.tactical.ally===a.id).length*.6)}))
+  .sort((a,b)=>b.value-a.value||a.a.id.localeCompare(b.a.id))[0]?.a;
+}
+/** A material-clear exterior station. Slots persist across losses; role selects placement,
+ * not a damage bonus. Tenders stay aft; pickets cover near forward flanks. */
+export function specialistStation(w:World,s:Ship,ally:Ship,target:Contact|undefined,service:boolean):PolicyMotion {
+ const n=target?normalize(target.x-ally.x,target.y-ally.y):{x:Math.cos(ally.angle),y:Math.sin(ally.angle)};
+ const slot=signedLane(trafficSlot(w,s,`${service?'service':'picket'}:${ally.root}`));
+ // A service station must fit within real beam reach, even when a large ward has a huge radius.
+ const r=ally.radius+s.radius+(service?Math.min(200,(s.cap.serviceRange||800)*.22):190);
+ const spacing=2*Math.asin(clamp((s.radius*2+130)/(2*r),.12,.75));
+ const ordinal=slot<0?-slot-1:slot,contactWard=ally.tactical?.role==='melee'||ally.currentMission.kind==='ram';
+ const angle=service?Math.PI+slot*spacing:(slot<0?-1:1)*((contactWard?Math.PI/2:.62)+ordinal*spacing);
+ const axis=Math.atan2(n.y,n.x)+angle;
+ const point={x:ally.x+Math.cos(axis)*r,y:ally.y+Math.sin(axis)*r};
+ return following(s,point,ally,target?Math.atan2(target.y-s.y,target.x-s.x):ally.angle,`${service?'Triage service station':'Electronic / interception picket'} · ${ally.name}`);
+}
+export function specialistMotion(w:World,s:Ship,target?:Contact):PolicyMotion|undefined {
+ const role=s.tactical?.role;
+ if(role==='triage'||role==='picket'){
+  const ally=w.ships.find(a=>a.team===s.team&&a.id===s.tactical?.ally);if(ally)return specialistStation(w,s,ally,target,role==='triage');
+ }
+ if(!target||role!=='crossfire'&&role!=='siege')return;
+ const shots=s.combat?.primaryShots||0;
+ let memory=s.maneuver;
+ if(!memory||memory.target!==target.id){
+  const lane=signedLane(trafficSlot(w,s,`crossfire:${target.id}`)),side=lane<0?-1:1;
+  let bearing=Math.atan2(s.y-target.y,s.x-target.x)+(role==='crossfire'?side*clamp(.58+Math.abs(lane)*.22,.58,1.2):0);
+  // Weak sectors may influence a nearby flank, never an orbit to the far side of a giant.
+  if(role==='crossfire'&&target.quality>.7&&target.snapshot){
+   const shields=target.snapshot.shields,choices=shields.map((v,i)=>({v,a:target.bearing+i*Math.PI/2})).filter(v=>Math.abs(normAngle(v.a-bearing))<1);
+   const weak=choices.sort((a,b)=>a.v-b.v)[0];if(weak&&weak.v<.35)bearing+=clamp(normAngle(weak.a-bearing),-.4,.4);
+  }
+  memory=s.maneuver={target:target.id,phase:'approach',since:w.time,side,bearing,shots,cycles:0};
+ }
+ const heading=Math.atan2(target.y-s.y,target.x-s.x),fraction=role==='siege'?.78:.62;
+ const range=batteryEnvelope(s,target,heading,fraction).range;
+ let point={x:target.x+Math.cos(memory.bearing)*range,y:target.y+Math.sin(memory.bearing)*range};
+ if(role==='crossfire')return following(s,point,target,heading,'Crossfire · holding a committed observed bearing');
+ const error=dist(s,point),arrived=error<Math.max(70,s.radius*.25);
+ if(memory.phase==='approach'&&(arrived||shots>memory.shots)){
+  memory.phase='brace';memory.since=w.time;memory.shots=shots;
+ }
+ if(memory.phase==='brace'&&(shots>memory.shots&&w.time-memory.since>2||w.time-memory.since>12)){
+  memory.phase='relocate';memory.since=w.time;memory.bearing+=memory.side*Math.min(.32,Math.max(.06,s.cap.maxSpeed*5/Math.max(1,range)));memory.side*=-1;memory.cycles++;
+  w.metrics.siegeCycles=(w.metrics.siegeCycles||0)+1;
+ }
+ if(memory.phase==='relocate'&&(arrived&&w.time-memory.since>1||w.time-memory.since>9)){
+  memory.phase='approach';memory.since=w.time;memory.shots=shots;
+ }
+ point={x:target.x+Math.cos(memory.bearing)*range,y:target.y+Math.sin(memory.bearing)*range};
+ return following(s,point,target,heading,`Siege cycle · ${memory.phase==='brace'?'brace and track':memory.phase==='relocate'?'bounded displacement':'acquire firing station'} · ${memory.cycles} completed`);
+}

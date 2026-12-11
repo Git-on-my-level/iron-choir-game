@@ -1,0 +1,57 @@
+# Implementation map — v0.14 Keystone
+
+The runtime remains a strict TypeScript core, a Canvas/DOM host, isolated captain workers, and an optional loopback MCP/HTTP bridge. No engine replacement, ECS migration, runtime plugin loader, or new service was introduced.
+
+## Authority and phase flow
+
+`createWorld()` validates and constructs a detached scenario. `step(world, n)` accepts nonnegative integral ticks. Each tick advances `time = tick / 30` and executes these existing phases:
+
+| Phase | Main responsibility |
+|---|---|
+| arrivals | Reinforcements and initial spatial state |
+| sensors-intent | Dated observations and captain planning at its bounded cadence |
+| resources | Control/power derivation, mending/regrowth, allied service, flight decks, grapples |
+| motion-contact | Bounded motion substeps, material collisions, structural commits |
+| weapons | Actual firing solutions, delivery, projectile travel and impacts |
+| structure | Finite breach processing, rock fracture and remaining structural commits |
+| telemetry | Effects, objectives, victory and sampled diagnostics |
+
+A phase-scoped spatial index is disposed in `finally`. Audit only at committed boundaries. This named ordering is an extension contract, not an invitation to register arbitrary callbacks at every stage.
+
+## Source ownership
+
+| Modules under `src/core/` | Owns |
+|---|---|
+| `types`, `content`, `catalog-validation` | Typed contracts, authored constants and cross-reference/range checks |
+| `operation-packs`, `scenarios`, `operations` | Declarative encounters, older specialist encounters, objectives and reinforcements |
+| `ships`, `lifecycle` | Physical construction, finite power/damage, structural splitting, explicit fragment initialization |
+| `resources`, `power-allocation`, `components` | Per-bank energy throughput, demand-capped power allocation, separate neural dependencies |
+| `metabolism`, `regeneration`, `fleet-support` | Rechargeable work, finite reconstruction, controlled allied repair and delivery |
+| `ai-capabilities`, `tactical-planner` | Installed/usable/supplied affordances, scored roles, commitment, recovery, progress |
+| `behaviors`, `engagement-motion`, `specialist-behaviors` | Intent adapters for physical melee, shielding, carriers, recovery and specialist stationing |
+| `navigation`, `traffic`, `station-navigation`, `assault-navigation`, `strike-runs` | Arrival, local avoidance, persistent slots, public routes and bounded attack passes |
+| `fire-control`, `weapon-primitives`, `close-defense` | Mount-relative solutions, charge-up, observed target geometry and local interception |
+| `tiles`, `material`, `geometry`, `spatial`, `collisions` | Footprints, local material, narrow phase, hierarchical candidates, impacts |
+| `carriers`, `salvage`, `asteroids` | Finite wing lifecycle, reaction-based wreck handling and mineral fracture |
+| `commands`, `validation`, `permissions` | Canonical transport shape, scenario/blueprint validation, authority, leases and receipts |
+| `observation`, `reporting` | Detached actor views, fog-limited exports and dated contact state |
+| `invariants` | Opt-in audit and diagnostic-state witnesses; not simulation repair/save/restore |
+| `simulation`, `math` | Fixed-step orchestration, physical actions, explicit lab controls, seeded math |
+
+`src/web/main.ts` owns inputs, host clock, diagnostic downloads and UI synchronization. `panels.ts` owns menus/Foundry/inspection, not authoritative combat. `renderer.ts`, `organic-renderer.ts`, and `contact-model.ts` draw surviving/observed material; cosmetic caches never determine hits. `src/agents/` owns public captain contracts and worker isolation. `server/` mediates the browser's scoped protocol; it does not run a second simulation.
+
+## Data lifetimes
+
+**Catalog data** is trusted authored input checked at build time. **Transport input** is untrusted and canonicalized on admission. **World/Ship/Part** state is mutable authoritative simulation. **Derived capability and topology caches** have explicit invalidation dependencies. **Contacts/observations/reports** are detached views. **Controller memory** belongs to one physical body and is reconsidered after separation.
+
+`fragmentBody()` is an allowlist constructor. Physical `Part` objects move to a single child, while a shared root morphology retains birth slots and a monotonically increasing physical ID allocator. Fresh child plans, power objects, navigation, leases, service state and caches do not alias the parent. The surviving main body retains its existing controller identity. Existing grants still follow root/fragment lineage.
+
+`diagnosticState()` excludes disposable spatial/material query caches and host pause/speed/omniscience. `canonicalJSON()` supplies stable key ordering for same-build/runtime witnesses. Neither promises cross-engine bitwise identity, replay of async workers, or a restorable file format.
+
+## Build and identities
+
+`package.json` is the release version source. `scripts/build.cjs` compiles to an isolated staging directory, runs catalog validation, emits the SDK and browser artifact, checks source stability, and publishes only successful output. Old compiled modules are not traversed into the new bundle. Previous `dist/` and standalone bytes remain intact after compile/catalog/input-drift failure.
+
+`dist/build.json` records version, source hash and playable hash. `scripts/fingerprint.cjs` binds runtime source, public HTML, server code, vendored compiler inputs, package metadata, compiler configuration and the actual build/fingerprint scripts. `MANIFEST.json` separately covers distributed source/docs/evidence. This is reproducibility evidence, not a cryptographic publisher signature.
+
+See [foundation contracts](FOUNDATION_V0_14.md), [extension recipes](EXTENDING.md), and [testing](TESTING.md).

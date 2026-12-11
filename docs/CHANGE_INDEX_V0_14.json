@@ -1,0 +1,245 @@
+{
+  "baseline": "IRON_CHOIR_0_13_SOURCE.zip",
+  "current": "0.14.0",
+  "scope": "Runtime, tests, hooks and build-tool changes; documentation is separate. Generated artifacts excluded.",
+  "files": [
+    {
+      "path": ".gitignore",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "68f5c7c888572c0e64d51efda0a89ed3765368286eede251bd316bde2ac47cb4",
+      "afterSHA256": "ac8aff29ce5ad173921bc394dea610830d62f062e8565f59b71b22e6258def9b"
+    },
+    {
+      "path": "package.json",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "22c82ffc1c62f6fbbc45f4347856cd271925ecca59eec40c665ae8286faf6c3e",
+      "afterSHA256": "b43fcd3dff51097c926287bde4fdd168ed0d4ac3f307b1eb8ec6453cf4d7b29d"
+    },
+    {
+      "path": "public/template.html",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "1f5b40326208ad07570de1635d15ac1853214aa5246237515e97756f07aae2fd",
+      "afterSHA256": "f15deb0e98df4d181f09ae2f3c74f5a972553503c682e419dfc0202207c96d42"
+    },
+    {
+      "path": "scripts/build.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "9760ee01e6b880d7876a808238d980295c93191a1cdaec62c37712dc3ee16236",
+      "afterSHA256": "15e98be8a7e061888f7a38d6e6c6c9a23a57b0f376d24fdfc91996410d3297f1"
+    },
+    {
+      "path": "scripts/check.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "a7c51853765e6d247c9a1ae22d3d69a4b75ef7a7e958603ee1c793aa9bf0d506",
+      "afterSHA256": "def30be11d287010cd5add7a45f67fb29bebddec68d6ddb1e46951d783eae017"
+    },
+    {
+      "path": "scripts/fingerprint.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "8a1c04cd200150757f23914a2a595f377fce6fb58f353a66ecb7e133c2766961",
+      "afterSHA256": "158d82c370531d820fe578f7361fd1e2aac2c617d1ecb52f1cd26bb429cf4164"
+    },
+    {
+      "path": "scripts/install-hooks.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "27e1cf4b4f828fb1fd9a384c98cf660b768ce3ff15c328a17545b35c37da7f9c",
+      "afterSHA256": "c27ccf7426bc54dfde3ed4b0ce4c152849d9982308d7e27a90c326dd1a93f25f"
+    },
+    {
+      "path": "scripts/soak.cjs",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "0ea976442640d979bf83674fa8f8f6900925900661d702750707c3e388923960"
+    },
+    {
+      "path": "scripts/test-content-exhaustive.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "d3a675927aa0656e6d008857b8a78ecd5dd0332da030cd20e68a262caaded040",
+      "afterSHA256": "6ec2470c69394c81ae43b393abf9113ec4c8dacb6edc287b07f7eb0ac3081257"
+    },
+    {
+      "path": "scripts/typecheck.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "3cc1f90dfc7954da600e0b162080c851f34af83fd850ea955a7022d04a94f777",
+      "afterSHA256": "27a4d5a45cc7821f72be684f8a891c3b76f63bae16d89febf6b5b3316b8007f7"
+    },
+    {
+      "path": "scripts/verify-rebuild.cjs",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "567af2e22987c4f58350e30ac5df3446e24534264df622ccc2bfc7fb79fce616"
+    },
+    {
+      "path": "server/bridge.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "0c592523870e666085de1d6c4bf44f1c978daa74f568e851b6be755fcabf330a",
+      "afterSHA256": "e412e4bd6e1acb8fb531e21236996f4d7eeed42f6d4523f29cc0d5f0e80f43ce"
+    },
+    {
+      "path": "server/mcp.cjs",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "d801996a5a9e173c7b2c203d108830fbf9a6ba619bf8b02ff19cb81e27287e9c",
+      "afterSHA256": "cda2a032a5e6948be3d5d4a9b334b66d31e6ed308f6e582f64b74c8da26b7e89"
+    },
+    {
+      "path": "src/core/catalog-validation.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "1dee175a234bf0a6a57d246a91368aad97bf8b0f488e7fb718be855ebb38c4b1"
+    },
+    {
+      "path": "src/core/commands.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "59aeba0a7ebc1abcd5255c40d6e9e785b5a304407eff73d45f1279786dd6c800"
+    },
+    {
+      "path": "src/core/components.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "9fda790626f8054e23c394d3b79e10880dec0359859786b7ff8c81ad7f053b05",
+      "afterSHA256": "b3cef06f209c345adf504448e5a5ba74152faee37d29f7f3c247e35639b6840c"
+    },
+    {
+      "path": "src/core/fleet-support.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "aa04ac89cef567f83fdc1c8a9cc89ed0a6ed4ff51592f08db37797ba65ea1338",
+      "afterSHA256": "3a147fa3c5012b4bd9ba8e68ebc3a7a83ac5429b158a3c8991d1e88fe7f59a7a"
+    },
+    {
+      "path": "src/core/invariants.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "8809b1c77f27d39141c0719e95ca7e0d559f21c2b37e09294498a2a0db6757cb"
+    },
+    {
+      "path": "src/core/lifecycle.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "891e136b22284b3273bd13366c48558e6c1630e871d43bea881fc263b4b38539"
+    },
+    {
+      "path": "src/core/metabolism.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "a0bf2832f43b4b54dcb7665ebd5b38737284edb5bf571540c837589ddf16d304",
+      "afterSHA256": "cb00f0e18e705822157f215407316eadd27c730964fc4fc1edaef77bc11a9799"
+    },
+    {
+      "path": "src/core/operation-packs.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "b3daeb435b46cb7d79219d1fdde172cd4921edfc4a6e69cfe84761a51004c52a",
+      "afterSHA256": "efcaf56b7b4f5937466e2bac78cac02a39cb276f41eee35825056d0327ec3cd2"
+    },
+    {
+      "path": "src/core/permissions.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "2b7033c1f0aa51179aedb3ba38b44cf55d3b7106ffae635f2602ee5ef69ecf53",
+      "afterSHA256": "74f31f64ca87b1ebeb8cca8f1a6d0f3eea2260b08c4fe0ef86dc29eef223e377"
+    },
+    {
+      "path": "src/core/reporting.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "788121da383e5d5e9559e99356cd9d83648964f92ae44ebc720430143943966d"
+    },
+    {
+      "path": "src/core/resources.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "36d5e6881c4ef7edd9a88df6afc7242e61d0e3b5b046c9136930a259f36dc5d0"
+    },
+    {
+      "path": "src/core/ships.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "ba9f7f5695d2cfae9a3a6bd9731fde99b0c1f2b8e2261cb7d664d1c9644816eb",
+      "afterSHA256": "3dabd10c11a74bae513c2fcd2b1284b43778711117306176fc1a74d95dd88cd0"
+    },
+    {
+      "path": "src/core/simulation.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "7c6246273bd7755df0b391a8a6d406f0fa8540b8d22da13d4821cb3a13382af3",
+      "afterSHA256": "9cf759057b8b10dea20e513a7cd37058571b73eebc0304c657d094af1a348321"
+    },
+    {
+      "path": "src/core/types.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "3b033b207be0c80e1545fff2fcafe5b7f027c0404b6c43a75a91ae2854041c3d",
+      "afterSHA256": "69cb4622ab8da685e58ed1e3914912e256f6cb0aa18a7319eefb1ba965530ea1"
+    },
+    {
+      "path": "src/core/validation.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "4d5c6c12c5d487021939e16eba53b361bf544c5630678fbcbc0e0cba7150e0f3",
+      "afterSHA256": "a5516fa71cdc3996da4e3b984e309134bfe18117cf6e667e8e444665eaed2780"
+    },
+    {
+      "path": "src/web/main.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "990b309cc2e914265cafe9cb228d3b4e3d49d01549876a8b10ac6d0ed4ae103e",
+      "afterSHA256": "b9cc2a3032d85efe9bd9d22e8d55d33e0fa051f93bb15420efb1c75ed8ed74b1"
+    },
+    {
+      "path": "src/web/panels.ts",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "e1aec89191f488564e84d765ab1a7ea8620b1acdb50dd080224e21a72e95bf6b",
+      "afterSHA256": "70e72fcedc7194e043ce8dd91475666ebf3f67d1f9f19e6ea587903698f2089e"
+    },
+    {
+      "path": "tests/contracts.cjs",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "27558d9b442b45548b27553a6b72578362147b5ba512fbae5d6ae48606ea5cf5"
+    },
+    {
+      "path": "tests/contracts.types.ts",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "723be24792e9448eb1907480e8e67004be51c7658f06996ffcdd0e36166b6793"
+    },
+    {
+      "path": "tests/handoff-tools.cjs",
+      "new": true,
+      "deleted": false,
+      "beforeSHA256": null,
+      "afterSHA256": "9f0e0b16761fc34ca1f21e8c7421691af1d48a2ec051f6ba71529e120001c113"
+    },
+    {
+      "path": "tests/rendering.py",
+      "new": false,
+      "deleted": false,
+      "beforeSHA256": "0f0b86b4617bb8d234e2a8556621374ae659f02b4c05b9b8066be5648439fe23",
+      "afterSHA256": "fc967b66795f019140b911b09537b36cb29db2dcf71999d4b7e5056310c1cb82"
+    }
+  ]
+}

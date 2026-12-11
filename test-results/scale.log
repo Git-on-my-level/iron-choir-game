@@ -1,0 +1,38 @@
+PASS The size ladder is physical: length increases while acceleration and maximum speed fall
+PASS Kilometer hulls are not expanded into millions of legacy cells
+PASS Mixed-size packing conserves mundane material mass and HP
+PASS Structural adjacency is reciprocal across the entire edge of a large piece
+PASS Wedge hit testing respects the empty half, not just the rectangular bounding box
+PASS Larger tile hit testing finds a material face rather than skipping to the center
+PASS Additional armor layers change physical material and mass, not just an abstract HP multiplier
+PASS Prow armor, spaced voids, and citadel walls create different actual layouts
+PASS Truss structure trades material and survivability for lower mass
+PASS All armor, structure, reactor and shield fields survive blueprint validation
+PASS A split keeps individual part IDs and capacitor energy unique across child bodies
+PASS Reactor architectures have distinct sustained generation and storage, not hidden class bonuses
+PASS Pulse discharge is energy-accounted and bounded by installed capacitor throughput
+PASS Charge posture accumulates reserve and suppresses burst capability without creating energy
+PASS Empty pulse storage depletes gracefully without negative charge or infinite supply
+PASS A destroyed charged capacitor queues its stored energy once, never twice
+PASS One blast shares a finite damage budget across every nearby ship
+PASS Volatile reactor breach is more violent than stable generation and is processed without recursive calls
+PASS Expanded shields gain capacity but demand more power and recharge more slowly
+PASS A shot launched outside a shield is absorbed; a shot launched under it reaches armor
+PASS Predictive aim leads a transverse target by exactly one calculated flight time
+PASS Mount ranges and batteries scale with physical equipment, with secondary guns retained
+PASS Targeting prioritizes an active threat over nearby confirmed harmless wreckage; Finish and direct orders can override
+PASS Player and agent target-policy and energy-mode orders use the same validated command bus
+PASS A fighter near a station surface can resolve it even far from its center
+PASS Sensor destruction reduces tracking and PD fire control without making powered guns blind at knife range
+PASS Fog memory does not observe later damage and never copies a whole hull into each fragment
+PASS Scoped agent observations exclude renderer geometry and hidden module truth
+PASS A stale observation yields a bounded search, never pursuit of the live hidden coordinates
+PASS Anchored station collisions do not translate or spin the station
+PASS Anchor loss removes anchoring through capabilities, not a station-class state transition
+PASS City infrastructure is one continuous navigable body with mixed-allegiance occupants
+PASS Paired ramming and bombing labs start with identical physical fittings and station defenses
+PASS Cleared operation outskirts neither teleport nor apply invisible abrasion/drag
+PASS New scale scenes reproduce the same physical simulation independent of batch stepping
+PASS An armed collision course remains a threat after all guns are destroyed
+PASS Capital ships reserve turning clearance instead of crushing their own broadside neighbors
+37/37 scale checks passed

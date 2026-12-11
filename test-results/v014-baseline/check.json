@@ -1,0 +1,129 @@
+{
+  "passed": 519,
+  "total": 519,
+  "durationMs": 130328,
+  "gate": false,
+  "mechanicsAndRenderingVerified": false,
+  "browserMode": "not-run",
+  "build": {
+    "version": "0.13.0",
+    "sourceHash": "238cdf9867861259e6cd41c3a72a659b4796a4fae2e72805be8991db969458c5",
+    "artifactHash": "d5d3aaa6970d629cd469f9162ba772247d3a9a692789b558f7b333cf288f94be"
+  },
+  "runtime": "v22.16.0",
+  "runs": [
+    {
+      "name": "build",
+      "passed": true,
+      "ms": 4804,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "sdk-types",
+      "passed": true,
+      "ms": 3776,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "polish",
+      "passed": true,
+      "ms": 7167,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "core",
+      "passed": true,
+      "ms": 14227,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "mcp",
+      "passed": true,
+      "ms": 5083,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "foundations",
+      "passed": true,
+      "ms": 18837,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "ms": 5555,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "capitals",
+      "passed": true,
+      "ms": 22707,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "alien",
+      "passed": true,
+      "ms": 6451,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "assault",
+      "passed": true,
+      "ms": 9835,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "endurance",
+      "passed": true,
+      "ms": 12723,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "tactics",
+      "passed": true,
+      "ms": 5619,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "living",
+      "passed": true,
+      "ms": 7862,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "unit-ai",
+      "passed": true,
+      "ms": 10194,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "expansion",
+      "passed": true,
+      "ms": 4943,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "balance",
+      "passed": true,
+      "ms": 2761,
+      "code": 0,
+      "timedOut": false
+    }
+  ],
+  "note": "Core-only diagnostic. NOT an acceptable pre-push result."
+}

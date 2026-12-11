@@ -1,0 +1,261 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 45,
+  "total": 45,
+  "elapsedMs": 2840.6921469999997,
+  "tests": [
+    {
+      "name": "gnath: intrinsic healing survives empty fabrication and surge reserves",
+      "passed": true,
+      "ms": 68.633533
+    },
+    {
+      "name": "vesper: intrinsic healing survives empty fabrication and surge reserves",
+      "passed": true,
+      "ms": 64.86856600000002
+    },
+    {
+      "name": "bastionleaf: intrinsic healing survives empty fabrication and surge reserves",
+      "passed": true,
+      "ms": 82.32936199999997
+    },
+    {
+      "name": "myriarch: intrinsic healing survives empty fabrication and surge reserves",
+      "passed": true,
+      "ms": 123.22512999999998
+    },
+    {
+      "name": "veilfin: intrinsic healing survives empty fabrication and surge reserves",
+      "passed": true,
+      "ms": 55.33687500000002
+    },
+    {
+      "name": "An ordinary mechanical hull gains no intrinsic healing",
+      "passed": true,
+      "ms": 22.108906999999988
+    },
+    {
+      "name": "Nonpositive and nonfinite repair timesteps cannot mend, recharge, or materialize",
+      "passed": true,
+      "ms": 16.36713000000003
+    },
+    {
+      "name": "Destroying the brain earlier in the same phase blocks even passive repair immediately",
+      "passed": true,
+      "ms": 13.635336999999993
+    },
+    {
+      "name": "Surge output is materially stronger than intrinsic mending and spends actual work, not substrate",
+      "passed": true,
+      "ms": 20.76361899999995
+    },
+    {
+      "name": "An intact ship never wastes surge charge on nonexistent wounds",
+      "passed": true,
+      "ms": 64.48084300000005
+    },
+    {
+      "name": "Hold conserves reserve while passive tissue continues healing",
+      "passed": true,
+      "ms": 38.80601399999989
+    },
+    {
+      "name": "Hull pressure delays reserve recharge without suppressing passive mending",
+      "passed": true,
+      "ms": 72.106808
+    },
+    {
+      "name": "Healthy powered glands recharge a full reservoir in the authored out-of-pressure interval",
+      "passed": true,
+      "ms": 82.58240799999999
+    },
+    {
+      "name": "Automatic surge waits for its restart threshold; explicit Mend now can spend a small reserve",
+      "passed": true,
+      "ms": 12.779459999999972
+    },
+    {
+      "name": "No delivered gland power means no recharge, even with a nominal capacity",
+      "passed": true,
+      "ms": 13.257558999999901
+    },
+    {
+      "name": "Per-gland reserve spending is bounded and cannot overdraw a partially stocked organ",
+      "passed": true,
+      "ms": 16.761209000000008
+    },
+    {
+      "name": "Mending caps each part at maximum integrity and never revives a destroyed part object",
+      "passed": true,
+      "ms": 74.39911500000005
+    },
+    {
+      "name": "Fresh anatomical glands start with neither catalytic reserve nor biomass copies",
+      "passed": true,
+      "ms": 20.442499999999995
+    },
+    {
+      "name": "Fragmentation retains each physical reservoir once; inert fragments cannot drain or refill it",
+      "passed": true,
+      "ms": 57.21954400000004
+    },
+    {
+      "name": "Regeneration orders obey power-channel authority and validation",
+      "passed": true,
+      "ms": 68.03664600000002
+    },
+    {
+      "name": "Own regeneration telemetry is detached; enemy contact reports do not reveal reservoirs",
+      "passed": true,
+      "ms": 20.261532999999872
+    },
+    {
+      "name": "A wounded, depleted mauler chooses recovery instead of an endless futile attack",
+      "passed": true,
+      "ms": 24.00095299999998
+    },
+    {
+      "name": "A healthy mauler with a full reserve continues its attack rather than running away",
+      "passed": true,
+      "ms": 19.53365800000006
+    },
+    {
+      "name": "Recovery ends early after integrity and reserve recover, and cannot immediately re-trigger",
+      "passed": true,
+      "ms": 20.843729000000167
+    },
+    {
+      "name": "A mauler returns by its hard deadline even when the desired recovery was not achieved",
+      "passed": true,
+      "ms": 20.250166000000036
+    },
+    {
+      "name": "Explicit movement still wins during a depleted living recovery window",
+      "passed": true,
+      "ms": 18.796460000000025
+    },
+    {
+      "name": "Predicted contact uses bounded observed velocity without mutating the saved report",
+      "passed": true,
+      "ms": 0.08000000000015461
+    },
+    {
+      "name": "Material targeting finds surviving tissue instead of an old filled hull outline",
+      "passed": true,
+      "ms": 0.09676600000011604
+    },
+    {
+      "name": "Large mandibles articulate independently of slow naval turret scaling",
+      "passed": true,
+      "ms": 0.17257999999992535
+    },
+    {
+      "name": "A penetrating cut spends one finite damage budget across sequential real parts",
+      "passed": true,
+      "ms": 13.623518999999987
+    },
+    {
+      "name": "Contact penetration cannot continue beyond its authored physical reach",
+      "passed": true,
+      "ms": 10.538389999999936
+    },
+    {
+      "name": "A hollow opening is not a filled melee hitbox",
+      "passed": true,
+      "ms": 8.378542000000152
+    },
+    {
+      "name": "A physical asteroid stops contact damage before it reaches the target",
+      "passed": true,
+      "ms": 8.352971999999909
+    },
+    {
+      "name": "Friendly material stops a contact stroke without inflicting friendly weapon damage",
+      "passed": true,
+      "ms": 15.294343000000026
+    },
+    {
+      "name": "Armored power conduits preserve paid backing and still require adjacent destructible material",
+      "passed": true,
+      "ms": 2.771318000000065
+    },
+    {
+      "name": "Hollow fields trade stronger physical reserves for less hull and mass, not magical armor",
+      "passed": true,
+      "ms": 56.59862399999997
+    },
+    {
+      "name": "Moving real emitters inward weakens coupling; destroying them removes the field",
+      "passed": true,
+      "ms": 30.411978999999974
+    },
+    {
+      "name": "ebbandrend: registered, reproducible, non-overlapping ordinary deployment",
+      "passed": true,
+      "ms": 511.4583560000001
+    },
+    {
+      "name": "glassandiron: registered, reproducible, non-overlapping ordinary deployment",
+      "passed": true,
+      "ms": 112.83756599999992
+    },
+    {
+      "name": "Glass and Iron budgets are genuinely within 1.3 percent",
+      "passed": true,
+      "ms": 43.15780399999994
+    },
+    {
+      "name": "Missed primary swings cannot conceal a stalled contact approach",
+      "passed": true,
+      "ms": 51.66205999999988
+    },
+    {
+      "name": "Actual contact damage is recognized as useful progress without requiring body movement",
+      "passed": true,
+      "ms": 45.682575999999926
+    },
+    {
+      "name": "An autonomous Gnath reaches and cuts an opposing hull without a scripted successful bite",
+      "passed": true,
+      "ms": 761.4768800000002
+    },
+    {
+      "name": "Collision receipts preserve physical damage for independent allies",
+      "passed": true,
+      "ms": 17.135819000000083
+    },
+    {
+      "name": "Collision receipts preserve physical damage for same-root fragments",
+      "passed": true,
+      "ms": 10.437998999999763
+    }
+  ],
+  "measurements": {
+    "gnathMending": {
+      "passive": 3.931409490570605,
+      "surge": 210,
+      "substrateSpent": 0
+    },
+    "capitals": {
+      "hollow": {
+        "hp": 870483.8764433975,
+        "shield": 147824.24688213444,
+        "mass": 120931.84000000003
+      },
+      "solid": {
+        "hp": 1058732.9299073375,
+        "shield": 58461.721266341716,
+        "mass": 146893.50000000073
+      }
+    },
+    "glassRangeBudgets": [
+      80944,
+      81984
+    ],
+    "gnath30s": {
+      "time": 30,
+      "contactHits": 252,
+      "hullDamage": 6331.274384693608
+    }
+  }
+}

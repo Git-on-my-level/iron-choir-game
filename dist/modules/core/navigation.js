@@ -1,0 +1,213 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.limited = limited;
+exports.arrivalVelocity = arrivalVelocity;
+exports.combatVelocity = combatVelocity;
+exports.avoidTraffic = avoidTraffic;
+exports.stoppingDistance = stoppingDistance;
+exports.reportedStoppingDistance = reportedStoppingDistance;
+exports.spreadVelocity = spreadVelocity;
+const material_1 = require("./material");
+const spatial_1 = require("./spatial");
+const content_1 = require("./content");
+const tiles_1 = require("./tiles");
+const station_navigation_1 = require("./station-navigation");
+const fire_control_1 = require("./fire-control");
+const math_1 = require("./math");
+const observation_1 = require("./observation");
+const geometry_1 = require("./geometry");
+function limited(v, speed) { const n = Math.hypot(v.x, v.y); return n > speed && n > 0 ? { x: v.x * speed / n, y: v.y * speed / n } : v; }
+function arrivalVelocity(s, point) {
+    const dx = point.x - s.x, dy = point.y - s.y, d = Math.hypot(dx, dy);
+    // A smooth arrival envelope eliminates the discontinuous 8m on/off chase switch.
+    const speed = Math.min(s.cap.maxSpeed, d * .28, Math.sqrt(Math.max(0, 2 * s.cap.acceleration * .14 * d)));
+    return d < .4 ? { x: 0, y: 0 } : { x: dx / d * speed, y: dy / d * speed };
+}
+function combatVelocity(s, target, range, orbit, side) {
+    const d = (0, math_1.dist)(s, target), n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), t = { x: -n.y, y: n.x };
+    const error = d - range, band = Math.max(8, range * .035);
+    const outside = Math.sign(error) * Math.max(0, Math.abs(error) - band);
+    const braking = Math.sqrt(2 * Math.max(.01, s.cap.acceleration) * .14 * Math.abs(outside));
+    const radial = (0, math_1.clamp)(outside * .42, -Math.min(s.cap.maxSpeed * .7, braking), Math.min(s.cap.maxSpeed, braking));
+    // True orbit = bounded tangential velocity, NOT a waypoint that constantly moves sideways.
+    const tangential = Math.min(s.cap.maxSpeed * .62, Math.sqrt(Math.max(0, s.cap.acceleration * .22 * range))) * orbit * side;
+    // Matching the target's velocity removes incidental relative tangential drift for range keeping.
+    // Match relative motion only after acquiring our firing envelope. Copying a rushing
+    // opponent's world velocity from far away made slower capitals sail BACKWARDS.
+    const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
+    const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
+    return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
+}
+function avoidTraffic(w, s, desired, candidates) {
+    let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
+    const visible = (0, observation_1.contactsForShip)(w, s).filter(c => w.time - c.seen < .8);
+    const stopping = stoppingDistance(s), nearbyHostile = s.radius + Math.max(850, stopping * 1.4);
+    // Never use hidden hostile velocity to steer. Contacts supply approximate geometry.
+    const traffic = [];
+    for (const o of candidates) {
+        if (o === s || !o.parts.length || o.root === s.root && w.time < Math.max(o.collisionGraceUntil, s.collisionGraceUntil))
+            continue;
+        if (o.compound && w.chart?.structures.some(st => st.id === o.root))
+            continue; // Moving hollow hulls are traffic too; only surveyed walls use local material avoidance.
+        if (o.team === s.team || o.neutral) {
+            if (o.radius > s.radius * 3) {
+                // A hollow friend is material, not a force field occupying its entire court.
+                // Reserve a stopping corridor through actual material, including the small
+                // hull's beam. A nearest-point repulsion alone misses a long spar at speed.
+                const rv = { x: s.vx - o.vx, y: s.vy - o.vy }, speed = Math.hypot(rv.x, rv.y);
+                if (speed > 12) {
+                    const dir = (0, math_1.normalize)(rv.x, rv.y), brake = Math.max(.05, s.cap.acceleration * .24), stop = speed * speed / (2 * brake) + speed * 2 + 90;
+                    let clearance = Infinity;
+                    for (const offset of [-s.radius * .9, 0, s.radius * .9]) {
+                        const a = { x: s.x - dir.y * offset, y: s.y + dir.x * offset }, b = { x: a.x + dir.x * (stop + s.radius), y: a.y + dir.y * (stop + s.radius) }, hit = (0, tiles_1.raycastTile)(o, a, b);
+                        if (hit)
+                            clearance = Math.min(clearance, (0, math_1.dist)(a, hit.point) - s.radius);
+                    }
+                    if (clearance < stop) {
+                        const allowed = Math.sqrt(2 * brake * Math.max(0, clearance - 90)) * .72, toward = (velocity.x - o.vx) * dir.x + (velocity.y - o.vy) * dir.y;
+                        if (toward > allowed) {
+                            velocity.x -= dir.x * (toward - allowed);
+                            velocity.y -= dir.y * (toward - allowed);
+                            obstacle = 'braking for friendly material';
+                            mostUrgent = 1;
+                        }
+                    }
+                }
+                const nearest = (0, material_1.nearestMaterialPoint)(o, s, Math.max(320, s.radius * 3));
+                if (nearest) {
+                    const q = { x: nearest.x - o.x, y: nearest.y - o.y };
+                    traffic.push({ id: o.id, ...nearest, vx: o.vx - o.omega * q.y, vy: o.vy + o.omega * q.x, radius: 10, label: 'friendly hull surface' });
+                }
+                // A small mobile escort must see the material swept by a large ally's
+                // requested turn, otherwise only the capital waits and neither yields.
+                const yaw = (0, math_1.normAngle)(o.desiredAngle - o.angle);
+                if (s.currentMission.kind !== 'hold' && o.cap.turn > .001 && Math.abs(yaw) > .12) {
+                    for (const fraction of [.5, 1]) {
+                        const planned = { ...o, angle: o.angle + yaw * fraction }, face = (0, material_1.nearestMaterialPoint)(planned, s, Math.max(180, s.radius * 2));
+                        if (face)
+                            traffic.push({ id: o.id + ':turn', ...face, vx: o.vx, vy: o.vy, radius: 12, label: 'reserved friendly turn' });
+                    }
+                }
+            }
+            else
+                traffic.push({ id: o.id, x: o.x, y: o.y, vx: o.vx, vy: o.vy, radius: o.radius, body: o, label: 'friendly traffic' });
+        }
+    }
+    for (const c of visible) {
+        // Only reports close enough to contribute may pay for an observed material face.
+        if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (nearbyHostile + c.radius) ** 2)
+            continue;
+        // Contact attackers accept hostile body contact as combat, not a traffic violation.
+        // Otherwise a passing escort can make a mauler reverse away from the whole battle.
+        // Friendly bodies, mineral hazards and charted walls retain normal protection.
+        if (s.currentMission.kind === 'ram' || content_1.DOCTRINES[s.doctrine].behavior === 'melee' && s.currentMission.kind === 'engage' && c.assessment !== 'unarmed' || s.pushPlan?.wreck === c.id && s.pushPlan.phase !== 'release')
+            continue;
+        if (w.chart?.structures.some(st => st.id === c.root))
+            continue; // Charted local material is handled below.
+        const face = (0, fire_control_1.targetSurface)(s, c);
+        if ((0, math_1.dist)(s, face) < nearbyHostile)
+            traffic.push({ id: c.id, x: face.x, y: face.y, vx: c.vx, vy: c.vy, radius: 8, observedRadius: c.radius, label: 'hostile hull' });
+    }
+    for (const wall of (0, station_navigation_1.nearbyChartWalls)(w, s, s.radius + Math.max(650, Math.min(6000, stopping * 1.6))))
+        traffic.push({ ...wall, vx: 0, vy: 0, label: 'charted station wall' });
+    for (const t of w.terrain)
+        if (t.kind === 'asteroid' && (0, math_1.dist)(s, t) < s.radius + t.radius + 850)
+            traffic.push({ ...t, vx: t.vx || 0, vy: t.vy || 0, label: 'drifting asteroid' });
+    for (const o of traffic) {
+        const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy);
+        if (d < .001)
+            continue;
+        const n = { x: dx / d, y: dy / d };
+        // Projected extents prevent long ships from needing absurd broadside spacing.
+        const current = (0, geometry_1.projectedRadius)(s, n) + (o.body ? (0, geometry_1.projectedRadius)(o.body, n) : o.radius);
+        // Reserve the swept envelope before a long friendly hull yaws across an escort lane.
+        const forecast = o.body ? Math.max((0, geometry_1.projectedRadius)(s, n), (0, geometry_1.projectedRadius)(s, n, s.desiredAngle)) + Math.max((0, geometry_1.projectedRadius)(o.body, n), (0, geometry_1.projectedRadius)(o.body, n, o.body.desiredAngle)) : current;
+        const extent = Math.max(current, forecast);
+        const rightOfWay = !!o.body && s.cap.mass > o.body.cap.mass * 8;
+        if (o.body && d < forecast + Math.max(35, s.radius * .10) && forecast > current + 10) {
+            turnConflict = true;
+            s.turnWaitSince ?? (s.turnWaitSince = w.time);
+            // Preserve immediate swept clearance; give a mobile escort a yielding window.
+            // A deliberately held/immobile friend never loses its physical protection.
+            const cannotYield = o.body.currentMission.kind === 'hold' || o.body.cap.acceleration < .1;
+            if (!rightOfWay || cannotYield || w.time - s.turnWaitSince < 3)
+                turnBlocked = true;
+        }
+        // Reserve reaction space from relative motion, not only hull size. A freshly
+        // disarmed escort changing stations must not cut through a faster wingmate.
+        const friendlyMargin = o.body ? Math.min(240, Math.hypot(s.vx - o.vx, s.vy - o.vy) * .35) : 0;
+        const safe = extent + Math.max(35, Math.min(240, s.radius * .2 + friendlyMargin));
+        const actual = { x: s.vx - o.vx, y: s.vy - o.vy }, requested = { x: velocity.x - o.vx, y: velocity.y - o.vy };
+        // Braking a request does not erase existing momentum. Predict from whichever
+        // velocity is still carrying us toward the obstruction, not their average.
+        const rel = actual.x * n.x + actual.y * n.y > requested.x * n.x + requested.y * n.y ? actual : requested;
+        const closing = rel.x * n.x + rel.y * n.y;
+        const horizon = (0, math_1.clamp)(Math.max(7, Math.abs(closing) / Math.max(.1, s.cap.acceleration * .35) + 2), 7, 28);
+        const look = (0, math_1.clamp)((dx * rel.x + dy * rel.y) / (rel.x * rel.x + rel.y * rel.y + 1), 0, horizon);
+        const miss = Math.hypot(dx - rel.x * look, dy - rel.y * look);
+        const proximity = (0, math_1.clamp)((safe + 35 - d) / 65, 0, 1);
+        const projected = closing > 1 && look > 0 && miss < safe ? (0, math_1.clamp)((horizon - look) / (horizon * .75), 0, 1) : 0;
+        const threat = Math.max(proximity, projected);
+        if (threat < .01)
+            continue;
+        if (threat > mostUrgent) {
+            mostUrgent = threat;
+            obstacle = o.label;
+        }
+        // Right of way belongs to the much more inertial hull. Small craft yield;
+        // a parked carrier must not flee its own screen one nudge at a time.
+        // Apply the same conservative size-only rule to observed tiny intruders.
+        // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
+        // This affects steering only: actual contacts still exchange momentum and damage.
+        if (o.body && s.cap.mass > o.body.cap.mass * 8 || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
+            // Small escorts already reserve our swept envelope; they must yield to our turn.
+            // Holding both bodies here caused an indefinite captain/escort deadlock.
+            if (Math.hypot(desired.x, desired.y) > 5) {
+                const toward = velocity.x * n.x + velocity.y * n.y;
+                if (toward > 0) {
+                    velocity.x -= n.x * toward * threat;
+                    velocity.y -= n.y * toward * threat;
+                }
+            }
+            continue;
+        }
+        // Deterministic starboard convention: oncoming ships choose opposite WORLD sides.
+        const side = { x: n.y, y: -n.x };
+        const lateral = Math.min(s.cap.maxSpeed * .65, 25 + Math.max(0, closing) * .4) * threat;
+        velocity.x += side.x * lateral;
+        velocity.y += side.y * lateral;
+        const gap = Math.max(0, d - safe), allowed = Math.sqrt(2 * Math.max(.01, s.cap.acceleration * .32) * gap) * .75;
+        const brake = Math.max(0, closing - allowed) * threat + Math.max(0, safe - d) * 1.2;
+        velocity.x -= n.x * brake;
+        velocity.y -= n.y * brake;
+    }
+    if (!turnConflict)
+        s.turnWaitSince = undefined;
+    return { velocity: limited(velocity, s.cap.maxSpeed), obstacle, turnBlocked };
+}
+function stoppingDistance(s) {
+    const speed = Math.hypot(s.vx, s.vy);
+    if (speed < .1)
+        return 0;
+    const dir = (0, math_1.rotate)(s.vx / speed, s.vy / speed, -s.angle);
+    const decel = s.cap.acceleration * Math.max(.05, Math.min(Math.abs(dir.x) > 1e-5 ? .78 / Math.abs(dir.x) : Infinity, Math.abs(dir.y) > 1e-5 ? .4 / Math.abs(dir.y) : Infinity));
+    return decel > .001 ? speed * speed / (2 * decel) : Infinity;
+}
+/** JSON-safe telemetry: null means current drives cannot stop this motion. */
+function reportedStoppingDistance(s) { const d = stoppingDistance(s); return Number.isFinite(d) ? d : null; }
+/** Formation pressure acts before collision avoidance. Spread among friendly neighbors, never
+ * invent adversary positions. No repulsion across station walls or from a huge mother hull. */
+function spreadVelocity(w, s, desired) {
+    let vx = desired.x, vy = desired.y;
+    for (const a of (0, spatial_1.queryBodies)(w, s.x, s.y, s.radius * 5.4 + 100)) {
+        if (a === s || a.team !== s.team || a.neutral || a.cap.acceleration < .1 || a.radius > s.radius * 3 || a.radius < s.radius / 3)
+            continue;
+        const d = (0, math_1.dist)(s, a), comfort = (s.radius + a.radius) * 1.35 + 65;
+        if (d >= comfort || d < 1)
+            continue;
+        const n = (0, math_1.normalize)(s.x - a.x, s.y - a.y), push = Math.min(s.cap.maxSpeed * .32, (comfort - d) * .38);
+        vx += n.x * push;
+        vy += n.y * push;
+    }
+    return limited({ x: vx, y: vy }, s.cap.maxSpeed);
+}

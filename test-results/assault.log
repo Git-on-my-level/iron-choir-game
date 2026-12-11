@@ -1,0 +1,38 @@
+PASS All perimeter rocks are finite material with velocity, spin, mass and durability
+PASS Outskirts have reproducible multi-depth clusters and size variation, not a uniform bead ring
+PASS Mineral bodies drift and rotate ballistically rather than snapping back to authored positions
+PASS Rock proxy uses finite inertia and stays outside the fleet/permission/victory graph
+PASS Ship/rock impacts exchange momentum and damage both physical surfaces
+PASS A rail impact reduces finite asteroid material instead of merely erasing the projectile
+PASS A destroyed asteroid fractures once and conserves mass and linear momentum
+PASS Below the fragment cutoff material becomes accounted dust, never an invisible immortal obstacle
+PASS Repeated fracture remains bounded without creating or losing unaccounted mass
+PASS Reactor blast budget is shared with rocks, not multiplied per victim
+PASS Rock/rock collision response is reciprocal rather than scenery passing through itself
+PASS Umbra has a real navigable aperture and an offset protected core, not a scripted marker
+PASS Observed gap planner reaches a clear under-shield reactor firing position
+PASS Missing, coarse, or noncompound intelligence cannot produce a privileged breach route
+PASS Closing the observed aperture prevents the planner from walking through an intact wall
+PASS Unobserved live reactor edits do not alter a previously obtained navigation snapshot
+PASS Rotated and translated stations retain the same target-local gap route
+PASS A lost contact cancels a committed run; no hidden target-following continues
+PASS Weak-point aim is withheld until release phase and actual observed hardware still exists
+PASS Reactor focus is a permission-checked targeting order usable by players and agents
+PASS Explicit movement orders override automatic attack planning without deleting targeting preferences
+PASS Long-fight carrier reserves exceed active slots without increasing instantaneous spawning
+PASS An incomplete opening wing musters instead of feeding individual craft into the enemy
+PASS A ready batch is assigned one sortie together, not six unrelated attack timers
+PASS New replacements wait for a subsequent sortie rather than joining one by one
+PASS A split carried craft is counted once; powerless or gunless wrecks cannot consume the active cap
+PASS Defend mode keeps the wing near its carrier instead of accepting a remote attack assignment
+PASS Carrier service point retains whole-hull clearance from the public operation bounds
+PASS A carrier near its target holds a fixed service point rather than generating an endless retreat
+PASS A capital holds service position against tiny intruders instead of fleeing a hull-sized invisible bubble
+PASS Secondary banks remain local defense even when the main batteries have explicit focus fire
+PASS Reinforcement waves are finite, ordinary controllable craft rather than periodic infinite spawns
+PASS Obstructing any reinforcement lane postpones the whole wave without consuming reserve or IDs
+PASS An objective follows the actual reactor part into a surviving fragment
+PASS Missing the real core does not produce a scripted success; the strike window can fail
+PASS Hardened reactor run engages through the gap without an automatic opening-move victory
+PASS Speed selection cannot change the deterministic simulation outcome for an identical tick count
+37/37 assault checks passed

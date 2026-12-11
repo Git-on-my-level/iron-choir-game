@@ -1,0 +1,216 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 37,
+  "total": 37,
+  "elapsedMs": 9334.20228,
+  "tests": [
+    {
+      "name": "All perimeter rocks are finite material with velocity, spin, mass and durability",
+      "passed": true,
+      "ms": 149.13705199999998
+    },
+    {
+      "name": "Outskirts have reproducible multi-depth clusters and size variation, not a uniform bead ring",
+      "passed": true,
+      "ms": 408.802534
+    },
+    {
+      "name": "Mineral bodies drift and rotate ballistically rather than snapping back to authored positions",
+      "passed": true,
+      "ms": 8.449588000000062
+    },
+    {
+      "name": "Rock proxy uses finite inertia and stays outside the fleet/permission/victory graph",
+      "passed": true,
+      "ms": 6.502276000000052
+    },
+    {
+      "name": "Ship/rock impacts exchange momentum and damage both physical surfaces",
+      "passed": true,
+      "ms": 9.275852999999984
+    },
+    {
+      "name": "A rail impact reduces finite asteroid material instead of merely erasing the projectile",
+      "passed": true,
+      "ms": 6.924500999999964
+    },
+    {
+      "name": "A destroyed asteroid fractures once and conserves mass and linear momentum",
+      "passed": true,
+      "ms": 5.4167600000000675
+    },
+    {
+      "name": "Below the fragment cutoff material becomes accounted dust, never an invisible immortal obstacle",
+      "passed": true,
+      "ms": 7.240055999999981
+    },
+    {
+      "name": "Repeated fracture remains bounded without creating or losing unaccounted mass",
+      "passed": true,
+      "ms": 5.492144000000053
+    },
+    {
+      "name": "Reactor blast budget is shared with rocks, not multiplied per victim",
+      "passed": true,
+      "ms": 14.404399000000012
+    },
+    {
+      "name": "Rock/rock collision response is reciprocal rather than scenery passing through itself",
+      "passed": true,
+      "ms": 8.43671900000004
+    },
+    {
+      "name": "Umbra has a real navigable aperture and an offset protected core, not a scripted marker",
+      "passed": true,
+      "ms": 160.80978600000003
+    },
+    {
+      "name": "Observed gap planner reaches a clear under-shield reactor firing position",
+      "passed": true,
+      "ms": 164.9846990000001
+    },
+    {
+      "name": "Missing, coarse, or noncompound intelligence cannot produce a privileged breach route",
+      "passed": true,
+      "ms": 116.31972000000007
+    },
+    {
+      "name": "Closing the observed aperture prevents the planner from walking through an intact wall",
+      "passed": true,
+      "ms": 106.69196099999999
+    },
+    {
+      "name": "Unobserved live reactor edits do not alter a previously obtained navigation snapshot",
+      "passed": true,
+      "ms": 150.55183699999998
+    },
+    {
+      "name": "Rotated and translated stations retain the same target-local gap route",
+      "passed": true,
+      "ms": 158.70397700000012
+    },
+    {
+      "name": "A lost contact cancels a committed run; no hidden target-following continues",
+      "passed": true,
+      "ms": 113.39094099999988
+    },
+    {
+      "name": "Weak-point aim is withheld until release phase and actual observed hardware still exists",
+      "passed": true,
+      "ms": 116.35690399999999
+    },
+    {
+      "name": "Reactor focus is a permission-checked targeting order usable by players and agents",
+      "passed": true,
+      "ms": 100.83574900000008
+    },
+    {
+      "name": "Explicit movement orders override automatic attack planning without deleting targeting preferences",
+      "passed": true,
+      "ms": 126.65115600000013
+    },
+    {
+      "name": "Long-fight carrier reserves exceed active slots without increasing instantaneous spawning",
+      "passed": true,
+      "ms": 59.28129100000024
+    },
+    {
+      "name": "An incomplete opening wing musters instead of feeding individual craft into the enemy",
+      "passed": true,
+      "ms": 89.52241000000004
+    },
+    {
+      "name": "A ready batch is assigned one sortie together, not six unrelated attack timers",
+      "passed": true,
+      "ms": 93.34277199999997
+    },
+    {
+      "name": "New replacements wait for a subsequent sortie rather than joining one by one",
+      "passed": true,
+      "ms": 116.24762999999984
+    },
+    {
+      "name": "A split carried craft is counted once; powerless or gunless wrecks cannot consume the active cap",
+      "passed": true,
+      "ms": 1.2087980000001153
+    },
+    {
+      "name": "Defend mode keeps the wing near its carrier instead of accepting a remote attack assignment",
+      "passed": true,
+      "ms": 75.65456200000017
+    },
+    {
+      "name": "Carrier service point retains whole-hull clearance from the public operation bounds",
+      "passed": true,
+      "ms": 50.02286800000002
+    },
+    {
+      "name": "A carrier near its target holds a fixed service point rather than generating an endless retreat",
+      "passed": true,
+      "ms": 49.65029200000026
+    },
+    {
+      "name": "A capital holds service position against tiny intruders instead of fleeing a hull-sized invisible bubble",
+      "passed": true,
+      "ms": 57.94628199999988
+    },
+    {
+      "name": "Secondary banks remain local defense even when the main batteries have explicit focus fire",
+      "passed": true,
+      "ms": 37.94615500000009
+    },
+    {
+      "name": "Reinforcement waves are finite, ordinary controllable craft rather than periodic infinite spawns",
+      "passed": true,
+      "ms": 167.9877660000002
+    },
+    {
+      "name": "Obstructing any reinforcement lane postpones the whole wave without consuming reserve or IDs",
+      "passed": true,
+      "ms": 137.54445799999985
+    },
+    {
+      "name": "An objective follows the actual reactor part into a surviving fragment",
+      "passed": true,
+      "ms": 133.44910200000004
+    },
+    {
+      "name": "Missing the real core does not produce a scripted success; the strike window can fail",
+      "passed": true,
+      "ms": 124.17139000000043
+    },
+    {
+      "name": "Hardened reactor run engages through the gap without an automatic opening-move victory",
+      "passed": true,
+      "ms": 5341.141793999999
+    },
+    {
+      "name": "Speed selection cannot change the deterministic simulation outcome for an identical tick count",
+      "passed": true,
+      "ms": 819.5805
+    }
+  ],
+  "measurements": {
+    "reactorRun30s": {
+      "seconds": 30,
+      "metrics": {
+        "shots": 50,
+        "hits": 52,
+        "splits": 0,
+        "partsLost": 5,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6,
+        "underShieldHits": 40,
+        "craftLaunched": 8,
+        "defenseShots": 9
+      },
+      "core": 4203.373120545319,
+      "wavesRemaining": 4
+    },
+    "scope": "Bounded invariant/action fixtures, not balance certification. Extended sorties, seeds, frames and performance are optional benchmarks."
+  }
+}

@@ -1,0 +1,376 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 70,
+  "total": 70,
+  "elapsedMs": 145094.33283,
+  "tests": [
+    {
+      "name": "Generated release matches source fingerprint, standalone and served HTML byte-for-byte",
+      "passed": true,
+      "ms": 16.751385000000013
+    },
+    {
+      "name": "Offline artifact embeds script/style and has no mandatory external asset URLs",
+      "passed": true,
+      "ms": 6.734464000000003
+    },
+    {
+      "name": "Fitting matrix (exhaustive-triples, 5280 cases): validates physical modules and finite capabilities",
+      "passed": true,
+      "ms": 129502.53891100001
+    },
+    {
+      "name": "Preset designs are ordinary import/export-compatible blueprints",
+      "passed": true,
+      "ms": 2.5135600000066916
+    },
+    {
+      "name": "Old blueprints default to standard utility; malformed extensions are rejected",
+      "passed": true,
+      "ms": 0.36429800000041723
+    },
+    {
+      "name": "Plasma consumes exactly 2.2× equal-damage shield energy without leaking through a healthy arc",
+      "passed": true,
+      "ms": 46.54580399999395
+    },
+    {
+      "name": "Plasma is weaker than equal-damage kinetic fire against exposed armor",
+      "passed": true,
+      "ms": 25.71352200000547
+    },
+    {
+      "name": "A heavy torpedo blast damages multiple nearby sections, not the whole ship",
+      "passed": true,
+      "ms": 12.770529000001261
+    },
+    {
+      "name": "lance: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 109.53143400000408
+    },
+    {
+      "name": "sabot: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 100.76160100000561
+    },
+    {
+      "name": "flechette: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 99.47551800000656
+    },
+    {
+      "name": "siphon: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 218.88583800000197
+    },
+    {
+      "name": "claw: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 137.2199069999915
+    },
+    {
+      "name": "spore: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 253.2494630000001
+    },
+    {
+      "name": "ion: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 128.92103900000802
+    },
+    {
+      "name": "shard: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 97.26317500000005
+    },
+    {
+      "name": "bomb: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 49.168799999999464
+    },
+    {
+      "name": "railgun: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 176.08717500000785
+    },
+    {
+      "name": "beam: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 119.45658100000583
+    },
+    {
+      "name": "missile: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 144.217238000012
+    },
+    {
+      "name": "plasma: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 133.9035009999934
+    },
+    {
+      "name": "torpedo: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 271.5516920000082
+    },
+    {
+      "name": "flak: powered stock controller fires and resolves real damage",
+      "passed": true,
+      "ms": 72.85842500001309
+    },
+    {
+      "name": "New offensive modules actually shut down after their bus is severed",
+      "passed": true,
+      "ms": 32.56121200000052
+    },
+    {
+      "name": "Flak can intercept a compact torpedo salvo and cannot destroy friendly projectiles",
+      "passed": true,
+      "ms": 11.175709000002826
+    },
+    {
+      "name": "Repair spends finite material one-for-one and cannot resurrect destroyed structure",
+      "passed": true,
+      "ms": 14.771387999993749
+    },
+    {
+      "name": "Repair cannot work without power and never exceeds original part HP",
+      "passed": true,
+      "ms": 8.94557499999064
+    },
+    {
+      "name": "A structural split never duplicates repair material or physical part identity",
+      "passed": true,
+      "ms": 12.42765800000052
+    },
+    {
+      "name": "Deep scanning extends observation but destruction removes that extension",
+      "passed": true,
+      "ms": 18.608665000007022
+    },
+    {
+      "name": "counterpoint: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 518.1153130000166
+    },
+    {
+      "name": "manyhands: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 260.91018899998744
+    },
+    {
+      "name": "oblique: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 271.0459649999975
+    },
+    {
+      "name": "secondnature: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 638.5918229999952
+    },
+    {
+      "name": "firsthunger: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 445.3996969999862
+    },
+    {
+      "name": "nervecut: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 209.99122500000522
+    },
+    {
+      "name": "sporegarden: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 160.8195570000098
+    },
+    {
+      "name": "endless: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 723.3089060000202
+    },
+    {
+      "name": "salvage: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 117.60469100001501
+    },
+    {
+      "name": "reactorrun: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 645.750521000009
+    },
+    {
+      "name": "tutorial: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 9.34679499999038
+    },
+    {
+      "name": "duel: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 10.73713900000439
+    },
+    {
+      "name": "damage: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 15.370295000000624
+    },
+    {
+      "name": "skirmish: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 265.44555299999774
+    },
+    {
+      "name": "nebula: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 146.6829120000184
+    },
+    {
+      "name": "collision: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 39.32275600000867
+    },
+    {
+      "name": "convoy: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 45.95306699999492
+    },
+    {
+      "name": "relay: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 24.667593999998644
+    },
+    {
+      "name": "siege: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 144.38779099998646
+    },
+    {
+      "name": "grand: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 1073.028118999995
+    },
+    {
+      "name": "scale: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 661.8645400000096
+    },
+    {
+      "name": "station: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 327.56540299998596
+    },
+    {
+      "name": "ramming: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 301.5458900000085
+    },
+    {
+      "name": "bombing: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 87.46726899998612
+    },
+    {
+      "name": "metropolis: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 255.311772999994
+    },
+    {
+      "name": "reactors: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 137.0445400000026
+    },
+    {
+      "name": "broadside: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 290.79306999998516
+    },
+    {
+      "name": "strike: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 155.789929999999
+    },
+    {
+      "name": "trench: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 260.86261799998465
+    },
+    {
+      "name": "shapes: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 67.8240850000002
+    },
+    {
+      "name": "carrier: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 430.50504499999806
+    },
+    {
+      "name": "halo: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 538.1062129999918
+    },
+    {
+      "name": "alienfleet: seeded deployment is non-overlapping, advancing, and numerically finite",
+      "passed": true,
+      "ms": 541.2942100000218
+    },
+    {
+      "name": "New weapon/utility operations replay exactly under the same seed and commands",
+      "passed": true,
+      "ms": 2730.72559300001
+    },
+    {
+      "name": "Tutorial weapons remain safed on both sides before the live-fire lesson",
+      "passed": true,
+      "ms": 185.21737599998596
+    },
+    {
+      "name": "Cargo extraction wins with hostiles still alive; merely having no enemies does not win",
+      "passed": true,
+      "ms": 321.3891890000086
+    },
+    {
+      "name": "Destroying the exact cargo vault fails the mission even with guns and engines intact",
+      "passed": true,
+      "ms": 22.247342000016943
+    },
+    {
+      "name": "Area control holds when contested and accrues/drains only under uncontested presence",
+      "passed": true,
+      "ms": 21.815643999987515
+    },
+    {
+      "name": "Nonfunctional debris cannot capture a relay; objective timeout is explicit",
+      "passed": true,
+      "ms": 18.407709999999497
+    },
+    {
+      "name": "Agent objective and mission observations are copies, not writable world references",
+      "passed": true,
+      "ms": 20.749127999995835
+    },
+    {
+      "name": "A screen of mixed hull sizes receives non-overlapping escort lanes",
+      "passed": true,
+      "ms": 40.813151999987895
+    }
+  ],
+  "measurements": {
+    "contentMatrix": {
+      "mode": "exhaustive-triples",
+      "cases": 5280,
+      "coverage": {
+        "hullWeapon": 480,
+        "hullUtility": 352,
+        "weaponUtility": 165
+      },
+      "possibleTriples": 5280
+    },
+    "build": {
+      "version": "0.12.0",
+      "sourceHash": "a76cc96c85f75a900ec5116b588306b2ac5497f7bcf4ed81932fa57afc268925",
+      "artifactHash": "7e577b9cec768616c494aeca8f9838529fa0302e7764a844c0e85c557eb289ba"
+    },
+    "scope": "Deterministic mechanism/contract fixtures; no subjective fun, exhaustive state-space proof, or competitive balance claim."
+  }
+}

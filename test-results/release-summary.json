@@ -1,0 +1,45 @@
+{
+  "version": "0.14.0",
+  "build": {
+    "version": "0.14.0",
+    "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
+    "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
+  },
+  "combined": {
+    "passed": 682,
+    "total": 682,
+    "durationMs": 242483,
+    "gate": false,
+    "mechanicsAndRenderingVerified": true,
+    "browserMode": "managed"
+  },
+  "catalog": {
+    "hulls": 32,
+    "fittings": 32,
+    "weapons": 15,
+    "utilities": 11,
+    "doctrines": 17,
+    "authoredScenarios": 35
+  },
+  "constructionCases": 5280,
+  "publicationChecks": 7,
+  "hookChecks": 4,
+  "naturalRuns": 4,
+  "faultRuns": 4,
+  "committedAudits": 316,
+  "emittedFileComparisons": 59,
+  "scope": "Mechanics and managed rendering verified. Normal file/HTTP navigation blocked; not certified. No competitive balance or throughput guarantee.",
+  "currentReports": [
+    "check.json",
+    "rendering.json",
+    "contracts.json",
+    "content-exhaustive.json",
+    "release-rebuild.json",
+    "handoff-tools.json",
+    "v014-soak-natural.json",
+    "v014-soak-faults.json",
+    "navigation-acceptance.json"
+  ],
+  "retainedFailure": "v014-clock-race",
+  "changedRuntimeToolTestFiles": 34
+}

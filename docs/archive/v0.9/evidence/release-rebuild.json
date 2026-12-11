@@ -1,0 +1,19 @@
+{
+  "build": {
+    "version": "0.9.0",
+    "sourceHash": "cb2f9912d5bcebdd71efcfc6b888c315858cc86f561ba7ef7c11be971f077e3e",
+    "artifactHash": "b72d87f71e08170454367fa1a825f79130cb848b93e7257b1316bab30f7ba15a"
+  },
+  "cleanRebuild": true,
+  "standaloneByteIdentical": true,
+  "sourceOnlyInput": true,
+  "strictSDKExamplesPassed": true,
+  "wallSeconds": 10.303,
+  "output": "Built 31 strict TypeScript modules. 5.8.3\nStrict type check passed: 31 source modules + 5 example captains (TypeScript 5.8.3).\n",
+  "filesCompared": [
+    "PLAY.html",
+    "dist/index.html",
+    "dist/build.json",
+    "dist/captain-sdk.d.ts"
+  ]
+}

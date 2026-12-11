@@ -1,0 +1,73 @@
+PASS Generated release matches source fingerprint, standalone and served HTML byte-for-byte
+PASS Offline artifact embeds script/style and has no mandatory external asset URLs
+PASS Fitting matrix (exhaustive-triples, 5280 cases): validates physical modules and finite capabilities
+PASS Preset designs are ordinary import/export-compatible blueprints
+PASS Old blueprints default to standard utility; malformed extensions are rejected
+PASS Plasma consumes exactly 2.2× equal-damage shield energy without leaking through a healthy arc
+PASS Plasma is weaker than equal-damage kinetic fire against exposed armor
+PASS A heavy torpedo blast damages multiple nearby sections, not the whole ship
+PASS lance: powered stock controller fires and resolves real damage
+PASS sabot: powered stock controller fires and resolves real damage
+PASS flechette: powered stock controller fires and resolves real damage
+PASS siphon: powered stock controller fires and resolves real damage
+PASS claw: powered stock controller fires and resolves real damage
+PASS spore: powered stock controller fires and resolves real damage
+PASS ion: powered stock controller fires and resolves real damage
+PASS shard: powered stock controller fires and resolves real damage
+PASS bomb: powered stock controller fires and resolves real damage
+PASS railgun: powered stock controller fires and resolves real damage
+PASS beam: powered stock controller fires and resolves real damage
+PASS missile: powered stock controller fires and resolves real damage
+PASS plasma: powered stock controller fires and resolves real damage
+PASS torpedo: powered stock controller fires and resolves real damage
+PASS flak: powered stock controller fires and resolves real damage
+PASS New offensive modules actually shut down after their bus is severed
+PASS Flak can intercept a compact torpedo salvo and cannot destroy friendly projectiles
+PASS Repair spends finite material one-for-one and cannot resurrect destroyed structure
+PASS Repair cannot work without power and never exceeds original part HP
+PASS A structural split never duplicates repair material or physical part identity
+PASS Deep scanning extends observation but destruction removes that extension
+PASS ebbandrend: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS glassandiron: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS counterpoint: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS manyhands: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS oblique: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS secondnature: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS firsthunger: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS nervecut: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS sporegarden: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS endless: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS salvage: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS reactorrun: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS tutorial: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS duel: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS damage: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS skirmish: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS nebula: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS collision: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS convoy: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS relay: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS siege: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS grand: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS scale: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS station: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS ramming: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS bombing: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS metropolis: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS reactors: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS broadside: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS strike: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS trench: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS shapes: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS carrier: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS halo: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS alienfleet: seeded deployment is non-overlapping, advancing, and numerically finite
+PASS New weapon/utility operations replay exactly under the same seed and commands
+PASS Tutorial weapons remain safed on both sides before the live-fire lesson
+PASS Cargo extraction wins with hostiles still alive; merely having no enemies does not win
+PASS Destroying the exact cargo vault fails the mission even with guns and engines intact
+PASS Area control holds when contested and accrues/drains only under uncontested presence
+PASS Nonfunctional debris cannot capture a relay; objective timeout is explicit
+PASS Agent objective and mission observations are copies, not writable world references
+PASS A screen of mixed hull sizes receives non-overlapping escort lanes
+72/72 content-exhaustive checks passed

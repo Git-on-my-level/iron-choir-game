@@ -1,0 +1,58 @@
+# v0.9 — The Long Throw
+
+- Correct hollow broadside placement; viable-bank standoff, target commitment, and range-sensitive velocity matching.
+- Preserve residual projectile energy after a weak shield crossing across tick boundaries.
+- Remote load valuation, retrieval, ballistic release and temporary recapture exclusion; expanded salvage runway and telemetry.
+- Physical offset core collar, local power installations and inner defense posts.
+- Eight deep finite station magazines and multi-leg protected launch galleries.
+- Sensor acquisition and burst cooling for bounded local anti-fighter posts.
+- New causal tests and current-build long-run evidence; no additional scenario catalogue sprawl.
+
+# Change log
+
+## 0.8.0 — Under a Falling Sky
+
+Free-facing physical gun sockets; independent close-defense target selection; real traverse and material-safe muzzle checks; primary-only focus semantics; local timed ion shield suppression and useful support telemetry. Protected interior carrier launches with swept exits, heading stabilization and post-departure muster. Powered reciprocal grapples, Mule fitting, observation-scoped Push command and fifth captain example. New finite-defender/infinite-external-attacker siege and wreck-impact proving ground. Earlier braking, material-aware friendly routing, School opening separation and a fix for charted station voids obscured by coarse-contact avoidance. Per-refresh earned geometry cache. 369 managed-environment checks passed; optional multi-minute measurements disclose late-fragmentation slowdown and incomplete final overrun. See current release notes and verification; earlier counts below are historical.
+
+# Changelog
+
+## 0.7.0 — Through the Breach
+
+- Observed-material gap routes, reachable weak-point attacks, release/egress control, reactor focus, and close-in defensive battery priority.
+- Umbra battle moon and The Last Aperture real-reactor objective with finite, collision-checked reinforcement waves.
+- Long-fight carrier reserves, powered preparation, coordinated sorties, useful-root accounting, service-position doctrine, Assault/Defend controls, and capital right-of-way against tiny contacts.
+- All asteroids finite/moving/destructible; shared collision and blast mechanics, conservative fracture accounting, dense organic outskirts, no invisible boundary damage/drag.
+- Requested 10× with unchanged deterministic physical ticks, bounded frame scheduling and achieved-rate telemetry.
+- 37 new fast causal mechanics fixtures and six new browser checks; build-linked optional extended behavior and frame benchmarks.
+- Historical v0.6 inventory/boundary assumptions are superseded. No resupply, mining economy, physically measured mobile performance or universal collision-free guarantee.
+
+
+## 0.6.0 — The Shape of Power
+
+- Six hollow hull families, adjacent material power routes, coarse physical construction and exposed joints.
+- Finite physical carriers, two loaded wing configurations, launch/hold/recall controls and scoped descendant commands.
+- Radial shield coupling, powered local resonance vanes, ion charge drain and five-projectile shard fans.
+- Four distinct new operations, 11 curated menu entries, stable legacy laboratories.
+- Real launch clearance and exterior departure routes; moving hollow ships included in traffic avoidance.
+- Full-envelope pixel probes; finite-wing and hollow-hull regression suites; optional build-linked benchmarks.
+- New Wing Marshal TypeScript/compiled captain example and complete source handoff.
+
+# IRON CHOIR changelog
+
+## 0.5.0 — The Line of Thunder
+
+Three symmetric visibility rules and static civic surveys; 33.9 km connected traversable Orison habitat; material collision/picking and public path routing; long-range slow-cycling heavy guns and larger sensor envelopes; physical broadside layouts and port/starboard tactics; independent local battery target solutions; observed-anchor missile guidance; long-cooldown inertial breach bombs and multi-phase stock runs; 32 km matched ramming run-ups and higher small-craft cruise; expanded UI and MCP contracts. Fixes coarse-track accidental bombing rams, high-speed arrival spirals, neutral fleet selection, obsolete large-map escape clamping, and false “turn authority lost” warnings on healthy slow capitals. Complete source/artifact and measured regression/benchmark evidence included.
+
+# Change log
+
+## 0.4.0 — 21 September 2026
+
+Physical scale ladder; coarse mixed-shape pieces; layered and regional armor; reactor architectures and finite charge/burst; local breaches; shield perimeter entry; near-surface sensing; threat policies; predictive fire; historical fragment geometry; friendly turning clearance; public debris bounds; compact UI and centering; six new scale/power/station scenarios; complete source handoff and build-linked mechanics/rendering/performance evidence. See [release findings](docs/SCALE_AND_POWER_V0_4.md), [verification](docs/VERIFICATION.md) and [limitations](docs/KNOWN_LIMITATIONS.md).
+
+## 0.3 — recovered prototype baseline
+
+Rendering lifecycle recovery, ship-pixel invariants, cargo/relay objectives, additional small hulls, plasma/torpedoes/flak, finite repair/scanner/cargo utility and diagnostic export. This complete release incorporates that playable baseline; it no longer depends on a partial v0.3 source handoff.
+
+## 0.2 — historical polish pass
+
+Contact memory, explicit range/orbit separation, reciprocal collision damage and visual feedback. Historical design record remains in docs.

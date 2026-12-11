@@ -1,0 +1,7 @@
+# Release evidence — v0.13
+
+`check.json` is the exact managed-environment 615-check gate. `rendering.json` contains 96 real Chromium checks and the standalone hash. `balance.json` contains 45 dedicated invariants. `content-exhaustive.json` records all 5,280 fitting triples. `release-rebuild.json` compares all 51 emitted files plus PLAY from a clean source-only tree. `navigation-acceptance.json` records actual rejected file and localhost launches; it is not a successful launch certificate.
+
+`v013-final-operations.json` and `v013-seed17-operations.json` are the six final 90-second live operation runs. `v012-final-rollouts.json` and `v013-final-rollouts.json` are twenty paired old/new duel samples capped at 120 simulated seconds. They record the appropriate engine hashes; the old baseline is explicitly not current behavior. `release-summary.json` is an index, not an independent check suite. `source-change-inventory.json` compares actual supplied v0.12 runtime/tool/test content with this release.
+
+All root screenshots were refreshed by the final browser pass. Older version strings in their filenames identify retained regression scenes, not old HTML. Explicit `archive/` and `docs/archive/` data are historical. Early tuning pilots with obsolete source/fixtures have been excluded from the final evidence set. Read `../docs/VERIFICATION.md` for interpretation, failures retained in live battle records and limits.

@@ -1,0 +1,166 @@
+{
+  "baseline": "Supplied complete v0.9 implementation, not the later source-less review screenshots.",
+  "releaseBuild": {
+    "version": "0.10.0",
+    "sourceHash": "9782a72cc4414338ad3ab366eb844ead06cf168b14e2e6ff1c00bc7f0014402a",
+    "artifactHash": "41f9746df19480e55f224755968387fb4d3cacb06135e5bb6bf96f9e6652e2bb"
+  },
+  "changes": [
+    {
+      "path": "AGENTS.md",
+      "change": "modified"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "change": "modified"
+    },
+    {
+      "path": "README.md",
+      "change": "modified"
+    },
+    {
+      "path": "RELEASE_NOTES.md",
+      "change": "modified"
+    },
+    {
+      "path": "package.json",
+      "change": "modified"
+    },
+    {
+      "path": "public/template.html",
+      "change": "modified"
+    },
+    {
+      "path": "scripts/benchmark-foundation.cjs",
+      "change": "added"
+    },
+    {
+      "path": "scripts/build.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "scripts/check.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "server/mcp.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/alien-hulls.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/behaviors.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/carriers.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/collisions.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/components.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/content.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/fire-control.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/geometry.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/material.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/navigation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/observation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/operation-packs.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/permissions.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/scenarios.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/ships.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/simulation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/spatial.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/tiles.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/traffic.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/core/types.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/core/validation.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/main.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/organic-renderer.ts",
+      "change": "added"
+    },
+    {
+      "path": "src/web/panels.ts",
+      "change": "modified"
+    },
+    {
+      "path": "src/web/renderer.ts",
+      "change": "modified"
+    },
+    {
+      "path": "tests/foundations.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "tests/living.cjs",
+      "change": "added"
+    },
+    {
+      "path": "tests/mcp.cjs",
+      "change": "modified"
+    },
+    {
+      "path": "tests/rendering.py",
+      "change": "modified"
+    }
+  ]
+}

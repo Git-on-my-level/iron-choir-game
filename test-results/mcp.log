@@ -1,0 +1,17 @@
+PASS MCP lifecycle negotiates protocol and declares tools/resources
+PASS MCP observation exposes authorized friendly ships, not raw hostile modules
+PASS A real MCP order reaches the game and returns its authoritative receipt
+PASS MCP does not bypass channel permission checks
+PASS A token cannot impersonate another actor through order payloads
+PASS Delegated external actors receive narrower grants and their own credentials
+PASS Delegation amplification is rejected at the game boundary
+PASS Arbitrary source installation needs separate trusted-code authority
+PASS TypeScript compilation is available without granting execution
+PASS Read-only SDK resource is served over MCP
+PASS Design trials run separately and do not mutate the live battle
+PASS Host credentials are required to mint agent tokens
+PASS Forged web origins are rejected
+PASS Receipts are not readable by unrelated agents
+PASS Revocation invalidates existing external credentials
+
+15/15 MCP/bridge tests passed

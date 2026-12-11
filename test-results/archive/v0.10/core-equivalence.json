@@ -1,0 +1,45 @@
+{
+  "beforeBuild": {
+    "version": "0.10.0",
+    "sourceHash": "59305d349a29a089d8b75b93cb898871435e0cc100ba266da449695c79cba51b",
+    "artifactHash": "c34f386f67d1294b2a6db0de799a5488c5bd1e291b6cef831aa18f02435c8e38"
+  },
+  "releaseBuild": {
+    "version": "0.10.0",
+    "sourceHash": "9782a72cc4414338ad3ab366eb844ead06cf168b14e2e6ff1c00bc7f0014402a",
+    "artifactHash": "41f9746df19480e55f224755968387fb4d3cacb06135e5bb6bf96f9e6652e2bb"
+  },
+  "coreModulesIdentical": true,
+  "coreModules": {
+    "alien-hulls.js": "b6d0c0eb5ecbdc6be7a0a81917d55c76f27d8f1537b1ea7d44481a9c40acba36",
+    "assault-navigation.js": "c529a50180439daff88864e89c5c2103794289e6259c644abb198d96d7d7c111",
+    "asteroids.js": "bad8cc6afd4a0c2e8de731cf048535f3c993efca6e61519cd2853be7ca78a5ad",
+    "behaviors.js": "b376c662615b424770a2fe9cbfabcb69bc86197810732fc481cdb5318ad2dd8a",
+    "carriers.js": "caeab619c8c77d9279a84e15e3a083abd3d2f4060651c67ccbefdbdb6ab150cf",
+    "close-defense.js": "91aaf7b6f48b5eaa838ecf44001b0c5bdbb28ac915ef57dfa09bdb076e431f5e",
+    "collisions.js": "9cb65bfce00171e30e828a7f046acd8fb2a61cf6dacf3ee10e07effa47aa77ef",
+    "components.js": "358b398154475edf071881a2a524c89f4279e0aed117d60645da64a7399bdbd1",
+    "content.js": "499fa0283cbd25e1ddcee1f0590e391c076e2f85d52d4380bea0f29b92b67872",
+    "fire-control.js": "18186af2e4455635be65d810f5bbd9250546fc8b80c021c38195e426a6d8f927",
+    "geometry.js": "688f3f47b4d9fde6f60c345d7ee8ea522881d9ea4a8e1abcfa62cfc82413e85b",
+    "material.js": "01a7d6fd96b3a7329b9658dd6c3c064786a0fb5d4bdc3c9a185b32c2dec79943",
+    "math.js": "a4e2052c6402df3ea4574d08b6291a302bfd07c869dd0bdc500ac508b11927df",
+    "navigation.js": "510b9ccf93c185b65a0cc52b583389a08c38f8b2605b27ee14ef5d0f019affaf",
+    "observation.js": "fe0358092f8f1089e1f3e598f377fa500bbc35f2a9332ed913ac48a0c7d88ff9",
+    "operation-packs.js": "3cb2c621c735bc23bb652a9d174619c47b6a22ab1f1ec90d462dd0030d48162b",
+    "operations.js": "eae9f9a04c7c9cb6948487ff21a4edf420e8849fb96f4b5b909f111fc01bca5d",
+    "permissions.js": "5e506e83f4c25229176cdac9ab06c862849f55a0c5e51cbcc73318c4b616c30c",
+    "salvage.js": "30f117739b372c4fdab873c6a9b24a753f3214723cb35c2521d609de4c86a8af",
+    "scenarios.js": "7e04d34ce2e6439e0565cdefdfaad084030c7d85d42c3959097475019f898933",
+    "ships.js": "39fd52f35a345a8a3c1db094e0027426d4d97d4e32f912de057a7f804af50b0d",
+    "simulation.js": "e274dab29bbc4726ac4383dbef26b1a9fc3234db3228b5d5f84cfda906967115",
+    "spatial.js": "2a852a5ab7e0121412c5d99679a49cb658f2afc0630e1fe03bd078ab0559f7c0",
+    "station-navigation.js": "2bd055e6eb40bd94713c0c49dbfa1bf2c71e39cb53d554479822894f3b8adc07",
+    "strike-runs.js": "42a389376865e29449f4133141766ffad02eb6e565b31a809e52a534198cec96",
+    "tiles.js": "77e0fb20bf903b92cbaf050495ca0751eee8935fe7ec70d54f3f61e605e6762d",
+    "traffic.js": "321c6403126342c688fa7429cc5cfbc26ffce96d6c1d2217118293a2f0ff33ec",
+    "types.js": "d43aa81f5bc89faa359e0f97c814ba25155591ff078fbb9bfd40f8c7c9683230",
+    "validation.js": "a08aa920d9cb7c1c59c24423de1ca8e5ada09e30ea13334be32afc689dcb2cb1"
+  },
+  "note": "Headless benchmark and 9 living rollouts used the pre-render-cache build. Only renderer/organic-presentation/UI source changed subsequently. Every compiled core module is byte-identical to those measured; original benchmark hashes are retained, not rewritten."
+}

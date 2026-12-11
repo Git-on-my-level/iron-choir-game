@@ -1,0 +1,172 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 29,
+  "total": 29,
+  "tests": [
+    {
+      "name": "Contact presentation has no old 350ms hard disappearance boundary",
+      "passed": true
+    },
+    {
+      "name": "Last-known forecast is bounded, and explicitly separate from reported position",
+      "passed": true
+    },
+    {
+      "name": "Contact memory fades to zero before TTL deletion",
+      "passed": true
+    },
+    {
+      "name": "Fresh lower-confidence observations beat stale high-confidence radio reports",
+      "passed": true
+    },
+    {
+      "name": "Undetected hostile bodies do not influence local collision avoidance",
+      "passed": true
+    },
+    {
+      "name": "Hull envelopes reject broad-phase circle overlaps with no physical hull intersection",
+      "passed": true
+    },
+    {
+      "name": "Bow contact is detected at visible hull edges, not at half-size collision circles",
+      "passed": true
+    },
+    {
+      "name": "Head-on impulse conserves linear momentum and loses rather than creates kinetic energy",
+      "passed": true
+    },
+    {
+      "name": "Slow contacts shove without structural damage",
+      "passed": true
+    },
+    {
+      "name": "Separating overlap correction does not invent a damaging impact",
+      "passed": true
+    },
+    {
+      "name": "Collision damage depends on normal closure, not absolute ship speed",
+      "passed": true
+    },
+    {
+      "name": "Glancing contacts are much less destructive than full-speed head-on contacts",
+      "passed": true
+    },
+    {
+      "name": "Friendly collisions use the same damage law as hostile collisions",
+      "passed": true
+    },
+    {
+      "name": "Light hulls cannot use capital mass as a ramming damage multiplier",
+      "passed": true
+    },
+    {
+      "name": "Impact damage is applied to the contact patch rather than the weakest remote module",
+      "passed": true
+    },
+    {
+      "name": "Shields do not provide immunity to slow heavy hull contact",
+      "passed": true
+    },
+    {
+      "name": "Off-centre impact produces angular response",
+      "passed": true
+    },
+    {
+      "name": "A collision with terrain damages the near contact patch and exchanges momentum",
+      "passed": true
+    },
+    {
+      "name": "Fixed substeps resolve a high-speed approach without ships passing through",
+      "passed": true
+    },
+    {
+      "name": "Impact range is repeatable, weapons stay safed, and both ships suffer damage",
+      "passed": true
+    },
+    {
+      "name": "Arrival reaches a fixed waypoint and settles instead of circling",
+      "passed": true
+    },
+    {
+      "name": "Matched range controllers extinguish an inherited orbit",
+      "passed": true
+    },
+    {
+      "name": "Explicit orbit remains available as a bounded maneuver",
+      "passed": true
+    },
+    {
+      "name": "Fixed escape waypoint overrides orbit without disabling automatic weapons",
+      "passed": true
+    },
+    {
+      "name": "More available engine acceleration shortens reported stopping distance",
+      "passed": true
+    },
+    {
+      "name": "Two-way friendly traffic avoids a damaging head-on crossing",
+      "passed": true
+    },
+    {
+      "name": "Lost-braking telemetry remains explicit and JSON-safe for agents",
+      "passed": true
+    },
+    {
+      "name": "Every initial grand-fleet hull has physical clearance from its neighbors",
+      "passed": true
+    },
+    {
+      "name": "Normal duel can resolve without unlimited pursuit loops (three fixed seeds)",
+      "passed": true
+    }
+  ],
+  "measurements": {
+    "lightRam": {
+      "smallDamage": 776.4365355033098,
+      "capitalDamage": 788.6878660298843,
+      "smallMass": 111.29999999999993,
+      "capitalMass": 1153.9999999999802
+    },
+    "impactRange": {
+      "shots": 0,
+      "hits": 0,
+      "splits": 0,
+      "partsLost": 255,
+      "rejected": 0,
+      "collisions": 4,
+      "collisionDamage": 8466.834935418905,
+      "intercepted": 0,
+      "repaired": 0
+    },
+    "rangeLock": {
+      "seconds": 60,
+      "separation": 749.8863350786534,
+      "relativeSpeed": 2.3335746672607946e-37
+    },
+    "orbit": {
+      "meanRadius": 575.5038932224543,
+      "minRadius": 575.5028310007968,
+      "maxRadius": 575.5048345971888
+    },
+    "duels": [
+      {
+        "seed": 1,
+        "seconds": 29,
+        "winner": 1,
+        "shots": 52
+      },
+      {
+        "seed": 2,
+        "seconds": 26,
+        "winner": 1,
+        "shots": 46
+      },
+      {
+        "seed": 3,
+        "seconds": 58,
+        "winner": 1,
+        "shots": 77
+      }
+    ]
+  }
+}

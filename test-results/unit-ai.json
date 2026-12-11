@@ -1,0 +1,247 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 44,
+  "total": 44,
+  "elapsedMs": 9119.377939,
+  "tests": [
+    {
+      "name": "Waterfill redistributes only genuinely unused power; a zero slider remains off",
+      "passed": true,
+      "ms": 0.17804800000000398
+    },
+    {
+      "name": "Allocation respects nonnegative demand and the real available-energy bound over 200 fixtures",
+      "passed": true,
+      "ms": 1.2285590000000042
+    },
+    {
+      "name": "Installed, controllable and supplied are distinct affordances; deprioritizing guns does not trigger ramming",
+      "passed": true,
+      "ms": 61.933096000000006
+    },
+    {
+      "name": "Cooldown and a temporary brownout do not masquerade as destroyed weapons",
+      "passed": true,
+      "ms": 21.45307299999999
+    },
+    {
+      "name": "A mobile disarmed unshielded ship chooses a real full-thrust collision course",
+      "passed": true,
+      "ms": 19.93282500000001
+    },
+    {
+      "name": "Ramming target utility considers observed value and reachability, not merely nearest hull center",
+      "passed": true,
+      "ms": 1.640590000000003
+    },
+    {
+      "name": "A disarmed shield escort selects an armed ally and reserves most power for shields",
+      "passed": true,
+      "ms": 37.99751699999999
+    },
+    {
+      "name": "Losing the selected ally revokes a shield job immediately, not after its commitment timer",
+      "passed": true,
+      "ms": 41.444008999999994
+    },
+    {
+      "name": "Several disarmed escorts reserve distinct physical screening lanes",
+      "passed": true,
+      "ms": 31.918205999999998
+    },
+    {
+      "name": "A physical interposed shield actually absorbs an enemy shot before the ally; no support aura",
+      "passed": true,
+      "ms": 33.21691100000004
+    },
+    {
+      "name": "An explicit player move and power order override every emergency role",
+      "passed": true,
+      "ms": 19.402251000000035
+    },
+    {
+      "name": "Explicit Hold prevents self-selected ramming; releasing the override restores adaptation",
+      "passed": true,
+      "ms": 18.952808000000005
+    },
+    {
+      "name": "Scoped captain observation cannot mutate decision alternatives, progress or growth records",
+      "passed": true,
+      "ms": 203.22912099999996
+    },
+    {
+      "name": "The decision layer never dereferences an opposing live ship beyond its supplied contact report",
+      "passed": true,
+      "ms": 18.053515999999945
+    },
+    {
+      "name": "Old/stale reports cannot authorize a fresh emergency collision commitment",
+      "passed": true,
+      "ms": 16.97076500000003
+    },
+    {
+      "name": "An immobile disarmed hull does not pretend it can execute a ram or shielding maneuver",
+      "passed": true,
+      "ms": 20.520508999999947
+    },
+    {
+      "name": "A freshly wounded stalker gets a fixed recovery anchor and a bounded return to combat",
+      "passed": true,
+      "ms": 33.40707700000007
+    },
+    {
+      "name": "A ready stocked deck is not confused with a helpless gunless ship",
+      "passed": true,
+      "ms": 143.63119399999994
+    },
+    {
+      "name": "An exhausted deck is zero load; its captain selects a surviving supporting battery",
+      "passed": true,
+      "ms": 67.34108700000002
+    },
+    {
+      "name": "Carrier fitting remains lighter in primary firepower than its combat-only sister hull",
+      "passed": true,
+      "ms": 83.53270999999995
+    },
+    {
+      "name": "Twelve Little Suns carrier obeys a 1 km transit while deck and fighter weapons remain independent",
+      "passed": true,
+      "ms": 662.8516649999999
+    },
+    {
+      "name": "A Myriarch commits an off-axis mandible and damages real hull material in an unaided 30-second duel",
+      "passed": true,
+      "ms": 1558.652716
+    },
+    {
+      "name": "Melee mount commitment retains approach axis rather than inducing a center-chasing orbit",
+      "passed": true,
+      "ms": 49.52044700000033
+    },
+    {
+      "name": "Regrowth actually replaces missing authored sections with new IDs and newly collidable material",
+      "passed": true,
+      "ms": 430.82463000000007
+    },
+    {
+      "name": "Every new section attaches to surviving controlled tissue; no remote organ is fabricated first",
+      "passed": true,
+      "ms": 562.7601889999996
+    },
+    {
+      "name": "New tissue mass is transferred out of finite reserves, not created from healing HP",
+      "passed": true,
+      "ms": 416.195549
+    },
+    {
+      "name": "Zero biomass halts regrowth regardless of elapsed time",
+      "passed": true,
+      "ms": 611.9511260000008
+    },
+    {
+      "name": "Destroyed brains remain absent and surviving biomass cannot animate brainless remains",
+      "passed": true,
+      "ms": 225.94510400000036
+    },
+    {
+      "name": "A whole missing gland may regrow, but its biomass magazine starts empty",
+      "passed": true,
+      "ms": 94.93736900000022
+    },
+    {
+      "name": "Occupied growth sites do not overlap a real rock or spend material before placement is possible",
+      "passed": true,
+      "ms": 297.87799899999936
+    },
+    {
+      "name": "Regrowth respects a nonzero fragment-local coordinate transform",
+      "passed": true,
+      "ms": 489.9344140000003
+    },
+    {
+      "name": "Second Nature is an ordinary mixed fleet record and replays identically across tick batching",
+      "passed": true,
+      "ms": 1438.1917789999998
+    },
+    {
+      "name": "A wing already committed to combat permits supporting fire without discarding replacement stock",
+      "passed": true,
+      "ms": 64.7177099999999
+    },
+    {
+      "name": "A destroyed electrical path to intact guns is a loss of usable offense, not a transient allocation dip",
+      "passed": true,
+      "ms": 12.947197999999844
+    },
+    {
+      "name": "A changing observed target cannot restart the recovery deadline forever",
+      "passed": true,
+      "ms": 18.910139000000527
+    },
+    {
+      "name": "Secondary spores cannot conceal a stalled mandible; the watchdog requests a different mount",
+      "passed": true,
+      "ms": 37.58705800000007
+    },
+    {
+      "name": "Finite anatomy recovery keeps a disarmed organism in the fight, but not after the reserve is empty",
+      "passed": true,
+      "ms": 20.110595000000103
+    },
+    {
+      "name": "An autonomous last-weapon ram produces an actual hull impact without a scripted hit",
+      "passed": true,
+      "ms": 103.8393419999993
+    },
+    {
+      "name": "Internal regrowth conserves mass, world COM, linear momentum and angular momentum",
+      "passed": true,
+      "ms": 279.75711200000114
+    },
+    {
+      "name": "Melee target selection rejects a fast crossing escort in favor of an attainable capital",
+      "passed": true,
+      "ms": 90.01746699999967
+    },
+    {
+      "name": "Contact attackers do not reverse their approach merely to yield to a non-target armed hostile",
+      "passed": true,
+      "ms": 88.24019399999997
+    },
+    {
+      "name": "Guard assignments leave a contact attacker forward approach corridor open",
+      "passed": true,
+      "ms": 81.27674699999989
+    },
+    {
+      "name": "An occupied frontier delays that section, not all other possible growth",
+      "passed": true,
+      "ms": 470.48815300000024
+    },
+    {
+      "name": "Turning priority waits first and never overrides a held small ally",
+      "passed": true,
+      "ms": 100.40238499999941
+    }
+  ],
+  "measurements": {
+    "carrier": {
+      "distance": 915.3877129562743,
+      "acceleration": 9.126783602109569,
+      "seconds": 30
+    },
+    "myriarch": {
+      "primaryShots": 23,
+      "hullDamage": 25134.47864035063,
+      "seconds": 30
+    },
+    "regrowth": {
+      "missingBefore": 21,
+      "missingAfter": 0,
+      "grown": 21,
+      "seconds": 18,
+      "biomass": 73403.99999999999
+    }
+  }
+}

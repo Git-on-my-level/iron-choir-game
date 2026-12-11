@@ -1,0 +1,44 @@
+[
+  {
+    "name": "non-array-release",
+    "threw": true,
+    "error": "TypeError: raw.channels.some is not a function"
+  },
+  {
+    "name": "non-string-target",
+    "threw": false,
+    "accepted": false
+  },
+  {
+    "name": "null-waypoint",
+    "threw": false,
+    "accepted": true
+  },
+  {
+    "name": "fragment-alias",
+    "fragment": true,
+    "aliases": [
+      "power",
+      "currentMission",
+      "activeBy",
+      "initial",
+      "home",
+      "desired",
+      "growthBlocked"
+    ]
+  },
+  {
+    "name": "empty-capacitor-throughput",
+    "caps": 2,
+    "allowedDischarge": 1,
+    "actualDischarge": 101,
+    "powerUse": 101
+  },
+  {
+    "name": "maintenance-control-cache",
+    "before": 1,
+    "brains": 0,
+    "controlled": false,
+    "after": 1
+  }
+]

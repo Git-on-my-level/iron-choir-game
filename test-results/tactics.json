@@ -1,0 +1,203 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 32,
+  "total": 32,
+  "elapsedMs": 5983.879298,
+  "tests": [
+    {
+      "name": "Open-frame broadside fittings have real lateral guns and pay for their extra mass",
+      "passed": true,
+      "ms": 174.930927
+    },
+    {
+      "name": "Far outside range, a rushing opponent cannot make a slower capital fly backwards",
+      "passed": true,
+      "ms": 118.36224799999997
+    },
+    {
+      "name": "Within its firing envelope, a capital still matches observed target drift",
+      "passed": true,
+      "ms": 87.351157
+    },
+    {
+      "name": "Broadside standoff uses the actual bank, not an oversized center-radius correction",
+      "passed": true,
+      "ms": 87.88945699999994
+    },
+    {
+      "name": "Explicit targets bypass tactical commitment and unarmed contacts do not hold a commitment",
+      "passed": true,
+      "ms": 33.87713100000008
+    },
+    {
+      "name": "Comparable target jitter does not continuously reverse the chosen capital approach",
+      "passed": true,
+      "ms": 33.495487000000026
+    },
+    {
+      "name": "Two ordinary opposing broadside capitals both fire later volleys, not only an opening shot",
+      "passed": true,
+      "ms": 2979.754993
+    },
+    {
+      "name": "A nearly depleted shield cannot erase a shell in the empty gap before the hull",
+      "passed": true,
+      "ms": 14.077009999999973
+    },
+    {
+      "name": "A strong shield still absorbs a weak shot completely",
+      "passed": true,
+      "ms": 11.582036999999673
+    },
+    {
+      "name": "Salvage range starts with genuinely remote cargo and more than 14 km of free run-up",
+      "passed": true,
+      "ms": 59.661703999999645
+    },
+    {
+      "name": "Automatic salvage prefers a distant useful hull over rubble already at the target",
+      "passed": true,
+      "ms": 64.93758600000001
+    },
+    {
+      "name": "A tug rejects a load its installed force cannot usefully accelerate",
+      "passed": true,
+      "ms": 56.25362099999984
+    },
+    {
+      "name": "Retrieval is based on fresh reports, not a stale memory of remote mass",
+      "passed": true,
+      "ms": 50.57886299999973
+    },
+    {
+      "name": "A useful ballistic shot releases kilometers before contact and is not immediately recaptured",
+      "passed": true,
+      "ms": 38.79213800000025
+    },
+    {
+      "name": "A wide target can accept a crossing ballistic trajectory without a pixel-perfect aim point",
+      "passed": true,
+      "ms": 59.0572259999999
+    },
+    {
+      "name": "A fast off-axis wreck is not released merely because it reached the planned speed",
+      "passed": true,
+      "ms": 58.74728399999958
+    },
+    {
+      "name": "Manual move overrides a salvage run without applying a hidden grapple impulse",
+      "passed": true,
+      "ms": 59.51912999999968
+    },
+    {
+      "name": "Own-view ballistic telemetry is a detached copy, not mutable world access",
+      "passed": true,
+      "ms": 64.94323600000007
+    },
+    {
+      "name": "Battle moon contains normal-strength core, four local reactors, real collar and eight decks",
+      "passed": true,
+      "ms": 260.70897800000057
+    },
+    {
+      "name": "Deep magazines trade real loaded mass and finite inventory for endurance, not instant swarm size",
+      "passed": true,
+      "ms": 144.04939299999933
+    },
+    {
+      "name": "All eight fortress ports launch inside clear material with a real dogleg departure",
+      "passed": true,
+      "ms": 210.69830600000023
+    },
+    {
+      "name": "Destroying a local flight deck consumes only its own stored fighters",
+      "passed": true,
+      "ms": 180.4388509999999
+    },
+    {
+      "name": "Cutting the central reactor does not magically switch off every perimeter power plant",
+      "passed": true,
+      "ms": 159.56500200000028
+    },
+    {
+      "name": "Huge close defenses retain short range and bounded damage instead of capital-scale hitscan",
+      "passed": true,
+      "ms": 128.51924099999997
+    },
+    {
+      "name": "Lock acquisition takes time and worse sensor quality delays it",
+      "passed": true,
+      "ms": 62.974740000000565
+    },
+    {
+      "name": "A burst overheats a close-defense mount, which has a genuine cooling window",
+      "passed": true,
+      "ms": 79.25735900000018
+    },
+    {
+      "name": "Switching a local turret between attackers requires reacquisition and supports saturation",
+      "passed": true,
+      "ms": 64.38438099999985
+    },
+    {
+      "name": "A powered inside-facing post actually damages a camper, with no unavoidable opening hit",
+      "passed": true,
+      "ms": 179.98451700000078
+    },
+    {
+      "name": "An unpowered close-defense post cannot invent a shot",
+      "passed": true,
+      "ms": 63.3642949999994
+    },
+    {
+      "name": "Removing a defense post opens a real blind spot; there is no ship-wide replacement aura",
+      "passed": true,
+      "ms": 49.64041599999928
+    },
+    {
+      "name": "An explicit throw destination cannot be replaced by another convenient enemy intersection",
+      "passed": true,
+      "ms": 42.1269170000005
+    },
+    {
+      "name": "A fast crossing takes less local-post damage than camping and survives the pass",
+      "passed": true,
+      "ms": 272.3059229999999
+    }
+  ],
+  "measurements": {
+    "capital60s": [
+      {
+        "name": "Wind Through Gold",
+        "primaryShots": 42,
+        "shieldWork": 17397.26392485759,
+        "hullWork": 46511.71276048246
+      },
+      {
+        "name": "Judgement",
+        "primaryShots": 113,
+        "shieldWork": 40879.396215437024,
+        "hullWork": 160177.82636081186
+      }
+    ],
+    "localPost": {
+      "shots": 4,
+      "shieldWork": 156.39999999999998,
+      "hullWork": 0
+    },
+    "defensePass": {
+      "camper": {
+        "damage": 156.39999999999998,
+        "hp": 2667,
+        "original": 2667,
+        "shots": 4
+      },
+      "pass": {
+        "damage": 0,
+        "hp": 2667,
+        "original": 2667,
+        "shots": 0
+      }
+    }
+  }
+}

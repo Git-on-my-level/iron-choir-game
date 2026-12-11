@@ -1,0 +1,37 @@
+→ build
+✓ build: 2.87s
+→ sdk-types
+✓ sdk-types: 2.57s
+→ core
+→ polish
+✓ polish: 5.38s
+✓ core: 9.71s
+→ foundations
+→ mcp
+✓ mcp: 5.06s
+✓ foundations: 13.03s
+→ scale
+✓ scale: 3.19s
+→ capitals
+✓ capitals: 16.45s
+→ alien
+✓ alien: 4.26s
+→ assault
+✓ assault: 6.86s
+→ endurance
+✓ endurance: 8.79s
+→ tactics
+✓ tactics: 4.10s
+→ living
+✓ living: 5.23s
+→ unit-ai
+✓ unit-ai: 6.96s
+→ expansion
+✓ expansion: 4.02s
+→ balance
+✓ balance: 2.23s
+→ rendering
+✓ rendering: 68.92s
+
+615/615 checks passed in 159.21s. Browser mode: managed.
+Evidence: test-results/check.json (build hash, artifact hash, timings, suite results).

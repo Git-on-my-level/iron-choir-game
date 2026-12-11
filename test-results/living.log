@@ -1,0 +1,31 @@
+PASS gnath: ordinary blueprint creates unshielded, powered anatomy and finite biomass
+PASS vesper: ordinary blueprint creates unshielded, powered anatomy and finite biomass
+PASS bastionleaf: ordinary blueprint creates unshielded, powered anatomy and finite biomass
+PASS myriarch: ordinary blueprint creates unshielded, powered anatomy and finite biomass
+PASS Control is a physical component capability, not a living-hull name branch
+PASS Cut nerve bridge gates still-powered distal organs before fragments are committed
+PASS Brain-bearing fragment lives; brainless largest/root fragment is inert, without duplicating energy
+PASS A brain killed earlier in the volley phase cannot fire on stale capabilities
+PASS Brainless tissue coasts and rotates but manual orders cannot reactivate it
+PASS Killing one brain does not kill independent brains elsewhere in the fleet
+PASS Mechanical repair still consumes finite maintenance one-for-one and cannot resurrect missing material
+PASS Regeneration movement is a pure adapter for the shared bounded tactical job
+PASS Explicit player helm orders take precedence over living policies
+PASS Contact weapons cannot fire across a distant gap; exposed stock mandibles do real damage nearby
+PASS Contact penetration ends at the physical reach, even after destroying a surface tile
+PASS A real rock blocks a contact attack rather than transmitting damage
+PASS Spatial index matches brute-force candidates and order across sizes, shields, negative coordinates
+PASS Swept phase bounds cannot omit a body moved within its bounded integration step
+PASS Material candidate index equals brute bounds before and after physical fragmentation
+PASS Ordinary non-compound hull gaps are not filled by the convex broad phase
+PASS Indexed material contact matches exhaustive tile SAT on mixed poses
+PASS Crush consumes the contact before separation and conserves reciprocal linear momentum
+PASS Persistent traffic reservations survive roster loss and reuse only vacant slots
+PASS Observed organic image is immutable after unseen brain loss
+PASS Map/operation records validate, deploy all four species, and declare the phase contract
+PASS New living operations replay exactly independent of tick batching
+PASS Default Engage preserves contact-melee policy, while a specified range overrides it
+PASS Powered brains reserve actual life-support energy before actuator shares
+PASS A brownout can recover through a power order; it is not classified as a permanent wreck
+PASS Brain focus is permission-checked and aims only at the saved observed ganglion
+30/30 living checks passed

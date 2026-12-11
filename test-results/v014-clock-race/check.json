@@ -1,0 +1,133 @@
+{
+  "passed": false,
+  "durationMs": 214591,
+  "error": "Error: rendering failed",
+  "runs": [
+    {
+      "name": "build",
+      "passed": true,
+      "ms": 7750,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "sdk-types",
+      "passed": true,
+      "ms": 6907,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "polish",
+      "passed": true,
+      "ms": 13504,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "core",
+      "passed": true,
+      "ms": 23561,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "mcp",
+      "passed": true,
+      "ms": 5089,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "foundations",
+      "passed": true,
+      "ms": 22171,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "ms": 4867,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "capitals",
+      "passed": true,
+      "ms": 25669,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "alien",
+      "passed": true,
+      "ms": 6418,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "assault",
+      "passed": true,
+      "ms": 9545,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "endurance",
+      "passed": true,
+      "ms": 13233,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "tactics",
+      "passed": true,
+      "ms": 6351,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "living",
+      "passed": true,
+      "ms": 9431,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "unit-ai",
+      "passed": true,
+      "ms": 15871,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "expansion",
+      "passed": true,
+      "ms": 7290,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "balance",
+      "passed": true,
+      "ms": 3329,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "contracts",
+      "passed": true,
+      "ms": 4886,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "rendering",
+      "passed": false,
+      "ms": 47292,
+      "code": 1,
+      "timedOut": false
+    }
+  ]
+}

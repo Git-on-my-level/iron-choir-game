@@ -1,0 +1,37 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 4,
+  "total": 4,
+  "elapsedMs": 278.038415,
+  "tests": [
+    {
+      "name": "Archive-lost execute permissions are restored before installing the local gate",
+      "passed": true,
+      "ms": 96.70268100000001
+    },
+    {
+      "name": "Git actually invokes the executable hook and rejects managed-mode acceptance",
+      "passed": true,
+      "ms": 69.09937099999999
+    },
+    {
+      "name": "An existing different local hook path is not replaced",
+      "passed": true,
+      "ms": 62.75875499999998
+    },
+    {
+      "name": "Outside Git the installer fails explicitly without creating repository configuration",
+      "passed": true,
+      "ms": 36.28713099999999
+    }
+  ],
+  "measurements": {
+    "git": "git version 2.47.3",
+    "platform": "linux",
+    "build": {
+      "version": "0.14.0",
+      "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
+      "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
+    }
+  }
+}

@@ -1,0 +1,188 @@
+import {trafficSlot,signedLane} from './traffic';
+/** Finite material stock, real spawned ships, and bounded per-deck/per-side deployment.
+ * No client, agent, renderer or class name can mint a replacement fighter. Recall is regrouping,
+ * not docking: damage, ammunition, and lost ships are not reset or refunded.
+ */
+import {World,Ship,Part,FlightMode,FlightStatus,Mission,Contact,Vec} from './types';
+import {makeShip,event,inScope,resolvePower} from './ships';
+import {contactsForShip} from './observation';
+import {winningIntent} from './permissions';
+import {wingBlueprint,WINGS} from './content';
+import {bodyContact,rebuildHull} from './geometry';
+import {dist,rotate,normalize,clamp} from './math';
+import {targetSurface} from './fire-control';
+import {raycastTile} from './tiles';
+import {arrivalVelocity,limited} from './navigation';
+export const ACTIVE_WING_LIMIT_PER_TEAM=36;
+export function usefulSortie(s:Ship):boolean{return !!s.sortie&&s.parts.length>0&&s.cap.armed>0&&(s.cap.generation>1||s.cap.stored>1);}
+export function wingRepresentatives(ships:Ship[]):Ship[]{const roots=new Map<string,Ship>();for(const s of ships)if(usefulSortie(s)){const old=roots.get(s.root);if(!old||s.cap.mass>old.cap.mass)roots.set(s.root,s);}return [...roots.values()];}
+export function flightMode(w:World,s:Ship):FlightMode {return winningIntent(w,s,'targeting')?.flightMode||s.initial.flightMode||'auto';}
+export function sortieHome(w:World,s:Ship):Ship|undefined {
+ if(!s.sortie)return;
+ return w.ships.find(h=>h.root===s.sortie!.carrierRoot&&h.parts.some(p=>p.id===s.sortie!.bayId&&p.hp>0&&p.deck));
+}
+/** Clearance is a safety check, not added sensor intelligence: no hidden positions are returned. */
+function clearLaunch(w:World,mother:Ship,p:Part,craft:Ship):boolean {
+ if(p.deck?.protected&&p.deck.launchOffset&&p.deck.exitOffset){
+  const local={x:p.x+p.deck.launchOffset.x,y:p.y+p.deck.launchOffset.y};
+  const q=rotate(local.x,local.y,mother.angle),exit=rotate(p.x+p.deck.exitOffset.x,p.y+p.deck.exitOffset.y,mother.angle);
+  craft.x=mother.x+q.x;craft.y=mother.y+q.y;craft.angle=Math.atan2(exit.y-q.y,exit.x-q.x);
+  if(w.terrain.some(t=>t.kind==='asteroid'&&dist(t,craft)<t.radius+craft.radius+18))return false;
+  if(w.ships.some(s=>s.parts.length&&dist(s,craft)<s.radius+craft.radius+20&&bodyContact(s,craft)))return false;
+  const offsets=p.deck.exitPath||[p.deck.exitOffset],points=offsets.map(q=>{const z=rotate(p.x+q.x,p.y+q.y,mother.angle);return{x:mother.x+z.x,y:mother.y+z.y};});
+  // Validate every leg of the protected departure corridor, including the craft's swept width.
+  // A gallery can bend around containment armor; it does not phase through that armor.
+  let from={x:craft.x,y:craft.y};
+  for(const end of points){const v=normalize(end.x-from.x,end.y-from.y),r=craft.radius+12;
+   for(const side of [-1,0,1])if(raycastTile(mother,{x:from.x-v.y*r*side,y:from.y+v.x*r*side},{x:end.x-v.y*r*side,y:end.y+v.x*r*side}))return false;
+   from=end;
+  }
+  craft.angle=Math.atan2(points[0].y-craft.y,points[0].x-craft.x);
+  craft.departure={carrierRoot:mother.root,bayId:p.id,points:offsets.map(q=>({...q})),cursor:0};
+  return true;
+ }
+ const offset=rotate(p.x,p.y,mother.angle),normal=normalize(offset.x,offset.y);
+ const base=Math.atan2(normal.y,normal.x),unit=mother.cellSize||7;
+ for(const turn of [0,.45,-.45,.9,-.9]){
+  const a=base+turn,v={x:Math.cos(a),y:Math.sin(a)};
+  craft.x=mother.x+offset.x+v.x*(unit*1.7+craft.radius*1.4+25);
+  craft.y=mother.y+offset.y+v.y*(unit*1.7+craft.radius*1.4+25);craft.angle=a;
+  if(w.terrain.some(t=>t.kind==='asteroid'&&dist(t,craft)<t.radius+craft.radius+18))continue;
+  if(w.ships.some(s=>s.parts.length&&dist(s,craft)<s.radius+craft.radius+20&&bodyContact(s,craft)))continue;
+  if(w.bounds&&dist(craft,w.bounds.center)>w.bounds.radius)continue;
+  return true;
+ }
+ return false;
+}
+export function updateCarriers(w:World,dt:number):void {
+ const active=wingRepresentatives(w.ships),teamActive=[active.filter(s=>s.team===0).length,active.filter(s=>s.team===1).length];
+ for(const s of w.ships.slice()){
+  const bays=(s.staticParts?.modules||s.parts).filter(p=>p.hp>0&&p.kind==='hangar'&&p.deck);
+  if(!bays.length){s.flight=undefined;continue;}
+  const mode=flightMode(w,s),children=active.filter(a=>a.sortie!.carrierRoot===s.root&&bays.some(b=>b.id===a.sortie!.bayId));
+  const status:FlightStatus={bays:bays.length,stock:0,active:children.length,available:0,mode,progress:0,reason:'Ready / awaiting observed target'};
+  const contacts=contactsForShip(w,s).filter(c=>!c.neutral&&w.time-c.seen<2.5&&c.assessment!=='unarmed'&&dist(s,targetSurface(s,c))<carrierLaunchReach(s));
+  for(const p of bays){const deck=p.deck!,running=active.filter(a=>a.sortie!.carrierRoot===s.root&&a.sortie!.bayId===p.id).length;
+   status.stock+=deck.stock;status.available+=p.connected&&p.supplied>.05?1:0;
+   if(!deck.stock)continue;
+   if(mode==='hold'||mode==='recall'){status.reason=mode==='recall'?'Recall · regroup only / no replacement or repair':'Reserve held · existing wing keeps its orders';continue;}
+   if(!p.connected||p.supplied<=.05){status.reason='Launch work stopped · flight-deck power unavailable';continue;}
+   deck.progress=Math.min(deck.cycle,deck.progress+dt*Math.min(1.65,p.supplied)*clamp(p.hp/p.maxHp,.1,1));
+   status.progress=Math.max(status.progress,deck.progress/deck.cycle);
+   if(running>=deck.activeLimit){status.reason='Active wing cap · preserving reserve';continue;}
+   if(teamActive[s.team]>=ACTIVE_WING_LIMIT_PER_TEAM){status.reason='Side-wide 36-craft deployment cap · reserve preserved';continue;}
+   if(!contacts.length||s.neutral){status.reason='Ready / awaiting observed target in launch envelope';continue;}
+   if(deck.progress<deck.cycle){status.reason='Flight deck cycling · supplied by weapon bus';continue;}
+   // Retry blocked ports at 2 Hz, not thirty expensive hull constructions per second.
+   if(w.tick%15!==1)continue;
+   const serial=deck.serial+1,craft=makeShip(wingBlueprint(deck.wing),`wing-${w.nextId+1}`,s.team,0,0);
+   if(!clearLaunch(w,s,p,craft)){status.reason='Launch lane obstructed · reserve preserved';continue;}
+   ++w.nextId;deck.serial=serial;deck.stock--;deck.progress=0;status.stock--;status.active++;
+   p.mass=Math.max(deck.dryMass,p.mass-deck.craftMass);s.originalMass=Math.max(1,s.originalMass-deck.craftMass);s.revision++;s.staticParts=undefined;rebuildHull(s);
+   craft.name=`${s.initial.name} / ${WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
+   craft.initial.name=craft.name;craft.sortie={carrierRoot:s.root,bayId:p.id,serial,home:s.id};
+   craft.vx=s.vx+Math.cos(craft.angle)*12;craft.vy=s.vy+Math.sin(craft.angle)*12;
+   craft.wingLaunchedAt=w.time;craft.home={x:s.x,y:s.y};craft.desired={x:craft.x,y:craft.y};craft.desiredAngle=craft.angle;
+   w.ships.push(craft);active.push(craft);teamActive[s.team]++;
+   // A scope on a parent hull explicitly includes its spawned material descendants, just as splits.
+   // Add IDs to every ancestor that already owns this parent, preserving all channel/expiry limits.
+   for(const actor of w.actors)if(Array.isArray(actor.scope)&&inScope(actor,s)&&!actor.scope.includes(craft.id))actor.scope.push(craft.id);
+   w.metrics.craftLaunched=(w.metrics.craftLaunched||0)+1;
+   w.effects.push({kind:'launch',x:craft.x,y:craft.y,vx:s.vx,vy:s.vy,life:1.2,maxLife:1.2,size:Math.max(40,craft.radius*1.3),team:s.team,angle:craft.angle});
+   event(w,'system',`${s.name}: ${WINGS[deck.wing].label} launched · ${deck.stock} in this bay`,s.team,s.id);
+   resolvePower(s,0);status.reason='Wing away · finite reserves';
+  }
+  // Summarize the whole ship, not whichever empty bay happened to be visited last.
+  if(mode==='hold'||mode==='recall')status.reason=mode==='recall'?'Recall · regroup only / no replacement or repair':'Reserve held · existing wing keeps its orders';
+  else if(status.stock===0)status.reason='Reserve exhausted · survivors remain independent';
+  s.flight=status;
+  if(w.tick%6===1)coordinateWing(w,s,contacts);
+  status.phase=s.wingPlan?.phase;status.sorties=s.wingPlan?.cycle||0;status.mustering=active.filter(a=>a.sortie?.carrierRoot===s.root&&a.wingAssigned!==s.wingPlan?.cycle).length;
+ }
+}
+/** A hardware impact can drain only its already connected island. Armor/frames insulate it. */
+export function drainLocalEnergy(w:World,s:Ship,part:Part,budget:number):number {
+ if(part.kind==='armor'||part.kind==='structure'||!Number.isFinite(budget)||budget<=0)return 0;
+ const group=s.powerGroups?.find(g=>g.includes(part));if(!group)return 0;
+ let remaining=budget,drained=0;
+ for(const p of group)if(p.kind==='capacitor'&&p.hp>0){const amount=Math.min(remaining,p.charge);p.charge-=amount;remaining-=amount;drained+=amount;if(remaining<=0)break;}
+ w.metrics.energyDrained=(w.metrics.energyDrained||0)+drained;return drained;
+}
+
+export function carrierLaunchReach(s:Ship):number {return Math.max(9000,Math.min(24000,s.cap.sensors*.95+s.radius));}
+function wingTarget(w:World,s:Ship,contacts:Contact[]):Contact|undefined {
+ const pref=winningIntent(w,s,'targeting')?.target,mode=flightMode(w,s);
+ const active=contacts.filter(c=>!c.neutral&&c.assessment!=='unarmed');
+ if(pref){const c=active.find(c=>c.id===pref);if(c)return c;}
+ return active.filter(c=>mode!=='defend'||dist(s,c)<s.radius+3200+c.radius).sort((a,b)=>{
+  const score=(c:Contact)=>Math.max(100,dist(s,c)-c.radius)/(s.initial.wing==='bomber'?Math.max(1,c.radius/150):1);
+  return score(a)-score(b)||a.id.localeCompare(b.id);
+ })[0];
+}
+/** A safe service point inside the operation envelope, not endless range-kiting into the belt. */
+export function carrierStation(w:World,s:Ship,target?:Contact):{point:Vec;heading:number} {
+ const home=s.home||s,reference=target||{x:0,y:0},away=normalize(home.x-reference.x,home.y-reference.y);
+ // Keep the carrier behind the screen. Do not chase an enemy with the deck itself.
+ let point={x:home.x,y:home.y};
+ if(target&&target.radius>s.radius*.3&&dist(home,target)<s.radius+target.radius+1500){point={x:target.x+away.x*(s.radius+target.radius+1900),y:target.y+away.y*(s.radius+target.radius+1900)};}
+ if(target&&dist(home,target)-target.radius>carrierLaunchReach(s)*.9){
+  const toward=normalize(target.x-home.x,target.y-home.y),advance=Math.min(carrierLaunchReach(s)*.45,dist(home,target)-target.radius-carrierLaunchReach(s)*.8);
+  point={x:home.x+toward.x*advance,y:home.y+toward.y*advance};
+ }
+ if(w.bounds){const safe=Math.max(400,w.bounds.radius-s.radius-Math.max(550,s.radius*.25)),d=dist(point,w.bounds.center);if(d>safe){const n=normalize(point.x-w.bounds.center.x,point.y-w.bounds.center.y);point={x:w.bounds.center.x+n.x*safe,y:w.bounds.center.y+n.y*safe};}}
+ return {point,heading:w.ships.some(c=>c.departure?.carrierRoot===s.root&&c.cap.acceleration>.1)?s.angle:target&&target.radius>s.radius*.3?Math.atan2(target.y-s.y,target.x-s.x)-Math.PI/2:s.desiredAngle};
+}
+/** Individual muster points occupy a broad exterior arc, not a pile of fighters at one coordinate. */
+export function rallyPoint(w:World,home:Ship,craft:Ship,target?:Contact):Vec {
+ const i=trafficSlot(w,craft,`wing:${home.root}`),lane=signedLane(i%15),ring=Math.floor(i/15);
+ const angle=(target?Math.atan2(target.y-home.y,target.x-home.x):home.angle)+lane*.17;
+ const r=home.radius+Math.max(500,craft.radius*8)+ring*Math.max(280,craft.radius*4)+(i%2)*180;
+ return{x:home.x+Math.cos(angle)*r,y:home.y+Math.sin(angle)*r};
+}
+/** Finite launches are batched by readiness. Replacement craft muster instead of streaming solo. */
+function coordinateWing(w:World,home:Ship,contacts:Contact[]):void {
+ const mode=flightMode(w,home),children=wingRepresentatives(w.ships).filter(s=>s.sortie?.carrierRoot===home.root);
+ const target=wingTarget(w,home,contacts);let plan=home.wingPlan;
+ if(!plan)plan=home.wingPlan={phase:'muster',since:w.time,cycle:0};
+ if(mode==='recall'){plan.phase='recover';plan.since=w.time;return;}
+ if(mode==='hold')return;
+ if(plan.phase==='recover'&&w.time-plan.since>5){plan.phase='muster';plan.since=w.time;}
+ const deployed=children.filter(s=>s.wingAssigned===plan!.cycle&&plan!.cycle>0);
+ if(plan.phase==='attack'&&(w.time-plan.since>48||deployed.length<2||!target)){
+  plan.phase='recover';plan.since=w.time;return;
+ }
+ if(plan.phase==='attack')return;
+ const fresh=children.filter(s=>(!s.wingAssigned||plan!.phase!=='attack')&&!s.departure);
+ const ready=fresh.filter(s=>dist(s,rallyPoint(w,home,s,target))<1000);
+ const batch=home.initial.wing==='bomber'?3:6,stock=home.cap.reserveCraft||0;
+ const emergency=target&&dist(home,target)-target.radius<home.radius+1500;
+ const minimum=emergency?2:stock===0?Math.min(batch,fresh.length):batch;
+ if(target&&fresh.length>=Math.max(1,minimum)&&(ready.length>=minimum||w.time-plan.since>50&&fresh.length>=Math.max(2,minimum))){
+  plan.phase='attack';plan.since=w.time;plan.cycle++;plan.target=target.id;
+  for(const craft of fresh)craft.wingAssigned=plan.cycle;
+  w.metrics.wingSorties=(w.metrics.wingSorties||0)+1;
+  event(w,'system',`${home.name}: wing sortie ${plan.cycle} · ${fresh.length} craft committed together`,home.team,home.id);
+ }
+}
+/** Returns defaults only. Explicit player/agent movement orders always bypass this helper. */
+export function wingMission(w:World,s:Ship,home:Ship):Mission {
+ const reports=contactsForShip(w,home).filter(c=>w.time-c.seen<3),target=wingTarget(w,home,reports),plan=home.wingPlan,mode=flightMode(w,home);
+ if(mode==='recall')return{kind:'escort',target:home.id};
+ const assigned=plan?.phase==='attack'&&s.wingAssigned===plan.cycle;
+ if(assigned&&target){
+  if(mode==='defend'&&dist(home,target)-target.radius>home.radius+3200)return{kind:'move',point:rallyPoint(w,home,s,target)};
+  return{kind:s.initial.weapon==='bomb'||target.radius>s.radius*7?'strike':'engage',target:target.id,point:{x:home.x,y:home.y},leash:carrierLaunchReach(home)};
+ }
+ return{kind:'move',point:rallyPoint(w,home,s,target)};
+}
+
+/** Local-frame sheltered launch transit. Ordinary hull/asteroid collision is never disabled.
+ * Manual movement wins; recalling a wing does not refund stock or teleport it through plating. */
+export function departureMotion(w:World,s:Ship,home:Ship):{point:Vec;velocity:Vec;heading:number}|undefined {
+ const d=s.departure;if(!d)return;
+ const bay=home.parts.find(p=>p.id===d.bayId&&p.hp>0&&p.deck);
+ if(!bay||d.cursor>=d.points.length){s.departure=undefined;return;}
+ const local=d.points[d.cursor],q=rotate(bay.x+local.x,bay.y+local.y,home.angle),point={x:home.x+q.x,y:home.y+q.y};
+ if(dist(s,point)<Math.max(80,s.radius*1.5)){d.cursor++;if(d.cursor>=d.points.length){s.departure=undefined;return;}}
+ const v=arrivalVelocity(s,point);return{point,velocity:limited({x:v.x+home.vx-home.omega*q.y,y:v.y+home.vy+home.omega*q.x},Math.min(s.cap.maxSpeed,150)),heading:Math.atan2(point.y-s.y,point.x-s.x)};
+}

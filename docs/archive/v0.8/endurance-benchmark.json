@@ -1,0 +1,5913 @@
+{
+  "build": {
+    "version": "0.8.0",
+    "sourceHash": "a107e233082d83f7cbc68773e29b66b13f582d2ce43955acfe8addf699686e82",
+    "artifactHash": "175f84e7363f8fd981a0b7471b9ea01d9b44569e5b0d56a38492bcbf46a5e948"
+  },
+  "environment": {
+    "node": "v22.16.0",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCPUs": 5,
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "fixedHz": 30,
+  "wallLimitPerRolloutSeconds": 330,
+  "rollouts": [
+    {
+      "mode": "shapes",
+      "seed": 42,
+      "requestedSeconds": 60,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Velvet Eclipse 1",
+          "team": 0,
+          "hull": "lyra",
+          "mass": 8713.439999999986,
+          "parts": 399,
+          "stock": 0
+        },
+        {
+          "id": "b2",
+          "name": "Talon 1",
+          "team": 0,
+          "hull": "talon",
+          "mass": 436.2780000000003,
+          "parts": 181,
+          "stock": 0
+        },
+        {
+          "id": "b3",
+          "name": "Talon 2",
+          "team": 0,
+          "hull": "talon",
+          "mass": 436.2780000000003,
+          "parts": 181,
+          "stock": 0
+        },
+        {
+          "id": "b4",
+          "name": "Sickle 1",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 261.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "b5",
+          "name": "Sickle 2",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 261.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "b6",
+          "name": "Sickle 3",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 261.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "Iron Gate 1",
+          "team": 1,
+          "hull": "atlas",
+          "mass": 7007.399999999984,
+          "parts": 247,
+          "stock": 0
+        },
+        {
+          "id": "r2",
+          "name": "Bolt 1",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 210.79999999999987,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r3",
+          "name": "Bolt 2",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 210.79999999999987,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r4",
+          "name": "Wisp 1",
+          "team": 1,
+          "hull": "needle",
+          "mass": 108.99999999999993,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "r5",
+          "name": "Wisp 2",
+          "team": 1,
+          "hull": "needle",
+          "mass": 108.99999999999993,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "r6",
+          "name": "Wisp 3",
+          "team": 1,
+          "hull": "needle",
+          "mass": 108.99999999999993,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "r7",
+          "name": "Wisp 4",
+          "team": 1,
+          "hull": "needle",
+          "mass": 108.99999999999993,
+          "parts": 51,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 144,
+            "hits": 121,
+            "splits": 3,
+            "partsLost": 65,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "shieldSuppressed": 5,
+            "underShieldHits": 22
+          },
+          "bodies": 16,
+          "parts": 1853,
+          "projectiles": 7,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 2.7456813911111118,
+            "p50": 2.0867410000000177,
+            "p95": 5.6406050000000505,
+            "p99": 12.679089000000005,
+            "max": 40.41526499999998,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 495,
+            "hits": 439,
+            "splits": 11,
+            "partsLost": 252,
+            "rejected": 0,
+            "collisions": 3,
+            "collisionDamage": 4285.209356991688,
+            "intercepted": 5,
+            "repaired": 0,
+            "shieldSuppressed": 9,
+            "underShieldHits": 92,
+            "weakpointRuns": 3,
+            "friendlyCollisionDamage": 4285.209356991688
+          },
+          "bodies": 24,
+          "parts": 1659,
+          "projectiles": 15,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.89447806666667,
+            "p50": 2.2204780000001847,
+            "p95": 6.4775620000000345,
+            "p99": 12.047413000000233,
+            "max": 40.41526499999998,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 668,
+            "hits": 603,
+            "splits": 15,
+            "partsLost": 336,
+            "rejected": 0,
+            "collisions": 8,
+            "collisionDamage": 4291.596439064226,
+            "intercepted": 8,
+            "repaired": 0,
+            "shieldSuppressed": 13,
+            "underShieldHits": 123,
+            "weakpointRuns": 5,
+            "friendlyCollisionDamage": 4285.984655128376,
+            "rockDamage": 2.8058919679246515
+          },
+          "bodies": 28,
+          "parts": 1570,
+          "projectiles": 7,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.5618293522222193,
+            "p50": 2.040212999999767,
+            "p95": 5.67227099999991,
+            "p99": 8.98785399999997,
+            "max": 19.328213000000005,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 877,
+            "hits": 792,
+            "splits": 28,
+            "partsLost": 463,
+            "rejected": 0,
+            "collisions": 19,
+            "collisionDamage": 4323.118395169933,
+            "intercepted": 8,
+            "repaired": 0,
+            "shieldSuppressed": 21,
+            "underShieldHits": 151,
+            "weakpointRuns": 10,
+            "friendlyCollisionDamage": 4290.804176296367,
+            "rockDamage": 249.67603521243632,
+            "energyDrained": 0
+          },
+          "bodies": 41,
+          "parts": 1433,
+          "projectiles": 16,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.2142963777777687,
+            "p50": 1.54610700000012,
+            "p95": 5.027163999999175,
+            "p99": 7.47888999999941,
+            "max": 9.847576000000117,
+            "overBudget": 0
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Velvet Eclipse 1",
+          "team": 0,
+          "hull": "lyra",
+          "lastSample": 60,
+          "position": {
+            "x": -2785.1911941493863,
+            "y": -1131.2948624067246
+          },
+          "speed": 5.356288541186409,
+          "integrity": 0.9769492006493139,
+          "armed": 13,
+          "thrust": 4718.039460655977,
+          "combat": {
+            "shots": 245,
+            "shieldDamage": 2553.3747816602163,
+            "hullDamage": 9208.609261285666,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 43,
+            "secondaryShots": 202,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 59.9
+          },
+          "damageDealt": 11761.984042945884
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Talon 1",
+          "team": 0,
+          "hull": "talon",
+          "lastSample": 60,
+          "position": {
+            "x": -323.87177377239084,
+            "y": -972.12584861246
+          },
+          "speed": 43.69385742344558,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 4,
+            "shieldDamage": 110.56805933004324,
+            "hullDamage": 1746.304899160041,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 4,
+            "secondaryShots": 0,
+            "lastVolley": 4.633333333333333
+          },
+          "damageDealt": 1856.8729584900843
+        },
+        "b3": {
+          "id": "b3",
+          "name": "Talon 2",
+          "team": 0,
+          "hull": "talon",
+          "lastSample": 60,
+          "position": {
+            "x": -1207.765206090903,
+            "y": -468.37808207101796
+          },
+          "speed": 11.136415628523034,
+          "integrity": 0.9099679892904434,
+          "armed": 0,
+          "thrust": 966.9767441860465,
+          "combat": {
+            "shots": 10,
+            "shieldDamage": 294.70182893200206,
+            "hullDamage": 2033.666181240677,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 10,
+            "secondaryShots": 0,
+            "lastVolley": 31.4
+          },
+          "damageDealt": 2328.368010172679
+        },
+        "b4": {
+          "id": "b4",
+          "name": "Sickle 1",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 60,
+          "position": {
+            "x": -1840.586140298072,
+            "y": -2197.716835773079
+          },
+          "speed": 267.4392775621541,
+          "integrity": 0.8963290289408609,
+          "armed": 0,
+          "thrust": 1742.6046511627908,
+          "combat": {
+            "shots": 80,
+            "shieldDamage": 211.45159897242686,
+            "hullDamage": 255.76050551903052,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 80,
+            "secondaryShots": 0,
+            "lastVolley": 29.833333333333332
+          },
+          "damageDealt": 467.21210449145735
+        },
+        "b5": {
+          "id": "b5",
+          "name": "Sickle 2",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 60,
+          "position": {
+            "x": -2435.79863359899,
+            "y": -1347.4876047981415
+          },
+          "speed": 243.23558875677784,
+          "integrity": 0.5541969917834038,
+          "armed": 0,
+          "thrust": 1466.8553207586551,
+          "combat": {
+            "shots": 85,
+            "shieldDamage": 262.28370246087076,
+            "hullDamage": 2206.070974434385,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 85,
+            "secondaryShots": 0,
+            "lastVolley": 21.433333333333334
+          },
+          "damageDealt": 2468.3546768952556
+        },
+        "b6": {
+          "id": "b6",
+          "name": "Sickle 3",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 60,
+          "position": {
+            "x": -703.2353877118233,
+            "y": -1087.3299910097198
+          },
+          "speed": 82.97212930290549,
+          "integrity": 0.6088837547640097,
+          "armed": 0,
+          "thrust": 1389.1428571428573,
+          "combat": {
+            "shots": 50,
+            "shieldDamage": 335.6366456220159,
+            "hullDamage": 64.14784789017598,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 50,
+            "secondaryShots": 0,
+            "lastVolley": 30.599999999999998
+          },
+          "damageDealt": 399.7844935121918
+        },
+        "r1": {
+          "id": "r1",
+          "name": "Iron Gate 1",
+          "team": 1,
+          "hull": "atlas",
+          "lastSample": 60,
+          "position": {
+            "x": -16.240016303568897,
+            "y": -653.0746222254022
+          },
+          "speed": 8.471316260035978,
+          "integrity": 0.9997013300913559,
+          "armed": 16,
+          "thrust": 4763.139720814413,
+          "combat": {
+            "shots": 320,
+            "shieldDamage": 6681.184785262625,
+            "hullDamage": 10096.109323549173,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 81,
+            "secondaryShots": 239,
+            "lastVolley": 59.766666666666666
+          },
+          "damageDealt": 16777.294108811784
+        },
+        "r2": {
+          "id": "r2",
+          "name": "Bolt 1",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 60,
+          "position": {
+            "x": -2228.3515030637086,
+            "y": -878.8653219380772
+          },
+          "speed": 5.478302389602664,
+          "integrity": 0.44243090060220197,
+          "armed": 0,
+          "thrust": 405.42857142857144,
+          "combat": {
+            "shots": 4,
+            "shieldDamage": 2.1112394755470065,
+            "hullDamage": 1623.8262017160148,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 4,
+            "secondaryShots": 0,
+            "lastVolley": 4.666666666666667
+          },
+          "damageDealt": 1625.937441191562
+        },
+        "r3": {
+          "id": "r3",
+          "name": "Bolt 2",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 60,
+          "position": {
+            "x": -1736.1241572889228,
+            "y": -485.7084321703168
+          },
+          "speed": 4.501739722338186,
+          "integrity": 0.7073055028463002,
+          "armed": 0,
+          "thrust": 405.42857142857144,
+          "combat": {
+            "shots": 12,
+            "shieldDamage": 280.2424197645832,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 12,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 33.06666666666666
+          },
+          "damageDealt": 280.2424197645832
+        },
+        "r4": {
+          "id": "r4",
+          "name": "Wisp 1",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 60,
+          "position": {
+            "x": -2604.285100931969,
+            "y": -333.6361258209426
+          },
+          "speed": 4.920588660497745,
+          "integrity": 0.0343758329738081,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 11,
+            "shieldDamage": 289.76647972099886,
+            "hullDamage": 78.31817738348825,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 11,
+            "secondaryShots": 0,
+            "lastVolley": 23.633333333333333
+          },
+          "damageDealt": 368.08465710448706
+        },
+        "r5": {
+          "id": "r5",
+          "name": "Wisp 2",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 60,
+          "position": {
+            "x": -2900.3231329363502,
+            "y": -1657.7407113354102
+          },
+          "speed": 64.91951224726218,
+          "integrity": 0.567949174593288,
+          "armed": 0,
+          "thrust": 628.5714285714286,
+          "combat": {
+            "shots": 34,
+            "shieldDamage": 240.07006694969354,
+            "hullDamage": 660.1854699861033,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 34,
+            "secondaryShots": 0,
+            "lastVolley": 55.13333333333333
+          },
+          "damageDealt": 900.2555369357971
+        },
+        "r6": {
+          "id": "r6",
+          "name": "Wisp 3",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 60,
+          "position": {
+            "x": -3136.2166387378234,
+            "y": -959.054254282913
+          },
+          "speed": 9.434495137910476,
+          "integrity": 0.04200663710801741,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 16,
+            "shieldDamage": 476,
+            "hullDamage": 58.480000000000004,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 16,
+            "secondaryShots": 0,
+            "lastVolley": 30.099999999999998
+          },
+          "damageDealt": 534.48
+        },
+        "r7": {
+          "id": "r7",
+          "name": "Wisp 4",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 60,
+          "position": {
+            "x": -2141.7138313351547,
+            "y": -1673.5630895302338
+          },
+          "speed": 122.48064131878394,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 6,
+            "shieldDamage": 71.6878386361798,
+            "hullDamage": 99.16746280643073,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 6,
+            "secondaryShots": 0,
+            "lastVolley": 14.666666666666666
+          },
+          "damageDealt": 170.8553014426105
+        }
+      },
+      "progressSeconds": 60,
+      "seconds": 60,
+      "wallSeconds": 4.611375545,
+      "completed": true,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "headlessStepMs": {
+        "count": 1800,
+        "mean": 2.554387222222219,
+        "p50": 1.955659000000196,
+        "p95": 5.732458999999835,
+        "p99": 9.62415800000008,
+        "max": 40.41526499999998,
+        "overBudget": 1
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 2.2142963777777687,
+        "p50": 1.54610700000012,
+        "p95": 5.027163999999175,
+        "p99": 7.47888999999941,
+        "max": 9.847576000000117,
+        "overBudget": 0
+      },
+      "peakBodies": 41,
+      "peakParts": 1918,
+      "peakProjectiles": 33,
+      "finalBodies": 41,
+      "finalRocks": 156,
+      "metrics": {
+        "shots": 877,
+        "hits": 792,
+        "splits": 28,
+        "partsLost": 463,
+        "rejected": 0,
+        "collisions": 19,
+        "collisionDamage": 4323.118395169933,
+        "intercepted": 8,
+        "repaired": 0,
+        "shieldSuppressed": 21,
+        "underShieldHits": 151,
+        "weakpointRuns": 10,
+        "friendlyCollisionDamage": 4290.804176296367,
+        "rockDamage": 249.67603521243632,
+        "energyDrained": 0
+      },
+      "sampledLaunchedRoots": 0,
+      "sampledWingRootsFired": 0,
+      "lastSampledLaunch": 0
+    },
+    {
+      "mode": "halo",
+      "seed": 42,
+      "requestedSeconds": 120,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Siphon 1",
+          "team": 0,
+          "hull": "lyra",
+          "mass": 8401.679999999977,
+          "parts": 401,
+          "stock": 0
+        },
+        {
+          "id": "b2",
+          "name": "Siphon 2",
+          "team": 0,
+          "hull": "lyra",
+          "mass": 8401.679999999977,
+          "parts": 401,
+          "stock": 0
+        },
+        {
+          "id": "b3",
+          "name": "Wraith 1",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b4",
+          "name": "Wraith 2",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b5",
+          "name": "Wraith 3",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b6",
+          "name": "Wraith 4",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b7",
+          "name": "Wraith 5",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b8",
+          "name": "Wraith 6",
+          "team": 0,
+          "hull": "needle",
+          "mass": 109.07999999999996,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b9",
+          "name": "Harpoon 1",
+          "team": 0,
+          "hull": "talon",
+          "mass": 625.9500000000015,
+          "parts": 318,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "Rim of Heaven 1",
+          "team": 1,
+          "hull": "aureole",
+          "mass": 292029.3000000003,
+          "parts": 1476,
+          "stock": 0
+        },
+        {
+          "id": "r2",
+          "name": "Iris Guard 1",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 294.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r3",
+          "name": "Iris Guard 2",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 294.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r4",
+          "name": "Iris Guard 3",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 294.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r5",
+          "name": "Iris Guard 4",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 294.0000000000002,
+          "parts": 168,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 6,
+            "hits": 2,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 7,
+            "shieldSuppressed": 2
+          },
+          "bodies": 14,
+          "parts": 3574,
+          "projectiles": 4,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 1.7554379733333312,
+            "p50": 1.2297040000003108,
+            "p95": 3.543058000000201,
+            "p99": 5.847566999999799,
+            "max": 32.671174000000065,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 60,
+            "hits": 51,
+            "splits": 0,
+            "partsLost": 15,
+            "rejected": 0,
+            "collisions": 2,
+            "collisionDamage": 683.837435281673,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 7,
+            "shieldSuppressed": 14,
+            "energyDrained": 0,
+            "underShieldHits": 10,
+            "friendlyCollisionDamage": 683.837435281673,
+            "weakpointReleases": 3
+          },
+          "bodies": 14,
+          "parts": 3559,
+          "projectiles": 4,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.9877759655555596,
+            "p50": 1.7292760000000271,
+            "p95": 4.223525000000336,
+            "p99": 6.323556000000281,
+            "max": 32.671174000000065,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 189,
+            "hits": 164,
+            "splits": 3,
+            "partsLost": 98,
+            "rejected": 0,
+            "collisions": 5,
+            "collisionDamage": 1118.3943439439513,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 10,
+            "shieldSuppressed": 28,
+            "energyDrained": 0,
+            "underShieldHits": 23,
+            "friendlyCollisionDamage": 690.910224947584,
+            "weakpointReleases": 7
+          },
+          "bodies": 17,
+          "parts": 3472,
+          "projectiles": 7,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.419472776666658,
+            "p50": 1.9156800000000658,
+            "p95": 4.874369000000115,
+            "p99": 8.163784999999734,
+            "max": 17.06452199999967,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 319,
+            "hits": 279,
+            "splits": 3,
+            "partsLost": 159,
+            "rejected": 0,
+            "collisions": 35,
+            "collisionDamage": 2018.0663091365668,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 14,
+            "shieldSuppressed": 45,
+            "energyDrained": 811.5407135569097,
+            "underShieldHits": 33,
+            "friendlyCollisionDamage": 731.3189316901985,
+            "weakpointReleases": 9
+          },
+          "bodies": 17,
+          "parts": 3407,
+          "projectiles": 5,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.7942553355555404,
+            "p50": 2.299812999999631,
+            "p95": 5.713880999999674,
+            "p99": 8.634374999999636,
+            "max": 17.06452199999967,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 75,
+          "metrics": {
+            "shots": 401,
+            "hits": 353,
+            "splits": 3,
+            "partsLost": 191,
+            "rejected": 0,
+            "collisions": 39,
+            "collisionDamage": 2022.975154295054,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 14,
+            "shieldSuppressed": 62,
+            "energyDrained": 811.5407135569097,
+            "underShieldHits": 39,
+            "friendlyCollisionDamage": 736.2277768486856,
+            "weakpointReleases": 11
+          },
+          "bodies": 17,
+          "parts": 3371,
+          "projectiles": 6,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 3.01047769222223,
+            "p50": 2.622816999999486,
+            "p95": 5.717426999999589,
+            "p99": 8.231003999999302,
+            "max": 14.16014499999983,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 507,
+            "hits": 450,
+            "splits": 3,
+            "partsLost": 251,
+            "rejected": 0,
+            "collisions": 85,
+            "collisionDamage": 4830.633600709411,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 14,
+            "shieldSuppressed": 83,
+            "energyDrained": 811.5407135569097,
+            "underShieldHits": 55,
+            "friendlyCollisionDamage": 1615.6847684876716,
+            "weakpointReleases": 11
+          },
+          "bodies": 17,
+          "parts": 3308,
+          "projectiles": 4,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.6322574955555944,
+            "p50": 2.414651999999478,
+            "p95": 5.108702999999878,
+            "p99": 6.158504000000903,
+            "max": 8.423486000001503,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 105,
+          "metrics": {
+            "shots": 566,
+            "hits": 504,
+            "splits": 5,
+            "partsLost": 288,
+            "rejected": 0,
+            "collisions": 337,
+            "collisionDamage": 5062.9384572294875,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 16,
+            "shieldSuppressed": 99,
+            "energyDrained": 811.5407135569097,
+            "underShieldHits": 72,
+            "friendlyCollisionDamage": 1617.1878978668535,
+            "weakpointReleases": 11
+          },
+          "bodies": 19,
+          "parts": 3269,
+          "projectiles": 6,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.3992571966666887,
+            "p50": 1.9074880000007397,
+            "p95": 4.66953999999896,
+            "p99": 6.327522000001409,
+            "max": 9.034021999999823,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 644,
+            "hits": 571,
+            "splits": 10,
+            "partsLost": 337,
+            "rejected": 0,
+            "collisions": 725,
+            "collisionDamage": 5263.094363311596,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 20,
+            "shieldSuppressed": 117,
+            "energyDrained": 952.7396226478162,
+            "underShieldHits": 88,
+            "friendlyCollisionDamage": 1617.1878978668535,
+            "weakpointReleases": 11
+          },
+          "bodies": 24,
+          "parts": 3216,
+          "projectiles": 4,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.766902464444449,
+            "p50": 2.2011789999996836,
+            "p95": 5.525494999999864,
+            "p99": 7.2744910000001255,
+            "max": 10.808333999999377,
+            "overBudget": 0
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Siphon 1",
+          "team": 0,
+          "hull": "lyra",
+          "lastSample": 120,
+          "position": {
+            "x": -5202.205744558952,
+            "y": -1464.5121450160682
+          },
+          "speed": 4.4122488525956125e-9,
+          "integrity": 1,
+          "armed": 14,
+          "thrust": 4763.139720814413,
+          "combat": {
+            "shots": 62,
+            "shieldDamage": 19563.3359709814,
+            "hullDamage": 175.9343876509871,
+            "ionDrain": 811.5407135569097,
+            "supportSeconds": 0,
+            "primaryShots": 62,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 119.23333333333333
+          },
+          "damageDealt": 19739.27035863239
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Siphon 2",
+          "team": 0,
+          "hull": "lyra",
+          "lastSample": 120,
+          "position": {
+            "x": -5403.4792444281775,
+            "y": -127.07888836036203
+          },
+          "speed": 4.051196480755714e-9,
+          "integrity": 1,
+          "armed": 14,
+          "thrust": 4763.139720814413,
+          "combat": {
+            "shots": 64,
+            "shieldDamage": 13463.660874331916,
+            "hullDamage": 128.84365741757367,
+            "ionDrain": 141.19890909090648,
+            "supportSeconds": 0,
+            "primaryShots": 64,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 118.5
+          },
+          "damageDealt": 13592.50453174949
+        },
+        "b3": {
+          "id": "b3",
+          "name": "Wraith 1",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -2419.8015701802487,
+            "y": -109.90310875251839
+          },
+          "speed": 62.93194835630929,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 6,
+            "shieldDamage": 26.229372295716132,
+            "hullDamage": 3667.98198924003,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 6,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 81.23333333333333
+          },
+          "damageDealt": 3694.2113615357466
+        },
+        "b4": {
+          "id": "b4",
+          "name": "Wraith 2",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -1663.9230150612925,
+            "y": 1602.4985872946077
+          },
+          "speed": 19.927910909692386,
+          "integrity": 0.37938028858160006,
+          "armed": 0,
+          "thrust": 990,
+          "combat": {
+            "shots": 8,
+            "shieldDamage": 25.25791406254146,
+            "hullDamage": 8208.840688932301,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 8,
+            "secondaryShots": 0,
+            "lastVolley": 80.23333333333333
+          },
+          "damageDealt": 8234.098602994845
+        },
+        "b5": {
+          "id": "b5",
+          "name": "Wraith 3",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -1011.9492138018661,
+            "y": 2255.514968283525
+          },
+          "speed": 39.39200082698011,
+          "integrity": 0.5527781569131026,
+          "armed": 0,
+          "thrust": 990,
+          "combat": {
+            "shots": 2,
+            "shieldDamage": 0,
+            "hullDamage": 1798.9779835980287,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 2,
+            "secondaryShots": 0,
+            "lastVolley": 27.833333333333332
+          },
+          "damageDealt": 1798.9779835980287
+        },
+        "b6": {
+          "id": "b6",
+          "name": "Wraith 4",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -1392.5243081201077,
+            "y": 1794.0097552935445
+          },
+          "speed": 36.54242961210693,
+          "integrity": 0.5996388134764543,
+          "armed": 0,
+          "thrust": 931.3333333333333,
+          "combat": {
+            "shots": 4,
+            "shieldDamage": 0,
+            "hullDamage": 3831.7141561489975,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 4,
+            "secondaryShots": 0,
+            "lastVolley": 46.43333333333333
+          },
+          "damageDealt": 3831.7141561489975
+        },
+        "b7": {
+          "id": "b7",
+          "name": "Wraith 5",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -1204.2999821195194,
+            "y": 2633.3969040561014
+          },
+          "speed": 63.50673638431792,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 4,
+            "shieldDamage": 0,
+            "hullDamage": 3193.2368888997394,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 4,
+            "secondaryShots": 0,
+            "lastVolley": 55.233333333333334
+          },
+          "damageDealt": 3193.2368888997394
+        },
+        "b8": {
+          "id": "b8",
+          "name": "Wraith 6",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 120,
+          "position": {
+            "x": -5001.3315584801685,
+            "y": 1530.198403642077
+          },
+          "speed": 28.219730292240314,
+          "integrity": 0.5418741888129927,
+          "armed": 1,
+          "thrust": 990,
+          "combat": {
+            "shots": 4,
+            "shieldDamage": 353.4858329326987,
+            "hullDamage": 2413.4373239428014,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 4,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 105.23333333333333
+          },
+          "damageDealt": 2766.9231568755
+        },
+        "b9": {
+          "id": "b9",
+          "name": "Harpoon 1",
+          "team": 0,
+          "hull": "talon",
+          "lastSample": 120,
+          "position": {
+            "x": -884.150405861923,
+            "y": 3806.650396612732
+          },
+          "speed": 57.49604471724458,
+          "integrity": 0.612286935431552,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 21,
+            "shieldDamage": 305.51834482242776,
+            "hullDamage": 4846.857711301769,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 21,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 79.46666666666667
+          },
+          "damageDealt": 5152.376056124198
+        },
+        "r1": {
+          "id": "r1",
+          "name": "Rim of Heaven 1",
+          "team": 1,
+          "hull": "aureole",
+          "lastSample": 120,
+          "position": {
+            "x": 0.3266703851504844,
+            "y": -0.22690485498354118
+          },
+          "speed": 0.030068799364258936,
+          "integrity": 0.983550221151172,
+          "armed": 31,
+          "thrust": 4698.037991396776,
+          "combat": {
+            "shots": 191,
+            "shieldDamage": 2147.0436676208355,
+            "hullDamage": 7389.016684461627,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 110,
+            "secondaryShots": 81,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 118
+          },
+          "damageDealt": 9536.060352082455
+        },
+        "r2": {
+          "id": "r2",
+          "name": "Iris Guard 1",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 120,
+          "position": {
+            "x": -2516.009073701673,
+            "y": 499.27482827765806
+          },
+          "speed": 97.5894541956172,
+          "integrity": 0.9972036822362929,
+          "armed": 2,
+          "thrust": 1554.7093023255813,
+          "combat": {
+            "shots": 110,
+            "shieldDamage": 621.4032286063003,
+            "hullDamage": 2114.624501474634,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 110,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 111.23333333333333
+          },
+          "damageDealt": 2736.0277300809357
+        },
+        "r3": {
+          "id": "r3",
+          "name": "Iris Guard 2",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 120,
+          "position": {
+            "x": -2847.4265518828856,
+            "y": 6814.273024539786
+          },
+          "speed": 67.10354515348362,
+          "integrity": 0.677045516851447,
+          "armed": 1,
+          "thrust": 0,
+          "combat": {
+            "shots": 38,
+            "shieldDamage": 285.6409938716754,
+            "hullDamage": 814.9282465570917,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 38,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 50.3
+          },
+          "damageDealt": 1100.569240428767
+        },
+        "r4": {
+          "id": "r4",
+          "name": "Iris Guard 3",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 120,
+          "position": {
+            "x": -2619.887419263725,
+            "y": -116.18079946830065
+          },
+          "speed": 12.425407281968445,
+          "integrity": 0.665957420754352,
+          "armed": 0,
+          "thrust": 880,
+          "combat": {
+            "shots": 16,
+            "shieldDamage": 237.91180753747426,
+            "hullDamage": 650.859160202009,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 16,
+            "secondaryShots": 0,
+            "lastVolley": 33.13333333333333
+          },
+          "damageDealt": 888.7709677394832
+        },
+        "r5": {
+          "id": "r5",
+          "name": "Iris Guard 4",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 120,
+          "position": {
+            "x": -2610.8782895248023,
+            "y": -376.9040306225077
+          },
+          "speed": 5.283871769605204,
+          "integrity": 0.9840066170116101,
+          "armed": 2,
+          "thrust": 1554.7093023255813,
+          "combat": {
+            "shots": 93,
+            "shieldDamage": 1192.1393557013782,
+            "hullDamage": 1470.8939593551622,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 93,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 112.5
+          },
+          "damageDealt": 2663.0333150565402
+        }
+      },
+      "progressSeconds": 120,
+      "seconds": 120,
+      "wallSeconds": 9.190880945,
+      "completed": true,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "headlessStepMs": {
+        "count": 3600,
+        "mean": 2.545297815277786,
+        "p50": 2.1382859999994253,
+        "p95": 5.2101220000004105,
+        "p99": 7.497207000000344,
+        "max": 32.671174000000065,
+        "overBudget": 0
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 2.766902464444449,
+        "p50": 2.2011789999996836,
+        "p95": 5.525494999999864,
+        "p99": 7.2744910000001255,
+        "max": 10.808333999999377,
+        "overBudget": 0
+      },
+      "peakBodies": 24,
+      "peakParts": 3574,
+      "peakProjectiles": 14,
+      "finalBodies": 24,
+      "finalRocks": 152,
+      "metrics": {
+        "shots": 644,
+        "hits": 571,
+        "splits": 10,
+        "partsLost": 337,
+        "rejected": 0,
+        "collisions": 725,
+        "collisionDamage": 5263.094363311596,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 20,
+        "shieldSuppressed": 117,
+        "energyDrained": 952.7396226478162,
+        "underShieldHits": 88,
+        "friendlyCollisionDamage": 1617.1878978668535,
+        "weakpointReleases": 11
+      },
+      "sampledLaunchedRoots": 0,
+      "sampledWingRootsFired": 0,
+      "lastSampledLaunch": 0
+    },
+    {
+      "mode": "carrier",
+      "seed": 42,
+      "requestedSeconds": 180,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Twelve Little Suns 1",
+          "team": 0,
+          "hull": "eidolon",
+          "mass": 88011.14400000035,
+          "parts": 899,
+          "stock": 36
+        },
+        {
+          "id": "b2",
+          "name": "Veil 1",
+          "team": 0,
+          "hull": "lyra",
+          "mass": 9250.19999999997,
+          "parts": 399,
+          "stock": 0
+        },
+        {
+          "id": "b3",
+          "name": "Knife 1",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 260.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "b4",
+          "name": "Knife 2",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 260.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "b5",
+          "name": "Knife 3",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 260.98000000000013,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "Carried Thunder 1",
+          "team": 1,
+          "hull": "eidolon",
+          "mass": 108182.93999999999,
+          "parts": 1110,
+          "stock": 24
+        },
+        {
+          "id": "r2",
+          "name": "Ward 1",
+          "team": 1,
+          "hull": "bastion",
+          "mass": 631.8000000000009,
+          "parts": 523,
+          "stock": 0
+        },
+        {
+          "id": "r3",
+          "name": "Ward 2",
+          "team": 1,
+          "hull": "bastion",
+          "mass": 631.8000000000009,
+          "parts": 523,
+          "stock": 0
+        },
+        {
+          "id": "r4",
+          "name": "Barb 1",
+          "team": 1,
+          "hull": "talon",
+          "mass": 527.9000000000018,
+          "parts": 318,
+          "stock": 0
+        },
+        {
+          "id": "r5",
+          "name": "Barb 2",
+          "team": 1,
+          "hull": "talon",
+          "mass": 527.9000000000018,
+          "parts": 318,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 124,
+            "hits": 106,
+            "splits": 0,
+            "partsLost": 2,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "shieldSuppressed": 2,
+            "weakpointRuns": 1,
+            "underShieldHits": 5,
+            "craftLaunched": 3
+          },
+          "bodies": 13,
+          "parts": 4745,
+          "projectiles": 17,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 2.002142799999973,
+            "p50": 1.7351650000000518,
+            "p95": 4.021028999999544,
+            "p99": 6.0100060000004305,
+            "max": 8.991788999999699,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 337,
+            "hits": 274,
+            "splits": 0,
+            "partsLost": 11,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "shieldSuppressed": 5,
+            "weakpointRuns": 1,
+            "underShieldHits": 28,
+            "craftLaunched": 9,
+            "wingSorties": 1
+          },
+          "bodies": 19,
+          "parts": 5042,
+          "projectiles": 26,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.2557242066666285,
+            "p50": 1.8986249999998108,
+            "p95": 4.767632999999478,
+            "p99": 6.172233999999662,
+            "max": 8.991788999999699,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 562,
+            "hits": 486,
+            "splits": 0,
+            "partsLost": 23,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "shieldSuppressed": 7,
+            "weakpointRuns": 4,
+            "underShieldHits": 66,
+            "craftLaunched": 15,
+            "wingSorties": 2
+          },
+          "bodies": 25,
+          "parts": 5336,
+          "projectiles": 12,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.819392996666611,
+            "p50": 2.121102000000974,
+            "p95": 5.875829000000522,
+            "p99": 6.830439999999726,
+            "max": 19.143550000000687,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 848,
+            "hits": 752,
+            "splits": 2,
+            "partsLost": 108,
+            "rejected": 0,
+            "collisions": 4,
+            "collisionDamage": 1165.6066260157422,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 7,
+            "weakpointRuns": 8,
+            "underShieldHits": 109,
+            "craftLaunched": 21,
+            "wingSorties": 2,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 592.6807921832477
+          },
+          "bodies": 33,
+          "parts": 5554,
+          "projectiles": 12,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 3.658922526666568,
+            "p50": 2.6362169999993057,
+            "p95": 8.309119000001374,
+            "p99": 11.396367000001192,
+            "max": 19.143550000000687,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 75,
+          "metrics": {
+            "shots": 1025,
+            "hits": 904,
+            "splits": 6,
+            "partsLost": 166,
+            "rejected": 0,
+            "collisions": 6,
+            "collisionDamage": 1321.231729017322,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 10,
+            "weakpointRuns": 15,
+            "underShieldHits": 140,
+            "craftLaunched": 24,
+            "wingSorties": 3,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 592.6807921832477
+          },
+          "bodies": 40,
+          "parts": 5644,
+          "projectiles": 3,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 4.934737642222156,
+            "p50": 3.269707000003109,
+            "p95": 11.994793999998365,
+            "p99": 15.321673999998893,
+            "max": 29.148795999997674,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 1262,
+            "hits": 1099,
+            "splits": 13,
+            "partsLost": 398,
+            "rejected": 0,
+            "collisions": 30,
+            "collisionDamage": 1691.9491928922396,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 11,
+            "weakpointRuns": 22,
+            "underShieldHits": 180,
+            "craftLaunched": 26,
+            "wingSorties": 5,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 592.999872408065
+          },
+          "bodies": 49,
+          "parts": 5512,
+          "projectiles": 16,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 5.961943291111125,
+            "p50": 3.506524000000354,
+            "p95": 13.555393999999069,
+            "p99": 18.78888999999981,
+            "max": 31.261764999999286,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 105,
+          "metrics": {
+            "shots": 1540,
+            "hits": 1352,
+            "splits": 14,
+            "partsLost": 523,
+            "rejected": 0,
+            "collisions": 73,
+            "collisionDamage": 2942.132317208584,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 14,
+            "weakpointRuns": 32,
+            "underShieldHits": 219,
+            "craftLaunched": 27,
+            "wingSorties": 5,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 1590.8158723833615
+          },
+          "bodies": 51,
+          "parts": 5428,
+          "projectiles": 6,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 6.642581879999986,
+            "p50": 3.8103990000017802,
+            "p95": 15.579162000001816,
+            "p99": 19.713145000001532,
+            "max": 37.26380900000004,
+            "overBudget": 2
+          }
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 1842,
+            "hits": 1629,
+            "splits": 20,
+            "partsLost": 727,
+            "rejected": 0,
+            "collisions": 87,
+            "collisionDamage": 3424.1379306324407,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 15,
+            "weakpointRuns": 40,
+            "underShieldHits": 243,
+            "craftLaunched": 29,
+            "wingSorties": 5,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 2023.2446009670712
+          },
+          "bodies": 59,
+          "parts": 5319,
+          "projectiles": 9,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 7.502916904444436,
+            "p50": 4.286048000001756,
+            "p95": 17.70532000000094,
+            "p99": 26.06213900000148,
+            "max": 37.26380900000004,
+            "overBudget": 2
+          }
+        },
+        {
+          "time": 135,
+          "metrics": {
+            "shots": 2108,
+            "hits": 1860,
+            "splits": 29,
+            "partsLost": 931,
+            "rejected": 0,
+            "collisions": 140,
+            "collisionDamage": 8975.199630459392,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 18,
+            "weakpointRuns": 51,
+            "underShieldHits": 260,
+            "craftLaunched": 32,
+            "wingSorties": 7,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 2621.4359445252626
+          },
+          "bodies": 71,
+          "parts": 5255,
+          "projectiles": 10,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 9.09440953222219,
+            "p50": 5.278923999998369,
+            "p95": 23.893488000001526,
+            "p99": 28.056063999996695,
+            "max": 36.78365499999927,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 150,
+          "metrics": {
+            "shots": 2393,
+            "hits": 2120,
+            "splits": 33,
+            "partsLost": 1183,
+            "rejected": 0,
+            "collisions": 166,
+            "collisionDamage": 15598.274376919046,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 19,
+            "weakpointRuns": 56,
+            "underShieldHits": 296,
+            "craftLaunched": 35,
+            "wingSorties": 7,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 6453.392454111198
+          },
+          "bodies": 78,
+          "parts": 5148,
+          "projectiles": 5,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 10.50089601666652,
+            "p50": 5.485014999998384,
+            "p95": 25.96241000000009,
+            "p99": 29.232256000002963,
+            "max": 39.60445400000026,
+            "overBudget": 3
+          }
+        },
+        {
+          "time": 165,
+          "metrics": {
+            "shots": 2613,
+            "hits": 2333,
+            "splits": 41,
+            "partsLost": 1449,
+            "rejected": 0,
+            "collisions": 189,
+            "collisionDamage": 17846.67200086103,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 19,
+            "weakpointRuns": 65,
+            "underShieldHits": 338,
+            "craftLaunched": 36,
+            "wingSorties": 7,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 6901.209000573272
+          },
+          "bodies": 87,
+          "parts": 4920,
+          "projectiles": 2,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 11.167622361111013,
+            "p50": 5.216551999998046,
+            "p95": 28.79207299999689,
+            "p99": 35.099215000002005,
+            "max": 45.55595300000277,
+            "overBudget": 14
+          }
+        },
+        {
+          "time": 180,
+          "metrics": {
+            "shots": 2807,
+            "hits": 2514,
+            "splits": 43,
+            "partsLost": 1560,
+            "rejected": 0,
+            "collisions": 202,
+            "collisionDamage": 18434.326200165953,
+            "intercepted": 1,
+            "repaired": 0,
+            "shieldSuppressed": 19,
+            "weakpointRuns": 73,
+            "underShieldHits": 371,
+            "craftLaunched": 36,
+            "wingSorties": 8,
+            "rockDamage": 11.204671701068449,
+            "energyDrained": 0,
+            "friendlyCollisionDamage": 7063.0606006409525
+          },
+          "bodies": 89,
+          "parts": 4800,
+          "projectiles": 3,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 11.631101826666685,
+            "p50": 5.061555000000226,
+            "p95": 30.512407000001986,
+            "p99": 37.43514099999447,
+            "max": 53.22111700000096,
+            "overBudget": 30
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Twelve Little Suns 1",
+          "team": 0,
+          "hull": "eidolon",
+          "lastSample": 180,
+          "position": {
+            "x": -4493.03496673763,
+            "y": -1043.8927544338267
+          },
+          "speed": 0.0027947542910937064,
+          "integrity": 0.9934593108734581,
+          "armed": 8,
+          "thrust": 7278.434030867398,
+          "combat": {
+            "shots": 183,
+            "shieldDamage": 14849.39394789534,
+            "hullDamage": 9166.703781777614,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 32,
+            "secondaryShots": 151,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 175
+          },
+          "damageDealt": 24016.09772967292,
+          "flight": {
+            "bays": 3,
+            "stock": 22,
+            "active": 12,
+            "available": 2,
+            "mode": "auto",
+            "progress": 1,
+            "reason": "Active wing cap · preserving reserve",
+            "phase": "attack",
+            "sorties": 3,
+            "mustering": 2
+          }
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Veil 1",
+          "team": 0,
+          "hull": "lyra",
+          "lastSample": 180,
+          "position": {
+            "x": -5434.02951007267,
+            "y": 4379.250192897185
+          },
+          "speed": 11.344901764344566,
+          "integrity": 0.9616064913991632,
+          "armed": 13,
+          "thrust": 4718.039460655977,
+          "combat": {
+            "shots": 633,
+            "shieldDamage": 10789.224503729933,
+            "hullDamage": 22266.42497926702,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 122,
+            "secondaryShots": 511,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 179.83333333333334
+          },
+          "damageDealt": 33055.649482996996
+        },
+        "b3": {
+          "id": "b3",
+          "name": "Knife 1",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 180,
+          "position": {
+            "x": -3334.9857498272313,
+            "y": -2548.4555254268603
+          },
+          "speed": 18.209124539579314,
+          "integrity": 0.10683860438647726,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 165,
+            "shieldDamage": 46.800000000000004,
+            "hullDamage": 949.9928732701779,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 165,
+            "secondaryShots": 0,
+            "lastVolley": 55.733333333333334
+          },
+          "damageDealt": 996.7928732701779
+        },
+        "b4": {
+          "id": "b4",
+          "name": "Knife 2",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 180,
+          "position": {
+            "x": 2672.0974332304945,
+            "y": -1170.061648551606
+          },
+          "speed": 37.22523740488966,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 115,
+            "shieldDamage": 0,
+            "hullDamage": 822.8266956205579,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 115,
+            "secondaryShots": 0,
+            "lastVolley": 45.9
+          },
+          "damageDealt": 822.8266956205579
+        },
+        "b5": {
+          "id": "b5",
+          "name": "Knife 3",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 180,
+          "position": {
+            "x": 3870.392933027578,
+            "y": -1240.4723430894571
+          },
+          "speed": 30.423386415271768,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 195,
+            "shieldDamage": 918.5108909923539,
+            "hullDamage": 1177.341224628628,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 195,
+            "secondaryShots": 0,
+            "lastVolley": 113.2
+          },
+          "damageDealt": 2095.8521156209827
+        },
+        "r1": {
+          "id": "r1",
+          "name": "Carried Thunder 1",
+          "team": 1,
+          "hull": "eidolon",
+          "lastSample": 180,
+          "position": {
+            "x": 4492.777562618982,
+            "y": -854.8259468287756
+          },
+          "speed": 0.0000019211604941228587,
+          "integrity": 0.9972456363414747,
+          "armed": 14,
+          "thrust": 6886.999905687548,
+          "combat": {
+            "shots": 116,
+            "shieldDamage": 15302.078265264368,
+            "hullDamage": 3588.1109766426553,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 19,
+            "secondaryShots": 97,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 93.83333333333333
+          },
+          "damageDealt": 18890.189241907006,
+          "flight": {
+            "bays": 3,
+            "stock": 2,
+            "active": 9,
+            "available": 3,
+            "mode": "auto",
+            "progress": 1,
+            "reason": "Active wing cap · preserving reserve",
+            "phase": "attack",
+            "sorties": 5,
+            "mustering": 1
+          }
+        },
+        "r2": {
+          "id": "r2",
+          "name": "Ward 1",
+          "team": 1,
+          "hull": "bastion",
+          "lastSample": 180,
+          "position": {
+            "x": -3755.9061196028283,
+            "y": 490.56770608619087
+          },
+          "speed": 98.76529071167752,
+          "integrity": 0.5065031160377497,
+          "armed": 8,
+          "thrust": 1100,
+          "combat": {
+            "shots": 274,
+            "shieldDamage": 3024.0960292443315,
+            "hullDamage": 4324.66009221774,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 274,
+            "secondaryShots": 0,
+            "lastVolley": 179.33333333333334
+          },
+          "damageDealt": 7348.756121462081
+        },
+        "r3": {
+          "id": "r3",
+          "name": "Ward 2",
+          "team": 1,
+          "hull": "bastion",
+          "lastSample": 180,
+          "position": {
+            "x": -5509.341236706834,
+            "y": 3536.794331057373
+          },
+          "speed": 33.83613196419018,
+          "integrity": 0.45810920485704865,
+          "armed": 4,
+          "thrust": 1762.651922881742,
+          "combat": {
+            "shots": 151,
+            "shieldDamage": 4050.28765890152,
+            "hullDamage": 3579.5507452757874,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 151,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 171.5
+          },
+          "damageDealt": 7629.8384041773115
+        },
+        "r4": {
+          "id": "r4",
+          "name": "Barb 1",
+          "team": 1,
+          "hull": "talon",
+          "lastSample": 180,
+          "position": {
+            "x": -4914.910025767187,
+            "y": 4681.403159528773
+          },
+          "speed": 20.387636346052837,
+          "integrity": 0.4612844951731418,
+          "armed": 0,
+          "thrust": 394.87179487179486,
+          "combat": {
+            "shots": 20,
+            "shieldDamage": 78.4191508208291,
+            "hullDamage": 416.2425615759634,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 20,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 110.56666666666666
+          },
+          "damageDealt": 494.66171239679255
+        },
+        "r5": {
+          "id": "r5",
+          "name": "Barb 2",
+          "team": 1,
+          "hull": "talon",
+          "lastSample": 180,
+          "position": {
+            "x": -1506.0213209434032,
+            "y": -1961.4595705285485
+          },
+          "speed": 47.872979719565535,
+          "integrity": 0.637161425259947,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 11,
+            "shieldDamage": 977.5,
+            "hullDamage": 730.6002919483392,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 11,
+            "secondaryShots": 0,
+            "lastVolley": 54.53333333333333
+          },
+          "damageDealt": 1708.1002919483387
+        }
+      },
+      "progressSeconds": 180,
+      "seconds": 180,
+      "wallSeconds": 37.415092203,
+      "completed": true,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "headlessStepMs": {
+        "count": 5400,
+        "mean": 6.91858412870366,
+        "p50": 4.222083000000566,
+        "p95": 23.975178000000597,
+        "p99": 30.623834999998508,
+        "max": 53.22111700000096,
+        "overBudget": 35
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 11.631101826666685,
+        "p50": 5.061555000000226,
+        "p95": 30.512407000001986,
+        "p99": 37.43514099999447,
+        "max": 53.22111700000096,
+        "overBudget": 30
+      },
+      "peakBodies": 89,
+      "peakParts": 5666,
+      "peakProjectiles": 27,
+      "finalBodies": 89,
+      "finalRocks": 151,
+      "metrics": {
+        "shots": 2807,
+        "hits": 2514,
+        "splits": 43,
+        "partsLost": 1560,
+        "rejected": 0,
+        "collisions": 202,
+        "collisionDamage": 18434.326200165953,
+        "intercepted": 1,
+        "repaired": 0,
+        "shieldSuppressed": 19,
+        "weakpointRuns": 73,
+        "underShieldHits": 371,
+        "craftLaunched": 36,
+        "wingSorties": 8,
+        "rockDamage": 11.204671701068449,
+        "energyDrained": 0,
+        "friendlyCollisionDamage": 7063.0606006409525
+      },
+      "sampledLaunchedRoots": 36,
+      "sampledWingRootsFired": 23,
+      "lastSampledLaunch": 161
+    },
+    {
+      "mode": "salvage",
+      "seed": 42,
+      "requestedSeconds": 180,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Wreck Driver 1",
+          "team": 0,
+          "hull": "mule",
+          "mass": 3798.2800000000057,
+          "parts": 224,
+          "stock": 0
+        },
+        {
+          "id": "b2",
+          "name": "Wreck Driver 2",
+          "team": 0,
+          "hull": "mule",
+          "mass": 3798.2800000000057,
+          "parts": 224,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "The Receiver",
+          "team": 1,
+          "hull": "district",
+          "mass": 766968,
+          "parts": 537,
+          "stock": 0
+        },
+        {
+          "id": "ammunition",
+          "name": "Spent Inquisitor",
+          "team": 1,
+          "hull": "regent",
+          "mass": 28441.728000000006,
+          "parts": 330,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 3,
+            "rejected": 0,
+            "collisions": 1,
+            "collisionDamage": 931.8143139211016,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 8.533333333333314,
+            "grappleImpulse": 86237.77709229475
+          },
+          "bodies": 4,
+          "parts": 1312,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 1.113776060000075,
+            "p50": 0.9307249999983469,
+            "p95": 2.164214999997057,
+            "p99": 2.853305000004184,
+            "max": 8.858243999995466,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 3,
+            "rejected": 0,
+            "collisions": 1,
+            "collisionDamage": 931.8143139211016,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 23.533333333333662,
+            "grappleImpulse": 275454.7926274994
+          },
+          "bodies": 4,
+          "parts": 1312,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.487791654444534,
+            "p50": 1.5515759999980219,
+            "p95": 2.633543000003556,
+            "p99": 3.938256999994337,
+            "max": 8.858243999995466,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 2,
+            "partsLost": 28,
+            "rejected": 0,
+            "collisions": 3,
+            "collisionDamage": 29353.028782165824,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 40.800000000000246,
+            "grappleImpulse": 419100.55870285246,
+            "debrisImpacts": 1,
+            "debrisDamage": 17817.542768457148,
+            "debrisStationDamage": 17817.542768457148,
+            "friendlyCollisionDamage": 24950.90580911905
+          },
+          "bodies": 6,
+          "parts": 1283,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.734804301111136,
+            "p50": 1.6065769999986514,
+            "p95": 2.6545140000016545,
+            "p99": 3.8489560000016354,
+            "max": 7.111756999998761,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 2,
+            "partsLost": 28,
+            "rejected": 0,
+            "collisions": 4,
+            "collisionDamage": 29513.293391412106,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 55.79999999999939,
+            "grappleImpulse": 578319.0838454878,
+            "debrisImpacts": 1,
+            "debrisDamage": 17817.542768457148,
+            "debrisStationDamage": 17817.542768457148,
+            "friendlyCollisionDamage": 24950.90580911905
+          },
+          "bodies": 6,
+          "parts": 1283,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.1682242655555375,
+            "p50": 1.4305080000049202,
+            "p95": 2.3565359999993234,
+            "p99": 2.957278000001679,
+            "max": 5.666150999997626,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 75,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 2,
+            "partsLost": 47,
+            "rejected": 0,
+            "collisions": 12,
+            "collisionDamage": 38216.58091865718,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 56.2333333333327,
+            "grappleImpulse": 581473.8439468831,
+            "debrisImpacts": 4,
+            "debrisDamage": 21299.338432433746,
+            "debrisStationDamage": 21296.40969416567,
+            "friendlyCollisionDamage": 32565.915608494663
+          },
+          "bodies": 6,
+          "parts": 1262,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.4767111111111282,
+            "p50": 1.7445189999998547,
+            "p95": 2.9715789999972912,
+            "p99": 4.169216000002052,
+            "max": 6.43029199999728,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 2,
+            "partsLost": 47,
+            "rejected": 0,
+            "collisions": 13,
+            "collisionDamage": 38251.868832415,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 60.266666666665806,
+            "grappleImpulse": 609582.1414324192,
+            "debrisImpacts": 4,
+            "debrisDamage": 21299.338432433746,
+            "debrisStationDamage": 21296.40969416567,
+            "friendlyCollisionDamage": 32565.915608494663
+          },
+          "bodies": 6,
+          "parts": 1262,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.8991777599999315,
+            "p50": 1.9176230000011856,
+            "p95": 2.9797810000018217,
+            "p99": 4.247128999995766,
+            "max": 6.43029199999728,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 105,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 2,
+            "partsLost": 51,
+            "rejected": 0,
+            "collisions": 15,
+            "collisionDamage": 40085.55445170304,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 62.66666666666567,
+            "grappleImpulse": 622378.6128698847,
+            "debrisImpacts": 4,
+            "debrisDamage": 21299.338432433746,
+            "debrisStationDamage": 21296.40969416567,
+            "friendlyCollisionDamage": 32565.915608494663
+          },
+          "bodies": 6,
+          "parts": 1258,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.1359319944443915,
+            "p50": 0.7820270000011078,
+            "p95": 2.3811429999987013,
+            "p99": 2.8486790000024484,
+            "max": 5.035375999999815,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 10,
+            "hits": 5,
+            "splits": 2,
+            "partsLost": 51,
+            "rejected": 0,
+            "collisions": 15,
+            "collisionDamage": 40085.55445170304,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 62.66666666666567,
+            "grappleImpulse": 622378.6128698847,
+            "debrisImpacts": 4,
+            "debrisDamage": 21299.338432433746,
+            "debrisStationDamage": 21296.40969416567,
+            "friendlyCollisionDamage": 32565.915608494663
+          },
+          "bodies": 6,
+          "parts": 1258,
+          "projectiles": 5,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 0.5906770077778735,
+            "p50": 0.3220020000007935,
+            "p95": 1.921448999994027,
+            "p99": 2.381121999998868,
+            "max": 3.974160000005213,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 135,
+          "metrics": {
+            "shots": 53,
+            "hits": 52,
+            "splits": 2,
+            "partsLost": 65,
+            "rejected": 0,
+            "collisions": 18,
+            "collisionDamage": 46439.696638129346,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 62.66666666666567,
+            "grappleImpulse": 622378.6128698847,
+            "debrisImpacts": 5,
+            "debrisDamage": 23678.215050306655,
+            "debrisStationDamage": 23675.28631203858,
+            "friendlyCollisionDamage": 37586.04446066411,
+            "underShieldHits": 7
+          },
+          "bodies": 6,
+          "parts": 1244,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 0.9071917011110943,
+            "p50": 0.4092010000022128,
+            "p95": 2.606062999999267,
+            "p99": 3.1477369999993243,
+            "max": 5.476553000000422,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 150,
+          "metrics": {
+            "shots": 110,
+            "hits": 109,
+            "splits": 2,
+            "partsLost": 70,
+            "rejected": 0,
+            "collisions": 18,
+            "collisionDamage": 46439.696638129346,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 62.66666666666567,
+            "grappleImpulse": 622378.6128698847,
+            "debrisImpacts": 5,
+            "debrisDamage": 23678.215050306655,
+            "debrisStationDamage": 23675.28631203858,
+            "friendlyCollisionDamage": 37586.04446066411,
+            "underShieldHits": 10
+          },
+          "bodies": 6,
+          "parts": 1239,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.5744095322221903,
+            "p50": 1.706131999999343,
+            "p95": 2.7007210000010673,
+            "p99": 3.2292969999980414,
+            "max": 5.476553000000422,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 165,
+          "metrics": {
+            "shots": 148,
+            "hits": 147,
+            "splits": 2,
+            "partsLost": 76,
+            "rejected": 0,
+            "collisions": 19,
+            "collisionDamage": 46510.64781965052,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 65.43333333333219,
+            "grappleImpulse": 638546.8593912878,
+            "debrisImpacts": 5,
+            "debrisDamage": 23678.215050306655,
+            "debrisStationDamage": 23675.28631203858,
+            "friendlyCollisionDamage": 37586.04446066411,
+            "underShieldHits": 14
+          },
+          "bodies": 6,
+          "parts": 1233,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.6057741933334586,
+            "p50": 1.639194999996107,
+            "p95": 2.3493859999944107,
+            "p99": 2.7802080000037677,
+            "max": 3.2292969999980414,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 180,
+          "metrics": {
+            "shots": 181,
+            "hits": 180,
+            "splits": 3,
+            "partsLost": 89,
+            "rejected": 0,
+            "collisions": 19,
+            "collisionDamage": 46510.64781965052,
+            "intercepted": 0,
+            "repaired": 0,
+            "grappleSeconds": 65.73333333333217,
+            "grappleImpulse": 640375.5579575326,
+            "debrisImpacts": 5,
+            "debrisDamage": 23678.215050306655,
+            "debrisStationDamage": 23675.28631203858,
+            "friendlyCollisionDamage": 37586.04446066411,
+            "underShieldHits": 21
+          },
+          "bodies": 7,
+          "parts": 1220,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 0.8971663466667572,
+            "p50": 0.5217049999992014,
+            "p95": 2.0364770000014687,
+            "p99": 2.4432939999969676,
+            "max": 3.1287589999992633,
+            "overBudget": 0
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Wreck Driver 1",
+          "team": 0,
+          "hull": "mule",
+          "lastSample": 180,
+          "position": {
+            "x": 916.537623977996,
+            "y": 2382.4318452943353
+          },
+          "speed": 42.985972241281885,
+          "integrity": 0.8030238672732857,
+          "armed": 0,
+          "thrust": 4666.904755831214,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 3516.8695305199253,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 3516.8695305199253,
+          "push": {
+            "wreck": "ammunition",
+            "goal": {
+              "x": 5001,
+              "y": 0
+            },
+            "phase": "drive",
+            "began": 0.03333333333333333,
+            "lastActive": 94.4
+          }
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Wreck Driver 2",
+          "team": 0,
+          "hull": "mule",
+          "lastSample": 180,
+          "position": {
+            "x": -354.59979668292834,
+            "y": 2943.6906261318613
+          },
+          "speed": 82.97099230167056,
+          "integrity": 0.8814088356895239,
+          "armed": 5,
+          "thrust": 7229.413410770676,
+          "combat": {
+            "shots": 50,
+            "shieldDamage": 0,
+            "hullDamage": 4564.8062304911,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 50,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 161.9
+          },
+          "damageDealt": 4564.8062304911
+        },
+        "r1": {
+          "id": "r1",
+          "name": "The Receiver",
+          "team": 1,
+          "hull": "district",
+          "lastSample": 180,
+          "position": {
+            "x": 5000,
+            "y": 0
+          },
+          "speed": 0,
+          "integrity": 0.9908057535613704,
+          "armed": 23,
+          "thrust": 0,
+          "combat": {
+            "shots": 131,
+            "shieldDamage": 10856.498947159245,
+            "hullDamage": 21527.343611420376,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 80,
+            "secondaryShots": 51,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 179.36666666666667
+          },
+          "damageDealt": 32383.84255857961
+        },
+        "ammunition": {
+          "id": "ammunition",
+          "name": "Spent Inquisitor",
+          "team": 1,
+          "hull": "regent",
+          "lastSample": 180,
+          "position": {
+            "x": 1441.9170168704109,
+            "y": 1785.3395788144094
+          },
+          "speed": 9.186580255666529,
+          "integrity": 0.550580669821559,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 28149.166855152347,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0
+          },
+          "damageDealt": 28149.166855152347
+        },
+        "b1-f186": {
+          "id": "b1-f186",
+          "name": "Wreck Driver 1 · fragment",
+          "team": 0,
+          "hull": "mule",
+          "lastSample": 180,
+          "position": {
+            "x": 1027.8024134249465,
+            "y": 2369.2907553011955
+          },
+          "speed": 41.08103785329094,
+          "integrity": 0.24962983878054318,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0
+          },
+          "damageDealt": 0
+        }
+      },
+      "progressSeconds": 180,
+      "seconds": 180,
+      "wallSeconds": 6.891076181999997,
+      "completed": true,
+      "truncated": false,
+      "ended": false,
+      "winner": null,
+      "headlessStepMs": {
+        "count": 5400,
+        "mean": 1.269574427777804,
+        "p50": 1.492248999995354,
+        "p95": 2.5453230000057374,
+        "p99": 3.310405999996874,
+        "max": 8.858243999995466,
+        "overBudget": 0
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 0.8971663466667572,
+        "p50": 0.5217049999992014,
+        "p95": 2.0364770000014687,
+        "p99": 2.4432939999969676,
+        "max": 3.1287589999992633,
+        "overBudget": 0
+      },
+      "peakBodies": 7,
+      "peakParts": 1315,
+      "peakProjectiles": 5,
+      "finalBodies": 7,
+      "finalRocks": 154,
+      "metrics": {
+        "shots": 181,
+        "hits": 180,
+        "splits": 3,
+        "partsLost": 89,
+        "rejected": 0,
+        "collisions": 19,
+        "collisionDamage": 46510.64781965052,
+        "intercepted": 0,
+        "repaired": 0,
+        "grappleSeconds": 65.73333333333217,
+        "grappleImpulse": 640375.5579575326,
+        "debrisImpacts": 5,
+        "debrisDamage": 23678.215050306655,
+        "debrisStationDamage": 23675.28631203858,
+        "friendlyCollisionDamage": 37586.04446066411,
+        "underShieldHits": 21
+      },
+      "sampledLaunchedRoots": 0,
+      "sampledWingRootsFired": 0,
+      "lastSampledLaunch": 0
+    },
+    {
+      "mode": "reactorrun",
+      "seed": 42,
+      "requestedSeconds": 180,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Aperture bomber 1",
+          "team": 0,
+          "hull": "needle",
+          "mass": 130.92000000000002,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b2",
+          "name": "Aperture bomber 2",
+          "team": 0,
+          "hull": "needle",
+          "mass": 130.92000000000002,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b3",
+          "name": "Aperture bomber 3",
+          "team": 0,
+          "hull": "needle",
+          "mass": 130.92000000000002,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b4",
+          "name": "Aperture bomber 4",
+          "team": 0,
+          "hull": "needle",
+          "mass": 130.92000000000002,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "b5",
+          "name": "Trench escort 1",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 295.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "b6",
+          "name": "Trench escort 2",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 295.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "Umbra Containment",
+          "team": 1,
+          "hull": "umbra",
+          "mass": 1264301.8367346986,
+          "parts": 2026,
+          "stock": 0
+        },
+        {
+          "id": "trench--1",
+          "name": "Trench sentry",
+          "team": 1,
+          "hull": "needle",
+          "mass": 91.78000000000003,
+          "parts": 51,
+          "stock": 0
+        },
+        {
+          "id": "trench-1",
+          "name": "Trench sentry",
+          "team": 1,
+          "hull": "needle",
+          "mass": 91.78000000000003,
+          "parts": 51,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 15,
+            "hits": 12,
+            "splits": 0,
+            "partsLost": 5,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 6,
+            "underShieldHits": 1
+          },
+          "objective": {
+            "kind": "reactor",
+            "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 300,
+            "targetRoot": "r1",
+            "payloadId": 1757,
+            "duration": 1261.0119361635955,
+            "progress": [
+              0,
+              0
+            ],
+            "contested": false,
+            "deadline": 360
+          },
+          "bodies": 9,
+          "parts": 2663,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 1.4982629955553826,
+            "p50": 1.02356200000213,
+            "p95": 2.515879999999015,
+            "p99": 6.05945800000336,
+            "max": 50.95707599999878,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 36,
+            "hits": 31,
+            "splits": 1,
+            "partsLost": 19,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 7,
+            "underShieldHits": 2
+          },
+          "objective": {
+            "kind": "reactor",
+            "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 300,
+            "targetRoot": "r1",
+            "payloadId": 1757,
+            "duration": 1261.0119361635955,
+            "progress": [
+              0,
+              0
+            ],
+            "contested": false,
+            "deadline": 360
+          },
+          "bodies": 10,
+          "parts": 2648,
+          "projectiles": 1,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 1.8619228555552805,
+            "p50": 1.7263519999978598,
+            "p95": 3.316264000000956,
+            "p99": 5.847337000006519,
+            "max": 50.95707599999878,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 101,
+            "hits": 94,
+            "splits": 2,
+            "partsLost": 47,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 8,
+            "underShieldHits": 2,
+            "waves": 1
+          },
+          "objective": {
+            "kind": "reactor",
+            "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 300,
+            "targetRoot": "r1",
+            "payloadId": 1757,
+            "duration": 1261.0119361635955,
+            "progress": [
+              0,
+              0
+            ],
+            "contested": false,
+            "deadline": 360
+          },
+          "bodies": 15,
+          "parts": 2819,
+          "projectiles": 0,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.613120013333262,
+            "p50": 2.1796180000019376,
+            "p95": 5.057097999997495,
+            "p99": 6.0966630000039,
+            "max": 17.186109999995097,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 48.1,
+          "metrics": {
+            "shots": 109,
+            "hits": 98,
+            "splits": 2,
+            "partsLost": 591,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 12,
+            "underShieldHits": 6,
+            "waves": 1,
+            "weakpointReleases": 1
+          },
+          "objective": {
+            "kind": "reactor",
+            "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 300,
+            "targetRoot": "r1",
+            "payloadId": 1757,
+            "duration": 1261.0119361635955,
+            "progress": [
+              1261.0119361635955,
+              0
+            ],
+            "contested": false,
+            "deadline": 360,
+            "outcome": "success"
+          },
+          "bodies": 15,
+          "parts": 2275,
+          "projectiles": 4,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 2.8937108511110434,
+            "p50": 2.3190820000017993,
+            "p95": 5.6175399999992806,
+            "p99": 8.000516000000061,
+            "max": 22.889414999997825,
+            "overBudget": 0
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Aperture bomber 1",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -795.4826859486045,
+            "y": -228.54623474966056
+          },
+          "speed": 141.23170398122414,
+          "integrity": 0.5994081174594054,
+          "armed": 0,
+          "thrust": 990,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Aperture bomber 2",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -938.6922342930739,
+            "y": -255.34670976768524
+          },
+          "speed": 152.04815578590686,
+          "integrity": 0.4946906351757549,
+          "armed": 0,
+          "thrust": 990,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "b3": {
+          "id": "b3",
+          "name": "Aperture bomber 3",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -634.135839359542,
+            "y": -12.481866998334446
+          },
+          "speed": 160.1482627425077,
+          "integrity": 0.6843632614043691,
+          "armed": 2,
+          "thrust": 0,
+          "combat": {
+            "shots": 2,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 2,
+            "secondaryShots": 0,
+            "lastVolley": 47.63333333333333
+          },
+          "damageDealt": 0
+        },
+        "b4": {
+          "id": "b4",
+          "name": "Aperture bomber 4",
+          "team": 0,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -1058.7209613070174,
+            "y": -22.03297015914576
+          },
+          "speed": 160.1410949414667,
+          "integrity": 0.8253895508707606,
+          "armed": 2,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "b5": {
+          "id": "b5",
+          "name": "Trench escort 1",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 48,
+          "position": {
+            "x": -862.0773533259488,
+            "y": 158.95509724553702
+          },
+          "speed": 87.67276194866982,
+          "integrity": 0.956759332737172,
+          "armed": 2,
+          "thrust": 1554.7093023255813,
+          "combat": {
+            "shots": 2,
+            "shieldDamage": 0,
+            "hullDamage": 48.96,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 2,
+            "secondaryShots": 0,
+            "lastVolley": 47.1
+          },
+          "damageDealt": 48.96
+        },
+        "b6": {
+          "id": "b6",
+          "name": "Trench escort 2",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 48,
+          "position": {
+            "x": -1118.4815125458877,
+            "y": 190.92946872528523
+          },
+          "speed": 124.05134118110927,
+          "integrity": 0.9918727661619784,
+          "armed": 1,
+          "thrust": 1714.1666666666665,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "r1": {
+          "id": "r1",
+          "name": "Umbra Containment",
+          "team": 1,
+          "hull": "umbra",
+          "lastSample": 48,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "speed": 0,
+          "integrity": 0.9999921402313147,
+          "armed": 44,
+          "thrust": 0,
+          "combat": {
+            "shots": 73,
+            "shieldDamage": 1646.789621056385,
+            "hullDamage": 2651.2150390547413,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 10,
+            "secondaryShots": 63,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 46.666666666666664
+          },
+          "damageDealt": 4298.004660111121
+        },
+        "trench--1": {
+          "id": "trench--1",
+          "name": "Trench sentry",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -2500,
+            "y": -700
+          },
+          "speed": 0,
+          "integrity": 1,
+          "armed": 2,
+          "thrust": 0,
+          "combat": {
+            "shots": 16,
+            "shieldDamage": 98.93724826904928,
+            "hullDamage": 202.78616925525088,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 16,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 41.6
+          },
+          "damageDealt": 301.7234175243002
+        },
+        "trench-1": {
+          "id": "trench-1",
+          "name": "Trench sentry",
+          "team": 1,
+          "hull": "needle",
+          "lastSample": 48,
+          "position": {
+            "x": -2500,
+            "y": 700
+          },
+          "speed": 0,
+          "integrity": 1,
+          "armed": 2,
+          "thrust": 0,
+          "combat": {
+            "shots": 16,
+            "shieldDamage": 256.62024599394204,
+            "hullDamage": 225.87155596391068,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 16,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 40.666666666666664
+          },
+          "damageDealt": 482.4918019578528
+        }
+      },
+      "progressSeconds": 48.1,
+      "seconds": 48.1,
+      "wallSeconds": 3.4445556970000033,
+      "completed": true,
+      "truncated": false,
+      "ended": true,
+      "winner": 0,
+      "objective": {
+        "kind": "reactor",
+        "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+        "point": {
+          "x": -330,
+          "y": 0
+        },
+        "radius": 300,
+        "targetRoot": "r1",
+        "payloadId": 1757,
+        "duration": 1261.0119361635955,
+        "progress": [
+          1261.0119361635955,
+          0
+        ],
+        "contested": false,
+        "deadline": 360,
+        "outcome": "success"
+      },
+      "headlessStepMs": {
+        "count": 1443,
+        "mean": 2.378750142758038,
+        "p50": 2.010348999996495,
+        "p95": 5.2178229999990435,
+        "p99": 7.454114000000118,
+        "max": 50.95707599999878,
+        "overBudget": 1
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 2.8937108511110434,
+        "p50": 2.3190820000017993,
+        "p95": 5.6175399999992806,
+        "p99": 8.000516000000061,
+        "max": 22.889414999997825,
+        "overBudget": 0
+      },
+      "peakBodies": 15,
+      "peakParts": 2819,
+      "peakProjectiles": 6,
+      "finalBodies": 15,
+      "finalRocks": 154,
+      "metrics": {
+        "shots": 109,
+        "hits": 98,
+        "splits": 2,
+        "partsLost": 591,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 12,
+        "underShieldHits": 6,
+        "waves": 1,
+        "weakpointReleases": 1
+      },
+      "sampledLaunchedRoots": 0,
+      "sampledWingRootsFired": 0,
+      "lastSampledLaunch": 0
+    },
+    {
+      "mode": "endless",
+      "seed": 42,
+      "requestedSeconds": 480,
+      "initialShips": [
+        {
+          "id": "b1",
+          "name": "Lastlight Bastion 1",
+          "team": 0,
+          "hull": "umbra",
+          "mass": 1368839.3771428561,
+          "parts": 2025,
+          "stock": 48
+        },
+        {
+          "id": "b2",
+          "name": "Evening Star 1",
+          "team": 0,
+          "hull": "seraph",
+          "mass": 158630.3999999997,
+          "parts": 781,
+          "stock": 0
+        },
+        {
+          "id": "b3",
+          "name": "The Vigil 1",
+          "team": 0,
+          "hull": "regent",
+          "mass": 48866.399999999805,
+          "parts": 445,
+          "stock": 0
+        },
+        {
+          "id": "b4",
+          "name": "Last Reserve 1",
+          "team": 0,
+          "hull": "eidolon",
+          "mass": 111046.56000000001,
+          "parts": 1110,
+          "stock": 24
+        },
+        {
+          "id": "b5",
+          "name": "Nocturne 1",
+          "team": 0,
+          "hull": "lyra",
+          "mass": 9250.19999999997,
+          "parts": 399,
+          "stock": 0
+        },
+        {
+          "id": "b6",
+          "name": "Gate Watch 1",
+          "team": 0,
+          "hull": "atlas",
+          "mass": 6947.999999999985,
+          "parts": 247,
+          "stock": 0
+        },
+        {
+          "id": "b7",
+          "name": "Lantern 1",
+          "team": 0,
+          "hull": "crescent",
+          "mass": 294.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r1",
+          "name": "First Thunder 1",
+          "team": 1,
+          "hull": "regent",
+          "mass": 52520.39999999977,
+          "parts": 437,
+          "stock": 0
+        },
+        {
+          "id": "r2",
+          "name": "Dimming Sun 1",
+          "team": 1,
+          "hull": "lyra",
+          "mass": 8841.599999999977,
+          "parts": 399,
+          "stock": 0
+        },
+        {
+          "id": "r3",
+          "name": "Shield Breaker 1",
+          "team": 1,
+          "hull": "atlas",
+          "mass": 7007.399999999984,
+          "parts": 247,
+          "stock": 0
+        },
+        {
+          "id": "r4",
+          "name": "Aperture 1",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 263.0800000000001,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r5",
+          "name": "Aperture 2",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 263.0800000000001,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r6",
+          "name": "Aperture 3",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 263.0800000000001,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r7",
+          "name": "Aperture 4",
+          "team": 1,
+          "hull": "lancer",
+          "mass": 263.0800000000001,
+          "parts": 101,
+          "stock": 0
+        },
+        {
+          "id": "r8",
+          "name": "Night Knife 1",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 297.0000000000002,
+          "parts": 168,
+          "stock": 0
+        },
+        {
+          "id": "r9",
+          "name": "Night Knife 2",
+          "team": 1,
+          "hull": "crescent",
+          "mass": 297.0000000000002,
+          "parts": 168,
+          "stock": 0
+        }
+      ],
+      "timeline": [
+        {
+          "time": 15,
+          "metrics": {
+            "shots": 98,
+            "hits": 49,
+            "splits": 0,
+            "partsLost": 25,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "underShieldHits": 3,
+            "craftLaunched": 4
+          },
+          "siege": {
+            "wave": 1,
+            "next": 55,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 9,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              15,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 20,
+          "parts": 7176,
+          "projectiles": 47,
+          "headlessLastWindowMs": {
+            "count": 450,
+            "mean": 3.3454719044442918,
+            "p50": 2.621795999999449,
+            "p95": 6.3358640000005835,
+            "p99": 8.849649999996473,
+            "max": 17.13616600000387,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 412,
+            "hits": 287,
+            "splits": 24,
+            "partsLost": 385,
+            "rejected": 0,
+            "collisions": 131,
+            "collisionDamage": 2013.0536857502145,
+            "intercepted": 0,
+            "repaired": 0,
+            "underShieldHits": 39,
+            "craftLaunched": 11,
+            "weakpointRuns": 2,
+            "friendlyCollisionDamage": 243.2884686635613
+          },
+          "siege": {
+            "wave": 1,
+            "next": 55,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 9,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              30,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 51,
+          "parts": 7148,
+          "projectiles": 39,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 5.77684696888898,
+            "p50": 3.681170000003476,
+            "p95": 19.335712000000058,
+            "p99": 30.358952000009594,
+            "max": 44.98853100000997,
+            "overBudget": 7
+          }
+        },
+        {
+          "time": 45,
+          "metrics": {
+            "shots": 682,
+            "hits": 431,
+            "splits": 37,
+            "partsLost": 600,
+            "rejected": 0,
+            "collisions": 137,
+            "collisionDamage": 2019.4026549838604,
+            "intercepted": 0,
+            "repaired": 0,
+            "underShieldHits": 51,
+            "craftLaunched": 15,
+            "weakpointRuns": 8,
+            "friendlyCollisionDamage": 247.14934663826318
+          },
+          "siege": {
+            "wave": 1,
+            "next": 55,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 9,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              45,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 68,
+          "parts": 7122,
+          "projectiles": 48,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 8.835301282222385,
+            "p50": 5.397998000000371,
+            "p95": 21.978499000004376,
+            "p99": 30.89928399999917,
+            "max": 44.98853100000997,
+            "overBudget": 7
+          }
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 907,
+            "hits": 520,
+            "splits": 40,
+            "partsLost": 649,
+            "rejected": 0,
+            "collisions": 140,
+            "collisionDamage": 2035.9293150645353,
+            "intercepted": 0,
+            "repaired": 0,
+            "underShieldHits": 53,
+            "craftLaunched": 19,
+            "weakpointRuns": 13,
+            "friendlyCollisionDamage": 263.6760067189379,
+            "shieldSuppressed": 5,
+            "energyDrained": 0,
+            "waves": 1
+          },
+          "siege": {
+            "wave": 2,
+            "next": 110,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 15,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              60,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 81,
+          "parts": 8442,
+          "projectiles": 69,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 9.241553776666988,
+            "p50": 5.997137000013026,
+            "p95": 20.3367120000039,
+            "p99": 27.259935000009136,
+            "max": 38.074591000011424,
+            "overBudget": 2
+          }
+        },
+        {
+          "time": 75,
+          "metrics": {
+            "shots": 1078,
+            "hits": 658,
+            "splits": 41,
+            "partsLost": 702,
+            "rejected": 0,
+            "collisions": 140,
+            "collisionDamage": 2035.9293150645353,
+            "intercepted": 0,
+            "repaired": 0,
+            "underShieldHits": 59,
+            "craftLaunched": 19,
+            "weakpointRuns": 16,
+            "friendlyCollisionDamage": 263.6760067189379,
+            "shieldSuppressed": 15,
+            "energyDrained": 0,
+            "waves": 1
+          },
+          "siege": {
+            "wave": 2,
+            "next": 110,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 15,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              75,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 82,
+          "parts": 8384,
+          "projectiles": 42,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 8.907467762222595,
+            "p50": 6.550067000003764,
+            "p95": 18.244017999997595,
+            "p99": 23.594702000002144,
+            "max": 38.074591000011424,
+            "overBudget": 3
+          }
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 1362,
+            "hits": 863,
+            "splits": 50,
+            "partsLost": 842,
+            "rejected": 0,
+            "collisions": 140,
+            "collisionDamage": 2035.9293150645353,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 82,
+            "craftLaunched": 19,
+            "weakpointRuns": 18,
+            "friendlyCollisionDamage": 263.6760067189379,
+            "shieldSuppressed": 23,
+            "energyDrained": 811.5407135569097,
+            "waves": 1,
+            "wingSorties": 1
+          },
+          "siege": {
+            "wave": 2,
+            "next": 110,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 15,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              90,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 91,
+          "parts": 8234,
+          "projectiles": 56,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 8.833240165555827,
+            "p50": 6.706629000007524,
+            "p95": 17.161531000005198,
+            "p99": 20.24493600000278,
+            "max": 33.592854999995325,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 105,
+          "metrics": {
+            "shots": 1569,
+            "hits": 1034,
+            "splits": 52,
+            "partsLost": 900,
+            "rejected": 0,
+            "collisions": 140,
+            "collisionDamage": 2035.9293150645353,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 92,
+            "craftLaunched": 19,
+            "weakpointRuns": 25,
+            "friendlyCollisionDamage": 263.6760067189379,
+            "shieldSuppressed": 34,
+            "energyDrained": 811.5407135569097,
+            "waves": 1,
+            "wingSorties": 1,
+            "weakpointReleases": 1
+          },
+          "siege": {
+            "wave": 2,
+            "next": 110,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 15,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              105,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 93,
+          "parts": 8169,
+          "projectiles": 49,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 8.388966850000289,
+            "p50": 6.62473900000623,
+            "p95": 16.36618900000758,
+            "p99": 19.441170999998576,
+            "max": 25.49267800000962,
+            "overBudget": 0
+          }
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 1769,
+            "hits": 1200,
+            "splits": 55,
+            "partsLost": 980,
+            "rejected": 0,
+            "collisions": 141,
+            "collisionDamage": 2131.0651250296573,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 129,
+            "craftLaunched": 19,
+            "weakpointRuns": 26,
+            "friendlyCollisionDamage": 358.81181668406,
+            "shieldSuppressed": 45,
+            "energyDrained": 811.5407135569097,
+            "waves": 2,
+            "wingSorties": 1,
+            "weakpointReleases": 1
+          },
+          "siege": {
+            "wave": 3,
+            "next": 165,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 22,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              120,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 103,
+          "parts": 9695,
+          "projectiles": 36,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 8.784096645555335,
+            "p50": 7.083220000000438,
+            "p95": 17.499219999997877,
+            "p99": 21.247518000003765,
+            "max": 50.79981399999815,
+            "overBudget": 1
+          }
+        },
+        {
+          "time": 135,
+          "metrics": {
+            "shots": 2085,
+            "hits": 1448,
+            "splits": 60,
+            "partsLost": 1172,
+            "rejected": 0,
+            "collisions": 145,
+            "collisionDamage": 2670.75902785149,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 184,
+            "craftLaunched": 23,
+            "weakpointRuns": 28,
+            "friendlyCollisionDamage": 358.81181668406,
+            "shieldSuppressed": 55,
+            "energyDrained": 812.1407002235763,
+            "waves": 2,
+            "wingSorties": 2,
+            "weakpointReleases": 5
+          },
+          "siege": {
+            "wave": 3,
+            "next": 165,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 22,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              135,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 112,
+          "parts": 9688,
+          "projectiles": 55,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 10.695514872222008,
+            "p50": 9.241767000014079,
+            "p95": 21.172918000011123,
+            "p99": 25.933952999999747,
+            "max": 50.79981399999815,
+            "overBudget": 2
+          }
+        },
+        {
+          "time": 150,
+          "metrics": {
+            "shots": 2443,
+            "hits": 1672,
+            "splits": 66,
+            "partsLost": 1342,
+            "rejected": 0,
+            "collisions": 145,
+            "collisionDamage": 2670.75902785149,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 218,
+            "craftLaunched": 23,
+            "weakpointRuns": 28,
+            "friendlyCollisionDamage": 358.81181668406,
+            "shieldSuppressed": 68,
+            "energyDrained": 812.1407002235763,
+            "waves": 2,
+            "wingSorties": 3,
+            "weakpointReleases": 6
+          },
+          "siege": {
+            "wave": 3,
+            "next": 165,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 22,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              150,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 118,
+          "parts": 9503,
+          "projectiles": 79,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 12.598803823333308,
+            "p50": 10.375398999996833,
+            "p95": 24.73208900001191,
+            "p99": 33.81266900000628,
+            "max": 44.10128099999565,
+            "overBudget": 12
+          }
+        },
+        {
+          "time": 165,
+          "metrics": {
+            "shots": 2757,
+            "hits": 1917,
+            "splits": 81,
+            "partsLost": 1548,
+            "rejected": 0,
+            "collisions": 150,
+            "collisionDamage": 2991.298911543037,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 243,
+            "craftLaunched": 26,
+            "weakpointRuns": 29,
+            "friendlyCollisionDamage": 679.351700375607,
+            "shieldSuppressed": 81,
+            "energyDrained": 812.1407002235763,
+            "waves": 3,
+            "wingSorties": 4,
+            "weakpointReleases": 6
+          },
+          "siege": {
+            "wave": 4,
+            "next": 220,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 29,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              165,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 143,
+          "parts": 11717,
+          "projectiles": 54,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 14.06314565777772,
+            "p50": 10.701107000000775,
+            "p95": 29.363701999987825,
+            "p99": 36.491565999996965,
+            "max": 95.43909100000747,
+            "overBudget": 22
+          }
+        },
+        {
+          "time": 180,
+          "metrics": {
+            "shots": 3147,
+            "hits": 2241,
+            "splits": 86,
+            "partsLost": 1697,
+            "rejected": 0,
+            "collisions": 168,
+            "collisionDamage": 3744.7777928295873,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 286,
+            "craftLaunched": 29,
+            "weakpointRuns": 33,
+            "friendlyCollisionDamage": 903.2508964187059,
+            "shieldSuppressed": 96,
+            "energyDrained": 812.1407002235763,
+            "waves": 3,
+            "wingSorties": 4,
+            "weakpointReleases": 6,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424
+          },
+          "siege": {
+            "wave": 4,
+            "next": 220,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 29,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              180,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 151,
+          "parts": 11711,
+          "projectiles": 66,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 17.349781565555702,
+            "p50": 13.301790999990772,
+            "p95": 40.89164299999538,
+            "p99": 46.5712240000139,
+            "max": 95.43909100000747,
+            "overBudget": 88
+          }
+        },
+        {
+          "time": 195,
+          "metrics": {
+            "shots": 3653,
+            "hits": 2668,
+            "splits": 96,
+            "partsLost": 2063,
+            "rejected": 0,
+            "collisions": 182,
+            "collisionDamage": 8501.38041399532,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 353,
+            "craftLaunched": 38,
+            "weakpointRuns": 42,
+            "friendlyCollisionDamage": 1345.98371166905,
+            "shieldSuppressed": 115,
+            "energyDrained": 812.1407002235763,
+            "waves": 3,
+            "wingSorties": 4,
+            "weakpointReleases": 6,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424
+          },
+          "siege": {
+            "wave": 4,
+            "next": 220,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 29,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              195,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 170,
+          "parts": 11779,
+          "projectiles": 78,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 21.393689776666758,
+            "p50": 15.391759999998612,
+            "p95": 47.75136100000236,
+            "p99": 57.59789400000591,
+            "max": 74.12664400000358,
+            "overBudget": 169
+          }
+        },
+        {
+          "time": 210,
+          "metrics": {
+            "shots": 4053,
+            "hits": 2974,
+            "splits": 107,
+            "partsLost": 2346,
+            "rejected": 0,
+            "collisions": 195,
+            "collisionDamage": 10934.535406113317,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 367,
+            "craftLaunched": 43,
+            "weakpointRuns": 51,
+            "friendlyCollisionDamage": 2578.770671048463,
+            "shieldSuppressed": 143,
+            "energyDrained": 812.1407002235763,
+            "waves": 3,
+            "wingSorties": 7,
+            "weakpointReleases": 6,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345
+          },
+          "siege": {
+            "wave": 4,
+            "next": 220,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 29,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              210,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 186,
+          "parts": 11723,
+          "projectiles": 76,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 25.25270564111142,
+            "p50": 17.041308999992907,
+            "p95": 61.484081000002334,
+            "p99": 68.76677799999015,
+            "max": 89.66684300001361,
+            "overBudget": 242
+          }
+        },
+        {
+          "time": 225,
+          "metrics": {
+            "shots": 4475,
+            "hits": 3274,
+            "splits": 117,
+            "partsLost": 2526,
+            "rejected": 0,
+            "collisions": 219,
+            "collisionDamage": 13403.603606285506,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 382,
+            "craftLaunched": 48,
+            "weakpointRuns": 71,
+            "friendlyCollisionDamage": 4731.013074440381,
+            "shieldSuppressed": 167,
+            "energyDrained": 2435.2221273373957,
+            "waves": 4,
+            "wingSorties": 8,
+            "weakpointReleases": 6,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 1,
+            "debrisDamage": 433.18843637540704,
+            "debrisStationDamage": 433.18843637540704
+          },
+          "siege": {
+            "wave": 5,
+            "next": 275,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 36,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              225,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 208,
+          "parts": 13744,
+          "projectiles": 94,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 31.944237682222074,
+            "p50": 22.23441500001354,
+            "p95": 77.45081000000937,
+            "p99": 96.9327559999947,
+            "max": 126.29881300000125,
+            "overBudget": 322
+          }
+        },
+        {
+          "time": 240,
+          "metrics": {
+            "shots": 5013,
+            "hits": 3717,
+            "splits": 133,
+            "partsLost": 2950,
+            "rejected": 0,
+            "collisions": 258,
+            "collisionDamage": 36923.51206975492,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 435,
+            "craftLaunched": 55,
+            "weakpointRuns": 87,
+            "friendlyCollisionDamage": 7303.271579390928,
+            "shieldSuppressed": 188,
+            "energyDrained": 4058.3035544512154,
+            "waves": 4,
+            "wingSorties": 9,
+            "weakpointReleases": 6,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 5,
+            "next": 275,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 36,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              240,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 231,
+          "parts": 13657,
+          "projectiles": 81,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 42.547840847777906,
+            "p50": 34.313842999981716,
+            "p95": 109.09398200002033,
+            "p99": 125.56368200000725,
+            "max": 149.7430769999919,
+            "overBudget": 465
+          }
+        },
+        {
+          "time": 255,
+          "metrics": {
+            "shots": 5535,
+            "hits": 4146,
+            "splits": 144,
+            "partsLost": 3130,
+            "rejected": 0,
+            "collisions": 307,
+            "collisionDamage": 39395.65952665953,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 489,
+            "craftLaunched": 59,
+            "weakpointRuns": 105,
+            "friendlyCollisionDamage": 8240.496543570756,
+            "shieldSuppressed": 217,
+            "energyDrained": 5681.384981565035,
+            "waves": 4,
+            "wingSorties": 10,
+            "weakpointReleases": 10,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 5,
+            "next": 275,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 36,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              255,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 246,
+          "parts": 13672,
+          "projectiles": 78,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 49.709395873333854,
+            "p50": 36.792668999987654,
+            "p95": 119.83406599998125,
+            "p99": 132.07291900002747,
+            "max": 157.2084329999925,
+            "overBudget": 572
+          }
+        },
+        {
+          "time": 270,
+          "metrics": {
+            "shots": 6207,
+            "hits": 4726,
+            "splits": 151,
+            "partsLost": 3436,
+            "rejected": 0,
+            "collisions": 326,
+            "collisionDamage": 54126.89883243983,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 583,
+            "craftLaunched": 63,
+            "weakpointRuns": 121,
+            "friendlyCollisionDamage": 19377.453977086287,
+            "shieldSuppressed": 247,
+            "energyDrained": 7304.466408678853,
+            "waves": 4,
+            "wingSorties": 10,
+            "weakpointReleases": 12,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 5,
+            "next": 275,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 36,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              270,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 257,
+          "parts": 13556,
+          "projectiles": 76,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 49.2455396588884,
+            "p50": 35.73676999998861,
+            "p95": 118.76408600001014,
+            "p99": 130.41315399997984,
+            "max": 168.68212799998582,
+            "overBudget": 569
+          }
+        },
+        {
+          "time": 285,
+          "metrics": {
+            "shots": 6851,
+            "hits": 5338,
+            "splits": 166,
+            "partsLost": 3685,
+            "rejected": 0,
+            "collisions": 399,
+            "collisionDamage": 55894.728416787526,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 721,
+            "craftLaunched": 65,
+            "weakpointRuns": 134,
+            "friendlyCollisionDamage": 19925.591871032055,
+            "shieldSuppressed": 270,
+            "energyDrained": 8116.325872235763,
+            "waves": 5,
+            "wingSorties": 12,
+            "weakpointReleases": 13,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 6,
+            "next": 330,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 44,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              285,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 282,
+          "parts": 15752,
+          "projectiles": 56,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 51.986613223333485,
+            "p50": 37.558892000000924,
+            "p95": 130.55799599998863,
+            "p99": 154.790886999981,
+            "max": 225.69648700000835,
+            "overBudget": 590
+          }
+        },
+        {
+          "time": 300,
+          "metrics": {
+            "shots": 7526,
+            "hits": 5934,
+            "splits": 179,
+            "partsLost": 4013,
+            "rejected": 0,
+            "collisions": 426,
+            "collisionDamage": 58583.92579230084,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 861,
+            "craftLaunched": 69,
+            "weakpointRuns": 145,
+            "friendlyCollisionDamage": 20246.779864049942,
+            "shieldSuppressed": 295,
+            "energyDrained": 8927.866585792674,
+            "waves": 5,
+            "wingSorties": 13,
+            "weakpointReleases": 14,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 6,
+            "next": 330,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 44,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              300,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 299,
+          "parts": 15603,
+          "projectiles": 71,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 60.333153063333526,
+            "p50": 45.963946999982,
+            "p95": 150.89770099997986,
+            "p99": 165.52903199999128,
+            "max": 225.69648700000835,
+            "overBudget": 605
+          }
+        },
+        {
+          "time": 315,
+          "metrics": {
+            "shots": 8215,
+            "hits": 6513,
+            "splits": 188,
+            "partsLost": 4256,
+            "rejected": 0,
+            "collisions": 454,
+            "collisionDamage": 63062.17758105364,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 960,
+            "craftLaunched": 71,
+            "weakpointRuns": 162,
+            "friendlyCollisionDamage": 20332.606319330513,
+            "shieldSuppressed": 323,
+            "energyDrained": 8927.866585792674,
+            "waves": 5,
+            "wingSorties": 13,
+            "weakpointReleases": 14,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 6,
+            "next": 330,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 44,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              315,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 310,
+          "parts": 15448,
+          "projectiles": 83,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 62.97226554555531,
+            "p50": 48.912125000031665,
+            "p95": 151.83602899999823,
+            "p99": 168.02813300001435,
+            "max": 218.2894930000184,
+            "overBudget": 606
+          }
+        },
+        {
+          "time": 330,
+          "metrics": {
+            "shots": 8783,
+            "hits": 6986,
+            "splits": 197,
+            "partsLost": 4376,
+            "rejected": 0,
+            "collisions": 472,
+            "collisionDamage": 64495.93091222695,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 1031,
+            "craftLaunched": 76,
+            "weakpointRuns": 178,
+            "friendlyCollisionDamage": 20407.254102658084,
+            "shieldSuppressed": 353,
+            "energyDrained": 10550.948012906492,
+            "waves": 6,
+            "wingSorties": 14,
+            "weakpointReleases": 14,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 7,
+            "next": 385,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 51,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              330,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 331,
+          "parts": 17532,
+          "projectiles": 79,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 62.1818120288889,
+            "p50": 48.73209100001259,
+            "p95": 149.77989700000035,
+            "p99": 169.37062900001183,
+            "max": 284.4562830000068,
+            "overBudget": 604
+          }
+        },
+        {
+          "time": 345,
+          "metrics": {
+            "shots": 9442,
+            "hits": 7509,
+            "splits": 213,
+            "partsLost": 4685,
+            "rejected": 0,
+            "collisions": 512,
+            "collisionDamage": 66419.6540571348,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 1086,
+            "craftLaunched": 83,
+            "weakpointRuns": 189,
+            "friendlyCollisionDamage": 20814.86479610556,
+            "shieldSuppressed": 381,
+            "energyDrained": 12354.029440020311,
+            "waves": 6,
+            "wingSorties": 15,
+            "weakpointReleases": 17,
+            "grappleSeconds": 2.0000000000000027,
+            "grappleImpulse": 11064.129237437424,
+            "rockDamage": 5.7999202004739345,
+            "debrisImpacts": 2,
+            "debrisDamage": 437.153894034258,
+            "debrisStationDamage": 437.153894034258
+          },
+          "siege": {
+            "wave": 7,
+            "next": 385,
+            "interval": 55,
+            "activeLimit": 56,
+            "deferred": 0,
+            "arrived": 51,
+            "targetRoot": "b1"
+          },
+          "objective": {
+            "kind": "survival",
+            "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+            "point": {
+              "x": -330,
+              "y": 0
+            },
+            "radius": 350,
+            "targetRoot": "b1",
+            "payloadId": 1757,
+            "duration": 600,
+            "progress": [
+              345,
+              0
+            ],
+            "contested": false,
+            "deadline": 1000000000
+          },
+          "bodies": 354,
+          "parts": 17544,
+          "projectiles": 103,
+          "headlessLastWindowMs": {
+            "count": 900,
+            "mean": 72.32101760555453,
+            "p50": 56.6491049999604,
+            "p95": 193.72213599999668,
+            "p99": 218.0528270000359,
+            "max": 284.4562830000068,
+            "overBudget": 618
+          }
+        }
+      ],
+      "shipSamples": {
+        "b1": {
+          "id": "b1",
+          "name": "Lastlight Bastion 1",
+          "team": 0,
+          "hull": "umbra",
+          "lastSample": 353,
+          "position": {
+            "x": 0,
+            "y": 0
+          },
+          "speed": 0,
+          "integrity": 0.9889761001687563,
+          "armed": 36,
+          "thrust": 0,
+          "combat": {
+            "shots": 558,
+            "shieldDamage": 61524.3305789971,
+            "hullDamage": 49738.89553423141,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 250,
+            "secondaryShots": 308,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 352.8666666666667
+          },
+          "damageDealt": 111263.22611322888,
+          "flight": {
+            "bays": 4,
+            "stock": 8,
+            "active": 16,
+            "available": 4,
+            "mode": "auto",
+            "progress": 1,
+            "reason": "Active wing cap · preserving reserve",
+            "phase": "attack",
+            "sorties": 6,
+            "mustering": 8
+          }
+        },
+        "b2": {
+          "id": "b2",
+          "name": "Evening Star 1",
+          "team": 0,
+          "hull": "seraph",
+          "lastSample": 353,
+          "position": {
+            "x": -4654.388822665601,
+            "y": -7221.985859762273
+          },
+          "speed": 0.2124509167582722,
+          "integrity": 0.9339158784902168,
+          "armed": 19,
+          "thrust": 9242.93270269039,
+          "combat": {
+            "shots": 392,
+            "shieldDamage": 39841.28939651552,
+            "hullDamage": 17729.493868111294,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 285,
+            "secondaryShots": 107,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 352.3666666666667
+          },
+          "damageDealt": 57570.78326462667
+        },
+        "b3": {
+          "id": "b3",
+          "name": "The Vigil 1",
+          "team": 0,
+          "hull": "regent",
+          "lastSample": 353,
+          "position": {
+            "x": -5565.988716680419,
+            "y": 4262.618748831434
+          },
+          "speed": 0.0011053864816091016,
+          "integrity": 0.49039980412850204,
+          "armed": 18,
+          "thrust": 4106.076840321991,
+          "combat": {
+            "shots": 1858,
+            "shieldDamage": 19158.17784884659,
+            "hullDamage": 191025.39413193794,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 1409,
+            "secondaryShots": 449,
+            "blocked": "Battery traversing to observed firing solution",
+            "lastVolley": 352.9
+          },
+          "damageDealt": 210183.57198078433
+        },
+        "b4": {
+          "id": "b4",
+          "name": "Last Reserve 1",
+          "team": 0,
+          "hull": "eidolon",
+          "lastSample": 353,
+          "position": {
+            "x": -784.59572989053,
+            "y": 7413.406774626739
+          },
+          "speed": 4.011587672268135,
+          "integrity": 0.9999940578291789,
+          "armed": 15,
+          "thrust": 10777.754868245982,
+          "combat": {
+            "shots": 5,
+            "shieldDamage": 0,
+            "hullDamage": 46.46058948150207,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 5,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 60.833333333333336
+          },
+          "damageDealt": 46.46058948150207,
+          "flight": {
+            "bays": 3,
+            "stock": 0,
+            "active": 5,
+            "available": 3,
+            "mode": "auto",
+            "progress": 0,
+            "reason": "Reserve exhausted · survivors remain independent",
+            "phase": "attack",
+            "sorties": 6,
+            "mustering": 1
+          }
+        },
+        "b5": {
+          "id": "b5",
+          "name": "Nocturne 1",
+          "team": 0,
+          "hull": "lyra",
+          "lastSample": 353,
+          "position": {
+            "x": -4588.250587738912,
+            "y": -4320.262098628586
+          },
+          "speed": 25.901807913131396,
+          "integrity": 0.6121427620196856,
+          "armed": 7,
+          "thrust": 3985.7187251759597,
+          "combat": {
+            "shots": 403,
+            "shieldDamage": 22937.346491500273,
+            "hullDamage": 8835.556844270488,
+            "ionDrain": 812.1407002235763,
+            "supportSeconds": 0,
+            "primaryShots": 187,
+            "secondaryShots": 216,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 352.43333333333334
+          },
+          "damageDealt": 31772.903335770774
+        },
+        "b6": {
+          "id": "b6",
+          "name": "Gate Watch 1",
+          "team": 0,
+          "hull": "atlas",
+          "lastSample": 353,
+          "position": {
+            "x": -4491.601457356584,
+            "y": 3085.413427541318
+          },
+          "speed": 3.708210492576547,
+          "integrity": 0.09747406520173356,
+          "armed": 1,
+          "thrust": 0,
+          "combat": {
+            "shots": 852,
+            "shieldDamage": 4364.09156055776,
+            "hullDamage": 39332.31835801524,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 708,
+            "secondaryShots": 144,
+            "lastVolley": 352.43333333333334
+          },
+          "damageDealt": 43696.40991857292
+        },
+        "b7": {
+          "id": "b7",
+          "name": "Lantern 1",
+          "team": 0,
+          "hull": "crescent",
+          "lastSample": 353,
+          "position": {
+            "x": -9307.600068482358,
+            "y": 360.05873573821304
+          },
+          "speed": 20.304092892382155,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 2,
+            "shieldDamage": 0,
+            "hullDamage": 25.842156580180188,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 2,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 142.1
+          },
+          "damageDealt": 25.842156580180188
+        },
+        "r1": {
+          "id": "r1",
+          "name": "First Thunder 1",
+          "team": 1,
+          "hull": "regent",
+          "lastSample": 353,
+          "position": {
+            "x": -10660.389621845587,
+            "y": -5538.663650723018
+          },
+          "speed": 15.702867020022596,
+          "integrity": 0.9889665891854542,
+          "armed": 30,
+          "thrust": 7737.8054536031705,
+          "combat": {
+            "shots": 646,
+            "shieldDamage": 52130.71731520235,
+            "hullDamage": 33420.16071881077,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 620,
+            "secondaryShots": 26,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 352.96666666666664
+          },
+          "damageDealt": 85550.8780340131
+        },
+        "r2": {
+          "id": "r2",
+          "name": "Dimming Sun 1",
+          "team": 1,
+          "hull": "lyra",
+          "lastSample": 353,
+          "position": {
+            "x": -8337.763334695368,
+            "y": -6463.19458379775
+          },
+          "speed": 32.0789157046196,
+          "integrity": 0.9828567476052996,
+          "armed": 13,
+          "thrust": 4763.139720814413,
+          "combat": {
+            "shots": 208,
+            "shieldDamage": 22811.902501817884,
+            "hullDamage": 1417.729203997891,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 157,
+            "secondaryShots": 51,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 351.8666666666667
+          },
+          "damageDealt": 24229.631705815777
+        },
+        "r3": {
+          "id": "r3",
+          "name": "Shield Breaker 1",
+          "team": 1,
+          "hull": "atlas",
+          "lastSample": 353,
+          "position": {
+            "x": -6329.6216187261225,
+            "y": 5179.973420751846
+          },
+          "speed": 130.97378917545942,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 92,
+            "shieldDamage": 107.42495839883512,
+            "hullDamage": 12239.513142612885,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 79,
+            "secondaryShots": 13,
+            "lastVolley": 186.33333333333334
+          },
+          "damageDealt": 12346.93810101172
+        },
+        "r4": {
+          "id": "r4",
+          "name": "Aperture 1",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 353,
+          "position": {
+            "x": -7043.225582901024,
+            "y": -9437.515204130565
+          },
+          "speed": 88.36052767929579,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "r5": {
+          "id": "r5",
+          "name": "Aperture 2",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 353,
+          "position": {
+            "x": -11611.735915709256,
+            "y": 1526.538379504632
+          },
+          "speed": 159.59877850521988,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "r6": {
+          "id": "r6",
+          "name": "Aperture 3",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 353,
+          "position": {
+            "x": -7756.757774581979,
+            "y": 1418.4587046975944
+          },
+          "speed": 103.54616715461792,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "r7": {
+          "id": "r7",
+          "name": "Aperture 4",
+          "team": 1,
+          "hull": "lancer",
+          "lastSample": 353,
+          "position": {
+            "x": -8144.214470472591,
+            "y": 1586.4698479620754
+          },
+          "speed": 242.76828558236932,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 0
+        },
+        "r8": {
+          "id": "r8",
+          "name": "Night Knife 1",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 353,
+          "position": {
+            "x": -8963.5849420925,
+            "y": 3737.0128281028965
+          },
+          "speed": 52.365521217695665,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 62.806386596723435,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 62.806386596723435
+        },
+        "r9": {
+          "id": "r9",
+          "name": "Night Knife 2",
+          "team": 1,
+          "hull": "crescent",
+          "lastSample": 353,
+          "position": {
+            "x": -9384.586962177102,
+            "y": 3998.7479371025975
+          },
+          "speed": 93.6157407894273,
+          "integrity": 0,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 1.894598141043699,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 1.894598141043699
+        },
+        "siege-2-916": {
+          "id": "siege-2-916",
+          "name": "Wave 2 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -8866.382361227636,
+            "y": 1535.4002952209964
+          },
+          "speed": 0.6108214928534611,
+          "integrity": 0.909534244436507,
+          "armed": 5,
+          "thrust": 9333.809511662428,
+          "combat": {
+            "shots": 117,
+            "shieldDamage": 990.1869072813788,
+            "hullDamage": 4063.697598066371,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 43,
+            "secondaryShots": 74,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 287.2
+          },
+          "damageDealt": 5053.884505347747
+        },
+        "siege-3-1730": {
+          "id": "siege-3-1730",
+          "name": "Wave 3 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -8454.685839127695,
+            "y": -5505.744499855453
+          },
+          "speed": 66.70509157990418,
+          "integrity": 0.8586820546602518,
+          "armed": 3,
+          "thrust": 0,
+          "combat": {
+            "shots": 133,
+            "shieldDamage": 2965.657536284042,
+            "hullDamage": 8487.741691446125,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 62,
+            "secondaryShots": 71,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 320.1666666666667
+          },
+          "damageDealt": 11453.399227730155,
+          "push": {
+            "wreck": "b6-f2509",
+            "goal": {
+              "x": 0,
+              "y": 0
+            },
+            "phase": "approach",
+            "began": 229.83333333333334
+          }
+        },
+        "siege-4-2890": {
+          "id": "siege-4-2890",
+          "name": "Wave 4 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -7241.728789013718,
+            "y": 3130.040014758234
+          },
+          "speed": 17.750481130541885,
+          "integrity": 0.9328907375325767,
+          "armed": 6,
+          "thrust": 9333.809511662428,
+          "combat": {
+            "shots": 30,
+            "shieldDamage": 200.72251377001587,
+            "hullDamage": 614.5080749731293,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 15,
+            "secondaryShots": 15,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 347.73333333333335
+          },
+          "damageDealt": 815.2305887431452,
+          "push": {
+            "wreck": "b6-f2509",
+            "goal": {
+              "x": 0,
+              "y": 0
+            },
+            "phase": "approach",
+            "began": 215.83333333333334
+          }
+        },
+        "siege-5-4523": {
+          "id": "siege-5-4523",
+          "name": "Wave 5 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -7505.3743589959,
+            "y": 2258.9956865782283
+          },
+          "speed": 84.95907985790538,
+          "integrity": 0.8409661362749832,
+          "armed": 5,
+          "thrust": 9333.809511662428,
+          "combat": {
+            "shots": 107,
+            "shieldDamage": 354.10877427142685,
+            "hullDamage": 6039.464111199976,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 23,
+            "secondaryShots": 84,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 332.8
+          },
+          "damageDealt": 6393.572885471401
+        },
+        "siege-6-6689": {
+          "id": "siege-6-6689",
+          "name": "Wave 6 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -7648.054234501302,
+            "y": 2743.4812545801337
+          },
+          "speed": 40.16080131588155,
+          "integrity": 1,
+          "armed": 8,
+          "thrust": 9333.809511662428,
+          "combat": {
+            "shots": 15,
+            "shieldDamage": 46.33627061463733,
+            "hullDamage": 433.45219017779795,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 9,
+            "secondaryShots": 6,
+            "blocked": "No observed contact in an unobstructed mount arc",
+            "lastVolley": 349.1333333333333
+          },
+          "damageDealt": 479.7884607924353,
+          "push": {
+            "wreck": "b6-f2509",
+            "goal": {
+              "x": 0,
+              "y": 0
+            },
+            "phase": "approach",
+            "began": 275.0333333333333
+          }
+        },
+        "siege-7-9102": {
+          "id": "siege-7-9102",
+          "name": "Wave 7 / Wreck Driver",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -17679.569184696782,
+            "y": -4151.725129481548
+          },
+          "speed": 208.00729991150348,
+          "integrity": 0.9994566566212001,
+          "armed": 8,
+          "thrust": 9333.809511662428,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 38.82971951100273,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0,
+            "blocked": "No observed contact in an unobstructed mount arc"
+          },
+          "damageDealt": 38.82971951100273,
+          "push": {
+            "wreck": "b6-f2509",
+            "goal": {
+              "x": 0,
+              "y": 0
+            },
+            "phase": "approach",
+            "began": 338.6333333333333
+          }
+        },
+        "siege-5-4523-f9508": {
+          "id": "siege-5-4523-f9508",
+          "name": "Wave 5 / Wreck Driver · fragment",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -7487.664530739512,
+            "y": 2116.428595527672
+          },
+          "speed": 68.02383357171404,
+          "integrity": 0.6055136924397677,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 1.8199527034966216,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0
+          },
+          "damageDealt": 1.8199527034966216
+        },
+        "siege-4-2890-f9946": {
+          "id": "siege-4-2890-f9946",
+          "name": "Wave 4 / Wreck Driver · fragment",
+          "team": 1,
+          "hull": "mule",
+          "lastSample": 353,
+          "position": {
+            "x": -7022.698620680663,
+            "y": 3271.3535911342688
+          },
+          "speed": 20.609571187013426,
+          "integrity": 0.4020731053683269,
+          "armed": 0,
+          "thrust": 0,
+          "combat": {
+            "shots": 0,
+            "shieldDamage": 0,
+            "hullDamage": 0,
+            "ionDrain": 0,
+            "supportSeconds": 0,
+            "primaryShots": 0,
+            "secondaryShots": 0
+          },
+          "damageDealt": 0
+        }
+      },
+      "progressSeconds": 345,
+      "seconds": 353.3,
+      "wallSeconds": 330.015667441,
+      "completed": false,
+      "truncated": true,
+      "ended": false,
+      "winner": null,
+      "objective": {
+        "kind": "survival",
+        "title": "LASTLIGHT · HOLD AGAINST THE SIEGE",
+        "point": {
+          "x": -330,
+          "y": 0
+        },
+        "radius": 350,
+        "targetRoot": "b1",
+        "payloadId": 1757,
+        "duration": 600,
+        "progress": [
+          353.3,
+          0
+        ],
+        "contested": false,
+        "deadline": 1000000000
+      },
+      "siege": {
+        "wave": 7,
+        "next": 385,
+        "interval": 55,
+        "activeLimit": 56,
+        "deferred": 0,
+        "arrived": 51,
+        "targetRoot": "b1"
+      },
+      "headlessStepMs": {
+        "count": 10599,
+        "mean": 31.12029905774134,
+        "p50": 17.449076999997487,
+        "p95": 114.61247699998785,
+        "p99": 184.24390400000266,
+        "max": 284.4562830000068,
+        "overBudget": 3080
+      },
+      "headlessFinal30SecondsMs": {
+        "count": 900,
+        "mean": 79.03911561777744,
+        "p50": 62.346993000013754,
+        "p95": 209.51592400000663,
+        "p99": 226.8867939999909,
+        "max": 284.4562830000068,
+        "overBudget": 619
+      },
+      "peakBodies": 364,
+      "peakParts": 17595,
+      "peakProjectiles": 127,
+      "finalBodies": 364,
+      "finalRocks": 156,
+      "metrics": {
+        "shots": 9792,
+        "hits": 7768,
+        "splits": 222,
+        "partsLost": 4834,
+        "rejected": 0,
+        "collisions": 543,
+        "collisionDamage": 67511.17656194727,
+        "intercepted": 1,
+        "repaired": 0,
+        "underShieldHits": 1112,
+        "craftLaunched": 84,
+        "weakpointRuns": 195,
+        "friendlyCollisionDamage": 20920.274687263078,
+        "shieldSuppressed": 393,
+        "energyDrained": 13977.11086713413,
+        "waves": 6,
+        "wingSorties": 16,
+        "weakpointReleases": 17,
+        "grappleSeconds": 2.0000000000000027,
+        "grappleImpulse": 11064.129237437424,
+        "rockDamage": 5.7999202004739345,
+        "debrisImpacts": 2,
+        "debrisDamage": 437.153894034258,
+        "debrisStationDamage": 437.153894034258
+      },
+      "sampledLaunchedRoots": 84,
+      "sampledWingRootsFired": 48,
+      "lastSampledLaunch": 351
+    }
+  ],
+  "note": "Shared-runner headless simulation, not FPS or cost-matched balance. Every fixed tick has the same rules. No rendering, hidden fidelity changes, free reinforcements for defenders, or scripted station destruction. Per-ship records use one-second samples and can miss ephemeral fragments. Friendly collision totals include a faction-owned wreck intentionally driven into another vessel of its old faction; attributed debris damage is reported separately."
+}

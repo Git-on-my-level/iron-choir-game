@@ -1,0 +1,549 @@
+{
+  "build": {
+    "version": "0.13.0",
+    "sourceHash": "238cdf9867861259e6cd41c3a72a659b4796a4fae2e72805be8991db969458c5",
+    "artifactHash": "d5d3aaa6970d629cd469f9162ba772247d3a9a692789b558f7b333cf288f94be"
+  },
+  "scope": "615-check managed-environment gate plus final deterministic integration audits. No win-rate or platform-launch certification.",
+  "gate": false,
+  "coreAndBrowserChecks": 615,
+  "browserChecks": 96,
+  "balanceChecks": 45,
+  "exhaustiveFittings": 5280,
+  "operationRuns": [
+    {
+      "mode": "ebbandrend",
+      "seed": 42,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 1461,
+        "hits": 2710,
+        "splits": 92,
+        "partsLost": 1822,
+        "rejected": 0,
+        "collisions": 364,
+        "collisionDamage": 38729.75048778551,
+        "intercepted": 14,
+        "repaired": 28116.780424550754,
+        "tacticalSwitches": 78,
+        "passiveRepaired": 5660.819453442882,
+        "regenRecharged": 25755.102243984078,
+        "burstRepaired": 22455.96097110779,
+        "regrownParts": 269,
+        "regrownMass": 1820.8650000000007,
+        "biomassSpent": 15173.874999999978,
+        "regenWorkSpent": 28155.38700914419,
+        "energyDrained": 2352,
+        "meleeShieldDamage": 11915.926743736,
+        "rockDamage": 13583.152823508131,
+        "defenseShots": 109,
+        "meleeHits": 1453,
+        "meleeHullDamage": 86654.52433338728,
+        "underShieldHits": 1392,
+        "friendlyCollisionDamage": 7031.051408780146,
+        "friendlyFragmentCollisionDamage": 590.1030145499969,
+        "screenAbsorbed": 9962.54235759415,
+        "friendlyFleetCollisionDamage": 6440.948394230146,
+        "rocksFractured": 9
+      },
+      "recoveryTransitions": [
+        {
+          "time": 9,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 27,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 31,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 36,
+          "id": "b7",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 49,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 49,
+          "id": "b7",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        }
+      ]
+    },
+    {
+      "mode": "glassandiron",
+      "seed": 42,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 446,
+        "hits": 969,
+        "splits": 43,
+        "partsLost": 565,
+        "rejected": 0,
+        "collisions": 48,
+        "collisionDamage": 1681.4358591214054,
+        "intercepted": 0,
+        "repaired": 0,
+        "tacticalSwitches": 10,
+        "underShieldHits": 231,
+        "friendlyCollisionDamage": 999.8964711981982,
+        "friendlyFragmentCollisionDamage": 999.8964711981982,
+        "defenseShots": 33
+      },
+      "recoveryTransitions": []
+    },
+    {
+      "mode": "firsthunger",
+      "seed": 42,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 2351,
+        "hits": 2623,
+        "splits": 98,
+        "partsLost": 3251,
+        "rejected": 0,
+        "collisions": 240,
+        "collisionDamage": 80116.46969888508,
+        "intercepted": 193,
+        "repaired": 55774.40782022184,
+        "tacticalSwitches": 154,
+        "weakpointRuns": 16,
+        "passiveRepaired": 15470.779313612386,
+        "regenRecharged": 19537.822948971185,
+        "burstRepaired": 39409.05747686229,
+        "regenWorkSpent": 49035.94691225513,
+        "regrownParts": 470,
+        "regrownMass": 2906.1949999999947,
+        "biomassSpent": 25112.862696416465,
+        "underShieldHits": 88,
+        "screenAbsorbed": 1290.7226214471489,
+        "friendlyCollisionDamage": 6891.223780645416,
+        "friendlyFragmentCollisionDamage": 786.7468042529928,
+        "rockDamage": 10708.807850763407,
+        "craftLaunched": 11,
+        "meleeShieldDamage": 1561.025201515639,
+        "wingSorties": 2,
+        "meleeHits": 327,
+        "meleeHullDamage": 10342.213492840065,
+        "defenseShots": 236,
+        "friendlyFleetCollisionDamage": 6104.476976392423,
+        "weakpointReleases": 4,
+        "rocksFractured": 1
+      },
+      "recoveryTransitions": [
+        {
+          "time": 8,
+          "id": "r10",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 18,
+          "id": "r14",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 22,
+          "id": "r7",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 22,
+          "id": "r8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 27,
+          "id": "r11",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 32,
+          "id": "r9",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 34,
+          "id": "r14",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 40,
+          "id": "r7",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 40,
+          "id": "r8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 45,
+          "id": "r11",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 47,
+          "id": "r12",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 50,
+          "id": "r9",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 51,
+          "id": "r14",
+          "hull": "gnath",
+          "from": "ram",
+          "to": "recover"
+        },
+        {
+          "time": 54,
+          "id": "r8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 56,
+          "id": "r13",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 59,
+          "id": "r11",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 64,
+          "id": "r9",
+          "hull": "gnath",
+          "from": "ram",
+          "to": "recover"
+        },
+        {
+          "time": 66,
+          "id": "r6",
+          "hull": "vesper",
+          "from": "engage",
+          "to": "recover"
+        },
+        {
+          "time": 66,
+          "id": "r12",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 69,
+          "id": "r14",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 72,
+          "id": "r8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 73,
+          "id": "r11",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 74,
+          "id": "r13",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 83,
+          "id": "r9",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        }
+      ]
+    },
+    {
+      "mode": "sporegarden",
+      "seed": 42,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 1037,
+        "hits": 1319,
+        "splits": 44,
+        "partsLost": 1443,
+        "rejected": 0,
+        "collisions": 94,
+        "collisionDamage": 23310.887369845135,
+        "intercepted": 10,
+        "repaired": 21814.21311245675,
+        "tacticalSwitches": 167,
+        "passiveRepaired": 1814.1355574063007,
+        "regenRecharged": 19135.37690850585,
+        "burstRepaired": 20000.077555050495,
+        "regenWorkSpent": 24197.477180389767,
+        "regrownParts": 224,
+        "regrownMass": 1534.505,
+        "biomassSpent": 12787.541666666666,
+        "rockDamage": 8246.191207272374,
+        "meleeShieldDamage": 852.7166646354443,
+        "underShieldHits": 71,
+        "meleeHits": 71,
+        "meleeHullDamage": 2204.314624354744,
+        "screenAbsorbed": 19.04406731647082,
+        "defenseShots": 107,
+        "friendlyCollisionDamage": 839.1993073363053,
+        "friendlyFragmentCollisionDamage": 146.81223026411524,
+        "friendlyFleetCollisionDamage": 692.3870770721903,
+        "rocksFractured": 5
+      },
+      "recoveryTransitions": [
+        {
+          "time": 12,
+          "id": "b5",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 18,
+          "id": "b7",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 22,
+          "id": "b5",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 30,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 36,
+          "id": "b7",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 48,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "ram"
+        },
+        {
+          "time": 52,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 60,
+          "id": "b2",
+          "hull": "vesper",
+          "from": "engage",
+          "to": "recover"
+        },
+        {
+          "time": 70,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 81,
+          "id": "b2",
+          "hull": "vesper",
+          "from": "recover",
+          "to": "engage"
+        }
+      ]
+    },
+    {
+      "mode": "ebbandrend",
+      "seed": 17,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 1241,
+        "hits": 2179,
+        "splits": 100,
+        "partsLost": 1776,
+        "rejected": 0,
+        "collisions": 214,
+        "collisionDamage": 45485.518896490044,
+        "intercepted": 7,
+        "repaired": 20435.162909183415,
+        "tacticalSwitches": 78,
+        "passiveRepaired": 4217.616432941609,
+        "regenRecharged": 16002.80213595609,
+        "burstRepaired": 16217.546476241765,
+        "regrownParts": 206,
+        "regrownMass": 1195.6450000000004,
+        "biomassSpent": 9963.708333333338,
+        "regenWorkSpent": 20289.75737461749,
+        "energyDrained": 2016,
+        "meleeShieldDamage": 5647.250971758356,
+        "rockDamage": 14693.543410405673,
+        "defenseShots": 78,
+        "underShieldHits": 845,
+        "meleeHits": 1038,
+        "meleeHullDamage": 59785.780496658976,
+        "friendlyCollisionDamage": 851.2817581515493,
+        "friendlyFragmentCollisionDamage": 450.42915827332956,
+        "screenAbsorbed": 5290.284237017761,
+        "rocksFractured": 10,
+        "friendlyFleetCollisionDamage": 400.85259987821996
+      },
+      "recoveryTransitions": [
+        {
+          "time": 9,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 19,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 27,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 37,
+          "id": "b6",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        },
+        {
+          "time": 42,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "melee",
+          "to": "recover"
+        },
+        {
+          "time": 60,
+          "id": "b8",
+          "hull": "gnath",
+          "from": "recover",
+          "to": "melee"
+        }
+      ]
+    },
+    {
+      "mode": "glassandiron",
+      "seed": 17,
+      "seconds": 90,
+      "complete": true,
+      "metrics": {
+        "shots": 477,
+        "hits": 988,
+        "splits": 41,
+        "partsLost": 582,
+        "rejected": 0,
+        "collisions": 54,
+        "collisionDamage": 3986.621807559645,
+        "intercepted": 0,
+        "repaired": 0,
+        "tacticalSwitches": 9,
+        "underShieldHits": 204,
+        "friendlyCollisionDamage": 2042.974808088464,
+        "friendlyFragmentCollisionDamage": 2042.974808088464,
+        "defenseShots": 41,
+        "rockDamage": 593.3091583099399
+      },
+      "recoveryTransitions": []
+    }
+  ],
+  "duelRuns": {
+    "current": 10,
+    "baseline": 10,
+    "allWithinWallLimit": true
+  },
+  "rebuildEmittedFiles": 51,
+  "transportAccepted": false
+}

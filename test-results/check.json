@@ -1,0 +1,143 @@
+{
+  "passed": 682,
+  "total": 682,
+  "durationMs": 242483,
+  "gate": false,
+  "mechanicsAndRenderingVerified": true,
+  "browserMode": "managed",
+  "build": {
+    "version": "0.14.0",
+    "sourceHash": "6fb0eee556933621891a4d61c8ce8fdc7d15aee75e0d059d2a02e552b4543b10",
+    "artifactHash": "38c6dac851f507387fff2d0e0cb03be65c2c89749752c91d2641ecb1774f1ee0"
+  },
+  "runtime": "v22.16.0",
+  "runs": [
+    {
+      "name": "build",
+      "passed": true,
+      "ms": 3925,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "sdk-types",
+      "passed": true,
+      "ms": 3375,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "polish",
+      "passed": true,
+      "ms": 7132,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "core",
+      "passed": true,
+      "ms": 14626,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "mcp",
+      "passed": true,
+      "ms": 5079,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "foundations",
+      "passed": true,
+      "ms": 18488,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "ms": 4855,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "capitals",
+      "passed": true,
+      "ms": 24959,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "alien",
+      "passed": true,
+      "ms": 7371,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "assault",
+      "passed": true,
+      "ms": 9398,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "endurance",
+      "passed": true,
+      "ms": 12640,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "tactics",
+      "passed": true,
+      "ms": 6088,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "living",
+      "passed": true,
+      "ms": 8315,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "unit-ai",
+      "passed": true,
+      "ms": 9300,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "expansion",
+      "passed": true,
+      "ms": 4864,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "balance",
+      "passed": true,
+      "ms": 2894,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "contracts",
+      "passed": true,
+      "ms": 4179,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "rendering",
+      "passed": true,
+      "ms": 107161,
+      "code": 0,
+      "timedOut": false
+    }
+  ],
+  "note": "Explicit managed-environment exception: renderer/behavior checked, actual file/HTTP browser navigation not certified. Normal gate requires both transports."
+}

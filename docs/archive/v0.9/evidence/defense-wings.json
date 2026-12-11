@@ -1,0 +1,423 @@
+{
+  "build": {
+    "version": "0.9.0",
+    "sourceHash": "cb2f9912d5bcebdd71efcfc6b888c315858cc86f561ba7ef7c11be971f077e3e",
+    "artifactHash": "b72d87f71e08170454367fa1a825f79130cb848b93e7257b1316bab30f7ba15a"
+  },
+  "scenario": "reactorrun",
+  "seed": 42,
+  "requestedSeconds": 180,
+  "completedSeconds": 115.3,
+  "ended": true,
+  "winner": 0,
+  "wallMs": 39911.685343,
+  "truncated": false,
+  "note": "Stock captains, real combat. Per-physical-body cumulative maxima retain fired contributions after deletion without counting a root twice as a distinct launched craft. Objective tracks the original payload ID, not a nearby surviving reactor.",
+  "snapshots": [
+    {
+      "time": 0,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 0,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 10,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 0,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 20,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 8,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 30,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 8,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 40,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 16,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 50,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 16,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 60,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 0,
+      "firedRoots": 0
+    },
+    {
+      "time": 70,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 4,
+      "firedRoots": 2
+    },
+    {
+      "time": 80,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 39,
+      "firedRoots": 9
+    },
+    {
+      "time": 90,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 4203.373120545319,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 47,
+      "firedRoots": 10
+    },
+    {
+      "time": 100,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 3147.3731205453187,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 47,
+      "firedRoots": 10
+    },
+    {
+      "time": 110,
+      "objectivePart": {
+        "id": 1801,
+        "body": "r1",
+        "present": true,
+        "hp": 2943.3731205453187,
+        "maxHp": 4203.373120545319
+      },
+      "launched": 24,
+      "wingShots": 103,
+      "firedRoots": 16
+    },
+    {
+      "time": 115.3,
+      "objectivePart": {
+        "id": 1801,
+        "present": false,
+        "hp": 0,
+        "maxHp": null
+      },
+      "launched": 24,
+      "wingShots": 144,
+      "firedRoots": 22
+    }
+  ],
+  "physicalBodies": [
+    {
+      "id": "wing-26",
+      "root": "wing-26",
+      "mother": "r1",
+      "shots": 0,
+      "primary": 0,
+      "shield": 0,
+      "hull": 0
+    },
+    {
+      "id": "wing-27",
+      "root": "wing-27",
+      "mother": "r1",
+      "shots": 8,
+      "primary": 8,
+      "shield": 51.56740313551141,
+      "hull": 215.6448645411768
+    },
+    {
+      "id": "wing-28",
+      "root": "wing-28",
+      "mother": "r1",
+      "shots": 16,
+      "primary": 16,
+      "shield": 119.6689176390106,
+      "hull": 357.5856605661924
+    },
+    {
+      "id": "wing-29",
+      "root": "wing-29",
+      "mother": "r1",
+      "shots": 16,
+      "primary": 16,
+      "shield": 95.23064041423636,
+      "hull": 202.28315025104817
+    },
+    {
+      "id": "wing-30",
+      "root": "wing-30",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 2.1530695287937354,
+      "hull": 96.45836834345526
+    },
+    {
+      "id": "wing-31",
+      "root": "wing-31",
+      "mother": "r1",
+      "shots": 6,
+      "primary": 6,
+      "shield": 0,
+      "hull": 48.96
+    },
+    {
+      "id": "wing-32",
+      "root": "wing-32",
+      "mother": "r1",
+      "shots": 7,
+      "primary": 7,
+      "shield": 68,
+      "hull": 58.480000000000004
+    },
+    {
+      "id": "wing-33",
+      "root": "wing-33",
+      "mother": "r1",
+      "shots": 6,
+      "primary": 6,
+      "shield": 0,
+      "hull": 71.88853025756822
+    },
+    {
+      "id": "wing-82",
+      "root": "wing-82",
+      "mother": "r1",
+      "shots": 2,
+      "primary": 2,
+      "shield": 3.588449214656225,
+      "hull": 46.37631656544751
+    },
+    {
+      "id": "wing-83",
+      "root": "wing-83",
+      "mother": "r1",
+      "shots": 10,
+      "primary": 10,
+      "shield": 149.0940650897531,
+      "hull": 96.77227313537776
+    },
+    {
+      "id": "wing-84",
+      "root": "wing-84",
+      "mother": "r1",
+      "shots": 2,
+      "primary": 2,
+      "shield": 0.8668789126429367,
+      "hull": 2.258067132941413
+    },
+    {
+      "id": "wing-85",
+      "root": "wing-85",
+      "mother": "r1",
+      "shots": 10,
+      "primary": 10,
+      "shield": 34.71768984293124,
+      "hull": 70.70446355153273
+    },
+    {
+      "id": "wing-86",
+      "root": "wing-86",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 0.8373048167531195,
+      "hull": 96
+    },
+    {
+      "id": "wing-87",
+      "root": "wing-87",
+      "mother": "r1",
+      "shots": 7,
+      "primary": 7,
+      "shield": 35.43537968586249,
+      "hull": 106.20557347015827
+    },
+    {
+      "id": "wing-88",
+      "root": "wing-88",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 10.258067132941413,
+      "hull": 57.74193286705859
+    },
+    {
+      "id": "wing-89",
+      "root": "wing-89",
+      "mother": "r1",
+      "shots": 10,
+      "primary": 10,
+      "shield": 87.19820329841082,
+      "hull": 133.0572936251442
+    },
+    {
+      "id": "wing-144",
+      "root": "wing-144",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 8.813268945203188,
+      "hull": 0
+    },
+    {
+      "id": "wing-145",
+      "root": "wing-145",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 7.504471757093612,
+      "hull": 50.274470177823844
+    },
+    {
+      "id": "wing-146",
+      "root": "wing-146",
+      "mother": "r1",
+      "shots": 8,
+      "primary": 8,
+      "shield": 0.8949269944831842,
+      "hull": 281.0174973816488
+    },
+    {
+      "id": "wing-147",
+      "root": "wing-147",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 13.792218684284018,
+      "hull": 48.54960254731551
+    },
+    {
+      "id": "wing-148",
+      "root": "wing-148",
+      "mother": "r1",
+      "shots": 0,
+      "primary": 0,
+      "shield": 0,
+      "hull": 0
+    },
+    {
+      "id": "wing-149",
+      "root": "wing-149",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 0,
+      "hull": 107.44000000000001
+    },
+    {
+      "id": "wing-150",
+      "root": "wing-150",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 0.17337578252858743,
+      "hull": 0
+    },
+    {
+      "id": "wing-151",
+      "root": "wing-151",
+      "mother": "r1",
+      "shots": 4,
+      "primary": 4,
+      "shield": 0,
+      "hull": 52.480000000000004
+    }
+  ],
+  "metrics": {
+    "shots": 400,
+    "hits": 403,
+    "splits": 3,
+    "partsLost": 881,
+    "rejected": 0,
+    "collisions": 8,
+    "collisionDamage": 624.9274429445416,
+    "intercepted": 0,
+    "repaired": 0,
+    "weakpointRuns": 34,
+    "underShieldHits": 222,
+    "craftLaunched": 24,
+    "defenseShots": 16,
+    "waves": 2,
+    "weakpointReleases": 5,
+    "wingSorties": 1,
+    "friendlyCollisionDamage": 570.3520898018579
+  }
+}

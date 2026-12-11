@@ -1,0 +1,1054 @@
+{
+  "build": {
+    "version": "0.7.0",
+    "sourceHash": "f3a98b9a9221011150655154d9042ea4a3fa0241fc58d58cdcc80298c4cd3250",
+    "artifactHash": "b13aa5ce8ec95f80b6497a2311176e4771f6511f0ee15adff97f2a2bf8d67ee4"
+  },
+  "environment": {
+    "runtime": "v22.16.0",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCPUs": 5,
+    "platform": "linux"
+  },
+  "profiles": [
+    {
+      "mode": "reactorrun",
+      "seed": 42,
+      "requestedTicks": 600,
+      "completed": true,
+      "simulatedWindow": [
+        2,
+        22
+      ],
+      "headlessStepMs": {
+        "count": 600,
+        "mean": 1.351029893333336,
+        "p50": 1.1722489999999652,
+        "p95": 2.4872219999999743,
+        "p99": 3.7113389999999526,
+        "max": 4.977588999999966,
+        "over33ms": 0
+      },
+      "bodies": 9,
+      "rocks": 154,
+      "parts": 2635,
+      "metrics": {
+        "shots": 0,
+        "hits": 0,
+        "splits": 0,
+        "partsLost": 0,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 6
+      }
+    },
+    {
+      "mode": "carrier",
+      "seed": 42,
+      "requestedTicks": 600,
+      "completed": true,
+      "simulatedWindow": [
+        2,
+        22
+      ],
+      "headlessStepMs": {
+        "count": 600,
+        "mean": 4.00258479333333,
+        "p50": 3.275915000000168,
+        "p95": 7.24416999999994,
+        "p99": 13.372894999999971,
+        "max": 24.373891000000185,
+        "over33ms": 0
+      },
+      "bodies": 18,
+      "rocks": 151,
+      "parts": 4679,
+      "metrics": {
+        "shots": 269,
+        "hits": 242,
+        "splits": 2,
+        "partsLost": 208,
+        "rejected": 0,
+        "collisions": 44,
+        "collisionDamage": 6025.68184781758,
+        "intercepted": 0,
+        "repaired": 0,
+        "underShieldHits": 51,
+        "craftLaunched": 6,
+        "weakpointRuns": 1
+      }
+    },
+    {
+      "mode": "halo",
+      "seed": 42,
+      "requestedTicks": 600,
+      "completed": true,
+      "simulatedWindow": [
+        2,
+        22
+      ],
+      "headlessStepMs": {
+        "count": 600,
+        "mean": 3.090964308333317,
+        "p50": 2.7345830000003843,
+        "p95": 4.959029999999984,
+        "p99": 6.146292999999787,
+        "max": 7.334475000000566,
+        "over33ms": 0
+      },
+      "bodies": 14,
+      "rocks": 152,
+      "parts": 3538,
+      "metrics": {
+        "shots": 15,
+        "hits": 6,
+        "splits": 0,
+        "partsLost": 2,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 7,
+        "underShieldHits": 1
+      }
+    },
+    {
+      "mode": "skirmish",
+      "seed": 42,
+      "requestedTicks": 600,
+      "completed": true,
+      "simulatedWindow": [
+        2,
+        22
+      ],
+      "headlessStepMs": {
+        "count": 600,
+        "mean": 6.582457861666676,
+        "p50": 4.295215000000098,
+        "p95": 16.939206000000013,
+        "p99": 24.16358599999967,
+        "max": 33.28197699999964,
+        "over33ms": 0
+      },
+      "bodies": 49,
+      "rocks": 158,
+      "parts": 7260,
+      "metrics": {
+        "shots": 513,
+        "hits": 379,
+        "splits": 13,
+        "partsLost": 243,
+        "rejected": 0,
+        "collisions": 22,
+        "collisionDamage": 1740.2620644156186,
+        "intercepted": 2,
+        "repaired": 233.28774475314438,
+        "friendlyCollisionDamage": 970.7168153265471,
+        "rockDamage": 2000.1819905566363,
+        "underShieldHits": 41,
+        "rocksFractured": 1
+      }
+    }
+  ],
+  "rollouts": [
+    {
+      "mode": "reactorrun",
+      "seed": 42,
+      "requestedSeconds": 120,
+      "seconds": 50,
+      "wallSeconds": 2.8839204469999986,
+      "completed": true,
+      "truncated": false,
+      "winner": 0,
+      "objective": {
+        "kind": "reactor",
+        "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+        "point": {
+          "x": -330,
+          "y": 0
+        },
+        "radius": 300,
+        "targetRoot": "r1",
+        "payloadId": 1757,
+        "duration": 1261.0119361635955,
+        "progress": [
+          1261.0119361635955,
+          0
+        ],
+        "contested": false,
+        "deadline": 360,
+        "outcome": "success"
+      },
+      "metrics": {
+        "shots": 39,
+        "hits": 36,
+        "splits": 0,
+        "partsLost": 593,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 10,
+        "waves": 1,
+        "underShieldHits": 6,
+        "weakpointReleases": 1
+      },
+      "launchedRoots": 0,
+      "wingRootsFired": 0,
+      "wingRootsDealtDamage": 0,
+      "lastLaunch": 0,
+      "carrierSafety": {},
+      "launchTimeline": [],
+      "timeline": [
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 6
+          },
+          "carriers": []
+        },
+        {
+          "time": 50,
+          "metrics": {
+            "shots": 39,
+            "hits": 36,
+            "splits": 0,
+            "partsLost": 593,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 10,
+            "waves": 1,
+            "underShieldHits": 6,
+            "weakpointReleases": 1
+          },
+          "carriers": []
+        }
+      ]
+    },
+    {
+      "mode": "reactorrun",
+      "seed": 71,
+      "requestedSeconds": 120,
+      "seconds": 50,
+      "wallSeconds": 2.8053026599999993,
+      "completed": true,
+      "truncated": false,
+      "winner": 0,
+      "objective": {
+        "kind": "reactor",
+        "title": "BREACH THE EXPOSED CONTAINMENT CORE",
+        "point": {
+          "x": -330,
+          "y": 0
+        },
+        "radius": 300,
+        "targetRoot": "r1",
+        "payloadId": 1757,
+        "duration": 1261.0119361635955,
+        "progress": [
+          1261.0119361635955,
+          0
+        ],
+        "contested": false,
+        "deadline": 360,
+        "outcome": "success"
+      },
+      "metrics": {
+        "shots": 39,
+        "hits": 36,
+        "splits": 0,
+        "partsLost": 593,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 10,
+        "waves": 1,
+        "underShieldHits": 6,
+        "weakpointReleases": 1
+      },
+      "launchedRoots": 0,
+      "wingRootsFired": 0,
+      "wingRootsDealtDamage": 0,
+      "lastLaunch": 0,
+      "carrierSafety": {},
+      "launchTimeline": [],
+      "timeline": [
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 0,
+            "hits": 0,
+            "splits": 0,
+            "partsLost": 0,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 6
+          },
+          "carriers": []
+        },
+        {
+          "time": 50,
+          "metrics": {
+            "shots": 39,
+            "hits": 36,
+            "splits": 0,
+            "partsLost": 593,
+            "rejected": 0,
+            "collisions": 0,
+            "collisionDamage": 0,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 10,
+            "waves": 1,
+            "underShieldHits": 6,
+            "weakpointReleases": 1
+          },
+          "carriers": []
+        }
+      ]
+    },
+    {
+      "mode": "carrier",
+      "seed": 42,
+      "requestedSeconds": 180,
+      "seconds": 180,
+      "wallSeconds": 45.14220763400001,
+      "completed": true,
+      "truncated": false,
+      "winner": null,
+      "metrics": {
+        "shots": 2770,
+        "hits": 2556,
+        "splits": 34,
+        "partsLost": 1658,
+        "rejected": 0,
+        "collisions": 577,
+        "collisionDamage": 44537.75821528302,
+        "intercepted": 2,
+        "repaired": 0,
+        "underShieldHits": 453,
+        "craftLaunched": 43,
+        "weakpointRuns": 41,
+        "wingSorties": 6,
+        "friendlyCollisionDamage": 20495.118053084178,
+        "rockDamage": 286.496854793382,
+        "weakpointReleases": 5,
+        "reserveLost": 4
+      },
+      "launchedRoots": 43,
+      "wingRootsFired": 27,
+      "wingRootsDealtDamage": 38,
+      "lastLaunch": 175,
+      "carrierSafety": {
+        "b1": {
+          "maxHomeDistance": 0.4312626587036175,
+          "minBoundaryClearance": 1901.935968547025,
+          "outsideSamples": 0,
+          "samples": 180
+        },
+        "r1": {
+          "maxHomeDistance": 0,
+          "minBoundaryClearance": 1941.2601088072893,
+          "outsideSamples": 0,
+          "samples": 180
+        }
+      },
+      "launchTimeline": [
+        {
+          "root": "wing-127",
+          "time": 13
+        },
+        {
+          "root": "wing-128",
+          "time": 13
+        },
+        {
+          "root": "wing-129",
+          "time": 13
+        },
+        {
+          "root": "wing-204",
+          "time": 18
+        },
+        {
+          "root": "wing-205",
+          "time": 18
+        },
+        {
+          "root": "wing-206",
+          "time": 18
+        },
+        {
+          "root": "wing-315",
+          "time": 25
+        },
+        {
+          "root": "wing-316",
+          "time": 25
+        },
+        {
+          "root": "wing-317",
+          "time": 25
+        },
+        {
+          "root": "wing-499",
+          "time": 35
+        },
+        {
+          "root": "wing-500",
+          "time": 35
+        },
+        {
+          "root": "wing-501",
+          "time": 35
+        },
+        {
+          "root": "wing-557",
+          "time": 38
+        },
+        {
+          "root": "wing-558",
+          "time": 38
+        },
+        {
+          "root": "wing-559",
+          "time": 38
+        },
+        {
+          "root": "wing-797",
+          "time": 50
+        },
+        {
+          "root": "wing-798",
+          "time": 50
+        },
+        {
+          "root": "wing-799",
+          "time": 50
+        },
+        {
+          "root": "wing-826",
+          "time": 52
+        },
+        {
+          "root": "wing-827",
+          "time": 52
+        },
+        {
+          "root": "wing-828",
+          "time": 52
+        },
+        {
+          "root": "wing-1040",
+          "time": 63
+        },
+        {
+          "root": "wing-1041",
+          "time": 63
+        },
+        {
+          "root": "wing-1042",
+          "time": 63
+        },
+        {
+          "root": "wing-1175",
+          "time": 71
+        },
+        {
+          "root": "wing-1246",
+          "time": 75
+        },
+        {
+          "root": "wing-1402",
+          "time": 85
+        },
+        {
+          "root": "wing-1439",
+          "time": 87
+        },
+        {
+          "root": "wing-1502",
+          "time": 90
+        },
+        {
+          "root": "wing-1597",
+          "time": 95
+        },
+        {
+          "root": "wing-1720",
+          "time": 102
+        },
+        {
+          "root": "wing-1745",
+          "time": 104
+        },
+        {
+          "root": "wing-1802",
+          "time": 107
+        },
+        {
+          "root": "wing-1958",
+          "time": 115
+        },
+        {
+          "root": "wing-2068",
+          "time": 120
+        },
+        {
+          "root": "wing-2154",
+          "time": 125
+        },
+        {
+          "root": "wing-2187",
+          "time": 127
+        },
+        {
+          "root": "wing-2410",
+          "time": 142
+        },
+        {
+          "root": "wing-2532",
+          "time": 154
+        },
+        {
+          "root": "wing-2577",
+          "time": 157
+        },
+        {
+          "root": "wing-2606",
+          "time": 159
+        },
+        {
+          "root": "wing-2758",
+          "time": 174
+        },
+        {
+          "root": "wing-2771",
+          "time": 175
+        }
+      ],
+      "timeline": [
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 388,
+            "hits": 356,
+            "splits": 3,
+            "partsLost": 241,
+            "rejected": 0,
+            "collisions": 44,
+            "collisionDamage": 6025.68184781758,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 64,
+            "craftLaunched": 9,
+            "weakpointRuns": 3
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.740027650495,
+                "y": -1043.6510661707675
+              },
+              "integrity": 1.0000000000000002,
+              "flight": {
+                "bays": 3,
+                "stock": 30,
+                "active": 6,
+                "available": 3,
+                "mode": "auto",
+                "progress": 0.45555555555555477,
+                "reason": "Flight deck cycling · supplied by weapon bus",
+                "phase": "muster",
+                "sorties": 0,
+                "mustering": 6
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.0000000000000002,
+              "flight": {
+                "bays": 3,
+                "stock": 21,
+                "active": 3,
+                "available": 3,
+                "mode": "auto",
+                "progress": 0.7627450980392136,
+                "reason": "Flight deck cycling · supplied by weapon bus",
+                "phase": "muster",
+                "sorties": 0,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            }
+          ]
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 975,
+            "hits": 914,
+            "splits": 6,
+            "partsLost": 529,
+            "rejected": 0,
+            "collisions": 197,
+            "collisionDamage": 15345.850303910805,
+            "intercepted": 1,
+            "repaired": 0,
+            "underShieldHits": 163,
+            "craftLaunched": 21,
+            "weakpointRuns": 7,
+            "wingSorties": 2,
+            "friendlyCollisionDamage": 5852.012608007526
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.637702862612,
+                "y": -1043.7765108799288
+              },
+              "integrity": 0.9986328349612287,
+              "flight": {
+                "bays": 3,
+                "stock": 24,
+                "active": 9,
+                "available": 3,
+                "mode": "auto",
+                "progress": 0.87222222222222,
+                "reason": "Flight deck cycling · supplied by weapon bus",
+                "phase": "attack",
+                "sorties": 1,
+                "mustering": 6
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.0000000000000007,
+              "flight": {
+                "bays": 3,
+                "stock": 15,
+                "active": 9,
+                "available": 3,
+                "mode": "auto",
+                "progress": 0.5274509803921557,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 1,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            }
+          ]
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 1484,
+            "hits": 1389,
+            "splits": 13,
+            "partsLost": 794,
+            "rejected": 0,
+            "collisions": 222,
+            "collisionDamage": 18836.74529481382,
+            "intercepted": 2,
+            "repaired": 0,
+            "underShieldHits": 286,
+            "craftLaunched": 29,
+            "weakpointRuns": 14,
+            "wingSorties": 3,
+            "friendlyCollisionDamage": 8576.293002726867,
+            "rockDamage": 66.36106735383783
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.756085904196,
+                "y": -1043.8332167462938
+              },
+              "integrity": 0.9968695688285135,
+              "flight": {
+                "bays": 3,
+                "stock": 20,
+                "active": 12,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 2,
+                "mustering": 0
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.0000000000000009,
+              "flight": {
+                "bays": 3,
+                "stock": 11,
+                "active": 9,
+                "available": 3,
+                "mode": "auto",
+                "progress": 0.3215686274509798,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 1,
+                "mustering": 7
+              },
+              "insideEnvelope": true
+            }
+          ]
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 2030,
+            "hits": 1871,
+            "splits": 22,
+            "partsLost": 1170,
+            "rejected": 0,
+            "collisions": 279,
+            "collisionDamage": 31839.98446080615,
+            "intercepted": 2,
+            "repaired": 0,
+            "underShieldHits": 368,
+            "craftLaunched": 35,
+            "weakpointRuns": 24,
+            "wingSorties": 4,
+            "friendlyCollisionDamage": 13712.258393093069,
+            "rockDamage": 66.36106735383783
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.7567834290785,
+                "y": -1044.047432709112
+              },
+              "integrity": 0.9804596392041636,
+              "flight": {
+                "bays": 3,
+                "stock": 17,
+                "active": 11,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 2,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.0000000000000009,
+              "flight": {
+                "bays": 3,
+                "stock": 8,
+                "active": 9,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 2,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            }
+          ]
+        },
+        {
+          "time": 150,
+          "metrics": {
+            "shots": 2438,
+            "hits": 2251,
+            "splits": 25,
+            "partsLost": 1422,
+            "rejected": 0,
+            "collisions": 355,
+            "collisionDamage": 37285.12005414078,
+            "intercepted": 2,
+            "repaired": 0,
+            "underShieldHits": 435,
+            "craftLaunched": 38,
+            "weakpointRuns": 27,
+            "wingSorties": 6,
+            "friendlyCollisionDamage": 15245.397950235989,
+            "rockDamage": 263.3321800648058,
+            "weakpointReleases": 1
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.3935010113855,
+                "y": -1043.7535409300497
+              },
+              "integrity": 0.9758384306985113,
+              "flight": {
+                "bays": 3,
+                "stock": 14,
+                "active": 12,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 3,
+                "mustering": 1
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.0000000000000009,
+              "flight": {
+                "bays": 3,
+                "stock": 8,
+                "active": 9,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 3,
+                "mustering": 0
+              },
+              "insideEnvelope": true
+            }
+          ]
+        },
+        {
+          "time": 180,
+          "metrics": {
+            "shots": 2770,
+            "hits": 2556,
+            "splits": 34,
+            "partsLost": 1658,
+            "rejected": 0,
+            "collisions": 577,
+            "collisionDamage": 44537.75821528302,
+            "intercepted": 2,
+            "repaired": 0,
+            "underShieldHits": 453,
+            "craftLaunched": 43,
+            "weakpointRuns": 41,
+            "wingSorties": 6,
+            "friendlyCollisionDamage": 20495.118053084178,
+            "rockDamage": 286.496854793382,
+            "weakpointReleases": 5,
+            "reserveLost": 4
+          },
+          "carriers": [
+            {
+              "id": "b1",
+              "position": {
+                "x": -4492.777782853058,
+                "y": -1043.7463126182308
+              },
+              "integrity": 0.9258337612309,
+              "flight": {
+                "bays": 2,
+                "stock": 8,
+                "active": 8,
+                "available": 2,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 3,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            },
+            {
+              "id": "r1",
+              "position": {
+                "x": 4492.740027650495,
+                "y": -854.9520711870259
+              },
+              "integrity": 1.000000000000001,
+              "flight": {
+                "bays": 3,
+                "stock": 5,
+                "active": 8,
+                "available": 3,
+                "mode": "auto",
+                "progress": 1,
+                "reason": "Active wing cap · preserving reserve",
+                "phase": "attack",
+                "sorties": 3,
+                "mustering": 3
+              },
+              "insideEnvelope": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "halo",
+      "seed": 42,
+      "requestedSeconds": 120,
+      "seconds": 120,
+      "wallSeconds": 15.180694544000005,
+      "completed": true,
+      "truncated": false,
+      "winner": null,
+      "metrics": {
+        "shots": 523,
+        "hits": 513,
+        "splits": 9,
+        "partsLost": 204,
+        "rejected": 0,
+        "collisions": 50,
+        "collisionDamage": 716.6088234912871,
+        "intercepted": 0,
+        "repaired": 0,
+        "weakpointRuns": 29,
+        "underShieldHits": 78,
+        "weakpointReleases": 7,
+        "friendlyCollisionDamage": 154.07765887632956,
+        "energyDrained": 0
+      },
+      "launchedRoots": 0,
+      "wingRootsFired": 0,
+      "wingRootsDealtDamage": 0,
+      "lastLaunch": 0,
+      "carrierSafety": {},
+      "launchTimeline": [],
+      "timeline": [
+        {
+          "time": 30,
+          "metrics": {
+            "shots": 77,
+            "hits": 66,
+            "splits": 3,
+            "partsLost": 18,
+            "rejected": 0,
+            "collisions": 6,
+            "collisionDamage": 142.63925039149981,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 7,
+            "underShieldHits": 8,
+            "weakpointReleases": 3,
+            "friendlyCollisionDamage": 132.8768915056498,
+            "energyDrained": 0
+          },
+          "carriers": []
+        },
+        {
+          "time": 60,
+          "metrics": {
+            "shots": 328,
+            "hits": 323,
+            "splits": 7,
+            "partsLost": 113,
+            "rejected": 0,
+            "collisions": 22,
+            "collisionDamage": 222.83932856170435,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 14,
+            "underShieldHits": 38,
+            "weakpointReleases": 7,
+            "friendlyCollisionDamage": 149.75675984319707,
+            "energyDrained": 0
+          },
+          "carriers": []
+        },
+        {
+          "time": 90,
+          "metrics": {
+            "shots": 451,
+            "hits": 443,
+            "splits": 8,
+            "partsLost": 164,
+            "rejected": 0,
+            "collisions": 48,
+            "collisionDamage": 714.2609656806939,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 23,
+            "underShieldHits": 60,
+            "weakpointReleases": 7,
+            "friendlyCollisionDamage": 154.07765887632956,
+            "energyDrained": 0
+          },
+          "carriers": []
+        },
+        {
+          "time": 120,
+          "metrics": {
+            "shots": 523,
+            "hits": 513,
+            "splits": 9,
+            "partsLost": 204,
+            "rejected": 0,
+            "collisions": 50,
+            "collisionDamage": 716.6088234912871,
+            "intercepted": 0,
+            "repaired": 0,
+            "weakpointRuns": 29,
+            "underShieldHits": 78,
+            "weakpointReleases": 7,
+            "friendlyCollisionDamage": 154.07765887632956,
+            "energyDrained": 0
+          },
+          "carriers": []
+        }
+      ]
+    }
+  ],
+  "note": "Fixed 30 Hz physics in a shared Linux runner. Per-step CPU is not rendered frame time. Rollouts stop at objective resolution or the stated wall budget. Outcomes are seeded examples, not cost-matched balance evidence. No snapshots are removed and no physics runs at lower detail."
+}

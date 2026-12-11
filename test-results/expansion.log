@@ -1,0 +1,52 @@
+PASS saros: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS moraine: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS hospice: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS bellwether: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS censer: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS veilfin: authored defaults, connected sockets, validation, real thrust and finite bounds
+PASS Veilfin has a connected original ray anatomy, finite regrowth and no shields
+PASS Expanded module and weapon identifiers survive JSON blueprint round trips
+PASS Weapon delivery / interceptability / pattern traits are explicit registry facts
+PASS Existing ion and shard mechanics retain their authored numerical traits
+PASS Fan caliber scales short reach, not heavy-gun map-wide reach
+PASS Lance requires continuous powered windup and does not fire instantly
+PASS Target change, observation gap, cooldown and power loss invalidate windup
+PASS Actual lance fire obeys cooldown/windup in the common firing loop
+PASS Flechette creates seven independent projectiles per ready fan mount
+PASS Siphon suppresses only an actually struck shield sector
+PASS Siphon cannot drain energy through an intact shield
+PASS Powered fire-control and cooling aids are capped per actual power island
+PASS Cutting an aid module removes the boost without deleting weapons
+PASS Disconnected control computer cannot help the live weapon island
+PASS Heat exchanger increases real cooldown rate without bypassing overheat lockout
+PASS Relay increases communications but does not manufacture sensing range
+PASS Maintenance restores actual HP and spends exactly that many finite charges
+PASS Zero maintenance stock cannot heal or refill itself
+PASS Service is powered hardware, not a doctrine bonus
+PASS Service cannot heal enemies or neutral scenery
+PASS Service cannot reach across the map
+PASS Solid rock obstructs surface delivery
+PASS A solid third hull also obstructs service beams
+PASS Destroyed parts, empty magazines and capacitance are never restored by service
+PASS Service does not animate or heal brainless living tissue
+PASS Concurrent tenders neither over-heal a part nor duplicate spent charge
+PASS Triage assignments consider workload and distribute across useful casualties
+PASS A tender retains a useful triage role after losing every weapon
+PASS triage: an explicit Move remains authoritative
+PASS picket: an explicit Move remains authoritative
+PASS crossfire: an explicit Move remains authoritative
+PASS siege: an explicit Move remains authoritative
+PASS Explicit power orders are not overwritten by triage or siege allocation
+PASS Specialist motion consumes reports, not hidden enemy live state
+PASS Crossfire holds a fixed bearing rather than continuously orbiting the target
+PASS Different flankers reserve distinct, committed attack angles
+PASS Siege cycle observes real primary volleys and has a bounded no-shot timeout
+PASS Service stations use physical ship spacing instead of overlapping slot points
+PASS Service telemetry is detached in the own-ship observation contract
+PASS counterpoint: declarative pack, valid bounds, safe deployment and actual autonomous roles
+PASS manyhands: declarative pack, valid bounds, safe deployment and actual autonomous roles
+PASS oblique: declarative pack, valid bounds, safe deployment and actual autonomous roles
+PASS Expansion deterministic replay matches damage, reserve spending and captain memory
+PASS Every new hull has an ordinary editable fitting with its documented default kit
+PASS Fragmentation does not share service receipts or committed maneuver state
+51/51 expansion checks passed

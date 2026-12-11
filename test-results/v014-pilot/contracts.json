@@ -1,0 +1,341 @@
+{
+  "runtime": "v22.16.0",
+  "passed": 62,
+  "total": 62,
+  "elapsedMs": 3410.13029,
+  "tests": [
+    {
+      "name": "Malformed release-string: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 28.069353000000007
+    },
+    {
+      "name": "Malformed release-object: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 11.18416400000001
+    },
+    {
+      "name": "Malformed release-null: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 10.997357000000008
+    },
+    {
+      "name": "Malformed release-array-entry: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 8.097863000000004
+    },
+    {
+      "name": "Malformed mission-null: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 7.814367000000004
+    },
+    {
+      "name": "Malformed mission-array: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 6.90048800000001
+    },
+    {
+      "name": "Malformed waypoint-null: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 6.288415999999984
+    },
+    {
+      "name": "Malformed waypoint-array: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 9.131664999999998
+    },
+    {
+      "name": "Malformed nonfinite-waypoint: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 7.307430000000011
+    },
+    {
+      "name": "Malformed target-object: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 6.7903940000000205
+    },
+    {
+      "name": "Malformed target-null: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 6.8916969999999935
+    },
+    {
+      "name": "Malformed mission-target-number: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 5.435939000000019
+    },
+    {
+      "name": "Malformed power-null: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 5.412058999999999
+    },
+    {
+      "name": "Malformed power-nan: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 5.5202620000000024
+    },
+    {
+      "name": "Malformed zero-power: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 6.47364300000001
+    },
+    {
+      "name": "Malformed manual-infinite: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 4.8863190000000145
+    },
+    {
+      "name": "Malformed nonstring-note: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 4.980705
+    },
+    {
+      "name": "Malformed wrong-enum: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 4.528511000000009
+    },
+    {
+      "name": "Malformed negative-duration: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 5.3622939999999915
+    },
+    {
+      "name": "Malformed array-ships: rejection, no throw or partial command mutation",
+      "passed": true,
+      "ms": 4.560148999999996
+    },
+    {
+      "name": "Canonical orders detach nested data, deduplicate subjects and discard cyclic unknown fields",
+      "passed": true,
+      "ms": 0.8860509999999806
+    },
+    {
+      "name": "Accepted commands and command logs have no transport aliases",
+      "passed": true,
+      "ms": 6.826547000000005
+    },
+    {
+      "name": "Malformed grant flags cannot become live authority",
+      "passed": true,
+      "ms": 6.3537930000000244
+    },
+    {
+      "name": "Actor grants project fields instead of accepting forged team/parent or executable transport data",
+      "passed": true,
+      "ms": 5.436246000000011
+    },
+    {
+      "name": "Canonical grants cannot amplify parent authority",
+      "passed": true,
+      "ms": 6.915296999999981
+    },
+    {
+      "name": "The empty-bank exploit cannot lend discharge throughput to a charged bank",
+      "passed": true,
+      "ms": 6.233913000000001
+    },
+    {
+      "name": "Each capacitor independently respects energy, discharge rate, zero rating, and dead state",
+      "passed": true,
+      "ms": 0.10264400000002638
+    },
+    {
+      "name": "256 deterministic allocation fixtures preserve per-source throughput and total energy",
+      "passed": true,
+      "ms": 2.9187340000000006
+    },
+    {
+      "name": "Invalid resource withdrawals do not mutate inventory",
+      "passed": true,
+      "ms": 0.12336500000000683
+    },
+    {
+      "name": "Repeated regeneration spends cannot reuse the same phase budget",
+      "passed": true,
+      "ms": 34.68068900000003
+    },
+    {
+      "name": "Invalid direct regeneration/support time cannot mint work or mutate inventory",
+      "passed": true,
+      "ms": 115.24365999999998
+    },
+    {
+      "name": "Maintenance cache rechecks neural eligibility after a power-only control change",
+      "passed": true,
+      "ms": 26.26216400000004
+    },
+    {
+      "name": "Fragment lifecycle has explicit ownership and detached mutable captain state",
+      "passed": true,
+      "ms": 43.48129600000004
+    },
+    {
+      "name": "Actual structural cuts do not alias power/orders or duplicate rooted physical IDs",
+      "passed": true,
+      "ms": 15.557737000000031
+    },
+    {
+      "name": "All current hulls begin with valid committed physical state",
+      "passed": true,
+      "ms": 700.848716
+    },
+    {
+      "name": "Live cuts, excision, and reconstruction remain valid across committed ticks",
+      "passed": true,
+      "ms": 1985.8484280000002
+    },
+    {
+      "name": "Catalog defaults validate every live reference and range",
+      "passed": true,
+      "ms": 9.284373999999843
+    },
+    {
+      "name": "Content authoring rejects unknown-map at an identifiable path",
+      "passed": true,
+      "ms": 2.9303820000000087
+    },
+    {
+      "name": "Content authoring rejects nonfinite-damage at an identifiable path",
+      "passed": true,
+      "ms": 2.0311109999997825
+    },
+    {
+      "name": "Content authoring rejects zero-cooldown at an identifiable path",
+      "passed": true,
+      "ms": 1.977809999999863
+    },
+    {
+      "name": "Content authoring rejects guided-beam at an identifiable path",
+      "passed": true,
+      "ms": 1.8515809999998964
+    },
+    {
+      "name": "Content authoring rejects invalid-fleet-count at an identifiable path",
+      "passed": true,
+      "ms": 1.936478999999963
+    },
+    {
+      "name": "Content authoring rejects unknown-default at an identifiable path",
+      "passed": true,
+      "ms": 1.933484000000135
+    },
+    {
+      "name": "Content authoring rejects invalid-behavior at an identifiable path",
+      "passed": true,
+      "ms": 1.8616659999997864
+    },
+    {
+      "name": "Content authoring rejects reversed-recovery at an identifiable path",
+      "passed": true,
+      "ms": 1.8229980000000978
+    },
+    {
+      "name": "Content authoring rejects bad-terrain at an identifiable path",
+      "passed": true,
+      "ms": 1.8970989999997983
+    },
+    {
+      "name": "Operation lookup excludes object-prototype names",
+      "passed": true,
+      "ms": 0.06435600000031627
+    },
+    {
+      "name": "Audit is read-only and detects nonfinite physics with a bounded useful path",
+      "passed": true,
+      "ms": 34.0123950000002
+    },
+    {
+      "name": "Audit negative control detects duplicate ownership",
+      "passed": true,
+      "ms": 10.935930000000099
+    },
+    {
+      "name": "Audit negative control detects overfilled capacitor",
+      "passed": true,
+      "ms": 6.874714999999924
+    },
+    {
+      "name": "Audit negative control detects wrong tick time",
+      "passed": true,
+      "ms": 7.408246999999847
+    },
+    {
+      "name": "Audit negative control detects stale grid owner",
+      "passed": true,
+      "ms": 5.191537000000153
+    },
+    {
+      "name": "Audit negative control detects friendly counter mismatch",
+      "passed": true,
+      "ms": 6.524800000000141
+    },
+    {
+      "name": "Canonical witnesses sort objects/maps/sets and preserve ordinary __proto__ data",
+      "passed": true,
+      "ms": 0.45889900000020134
+    },
+    {
+      "name": "Seed + admitted commands + committed ticks yield identical witnesses across batching",
+      "passed": true,
+      "ms": 80.6450749999999
+    },
+    {
+      "name": "Invalid step counts fail before mutation; zero is an exact no-op",
+      "passed": true,
+      "ms": 16.785009999999602
+    },
+    {
+      "name": "Negative/nonfinite power dt fails before physical mutation",
+      "passed": true,
+      "ms": 34.300858999999946
+    },
+    {
+      "name": "Scenario creation validates transport at the public constructor, including null fleets",
+      "passed": true,
+      "ms": 6.746182000000317
+    },
+    {
+      "name": "Fog-limited diagnostic reports withhold global live counters and opposing orders",
+      "passed": true,
+      "ms": 5.93304100000023
+    },
+    {
+      "name": "Scoped diagnostics do not reveal parent or sibling mission payloads",
+      "passed": true,
+      "ms": 4.967450999999983
+    },
+    {
+      "name": "Zero report limit exports zero orders; full counters require open/ended/omniscient state",
+      "passed": true,
+      "ms": 6.141344000000117
+    },
+    {
+      "name": "Revoked actors cannot obtain scoped diagnostic reports",
+      "passed": true,
+      "ms": 6.8741439999998875
+    }
+  ],
+  "measurements": {
+    "emptyBank": {
+      "permittedMW": 1,
+      "actualMW": 1,
+      "spentMJ": 1
+    },
+    "resourceFixtures": 256,
+    "hulls": 32,
+    "catalog": {
+      "hulls": 32,
+      "weapons": 15,
+      "utilities": 11,
+      "doctrines": 17,
+      "scenarios": 35,
+      "fittings": 32
+    },
+    "build": {
+      "version": "0.14.0",
+      "sourceHash": "9abf41b09d92cb25ac8be08f5d9e8bfcd2cb983042b1280a1b4f05190139b334",
+      "artifactHash": "553629d815f34300614f0bc556dee91734f3aeaa5d1a905acb08fa082f469836"
+    },
+    "scope": "Contract/regression fixtures, not competitive balance or exhaustive state-space proof."
+  }
+}

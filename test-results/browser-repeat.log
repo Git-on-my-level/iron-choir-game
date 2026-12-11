@@ -1,0 +1,103 @@
+PASS Browser clock freezes at the exact shared fixture epoch before gameplay
+PASS Zero-sized startup is a waiting state, not a drawImage exception
+PASS Reveal without a window-resize event starts real ship pixels, minimap and simulation
+PASS Animation lifecycle advances ticks and visible waypoint movement, not only UI counters
+PASS Tactical pause freezes physics; resume does not catch up paused wall time
+PASS Container-only resize and hide/reveal preserve a nonzero surface without invisible simulation
+PASS Negative control: vessel-pixel assertion rejects a live background with every ship draw removed
+PASS Negative control: blank-surface assertion rejects black pixels even while HUD and counters exist
+PASS A drawing exception pauses safely, explains the failure, survives RAF, and recovers visible ships
+PASS Context-loss event path surfaces a recoverable graphics fault (synthetic lifecycle fixture)
+PASS Report button downloads parseable build-linked diagnostics with no credential fields
+PASS Shipping standalone initializes every registered scenario card without fetching remote assets
+PASS ebbandrend: shipping renderer draws the scenario and survives its first physics steps
+PASS glassandiron: shipping renderer draws the scenario and survives its first physics steps
+PASS counterpoint: shipping renderer draws the scenario and survives its first physics steps
+PASS manyhands: shipping renderer draws the scenario and survives its first physics steps
+PASS oblique: shipping renderer draws the scenario and survives its first physics steps
+PASS secondnature: shipping renderer draws the scenario and survives its first physics steps
+PASS firsthunger: shipping renderer draws the scenario and survives its first physics steps
+PASS nervecut: shipping renderer draws the scenario and survives its first physics steps
+PASS sporegarden: shipping renderer draws the scenario and survives its first physics steps
+PASS endless: shipping renderer draws the scenario and survives its first physics steps
+PASS salvage: shipping renderer draws the scenario and survives its first physics steps
+PASS reactorrun: shipping renderer draws the scenario and survives its first physics steps
+PASS tutorial: shipping renderer draws the scenario and survives its first physics steps
+PASS duel: shipping renderer draws the scenario and survives its first physics steps
+PASS damage: shipping renderer draws the scenario and survives its first physics steps
+PASS skirmish: shipping renderer draws the scenario and survives its first physics steps
+PASS nebula: shipping renderer draws the scenario and survives its first physics steps
+PASS collision: shipping renderer draws the scenario and survives its first physics steps
+PASS convoy: shipping renderer draws the scenario and survives its first physics steps
+PASS relay: shipping renderer draws the scenario and survives its first physics steps
+PASS siege: shipping renderer draws the scenario and survives its first physics steps
+PASS grand: shipping renderer draws the scenario and survives its first physics steps
+PASS scale: shipping renderer draws the scenario and survives its first physics steps
+PASS station: shipping renderer draws the scenario and survives its first physics steps
+PASS ramming: shipping renderer draws the scenario and survives its first physics steps
+PASS bombing: shipping renderer draws the scenario and survives its first physics steps
+PASS metropolis: shipping renderer draws the scenario and survives its first physics steps
+PASS reactors: shipping renderer draws the scenario and survives its first physics steps
+PASS broadside: shipping renderer draws the scenario and survives its first physics steps
+PASS strike: shipping renderer draws the scenario and survives its first physics steps
+PASS trench: shipping renderer draws the scenario and survives its first physics steps
+PASS shapes: shipping renderer draws the scenario and survives its first physics steps
+PASS carrier: shipping renderer draws the scenario and survives its first physics steps
+PASS halo: shipping renderer draws the scenario and survives its first physics steps
+PASS alienfleet: shipping renderer draws the scenario and survives its first physics steps
+PASS Every new fitting has a nonblank preview; fitting-to-battle preserves physical modules
+PASS Tutorial enables live fire explicitly; mixed-weapon battle remains rendered after combat
+PASS Remembered fog contact survives unseen movement and unseen removal without following truth
+PASS Enemy silhouettes contribute actual pixels; suppressing contact drawing fails the same probe
+PASS Hero possession and break-away preserve the command handoff
+PASS Mixed fleet produces main-view and minimap evidence without a render fault
+PASS Kilometer hull fitting changes produce visible physical layers and real pulse storage
+PASS Selection centers a capital without equalizing ship sizes; Focus fits its actual bounds
+PASS Capital and contact rendering caches bound texture dimensions independently of world size
+PASS Visible reserve controls and target policy issue real validated game commands
+PASS Impact remains physical without noisy floating or feed labels
+PASS Visible sandbox controls switch both AI teams while retaining a public station survey
+PASS The station contributes actual wall pixels but does not fill or intercept clicks in the nave
+PASS Port/starboard controls and gunnery readouts drive actual lateral fleet fire
+PASS Foundry battery and bomb controls persist into real fitted hardware
+PASS Escape controls do not clamp a distant run-up ship back into the obsolete 14 km map
+PASS Curated operations are visible while focused legacy labs remain deliberately expandable
+PASS Visible carrier controls preserve reserve, launch actual vessel pixels, recall, and select the wing
+PASS Foundry material/field readouts and bomber-wing selection persist into real hardware
+PASS The ring has actual visible material and its empty court does not intercept ship selection
+PASS 10x advances fixed ticks faster, remains visibly rendered, pauses safely, and reports actual progress
+PASS Defend/Assault and Reactor focus buttons emit valid real commands without bypassing permissions
+PASS Physical drifting rocks contribute actual pixels; breaking one removes its original visual and collider
+PASS Reactor-run rendering shows the real fortress, clear trench and an observed weak-point route
+PASS Landscape-tablet viewport at DPR 2 draws ships at the correct backing resolution
+PASS Small screens default to an unobstructed view; individual panels and clean view are reversible
+PASS Siege status, protected decks, and optional contribution readouts render on the actual artifact
+PASS Push tool and command protocol plan a real observed wreck on a drawn battlefield
+PASS Real inspector exposes ballistic runway, finite 288-craft fortress stock, and defense windows
+PASS Living Foundry fits are genuinely unshielded, with finite biomass and visible anatomy
+PASS Real ganglion destruction stops living pulses and active capability without removing the body
+PASS Cosmetic healing refreshes coalesce; structural and neural changes invalidate the sprite immediately
+PASS First Hunger remains drawn after 30 seconds of healing, live fire, fragmentation and neural loss
+PASS Second Nature launches from its visible card and exposes real scored captain decisions
+PASS Excising tissue through the lab regrows real drawn anatomy and consumes finite biomass
+PASS Destroy-all-weapons lab control produces shield support or a ram from surviving hardware
+PASS Twelve Little Suns carrier responds to a real clicked waypoint with transit power and displacement
+PASS Counterpoint visible card launches all six new hulls with real drawn material
+PASS Foundry exposes every new hull, weapon, module and doctrine and redraws a mixed fitting
+PASS Actual maintenance work spends finite stock, reaches the UI and paints a surface-delivery beam
+PASS Removing real tender generation and stored energy stops repair and its visible delivery beam
+PASS A real powered lance track draws a charging cue before its first resolved shot
+PASS Specialist doctrine controls change real captain selection and survive a live mixed engagement
+PASS Living inspector exposes a distinct native surge-reserve meter in v0.13
+PASS Hold reserve is a real power order: passive mending continues without spending surge
+PASS Mend now spends regenerative work, heals visible tissue and preserves finite substrate
+PASS Brain destruction through the actual Systems Lab stops both passive and surge healing
+PASS Glass and Iron renders real hollow defenses without showing a false organic resource bar
+PASS Shipping command boundary rejects malformed payloads without crashes or partial application
+PASS Browser stepping rejects invalid counts before mutating simulated time
+PASS Actual Report download withholds hidden live counters and opposing order payloads
+PASS Canonical browser orders detach transport data and preserve live rendering
+PASS No unhandled exceptions or unexpected console errors in all browser fixtures
+PASS Standalone gameplay and tests do not request external services or model APIs
+
+101/101 rendering checks passed (103240 ms; managed)

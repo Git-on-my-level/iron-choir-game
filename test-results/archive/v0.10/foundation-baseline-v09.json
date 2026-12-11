@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "build": {
+    "version": "0.9.0",
+    "sourceHash": "cb2f9912d5bcebdd71efcfc6b888c315858cc86f561ba7ef7c11be971f077e3e",
+    "artifactHash": "b72d87f71e08170454367fa1a825f79130cb848b93e7257b1316bab30f7ba15a"
+  },
+  "node": "v22.16.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "logicalCpus": 5,
+  "scenes": [
+    {
+      "mode": "grand",
+      "seed": 42,
+      "requestedSeconds": 24,
+      "completedSeconds": 24,
+      "truncated": false,
+      "wallSeconds": 26.571768469000002,
+      "initial": {
+        "bodies": 120,
+        "parts": 22896
+      },
+      "stepMs": {
+        "n": 720,
+        "mean": 36.899701030555605,
+        "p50": 14.131666000001132,
+        "p95": 135.35913300000175,
+        "p99": 158.89693599999737,
+        "max": 211.74477299999944
+      },
+      "tailStepMs": {
+        "n": 180,
+        "mean": 40.5553193222224,
+        "p50": 14.2950720000008,
+        "p95": 149.18309299999964,
+        "p99": 172.3039540000027,
+        "max": 190.65360899999723
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 33.396080325,
+            "p50": 14.603007000000161,
+            "p95": 119.85469599999988,
+            "p99": 151.33779300000003,
+            "max": 178.38133200000004
+          },
+          "bodies": 120,
+          "parts": 22888
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 37.565635283333364,
+            "p50": 14.48108300000058,
+            "p95": 136.71482600000036,
+            "p99": 158.81030499999997,
+            "max": 211.74477299999944
+          },
+          "bodies": 122,
+          "parts": 22838
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 36.20127203333344,
+            "p50": 13.389732999999978,
+            "p95": 129.4953719999994,
+            "p99": 139.90162600000076,
+            "max": 146.46830200000113
+          },
+          "bodies": 128,
+          "parts": 22704
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 35.70837572499997,
+            "p50": 14.151443000000654,
+            "p95": 123.89762199999859,
+            "p99": 132.9056959999998,
+            "max": 142.8089770000006
+          },
+          "bodies": 135,
+          "parts": 22551
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 38.0506979416666,
+            "p50": 14.088510999998107,
+            "p95": 135.35913300000175,
+            "p99": 155.5352669999993,
+            "max": 190.65360899999723
+          },
+          "bodies": 147,
+          "parts": 22333
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 40.47614487500029,
+            "p50": 13.832589000001462,
+            "p95": 149.2990299999983,
+            "p99": 162.1236280000012,
+            "max": 177.06383300000016
+          },
+          "bodies": 159,
+          "parts": 22080
+        }
+      ],
+      "metrics": {
+        "shots": 1524,
+        "hits": 2078,
+        "splits": 39,
+        "partsLost": 750,
+        "rejected": 0,
+        "collisions": 162,
+        "collisionDamage": 5099.582450014833,
+        "intercepted": 7,
+        "repaired": 0,
+        "friendlyCollisionDamage": 4760.765064376071,
+        "underShieldHits": 612,
+        "rockDamage": 1895.0435522846105
+      },
+      "ended": false,
+      "winner": null,
+      "organic": []
+    },
+    {
+      "mode": "carrier",
+      "seed": 42,
+      "requestedSeconds": 24,
+      "completedSeconds": 24,
+      "truncated": false,
+      "wallSeconds": 2.3159012909999985,
+      "initial": {
+        "bodies": 10,
+        "parts": 4605
+      },
+      "stepMs": {
+        "n": 720,
+        "mean": 3.2140202319444393,
+        "p50": 2.4636050000008254,
+        "p95": 6.940757000000303,
+        "p99": 10.896647999998095,
+        "max": 42.37695900000108
+      },
+      "tailStepMs": {
+        "n": 180,
+        "mean": 3.0484262722223625,
+        "p50": 2.3637090000011085,
+        "p95": 6.522127000000182,
+        "p99": 8.027669999999489,
+        "max": 10.193629000001238
+      },
+      "blocks": [
+        {
+          "fromTick": 0,
+          "tick": 120,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.786551650000092,
+            "p50": 1.9795190000004368,
+            "p95": 5.684912000000622,
+            "p99": 7.73944499999925,
+            "max": 17.029249999999593
+          },
+          "bodies": 10,
+          "parts": 4605
+        },
+        {
+          "fromTick": 120,
+          "tick": 240,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.820163516666374,
+            "p50": 2.247082000001683,
+            "p95": 4.654856999997719,
+            "p99": 5.317788999996992,
+            "max": 38.449819999998
+          },
+          "bodies": 10,
+          "parts": 4605
+        },
+        {
+          "fromTick": 240,
+          "tick": 360,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.1149611583332444,
+            "p50": 2.629648999998608,
+            "p95": 6.235091000002285,
+            "p99": 7.8696189999973285,
+            "max": 10.896647999998095
+          },
+          "bodies": 10,
+          "parts": 4490
+        },
+        {
+          "fromTick": 360,
+          "tick": 480,
+          "stepMs": {
+            "n": 120,
+            "mean": 4.459492641666717,
+            "p50": 3.152819000002637,
+            "p95": 10.198378000000957,
+            "p99": 12.865068999999494,
+            "max": 42.37695900000108
+          },
+          "bodies": 14,
+          "parts": 4587
+        },
+        {
+          "fromTick": 480,
+          "tick": 600,
+          "stepMs": {
+            "n": 120,
+            "mean": 3.2206485000000913,
+            "p50": 2.4581819999984873,
+            "p95": 6.522127000000182,
+            "p99": 9.668556999997236,
+            "max": 12.27274799999941
+          },
+          "bodies": 17,
+          "parts": 4735
+        },
+        {
+          "fromTick": 600,
+          "tick": 720,
+          "stepMs": {
+            "n": 120,
+            "mean": 2.8823039250001177,
+            "p50": 2.2442379999993136,
+            "p95": 5.617690999999468,
+            "p99": 7.354773999999452,
+            "max": 8.284928000000946
+          },
+          "bodies": 17,
+          "parts": 4731
+        }
+      ],
+      "metrics": {
+        "shots": 253,
+        "hits": 338,
+        "splits": 1,
+        "partsLost": 180,
+        "rejected": 0,
+        "collisions": 3,
+        "collisionDamage": 3714.8183592460528,
+        "intercepted": 0,
+        "repaired": 0,
+        "shieldSuppressed": 4,
+        "weakpointRuns": 1,
+        "underShieldHits": 83,
+        "craftLaunched": 6
+      },
+      "ended": false,
+      "winner": null,
+      "organic": []
+    }
+  ],
+  "note": "Shared headless Linux runner; serial CPU sampling, not named-device certification. Baseline and candidate simulate changed mechanics, so equal seed/window is not an identical instruction trace. No rendering in these measurements. Truncation is explicit."
+}

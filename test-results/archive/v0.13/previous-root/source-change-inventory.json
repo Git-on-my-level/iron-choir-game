@@ -1,0 +1,221 @@
+{
+  "from": "supplied v0.12.0 source",
+  "to": {
+    "version": "0.13.0",
+    "sourceHash": "238cdf9867861259e6cd41c3a72a659b4796a4fae2e72805be8991db969458c5",
+    "artifactHash": "d5d3aaa6970d629cd469f9162ba772247d3a9a692789b558f7b333cf288f94be"
+  },
+  "scope": [
+    "src/",
+    "public/",
+    "server/",
+    "scripts/",
+    "tests/"
+  ],
+  "changes": [
+    {
+      "path": "public/template.html",
+      "status": "modified",
+      "beforeSha256": "dbe27d7b8f86d4db688f5e9b6704969b5fb24a08a75b69daa9b7e042685e6e2e",
+      "afterSha256": "1f5b40326208ad07570de1635d15ac1853214aa5246237515e97756f07aae2fd"
+    },
+    {
+      "path": "scripts/benchmark-balance.cjs",
+      "status": "added",
+      "beforeSha256": null,
+      "afterSha256": "d864ce3120c37b36df6c2e2db61b3ca26f8081849752a8cc8d391442b936b8d3"
+    },
+    {
+      "path": "scripts/benchmark-polish.cjs",
+      "status": "added",
+      "beforeSha256": null,
+      "afterSha256": "4554ea5c312bec7e420da726db32763cefcf78372847980f24f8849476e10f04"
+    },
+    {
+      "path": "scripts/build.cjs",
+      "status": "modified",
+      "beforeSha256": "915528a40f7d3e7362a03b18841857b85368c1859cc79d220d794cd4aed567ef",
+      "afterSha256": "9760ee01e6b880d7876a808238d980295c93191a1cdaec62c37712dc3ee16236"
+    },
+    {
+      "path": "scripts/check.cjs",
+      "status": "modified",
+      "beforeSha256": "c3092c50d4bdcaa08113cafe632c73cc642a9f3a22a3c46e463e4ae65fe9a618",
+      "afterSha256": "a7c51853765e6d247c9a1ae22d3d69a4b75ef7a7e958603ee1c793aa9bf0d506"
+    },
+    {
+      "path": "server/mcp.cjs",
+      "status": "modified",
+      "beforeSha256": "b8a8acf4ad21a55e7bf01ddb71a3f1bee355e418d1438f56851fc3c38b7aef22",
+      "afterSha256": "d801996a5a9e173c7b2c203d108830fbf9a6ba619bf8b02ff19cb81e27287e9c"
+    },
+    {
+      "path": "src/agents/sdk.ts",
+      "status": "modified",
+      "beforeSha256": "6a05a006b4d621d8dd6e61e59a14b8c4f1e792eacef3f1f2244c11f3108fa900",
+      "afterSha256": "4e9ade72c06e7eeb9fd6d6efbf4f1a7e4c8423bec6aa4154e1dcd485bb41826d"
+    },
+    {
+      "path": "src/core/alien-hulls.ts",
+      "status": "modified",
+      "beforeSha256": "52caa423ec0a1d36896e4673ac525003c9a2cb279249ab3bf736742eeca75ee4",
+      "afterSha256": "34c0fb4ba442cdb0dbed825b0070937cc1042692891a8a54d12905bf6310c873"
+    },
+    {
+      "path": "src/core/collisions.ts",
+      "status": "modified",
+      "beforeSha256": "0221847858fe339f529d8da53137b0272fe608d43878649d6d5a58d375acfe78",
+      "afterSha256": "e1a10d69befae1bdb3b6fdb5820697a5459693e7e436ad93ee158a52220bf969"
+    },
+    {
+      "path": "src/core/content.ts",
+      "status": "modified",
+      "beforeSha256": "68ff315b614d91cb9f4cececf617a6c39743fedec287765dca36b501201eb3aa",
+      "afterSha256": "44a0f5b17f217c29d9f4b3109bee4173d81c17f941a6c787e883dbe291e712d4"
+    },
+    {
+      "path": "src/core/engagement-motion.ts",
+      "status": "modified",
+      "beforeSha256": "7f611ca11fd96972e3e96721598fa8bace69bbd60eca145c9425bd9e2d308d7d",
+      "afterSha256": "5cde5e970e373aa7489808bd2f896b84820ce950bc64bd06914ecdd832da4daa"
+    },
+    {
+      "path": "src/core/fire-control.ts",
+      "status": "modified",
+      "beforeSha256": "8b2612edbfe1c25cbe1dabc9585786822f2b6a8eaac8716c13256bbd58780470",
+      "afterSha256": "27771fb9cc9dad22a418330848b0f4a0d7125ec19a41df150e7d4371bf513455"
+    },
+    {
+      "path": "src/core/metabolism.ts",
+      "status": "added",
+      "beforeSha256": null,
+      "afterSha256": "a0bf2832f43b4b54dcb7665ebd5b38737284edb5bf571540c837589ddf16d304"
+    },
+    {
+      "path": "src/core/navigation.ts",
+      "status": "modified",
+      "beforeSha256": "82db89c256a1adacc88bab7a875d894254257f2bab6034d29fc7c359f3307aff",
+      "afterSha256": "5dce81cbab769ce063e52aff2417ed12d0e01036c35d3325085f80e531e8c6c8"
+    },
+    {
+      "path": "src/core/observation.ts",
+      "status": "modified",
+      "beforeSha256": "4a99c2c70f3eb30f05a605a13cf693f3e4e99a33b6f867391a17667ee121c21d",
+      "afterSha256": "7f868c3eaa8c7f86658c943866c78bd04acb0f169f74d788591aa830e883bbfa"
+    },
+    {
+      "path": "src/core/operation-packs.ts",
+      "status": "modified",
+      "beforeSha256": "0ed3e0877008acc4810c30a96a82d9e09b4bb630917bff9b9ebbc400708500a5",
+      "afterSha256": "b3daeb435b46cb7d79219d1fdde172cd4921edfc4a6e69cfe84761a51004c52a"
+    },
+    {
+      "path": "src/core/permissions.ts",
+      "status": "modified",
+      "beforeSha256": "0902b5cb93d790d6f048e03413b342136c98b1adeab298ec56c1b433c531c257",
+      "afterSha256": "2b7033c1f0aa51179aedb3ba38b44cf55d3b7106ffae635f2602ee5ef69ecf53"
+    },
+    {
+      "path": "src/core/regeneration.ts",
+      "status": "modified",
+      "beforeSha256": "8a45ac871bb8edd15fbac0090c1e37f2822e6cb416259fb3a0e8463d1c1d3058",
+      "afterSha256": "02d7afdbd8687a52dcaba19481d8a22a0ca1cd73bd6b4b03b7e6addffcdddeb1"
+    },
+    {
+      "path": "src/core/scenarios.ts",
+      "status": "modified",
+      "beforeSha256": "a050ffeaae4515fb8bc098f6540f00d8743ce584b60aa85ff685f0362bd219a6",
+      "afterSha256": "1743d8574ac7b0c93c9f286fc0a992adaeed28859231e2dc30ea0509b70a5ac2"
+    },
+    {
+      "path": "src/core/ships.ts",
+      "status": "modified",
+      "beforeSha256": "6db5d40e8a3b557c6610e9135abde40d977c60ebccc6fd693bfd083925df7c0c",
+      "afterSha256": "ba9f7f5695d2cfae9a3a6bd9731fde99b0c1f2b8e2261cb7d664d1c9644816eb"
+    },
+    {
+      "path": "src/core/simulation.ts",
+      "status": "modified",
+      "beforeSha256": "e15c6f562956a87ba8378f8e18e8c6189905a6980c6668ac0e98d9d5557934ee",
+      "afterSha256": "7c6246273bd7755df0b391a8a6d406f0fa8540b8d22da13d4821cb3a13382af3"
+    },
+    {
+      "path": "src/core/tactical-planner.ts",
+      "status": "modified",
+      "beforeSha256": "3a3b39ade09cae62de26230f92280c0fba7ef0d2a7fe4bc3aac67f94fcca78f7",
+      "afterSha256": "070615fa45d8f0c3324b0c918bbe9e21170224d0195ed3c932700a40dc076ce0"
+    },
+    {
+      "path": "src/core/types.ts",
+      "status": "modified",
+      "beforeSha256": "d92f0e0eb25a5c8430e4af259b9012527ff897e85801a7c33d97ba64897eb4bd",
+      "afterSha256": "3b033b207be0c80e1545fff2fcafe5b7f027c0404b6c43a75a91ae2854041c3d"
+    },
+    {
+      "path": "src/web/main.ts",
+      "status": "modified",
+      "beforeSha256": "1156b3684ed1a2802c1fb50f624d08cedacad400fc2c0e726e213fdd14079812",
+      "afterSha256": "990b309cc2e914265cafe9cb228d3b4e3d49d01549876a8b10ac6d0ed4ae103e"
+    },
+    {
+      "path": "src/web/organic-renderer.ts",
+      "status": "modified",
+      "beforeSha256": "3a6070f81f36ea8aaddcca37131d0edde08a4386b6a8df4b4feaa53d4c88467d",
+      "afterSha256": "8c899fdf11a17f9874d09c549baca31f8d2becdb308afba8a2351a357573a7bf"
+    },
+    {
+      "path": "src/web/panels.ts",
+      "status": "modified",
+      "beforeSha256": "d7e3a731676e01737439c4902ed63020105ddc9a54101f40c9bee88cc9a430e4",
+      "afterSha256": "e1aec89191f488564e84d765ab1a7ea8620b1acdb50dd080224e21a72e95bf6b"
+    },
+    {
+      "path": "src/web/renderer.ts",
+      "status": "modified",
+      "beforeSha256": "f3bad5c49735f4d9ff6c917ff7d5a435c1d2e0a40f004557957744dd7363be7b",
+      "afterSha256": "386f8034c209cf04602c6917881c40d5c9b9ac2fba9039d1e18b4575d4a767be"
+    },
+    {
+      "path": "src/web/style.css",
+      "status": "modified",
+      "beforeSha256": "1c4bdfc056fb7bcb1211b48a498af4055425f2e0a239b9e9f107060ff11f575c",
+      "afterSha256": "94c2cc21dee7b329a048be8a18140ddbc859968a3f0bba3e8947ab78ace1b0cb"
+    },
+    {
+      "path": "tests/alien.cjs",
+      "status": "modified",
+      "beforeSha256": "62c3ed12f6d2969a7986095c790c93966a043246f04a715ec01963475a398a23",
+      "afterSha256": "cfb8676144ab73ddeec4d60657f3da02507281933661e5e0153f5952c0f212c7"
+    },
+    {
+      "path": "tests/balance.cjs",
+      "status": "added",
+      "beforeSha256": null,
+      "afterSha256": "649bf22bdaafc1e31c3c07db84d0a695212756e80b3f44c75f839decaa249962"
+    },
+    {
+      "path": "tests/living.cjs",
+      "status": "modified",
+      "beforeSha256": "9eac4b7234b2a5141328a6c7762175d484f503ca57a1533f00090f9ecd94f24d",
+      "afterSha256": "93cefc412d6d46f0b34b7983e4795446bc290224390b3bd16fcfdf81ca0e16c4"
+    },
+    {
+      "path": "tests/rendering.py",
+      "status": "modified",
+      "beforeSha256": "91a8728fd23e86829bec6a63618f90a3754a043950af71ad14cc9d270f486ccc",
+      "afterSha256": "0f0b86b4617bb8d234e2a8556621374ae659f02b4c05b9b8066be5648439fe23"
+    },
+    {
+      "path": "tests/transport-probe.py",
+      "status": "added",
+      "beforeSha256": null,
+      "afterSha256": "c310af8751f7720c244652eb3cc5b690ff44091be06b832816526ae32f542b31"
+    },
+    {
+      "path": "tests/unit-ai.cjs",
+      "status": "modified",
+      "beforeSha256": "2a10e9dea0f0150862ec38913fc5032933cf00cbd833e9a78d06b9e79baabd8c",
+      "afterSha256": "6d1fc5f6ff0ec9b7aa7b2d4c8a7c2fe7a50bf3746ea943340c0a27751886339e"
+    }
+  ]
+}

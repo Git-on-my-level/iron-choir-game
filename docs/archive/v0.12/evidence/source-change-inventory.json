@@ -1,0 +1,134 @@
+{
+  "build": {
+    "version": "0.12.0",
+    "sourceHash": "a76cc96c85f75a900ec5116b588306b2ac5497f7bcf4ed81932fa57afc268925",
+    "artifactHash": "7e577b9cec768616c494aeca8f9838529fa0302e7764a844c0e85c557eb289ba"
+  },
+  "baseline": "Supplied v0.11 source archive",
+  "changes": [
+    {
+      "status": "M",
+      "path": "AGENTS.md"
+    },
+    {
+      "status": "M",
+      "path": "package.json"
+    },
+    {
+      "status": "M",
+      "path": "public/template.html"
+    },
+    {
+      "status": "A",
+      "path": "scripts/benchmark-expansion.cjs"
+    },
+    {
+      "status": "M",
+      "path": "scripts/build.cjs"
+    },
+    {
+      "status": "M",
+      "path": "scripts/check.cjs"
+    },
+    {
+      "status": "A",
+      "path": "scripts/content-matrix.cjs"
+    },
+    {
+      "status": "A",
+      "path": "scripts/test-content-exhaustive.cjs"
+    },
+    {
+      "status": "M",
+      "path": "src/agents/sdk.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/alien-hulls.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/close-defense.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/components.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/content.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/fire-control.ts"
+    },
+    {
+      "status": "A",
+      "path": "src/core/fleet-support.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/observation.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/operation-packs.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/scenarios.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/ships.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/simulation.ts"
+    },
+    {
+      "status": "A",
+      "path": "src/core/specialist-behaviors.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/tactical-planner.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/core/types.ts"
+    },
+    {
+      "status": "A",
+      "path": "src/core/weapon-primitives.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/web/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/web/panels.ts"
+    },
+    {
+      "status": "M",
+      "path": "src/web/renderer.ts"
+    },
+    {
+      "status": "A",
+      "path": "tests/expansion.cjs"
+    },
+    {
+      "status": "M",
+      "path": "tests/foundations.cjs"
+    },
+    {
+      "status": "M",
+      "path": "tests/living.cjs"
+    },
+    {
+      "status": "M",
+      "path": "tests/rendering.py"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "build": {
+    "version": "0.8.0",
+    "sourceHash": "a107e233082d83f7cbc68773e29b66b13f582d2ce43955acfe8addf699686e82",
+    "artifactHash": "175f84e7363f8fd981a0b7471b9ea01d9b44569e5b0d56a38492bcbf46a5e948"
+  },
+  "mode": "managed-artifact-bytes",
+  "scenes": [
+    {
+      "mode": "endless",
+      "seconds": 75,
+      "selected": "b1",
+      "metrics": {
+        "shots": 1078,
+        "hits": 658,
+        "splits": 41,
+        "partsLost": 702,
+        "rejected": 0,
+        "collisions": 140,
+        "collisionDamage": 2035.9293150645337,
+        "intercepted": 0,
+        "repaired": 0,
+        "underShieldHits": 59,
+        "craftLaunched": 19,
+        "weakpointRuns": 16,
+        "friendlyCollisionDamage": 263.676006718938,
+        "shieldSuppressed": 15,
+        "energyDrained": 0,
+        "waves": 1
+      },
+      "camera": {
+        "x": -6000,
+        "y": 800,
+        "zoom": 0.05
+      },
+      "pageErrors": []
+    },
+    {
+      "mode": "salvage",
+      "seconds": 12.033333333333333,
+      "selected": "b2",
+      "metrics": {
+        "shots": 0,
+        "hits": 0,
+        "splits": 0,
+        "partsLost": 3,
+        "rejected": 0,
+        "collisions": 1,
+        "collisionDamage": 931.8143139211016,
+        "intercepted": 0,
+        "repaired": 0,
+        "grappleSeconds": 5.566666666666657,
+        "grappleImpulse": 46716.126270062545
+      },
+      "camera": {
+        "x": -682.3161393574248,
+        "y": 233.86529805192836,
+        "zoom": 0.18
+      },
+      "pageErrors": []
+    },
+    {
+      "mode": "carrier",
+      "seconds": 12.033333333333333,
+      "selected": "b1",
+      "metrics": {
+        "shots": 80,
+        "hits": 57,
+        "splits": 0,
+        "partsLost": 1,
+        "rejected": 0,
+        "collisions": 0,
+        "collisionDamage": 0,
+        "intercepted": 0,
+        "repaired": 0,
+        "shieldSuppressed": 1,
+        "weakpointRuns": 1,
+        "underShieldHits": 5,
+        "craftLaunched": 3
+      },
+      "camera": {
+        "x": -3892.740027650495,
+        "y": -1043.6510661707675,
+        "zoom": 0.205
+      },
+      "pageErrors": []
+    }
+  ]
+}

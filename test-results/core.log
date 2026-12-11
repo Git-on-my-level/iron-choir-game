@@ -1,0 +1,37 @@
+PASS Same seed and accepted command stream produce identical state
+PASS Stepping in different batches does not alter the simulation
+PASS Four hull templates generate monotonically larger physical hulls
+PASS More armor costs mass and acceleration, not a hidden class bonus
+PASS Engine power competes with weapon output
+PASS Drive loss removes forward acceleration but leaves independent guns and turning
+PASS Main sensor destruction degrades sensing, surviving fire-control optics still work
+PASS Severed buses disconnect intact weapons
+PASS Zero weapon allocation does not falsely end a battle
+PASS Capacitors cannot create energy with no generation
+PASS Network allocation never supplies above generation plus stored energy
+PASS Structural cuts split ships without duplicating parts or capacitor charge
+PASS Structural cuts do not multiply shield charge
+PASS A independently supplied separated section can remain armed
+PASS Destroyed cells are removed from the collision grid
+PASS No thrusters means angular momentum persists, not magical rotation
+PASS Far-away hostiles are not exposed through actor observations
+PASS Solid terrain blocks sensors while nebulae attenuate their range
+PASS Known contacts become ghosts, then expire rather than leaking current positions
+PASS Movement-only agent cannot allocate power
+PASS Unit scope prevents controlling enemy or unrelated ships
+PASS Priority cannot be amplified by an order
+PASS Delegation cannot amplify channels, scope, priority, visibility, or code permissions
+PASS Revoking a parent invalidates descendant observations and orders
+PASS Overlapping agents can independently command different channels
+PASS Manual possession expires back to the original persistent mission
+PASS Releasing human overrides does not erase delegated agent missions
+PASS Invalid data and unknown references are rejected, not accepted as simulation state
+PASS Reserved actor IDs cannot poison snapshot object namespaces
+PASS 100 scoped actors can coexist without requiring role-specific classes
+PASS Ship-fitting input is bounded and validated
+PASS Captain compiler erases type-only SDK imports and rejects runtime dependencies
+PASS Combat damages parts and stays numerically finite across a fleet engagement
+PASS Temporary doctrine leases restore the original fitting doctrine
+PASS Malformed local policy names are rejected before a controller can run
+
+35/35 core tests passed
