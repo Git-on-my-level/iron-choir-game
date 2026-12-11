@@ -1,0 +1,9 @@
+{
+  "hull": "cormorant",
+  "name": "Courier",
+  "armor": 0.75,
+  "engine": 1.6,
+  "reactorType": "fusion",
+  "utility": "scanner",
+  "weapon": "beam"
+}

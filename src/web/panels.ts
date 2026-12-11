@@ -1,8 +1,8 @@
 import {reportFacts} from '../core/reporting';
-import {mountStats} from '../core/fire-control';
+import { foundryForm, renderComparison } from './foundry';
 import {dist} from '../core/math';
 import {tileWidth,tileHeight} from '../core/tiles';
-import { blueprint, FITTINGS, WINGS, WEAPONS, HULLS, DOCTRINES, UTILITIES, PARTS, cost, REACTORS, ARMORS, ARMOR_LAYOUTS, TILE_STYLES, BATTERY_LAYOUTS } from "../core/content";
+import { blueprint, DRIFT_FITTINGS, FITTINGS, WINGS, HULLS, DOCTRINES, UTILITIES, PARTS, REACTORS, ARMOR_LAYOUTS, TILE_STYLES, BATTERY_LAYOUTS } from "../core/content";
 import { CELL } from "../core/math";
 import { makeShip, event, damagePart, splitDisconnected, resolvePower, ownsDescendant, processBreaches } from "../core/ships";
 import { disableSubsystem, cutShip, exciseTissue, combatPower } from "../core/simulation";
@@ -37,8 +37,8 @@ open(name: string, html: string) { if (!this.app.modalOpen)
 close(resume = true) { $('modal-backdrop').classList.add('hidden'); this.app.modalOpen = false; this.current = ''; if (resume)
         this.app.world.paused = this.wasPaused; this.app.accumulator = 0; this.app.renderUI(true); }
 scenarios() {
-        const card=(key:string)=>{const s=SCENARIOS[key];return `<button class="scenario-card ${key==='ebbandrend'?'featured':''}" data-scenario="${key}"><span class="number">${s.number} / ${key==='ebbandrend'?'NEW / RECOMMENDED':MAIN_SCENARIOS.includes(key)?'OPERATION':'LABORATORY'}</span><span class="card-art">${['shapes','halo','alienfleet','carrier'].includes(key)?'◇':key==='nebula'?'◌':'◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`;};
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.16</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Choose a standalone battle. Your tour progress stays saved.</span><div class="scenario-grid">${MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(SCENARIOS).length-MAIN_SCENARIOS.length-1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(SCENARIOS).filter(k=>k!=='custom'&&!MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        const card=(key:string)=>{const s=SCENARIOS[key];return `<button class="scenario-card ${key==='breakwater'?'featured':''}" data-scenario="${key}"><span class="number">${s.number} / ${key==='breakwater'?'NEW / RECOMMENDED':MAIN_SCENARIOS.includes(key)?'OPERATION':'LABORATORY'}</span><span class="card-art">${['shapes','halo','alienfleet','carrier'].includes(key)?'◇':key==='nebula'?'◌':'◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`;};
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.17</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(SCENARIOS).length-MAIN_SCENARIOS.length-1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(SCENARIOS).filter(k=>k!=='custom'&&!MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
         $('fc-home').onclick=()=>this.app.tour.brief();
         document.querySelectorAll<HTMLElement>('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario as ScenarioConfig['mode']; const seed = Number($<HTMLInputElement>('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed,visibility:$<HTMLSelectElement>('scenario-visibility').value==='default'?undefined:$<HTMLSelectElement>('scenario-visibility').value as import('../core/types').VisibilityMode }, true); });
         $('import-scenario').onclick = () => $('scenario-file').click();
@@ -58,27 +58,33 @@ scenarios() {
             }
         };
     }
-foundry(preset?: Blueprint) {
+foundry(preset?: Blueprint, pinned?: Blueprint) {
         if(this.app.tour.active){ this.app.tour.replan(); return; }
         this.app.observed.add('foundry');
         let bp: Blueprint = preset ? { ...preset } : this.app.selected()[0] ? { ...this.app.selected()[0].initial } : blueprint('cormorant');
+        const selected = this.app.selected();
+        const index = FITTINGS.findIndex(f => f.blueprint === preset);
         let preview: Ship;
-        const form = () => `<div class="modal-body"><span class="eyebrow">FOUNDRY / FITTING AND DESIGN</span><h2>Engineering, not tile placement.</h2><p class="intro">The hull generates the mundane structure. You choose the tradeoffs. Armor adds mass. Reactors supply capability. Fitting redundant buses helps surviving sections keep working.</p><div class="foundry-grid"><div><div class="field"><label>Starting fitting / all fields remain editable</label><select id="design-preset"><option value="">Current fitting</option>${FITTINGS.map((b, i) => `<option value="${i}">${esc(b.name)} / ${WEAPONS[b.blueprint.weapon].label}</option>`).join('')}</select></div><div class="field"><label>Vessel name</label><input id="design-name" maxlength="64" value="${esc(bp.name)}"></div><div class="field-inline"><div class="field"><label>Hull template</label><select id="design-hull">${Object.entries(HULLS).map(([id, h]) => `<option value="${id}" ${id === bp.hull ? 'selected' : ''}>${h.name} / ${h.tag.toLowerCase()}</option>`).join('')}</select></div><div class="field"><label>Captain doctrine</label><select id="design-doctrine">${Object.values(DOCTRINES).map(d => `<option value="${d.id}" ${d.id === bp.doctrine ? 'selected' : ''}>${d.name}</option>`).join('')}</select></div></div><div class="field-inline"><div class="field"><label>Weapon family</label><select id="design-weapon">${Object.entries(WEAPONS).map(([id, w]) => `<option value="${id}">${w.label}</option>`).join('')}</select></div><div class="field"><label>Defensive fitting</label><select id="design-defense"><option value="none">No shields / unshielded</option><option value="shield">Directional shields</option><option value="pd">Point defense / interception</option><option value="jammer">Jammer / sensor denial</option><option value="flak">Flak screen / burst interception</option></select></div></div><p class="note" id="weapon-description"></p><div class="field"><label>Main-battery layout</label><select id="design-battery">${Object.entries(BATTERY_LAYOUTS).map(([id,v])=>`<option value="${id}" ${id===(bp.batteryLayout||blueprint(bp.hull).batteryLayout)?'selected':''}>${v.label}</option>`).join('')}</select><p class="note" id="battery-description"></p></div><div class="field"><label>Utility package</label><select id="design-utility">${Object.entries(UTILITIES).map(([id, u]) => `<option value="${id}" ${id === (bp.utility || 'standard') ? 'selected' : ''}>${u.label}</option>`).join('')}</select><p class="note" id="utility-description"></p></div><div class="field" id="wing-fitting"><label>Loaded flight wing / finite carried stock</label><select id="design-wing">${Object.entries(WINGS).map(([id,v])=>`<option value="${id}" ${id===(bp.wing||'interceptor')?'selected':''}>${v.label}</option>`).join('')}</select><p class="note" id="wing-description"></p></div><p class="note" id="hull-description"></p><div class="field"><label>Reactor architecture</label><select id="design-plant">${Object.entries(REACTORS).map(([id,r])=>`<option value="${id}" ${id===(bp.reactorType||'stable')?'selected':''}>${r.label}</option>`).join('')}</select><p class="note" id="plant-description"></p></div><div class="field-inline"><div class="field"><label>Armor layout</label><select id="design-layout">${Object.entries(ARMOR_LAYOUTS).map(([id,r])=>`<option value="${id}" ${id===(bp.armorLayout||'uniform')?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select></div><div class="field"><label>Armor material</label><select id="design-material">${Object.entries(ARMORS).map(([id,r])=>`<option value="${id}" ${id===(bp.armorMaterial||'steel')?'selected':''}>${r.label}</option>`).join('')}</select></div></div><div class="field-inline"><div class="field"><label>Armor layers</label><select id="design-layers">${[1,2,3,4].map(n=>`<option value="${n}" ${n===(bp.armorLayers||1)?'selected':''}>${n} layers where material fits</option>`).join('')}</select></div><div class="field"><label>Construction pieces</label><select id="design-tiles">${Object.entries(TILE_STYLES).map(([id,r])=>`<option value="${id}" ${id===(bp.tileStyle||'plates')?'selected':''}>${id[0].toUpperCase()+id.slice(1)}</option>`).join('')}</select></div></div><p class="note" id="armor-description"></p><div class="field"><label>Shield expansion / radius multiplier</label><input id="design-shield-size" type="range" min="1.02" max="1.85" step=".01" value="${bp.shieldRadius||1.08}"><p class="note" id="shield-description"></p></div>${(['armor', 'reactor', 'engine'] as const).map(k => `<div class="field"><div class="range-label"><label>${k === 'armor' ? 'Armor thickness' : k === 'reactor' ? 'Reactor density' : 'Engine sizing'}</label><span id="design-${k}-value" class="subtle">${bp[k].toFixed(2)}×</span></div><input id="design-${k}" type="range" min="0.5" max="2" step="0.05" value="${bp[k]}"></div>`).join('')}<div class="field"><label><input id="design-redundancy" type="checkbox" ${bp.redundancy ? 'checked' : ''}> Redundant power backbone</label></div><p class="note">Prototype fitting bounds are experimental. This is a sandbox: refits restore a vessel, and deployment does not spend a campaign currency.</p></div><div><div class="preview-box"><canvas id="design-preview"></canvas><div class="stat-grid" id="design-stats"></div><div class="module-legend">${(['armor', 'reactor', 'engine', 'railgun', 'shield', 'bus'] as const).map(k => `<span class="legend-item"><i style="background:${PARTS[k].color}"></i>${PARTS[k].label}</span>`).join('')}</div></div><p class="note">A fitting is a physical graph—not a stat modifier. Gold lines show bus connections. Destroyed buses can isolate otherwise healthy modules.</p><div class="fitting-actions"><button class="primary" id="test-design">Test in a duel →</button><button class="secondary" id="apply-design" ${this.app.selected().length ? '' : 'disabled'}>Refit selected</button><button class="secondary" id="deploy-design">Add to fleet</button></div><div class="fitting-actions"><button class="mini-button" id="save-design">Export blueprint</button><button class="mini-button" id="load-design">Import blueprint</button><input type="file" id="design-file" accept=".json" hidden></div></div></div></div>`;
-        this.open('foundry', form());
-        $<HTMLInputElement>('design-weapon').value = bp.weapon;
-        $<HTMLInputElement>('design-defense').value = bp.defense;
+        let rival = makeShip(pinned || blueprint(bp.hull), 'rival', 1, 0, 0);
+        this.open('foundry', foundryForm(bp, selected.length, index));
+        let edited = false;
         const update = () => {
             bp = validateBlueprint({ wing:$<HTMLSelectElement>('design-wing').value,flightMode:bp.flightMode||'auto',name: $<HTMLInputElement>('design-name').value || 'Untitled', hull: $<HTMLInputElement>('design-hull').value, doctrine: $<HTMLInputElement>('design-doctrine').value, armor: Number($<HTMLInputElement>('design-armor').value), reactor: Number($<HTMLInputElement>('design-reactor').value), engine: Number($<HTMLInputElement>('design-engine').value), weapon: $<HTMLInputElement>('design-weapon').value, defense: $<HTMLInputElement>('design-defense').value, utility: $<HTMLInputElement>('design-utility').value, redundancy: $<HTMLInputElement>('design-redundancy').checked,reactorType:$<HTMLSelectElement>('design-plant').value,armorLayout:$<HTMLSelectElement>('design-layout').value,armorMaterial:$<HTMLSelectElement>('design-material').value,armorLayers:Number($<HTMLSelectElement>('design-layers').value),tileStyle:$<HTMLSelectElement>('design-tiles').value,shieldRadius:Number($<HTMLInputElement>('design-shield-size').value),targetPolicy:bp.targetPolicy,batteryLayout:$<HTMLSelectElement>('design-battery').value });
             preview = makeShip(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'] as const)
                 $(`design-${k}-value`).textContent = bp[k].toFixed(2) + '×';
             this.app.renderer.preview($<HTMLCanvasElement>('design-preview'), preview);
-            $('weapon-description').textContent = `${WEAPONS[bp.weapon].description} Installed primary reach ${(Math.max(...preview.parts.filter(p=>p.kind===bp.weapon&&p.primary).map(p=>mountStats(p).range))/1000).toFixed(1)} km. Heavy calibers trade tracking and cycle speed for reach and impact.`;
+            const startingFit = FITTINGS[index];
+            $('design-hint').textContent = !edited && startingFit?.blueprint.hull===bp.hull
+                ? 'Original fit · '+startingFit.hint
+                : 'Pin a fitting as your opponent, then edit it or try another hull. Signed values show the difference.';
+            document.querySelectorAll<HTMLElement>('[data-design-hull]').forEach(button =>
+                button.setAttribute('aria-pressed', String(button.dataset.designHull === bp.hull)));
             $('battery-description').textContent=BATTERY_LAYOUTS[bp.batteryLayout||'axial'].description;
             $('plant-description').textContent=REACTORS[bp.reactorType||'stable'].description;
             $('armor-description').textContent=(HULLS[bp.hull].shape&&bp.armorLayout==='spaced'?'Native voids remain empty. Between armor belts, thin support ribs are retained so the open frame stays connected.':ARMOR_LAYOUTS[bp.armorLayout||'uniform'])+' '+TILE_STYLES[bp.tileStyle||'plates'];
             $('shield-description').textContent=`${(bp.shieldRadius||1.08).toFixed(2)}× hull radius. Larger fields cost more power and leave more interior space. Outboard emitters couple better; resonance vanes help only their powered island. Exposed rim modules and gaps remain vulnerabilities.`;
-            $('hull-description').textContent=HULLS[bp.hull].description||'Compact industrial construction. Armor, mass and bus placement determine behavior.';
+            $('hull-description').textContent=HULLS[bp.hull].description ? 'Stock hull · '+HULLS[bp.hull].description : 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
             const organic=!!HULLS[bp.hull].anatomy;
             $<HTMLSelectElement>('design-defense').value=bp.defense;
             $<HTMLSelectElement>('design-defense').disabled=organic;
@@ -87,13 +93,37 @@ foundry(preset?: Blueprint) {
             $('wing-fitting').classList.toggle('hidden',bp.utility!=='carrier');
             $('wing-description').textContent=WINGS[bp.wing||'interceptor'].description+' Launches draw weapon-bus power. Stock mass and reference cost include the actual craft.';
             $('utility-description').textContent = organic&&bp.utility==='repair'?`${(preview.cap.passiveRepairRate||0).toFixed(1)} HP/s intrinsic repair, even without stocked glands. ${(preview.cap.burstRepairRate||0).toFixed(1)} HP/s rechargeable surge. ${Math.round(preview.cap.regrowthMass||0)} t finite fabrication biomass for new anatomy. No brain resurrection or remote control of severed limbs.`:UTILITIES[bp.utility || 'standard'].description;
-            $('design-stats').innerHTML = [['OPEN PLANFORM',Math.round((preview.cap.openness||0)*100)+'%'],['SHIELD COUPLING',Math.round((preview.cap.shieldCoupling||0)*100)+'%'],['LOADED CRAFT',preview.cap.reserveCraft||0],['POWERED DECKS',preview.cap.launchReady||0],['PHYSICAL PIECES', preview.parts.length],['HULL LENGTH',(HULLS[bp.hull].nx*(HULLS[bp.hull].cell||7)).toLocaleString()+' m'],['STORED ENERGY',Math.round(preview.cap.stored).toLocaleString()+' MJ'], ['MASS', Math.round(preview.cap.mass) + ' t'], ['GENERATION', Math.round(preview.cap.generation) + ' MW'], ['ACCELERATION', preview.cap.acceleration.toFixed(1) + ' m/s²'], ['BATTERIES', preview.cap.weapons], ['REFERENCE COST', cost(bp).toLocaleString()]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+            if (!pinned && rival.hull!==bp.hull) rival = makeShip(blueprint(bp.hull), 'rival', 1, 0, 0);
+            renderComparison(preview, rival, !!pinned, selected);
         };
-        document.querySelectorAll<HTMLElement>('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', update));
-        $('design-preset').onchange = e => { const value = (e.target as HTMLInputElement).value; if (value !== '')
-            this.foundry(FITTINGS[Number(value)].blueprint); };
+        document.querySelectorAll<HTMLElement>('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', () => {edited=true;update();}));
+        $('design-preset').onchange = e => {
+            const value = (e.target as HTMLSelectElement).value;
+            this.foundry(value==='' ? undefined : FITTINGS[Number(value)].blueprint, pinned);
+        };
+        document.querySelectorAll<HTMLElement>('[data-design-hull]').forEach(button => {
+            button.onclick = () => this.foundry(DRIFT_FITTINGS.find(f => f.blueprint.hull===button.dataset.designHull)!.blueprint, pinned);
+        });
+        $('pin-design').onclick = () => {
+            pinned = { ...bp };
+            rival = preview;
+            renderComparison(preview, rival, true, selected);
+        };
+        $('stock-design').onclick = () => {
+            pinned = undefined;
+            rival = makeShip(blueprint(bp.hull), 'rival', 1, 0, 0);
+            renderComparison(preview, rival, false, selected);
+        };
         update();
-        $('test-design').onclick = () => { update(); const cfg: ScenarioConfig = { mode: 'custom', seed: this.app.world.seed, blue: [{ blueprint: bp, count: 1 }], red: [{ blueprint: blueprint(bp.hull, { name: 'Baseline adversary' }), count: 1 }] }; this.close(false); this.app.loadScenario(cfg, true); toast('Design trial: your fitting against the stock version of the same hull.'); };
+        $('test-design').onclick = () => {
+            update();
+            const opponent = pinned || blueprint(bp.hull, { name: 'Baseline adversary' });
+            const cfg: ScenarioConfig = { mode: 'custom', seed: this.app.world.seed,
+                blue: [{ blueprint: bp, count: 1 }], red: [{ blueprint: opponent, count: 1 }] };
+            this.close(false);
+            this.app.loadScenario(cfg, true);
+            toast(pinned ? 'Design trial against your pinned fitting.' : 'Design trial against the stock version of the same hull.');
+        };
         $('apply-design').onclick = () => {
             update();
             const w = this.app.world;
@@ -163,7 +193,7 @@ foundry(preset?: Blueprint) {
                     throw Error('Blueprint too large');
                 const loaded = validateBlueprint(JSON.parse(await f.text()));
                 bp = loaded;
-                this.foundry(bp);
+                this.foundry(bp, pinned);
             }
             catch (e) {
                 toast((e as Error).message);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.0 · Drift · 2026-12-11
+
+Improved close pursuit, handling of damaged firing arcs, moving carrier launches and obstacle clearance. Added selectable, breakable rocks throughout the arena and a corrosive nebula beyond the belt. Added Breakwater, The Narrows, six editable hulls, three batteries, three paired utility suites, Foundry comparisons and [Shipyard](docs/SHIPYARD.md). See [paired trials and limitations](docs/playtests/2026-12-11-drift.md).
+
 ## 0.16.0 · Blackwake · 2026-12-11
 
 Added a two-phase evacuation battle, alternative deployments and a local best record. Paused orders now appear on the map as soon as they are accepted. Orbit and Broadside use different movement, heading and power requests. Mission endings preserve the battlefield until the player opens the debrief. Added [player feedback](docs/playtests/2026-12-11-v015-player-feedback.md), [measured outcomes](docs/playtests/2026-12-11-blackwake.md) and regression coverage.

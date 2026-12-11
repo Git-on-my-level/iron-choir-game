@@ -1,4 +1,6 @@
-# Known limitations — v0.16
+# Known limitations — v0.17
+
+**Drift.** Captains use local estimates. A damaged drive, a screened target or a blocked deck can still delay engagement. The seed-42 titan trial improved its own contact while fleet-wide friendly impact damage rose slightly. The storm warning uses the hull envelope. Actual damage samples individual part centers at half-second intervals, so a warning can precede exposure. Drifting material in safe space remains physical. The three new utility suites pair existing components. Their costs and the new battery matchups are provisional.
 
 Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and evidence.
 

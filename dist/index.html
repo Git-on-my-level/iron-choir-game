@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta name="iron-choir-version" content="0.16.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a111b"><title>IRON CHOIR — Fleet Command</title><style>:root{--bg:#080e17;--panel:rgba(12,20,31,.93);--line:rgba(139,168,187,.16);--text:#d9e2e8;--dim:#7e94a6;--gold:#dab981;--cyan:#71d6de;--red:#ed947e;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}#app{width:100%;height:100%}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px}button,input,select,textarea{font:inherit}button{color:var(--text);background:transparent;border:1px solid transparent;cursor:pointer;border-radius:3px;transition:background .12s,border-color .12s}button:hover{background:#253441;border-color:#435563}button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:disabled{opacity:.35;cursor:not-allowed}input,select,textarea{background:#0b1420;color:var(--text);border:1px solid #344554;border-radius:3px;padding:9px;min-width:0}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold)}input[type=range]{accent-color:var(--gold);padding:0;width:100%;height:16px;border:0;background:none;cursor:pointer}input[type=checkbox]{accent-color:var(--gold)}kbd{font-family:var(--mono);font-size:9px;color:#7b91a2;border:1px solid #344453;border-radius:2px;padding:1px 3px;margin-left:4px}h1,h2,h3,h4,p{margin:0}p{line-height:1.6}.hidden{display:none!important}.subtle{color:var(--dim)}.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:2.3px;color:var(--gold)}.topbar{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:#0c1420;position:relative;z-index:2;gap:24px}.wordmark{font-weight:750;letter-spacing:3.3px;font-size:17px;display:flex;align-items:center;gap:11px;white-space:nowrap;padding:0}.brand-icon{color:var(--gold);font-size:32px}.tag{font:9px var(--mono);letter-spacing:1.9px;border-left:1px solid #38434d;padding-left:13px;color:#9caebb}.sector{display:flex;align-items:center;gap:10px;font:10px var(--mono);letter-spacing:1px}.sector i{width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px #71d6de66}.sector .subtle{margin-left:6px}nav{display:flex;gap:8px}nav button{padding:8px 11px;color:#b1c0ce;font-size:12px}#agent-count{color:var(--gold);margin-left:5px}main{height:calc(100% - 58px);position:relative;overflow:hidden}#space{width:100%;height:100%;display:block;touch-action:none;outline:none}.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 20%,rgba(4,10,18,.34) 100%)}.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 32px #0003;backdrop-filter:blur(10px);border-radius:5px}.battle-status{position:absolute;top:26px;left:26px;pointer-events:none}.battle-status h1{font-size:25px;font-weight:530;letter-spacing:3px;margin:8px 0 6px}.battle-status p{font-size:11px;color:#a0b0bf}.scoreline{display:flex;align-items:center;gap:11px;margin-top:15px;font:9px var(--mono);letter-spacing:.7px}.friendly{color:var(--cyan)}.enemy{color:var(--red)}.balance{width:80px;background:#ad655b;height:3px;opacity:.9}.balance>div{width:50%;height:3px;background:var(--cyan)}.fleet-panel{position:absolute;left:24px;top:164px;width:226px;max-height:calc(100% - 508px);display:flex;flex-direction:column}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;border-bottom:1px solid var(--line);font:10px var(--mono);letter-spacing:1.2px}.panel-head button{font:10px var(--sans);color:var(--dim);padding:4px;letter-spacing:0}#fleet-list{overflow:auto;scrollbar-width:thin;scrollbar-color:#37444e transparent}.fleet-group{padding:9px 12px 6px;font:9px var(--mono);color:var(--gold);letter-spacing:1.5px}.fleet-row{display:flex;align-items:center;width:100%;gap:9px;text-align:left;border-radius:0;padding:9px 12px;border-left:2px solid transparent}.fleet-row.selected{background:#263a426e;border-left-color:var(--cyan)}.fleet-row .ship-icon{font-size:19px;color:#739aa6;width:17px;text-align:center}.fleet-row .ship-info{flex:1;min-width:0}.fleet-row strong{font-size:11px;font-weight:500;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.fleet-row .tiny{font:8px var(--mono);color:var(--dim);margin-top:4px;display:flex;justify-content:space-between}.meter{height:3px;margin-top:5px;background:#ffffff0d;border-radius:2px;overflow:hidden}.meter>i{display:block;background:var(--cyan);height:100%;border-radius:2px}.fleet-footer{padding:9px 10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font:8px var(--mono);color:var(--dim)}.fleet-footer button{font-size:9px;color:var(--dim)}.inspector{position:absolute;right:24px;top:26px;width:276px;max-height:calc(100% - 210px);overflow:auto;scrollbar-width:thin}.empty-inspect{padding:28px 22px}.empty-inspect>span{font-size:38px;color:#587489}.empty-inspect h3{font-size:16px;margin-top:14px;margin-bottom:10px;font-weight:450}.empty-inspect p{font-size:12px;color:var(--dim)}.inspect-title{padding:15px 15px 6px}.inspect-title h2{font-size:18px;font-weight:500;letter-spacing:.5px;margin:5px 0}.inspect-title .id-line{font:9px var(--mono);color:var(--dim)}.ship-preview{display:block;width:100%;height:120px}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:4px 16px 15px}.stat-grid div span{display:block;font:8px var(--mono);color:var(--dim);letter-spacing:1px;margin-bottom:4px}.stat-grid b{font-size:14px;font-weight:500}.section{border-top:1px solid var(--line);padding:13px 15px}.section-heading{font:9px var(--mono);letter-spacing:1.6px;color:var(--dim);display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.section-heading button{font:10px var(--sans);letter-spacing:0;color:var(--gold)}.power-row{display:grid;grid-template-columns:64px 1fr 31px;gap:10px;align-items:center;margin:9px 0;font-size:10px}.power-row output{font:10px var(--mono);text-align:right;color:var(--gold)}.power-presets{display:flex;gap:5px;margin-top:10px}.power-presets button{flex:1;font-size:9px;padding:6px 0;border:1px solid #34434c}.intent-text{font-size:11px;line-height:1.6;color:#bdd0da}.intent-by{font:9px var(--mono);color:var(--gold);margin-top:7px;line-height:1.7}.mini-button{font-size:10px;border:1px solid #34434c;padding:6px 9px}.wide-button{width:100%;margin-top:7px}.inspect-actions{display:flex;gap:5px;margin-top:9px}.inspect-actions button{font-size:10px;flex:1;padding:8px 3px;border:1px solid #34434c}.bottom-dock{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);height:54px;display:flex;align-items:center;padding:7px 10px;gap:9px;white-space:nowrap;max-width:calc(100% - 44px)}.time-controls{display:flex;align-items:center;gap:6px}.play-button{width:32px;height:32px;background:var(--gold);color:#121820;font-size:15px}.play-button:hover{background:#edca93}#clock{font:12px var(--mono);width:48px;text-align:center}.speed{font:10px var(--mono);padding:7px 5px;color:var(--dim)}.speed.active{color:var(--gold);background:#d8ad6b16}.dock-divider{height:24px;border-left:1px solid var(--line);margin:0 1px}.order-controls{display:flex;gap:2px}.order-controls button{font-size:11px;padding:9px 8px}.order-controls button.active,#hero-button.active{background:#bfa57425;border-color:#9c8659;color:var(--gold)}#scenario-button{font-size:11px;padding:8px}#restart{font-size:20px;width:27px}.command-line{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);height:38px;width:min(925px,calc(100% - 48px));display:flex;align-items:center;padding:0 12px;gap:12px}.command-prompt{font:8px var(--mono);letter-spacing:1.3px;color:var(--gold)}#command-input{flex:1;background:transparent;border:none;padding:0;font-size:11px;height:28px}#command-input:focus{outline:none}#command-input::placeholder{color:#677f92}#send-command{font-size:18px}#connection-state{font:8px var(--mono);color:#5c7e85;letter-spacing:.7px;white-space:nowrap}.minimap{position:absolute;bottom:154px;left:24px;width:208px;overflow:hidden}.minimap canvas{display:block;width:208px;height:136px;cursor:crosshair}.minimap>div{display:flex;align-items:center;padding:6px 9px;font:8px var(--mono);letter-spacing:.7px;color:var(--dim);border-top:1px solid var(--line)}.minimap span{flex:1}.minimap button{width:24px;font-size:15px}.view-controls{position:absolute;left:24px;bottom:125px;display:flex;gap:5px}.view-controls button{font-size:9px;padding:5px;color:#8ca2b2;background:#101b25}.view-controls button.active{color:var(--gold)}.event-feed{position:absolute;right:326px;bottom:140px;width:300px;pointer-events:none;display:flex;flex-direction:column;gap:7px}.event-item{font-size:10px;line-height:1.5;padding-left:10px;border-left:2px solid #b69b704d;text-shadow:0 2px 8px #000}.event-item time{font:9px var(--mono);color:var(--gold);margin-right:8px}.event-item.damage{border-color:#b971594f;color:#c29b8e}.performance{position:absolute;right:18px;bottom:5px;font:8px var(--mono);color:#4d697b}.center-notice{position:absolute;top:28px;left:50%;transform:translateX(-50%);font:10px var(--mono);color:var(--gold);background:#101925d9;padding:9px 16px;border:1px solid #9e825640;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .15s}.center-notice.visible{opacity:1}.hero-indicator{position:absolute;left:50%;top:82px;transform:translateX(-50%);color:var(--gold);font:11px var(--mono);letter-spacing:1.6px;background:#0c1522e8;border:1px solid #bea06870;padding:12px 18px;text-align:center;pointer-events:none}.hero-indicator span{display:block;font:9px var(--sans);letter-spacing:0;color:var(--dim);margin-top:8px}.tutorial-card{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:330px;padding:17px 18px}.tutorial-card h3{font-size:16px;margin:9px 0}.tutorial-card p{font-size:11px;color:var(--dim)}.tutorial-card button{margin-top:12px;padding:7px 12px;border:1px solid var(--gold);color:var(--gold);font-size:11px}.modal-backdrop{position:fixed;inset:0;background:rgba(3,8,15,.78);backdrop-filter:blur(7px);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}.modal{position:relative;background:#101923;border:1px solid #53616b;border-radius:8px;box-shadow:0 35px 120px #0009;width:min(1060px,100%);max-height:calc(100dvh - 48px);overflow:auto;scrollbar-width:thin}.modal-close{position:absolute;right:17px;top:12px;font-size:25px;color:var(--dim);z-index:2;width:32px;height:32px}.modal-body{padding:35px 40px}.modal h2{font-weight:500;letter-spacing:1px;font-size:28px;margin:10px 0 12px}.modal .intro{color:var(--dim);font-size:13px;max-width:740px}.scenario-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0 18px}.scenario-card{text-align:left;border:1px solid #33434f;border-radius:5px;padding:20px;min-height:184px;position:relative;overflow:hidden;background:linear-gradient(135deg,#1b2936,#101923)}.scenario-card:hover{border-color:var(--gold);background:linear-gradient(135deg,#2a383e,#141d28)}.scenario-card .number{font:10px var(--mono);letter-spacing:2px;color:var(--gold)}.scenario-card h3{font-size:18px;font-weight:500;margin:18px 0 9px}.scenario-card p{font-size:11px;color:var(--dim)}.scenario-card footer{margin-top:14px;font:9px var(--mono);color:#adc1ca;letter-spacing:1px}.scenario-card.featured{border-color:#b79a68;background:linear-gradient(135deg,#26343a,#161f29)}.scenario-card .card-art{position:absolute;right:12px;top:10px;color:#547681;font-size:45px;opacity:.3}.modal-bottom{display:flex;align-items:center;gap:15px;justify-content:space-between;border-top:1px solid var(--line);padding-top:17px;color:var(--dim);font-size:11px}.primary{background:var(--gold);color:#131c25;border:1px solid var(--gold);padding:11px 17px;font-weight:600}.primary:hover{background:#efd3a4;color:#131c25}.secondary{border:1px solid #465966;padding:10px 15px}.foundry-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;margin-top:24px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}.field label{font-size:11px;color:#a6bac8}.field-inline{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field input[type=range]{margin:10px 0}.field .range-label{display:flex;justify-content:space-between}.preview-box{background:#09131e;border:1px solid #304453;border-radius:6px;overflow:hidden}.preview-box canvas{display:block;width:100%;height:270px}.preview-box .stat-grid{padding:18px;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}.module-legend{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;border-top:1px solid var(--line);font:9px var(--mono);color:var(--dim)}.legend-item i{display:inline-block;width:7px;height:7px;margin-right:5px}.note{font-size:11px;line-height:1.7;color:var(--dim);margin-top:13px}.fitting-actions{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.agent-list{display:flex;flex-direction:column;gap:10px}.agent-card{padding:16px;border:1px solid #354856;border-radius:4px;background:#0c1621}.agent-card h3{font-size:14px;font-weight:500;margin-bottom:9px;display:flex;justify-content:space-between}.agent-card .meta{font:9px var(--mono);color:var(--dim);line-height:1.9}.agent-card .tags{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.pill{font:8px var(--mono);padding:4px 6px;border:1px solid #375363;color:#93bec6;border-radius:2px}.agent-card .trace{font-size:11px;color:var(--dim);line-height:1.6}.agent-card .mini-button{margin-top:9px}.grant-form{padding:19px;background:#0a1420;border:1px solid #2b414e;border-radius:5px}.grant-form h3{font-size:16px;font-weight:500;margin-bottom:17px}.channel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11px;margin-bottom:15px}.channel-grid label{display:flex;align-items:center;gap:7px}.code-block,pre{font:11px/1.75 var(--mono);background:#060f19;border:1px solid #2c414e;padding:13px 15px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;color:#abc6d5;margin:12px 0}textarea.code{font:11px/1.7 var(--mono);width:100%;min-height:220px;resize:vertical;tab-size:2}.tabbar{display:flex;gap:7px;margin:20px 0;border-bottom:1px solid var(--line);padding-bottom:12px}.tabbar button{padding:8px 14px;font-size:12px;border:1px solid #334653}.tabbar button.active{color:var(--gold);border-color:#947e58}.debug-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;margin-top:25px}.debug-canvas{background:#08141e;border:1px solid #344c5d;cursor:crosshair;width:100%;height:340px;display:block}.module-list{max-height:190px;overflow:auto;font:10px var(--mono);line-height:1.9;color:var(--dim)}.damage-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.damage-buttons button{font-size:11px;padding:9px 6px;border:1px solid #5b4640;color:#d0a18d}.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:23px}.help-block{border:1px solid #304653;border-radius:4px;padding:20px}.help-block h3{font-size:16px;font-weight:500;margin-bottom:10px}.help-block p{font-size:12px;color:var(--dim)}.help-block dl{display:grid;grid-template-columns:135px 1fr;font-size:11px;line-height:2.3}.help-block dt{color:var(--text)}.help-block dd{color:var(--dim);margin:0}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;margin-top:18px;font-size:11px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #2a3946;white-space:nowrap}th{font:9px var(--mono);color:var(--dim);letter-spacing:.7px}.summary-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.summary-stats>div{border:1px solid #354958;padding:16px}.summary-stats strong{display:block;font-size:27px;font-weight:450;color:var(--gold);margin-bottom:8px}.summary-stats span{font:9px var(--mono);letter-spacing:1px;color:var(--dim)}#toasts{position:fixed;right:24px;top:75px;z-index:40;display:flex;flex-direction:column;gap:8px;pointer-events:none}.toast{max-width:360px;padding:13px 17px;background:#182935f5;border:1px solid #65818b;border-left:3px solid var(--gold);box-shadow:0 9px 40px #0005;font-size:12px;line-height:1.5;border-radius:3px}.danger{color:var(--red)}.agent-banner{font-size:11px;color:var(--dim);border-left:2px solid var(--gold);padding-left:13px;line-height:1.7;margin:18px 0}.network-connect{display:flex;gap:7px;margin-top:15px}.network-connect input{flex:1}.selected-outline{color:var(--gold)}
+<html lang="en"><head><meta name="iron-choir-version" content="0.17.0"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#0a111b"><title>IRON CHOIR — Fleet Command</title><style>:root{--bg:#080e17;--panel:rgba(12,20,31,.93);--line:rgba(139,168,187,.16);--text:#d9e2e8;--dim:#7e94a6;--gold:#dab981;--cyan:#71d6de;--red:#ed947e;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}*{box-sizing:border-box}#app{width:100%;height:100%}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px}button,input,select,textarea{font:inherit}button{color:var(--text);background:transparent;border:1px solid transparent;cursor:pointer;border-radius:3px;transition:background .12s,border-color .12s}button:hover{background:#253441;border-color:#435563}button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}button:disabled{opacity:.35;cursor:not-allowed}input,select,textarea{background:#0b1420;color:var(--text);border:1px solid #344554;border-radius:3px;padding:9px;min-width:0}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold)}input[type=range]{accent-color:var(--gold);padding:0;width:100%;height:16px;border:0;background:none;cursor:pointer}input[type=checkbox]{accent-color:var(--gold)}kbd{font-family:var(--mono);font-size:9px;color:#7b91a2;border:1px solid #344453;border-radius:2px;padding:1px 3px;margin-left:4px}h1,h2,h3,h4,p{margin:0}p{line-height:1.6}.hidden{display:none!important}.subtle{color:var(--dim)}.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:2.3px;color:var(--gold)}.topbar{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:#0c1420;position:relative;z-index:2;gap:24px}.wordmark{font-weight:750;letter-spacing:3.3px;font-size:17px;display:flex;align-items:center;gap:11px;white-space:nowrap;padding:0}.brand-icon{color:var(--gold);font-size:32px}.tag{font:9px var(--mono);letter-spacing:1.9px;border-left:1px solid #38434d;padding-left:13px;color:#9caebb}.sector{display:flex;align-items:center;gap:10px;font:10px var(--mono);letter-spacing:1px}.sector i{width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 9px #71d6de66}.sector .subtle{margin-left:6px}nav{display:flex;gap:8px}nav button{padding:8px 11px;color:#b1c0ce;font-size:12px}#agent-count{color:var(--gold);margin-left:5px}main{height:calc(100% - 58px);position:relative;overflow:hidden}#space{width:100%;height:100%;display:block;touch-action:none;outline:none}.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 20%,rgba(4,10,18,.34) 100%)}.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 32px #0003;backdrop-filter:blur(10px);border-radius:5px}.battle-status{position:absolute;top:26px;left:26px;pointer-events:none}.battle-status h1{font-size:25px;font-weight:530;letter-spacing:3px;margin:8px 0 6px}.battle-status p{font-size:11px;color:#a0b0bf}.scoreline{display:flex;align-items:center;gap:11px;margin-top:15px;font:9px var(--mono);letter-spacing:.7px}.friendly{color:var(--cyan)}.enemy{color:var(--red)}.balance{width:80px;background:#ad655b;height:3px;opacity:.9}.balance>div{width:50%;height:3px;background:var(--cyan)}.fleet-panel{position:absolute;left:24px;top:164px;width:226px;max-height:calc(100% - 508px);display:flex;flex-direction:column}.panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;border-bottom:1px solid var(--line);font:10px var(--mono);letter-spacing:1.2px}.panel-head button{font:10px var(--sans);color:var(--dim);padding:4px;letter-spacing:0}#fleet-list{overflow:auto;scrollbar-width:thin;scrollbar-color:#37444e transparent}.fleet-group{padding:9px 12px 6px;font:9px var(--mono);color:var(--gold);letter-spacing:1.5px}.fleet-row{display:flex;align-items:center;width:100%;gap:9px;text-align:left;border-radius:0;padding:9px 12px;border-left:2px solid transparent}.fleet-row.selected{background:#263a426e;border-left-color:var(--cyan)}.fleet-row .ship-icon{font-size:19px;color:#739aa6;width:17px;text-align:center}.fleet-row .ship-info{flex:1;min-width:0}.fleet-row strong{font-size:11px;font-weight:500;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.fleet-row .tiny{font:8px var(--mono);color:var(--dim);margin-top:4px;display:flex;justify-content:space-between}.meter{height:3px;margin-top:5px;background:#ffffff0d;border-radius:2px;overflow:hidden}.meter>i{display:block;background:var(--cyan);height:100%;border-radius:2px}.fleet-footer{padding:9px 10px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font:8px var(--mono);color:var(--dim)}.fleet-footer button{font-size:9px;color:var(--dim)}.inspector{position:absolute;right:24px;top:26px;width:276px;max-height:calc(100% - 210px);overflow:auto;scrollbar-width:thin}.empty-inspect{padding:28px 22px}.empty-inspect>span{font-size:38px;color:#587489}.empty-inspect h3{font-size:16px;margin-top:14px;margin-bottom:10px;font-weight:450}.empty-inspect p{font-size:12px;color:var(--dim)}.inspect-title{padding:15px 15px 6px}.inspect-title h2{font-size:18px;font-weight:500;letter-spacing:.5px;margin:5px 0}.inspect-title .id-line{font:9px var(--mono);color:var(--dim)}.ship-preview{display:block;width:100%;height:120px}.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:4px 16px 15px}.stat-grid div span{display:block;font:8px var(--mono);color:var(--dim);letter-spacing:1px;margin-bottom:4px}.stat-grid b{font-size:14px;font-weight:500}.section{border-top:1px solid var(--line);padding:13px 15px}.section-heading{font:9px var(--mono);letter-spacing:1.6px;color:var(--dim);display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.section-heading button{font:10px var(--sans);letter-spacing:0;color:var(--gold)}.power-row{display:grid;grid-template-columns:64px 1fr 31px;gap:10px;align-items:center;margin:9px 0;font-size:10px}.power-row output{font:10px var(--mono);text-align:right;color:var(--gold)}.power-presets{display:flex;gap:5px;margin-top:10px}.power-presets button{flex:1;font-size:9px;padding:6px 0;border:1px solid #34434c}.intent-text{font-size:11px;line-height:1.6;color:#bdd0da}.intent-by{font:9px var(--mono);color:var(--gold);margin-top:7px;line-height:1.7}.mini-button{font-size:10px;border:1px solid #34434c;padding:6px 9px}.wide-button{width:100%;margin-top:7px}.inspect-actions{display:flex;gap:5px;margin-top:9px}.inspect-actions button{font-size:10px;flex:1;padding:8px 3px;border:1px solid #34434c}.bottom-dock{position:absolute;bottom:65px;left:50%;transform:translateX(-50%);height:54px;display:flex;align-items:center;padding:7px 10px;gap:9px;white-space:nowrap;max-width:calc(100% - 44px)}.time-controls{display:flex;align-items:center;gap:6px}.play-button{width:32px;height:32px;background:var(--gold);color:#121820;font-size:15px}.play-button:hover{background:#edca93}#clock{font:12px var(--mono);width:48px;text-align:center}.speed{font:10px var(--mono);padding:7px 5px;color:var(--dim)}.speed.active{color:var(--gold);background:#d8ad6b16}.dock-divider{height:24px;border-left:1px solid var(--line);margin:0 1px}.order-controls{display:flex;gap:2px}.order-controls button{font-size:11px;padding:9px 8px}.order-controls button.active,#hero-button.active{background:#bfa57425;border-color:#9c8659;color:var(--gold)}#scenario-button{font-size:11px;padding:8px}#restart{font-size:20px;width:27px}.command-line{position:absolute;bottom:17px;left:50%;transform:translateX(-50%);height:38px;width:min(925px,calc(100% - 48px));display:flex;align-items:center;padding:0 12px;gap:12px}.command-prompt{font:8px var(--mono);letter-spacing:1.3px;color:var(--gold)}#command-input{flex:1;background:transparent;border:none;padding:0;font-size:11px;height:28px}#command-input:focus{outline:none}#command-input::placeholder{color:#677f92}#send-command{font-size:18px}#connection-state{font:8px var(--mono);color:#5c7e85;letter-spacing:.7px;white-space:nowrap}.minimap{position:absolute;bottom:154px;left:24px;width:208px;overflow:hidden}.minimap canvas{display:block;width:208px;height:136px;cursor:crosshair}.minimap>div{display:flex;align-items:center;padding:6px 9px;font:8px var(--mono);letter-spacing:.7px;color:var(--dim);border-top:1px solid var(--line)}.minimap span{flex:1}.minimap button{width:24px;font-size:15px}.view-controls{position:absolute;left:24px;bottom:125px;display:flex;gap:5px}.view-controls button{font-size:9px;padding:5px;color:#8ca2b2;background:#101b25}.view-controls button.active{color:var(--gold)}.event-feed{position:absolute;right:326px;bottom:140px;width:300px;pointer-events:none;display:flex;flex-direction:column;gap:7px}.event-item{font-size:10px;line-height:1.5;padding-left:10px;border-left:2px solid #b69b704d;text-shadow:0 2px 8px #000}.event-item time{font:9px var(--mono);color:var(--gold);margin-right:8px}.event-item.damage{border-color:#b971594f;color:#c29b8e}.performance{position:absolute;right:18px;bottom:5px;font:8px var(--mono);color:#4d697b}.center-notice{position:absolute;top:28px;left:50%;transform:translateX(-50%);font:10px var(--mono);color:var(--gold);background:#101925d9;padding:9px 16px;border:1px solid #9e825640;border-radius:3px;pointer-events:none;opacity:0;transition:opacity .15s}.center-notice.visible{opacity:1}.hero-indicator{position:absolute;left:50%;top:82px;transform:translateX(-50%);color:var(--gold);font:11px var(--mono);letter-spacing:1.6px;background:#0c1522e8;border:1px solid #bea06870;padding:12px 18px;text-align:center;pointer-events:none}.hero-indicator span{display:block;font:9px var(--sans);letter-spacing:0;color:var(--dim);margin-top:8px}.tutorial-card{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:330px;padding:17px 18px}.tutorial-card h3{font-size:16px;margin:9px 0}.tutorial-card p{font-size:11px;color:var(--dim)}.tutorial-card button{margin-top:12px;padding:7px 12px;border:1px solid var(--gold);color:var(--gold);font-size:11px}.modal-backdrop{position:fixed;inset:0;background:rgba(3,8,15,.78);backdrop-filter:blur(7px);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}.modal{position:relative;background:#101923;border:1px solid #53616b;border-radius:8px;box-shadow:0 35px 120px #0009;width:min(1060px,100%);max-height:calc(100dvh - 48px);overflow:auto;scrollbar-width:thin}.modal-close{position:absolute;right:17px;top:12px;font-size:25px;color:var(--dim);z-index:2;width:32px;height:32px}.modal-body{padding:35px 40px}.modal h2{font-weight:500;letter-spacing:1px;font-size:28px;margin:10px 0 12px}.modal .intro{color:var(--dim);font-size:13px;max-width:740px}.scenario-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:26px 0 18px}.scenario-card{text-align:left;border:1px solid #33434f;border-radius:5px;padding:20px;min-height:184px;position:relative;overflow:hidden;background:linear-gradient(135deg,#1b2936,#101923)}.scenario-card:hover{border-color:var(--gold);background:linear-gradient(135deg,#2a383e,#141d28)}.scenario-card .number{font:10px var(--mono);letter-spacing:2px;color:var(--gold)}.scenario-card h3{font-size:18px;font-weight:500;margin:18px 0 9px}.scenario-card p{font-size:11px;color:var(--dim)}.scenario-card footer{margin-top:14px;font:9px var(--mono);color:#adc1ca;letter-spacing:1px}.scenario-card.featured{border-color:#b79a68;background:linear-gradient(135deg,#26343a,#161f29)}.scenario-card .card-art{position:absolute;right:12px;top:10px;color:#547681;font-size:45px;opacity:.3}.modal-bottom{display:flex;align-items:center;gap:15px;justify-content:space-between;border-top:1px solid var(--line);padding-top:17px;color:var(--dim);font-size:11px}.primary{background:var(--gold);color:#131c25;border:1px solid var(--gold);padding:11px 17px;font-weight:600}.primary:hover{background:#efd3a4;color:#131c25}.secondary{border:1px solid #465966;padding:10px 15px}.foundry-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:28px;margin-top:24px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}.field label{font-size:11px;color:#a6bac8}.field-inline{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field input[type=range]{margin:10px 0}.field .range-label{display:flex;justify-content:space-between}.preview-box{background:#09131e;border:1px solid #304453;border-radius:6px;overflow:hidden}.preview-box canvas{display:block;width:100%;height:270px}.preview-box .stat-grid{padding:18px;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}.module-legend{display:flex;flex-wrap:wrap;gap:10px;padding:14px 18px;border-top:1px solid var(--line);font:9px var(--mono);color:var(--dim)}.legend-item i{display:inline-block;width:7px;height:7px;margin-right:5px}.note{font-size:11px;line-height:1.7;color:var(--dim);margin-top:13px}.fitting-actions{display:flex;gap:9px;margin-top:20px;flex-wrap:wrap}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.agent-list{display:flex;flex-direction:column;gap:10px}.agent-card{padding:16px;border:1px solid #354856;border-radius:4px;background:#0c1621}.agent-card h3{font-size:14px;font-weight:500;margin-bottom:9px;display:flex;justify-content:space-between}.agent-card .meta{font:9px var(--mono);color:var(--dim);line-height:1.9}.agent-card .tags{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.pill{font:8px var(--mono);padding:4px 6px;border:1px solid #375363;color:#93bec6;border-radius:2px}.agent-card .trace{font-size:11px;color:var(--dim);line-height:1.6}.agent-card .mini-button{margin-top:9px}.grant-form{padding:19px;background:#0a1420;border:1px solid #2b414e;border-radius:5px}.grant-form h3{font-size:16px;font-weight:500;margin-bottom:17px}.channel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11px;margin-bottom:15px}.channel-grid label{display:flex;align-items:center;gap:7px}.code-block,pre{font:11px/1.75 var(--mono);background:#060f19;border:1px solid #2c414e;padding:13px 15px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;color:#abc6d5;margin:12px 0}textarea.code{font:11px/1.7 var(--mono);width:100%;min-height:220px;resize:vertical;tab-size:2}.tabbar{display:flex;gap:7px;margin:20px 0;border-bottom:1px solid var(--line);padding-bottom:12px}.tabbar button{padding:8px 14px;font-size:12px;border:1px solid #334653}.tabbar button.active{color:var(--gold);border-color:#947e58}.debug-layout{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;margin-top:25px}.debug-canvas{background:#08141e;border:1px solid #344c5d;cursor:crosshair;width:100%;height:340px;display:block}.module-list{max-height:190px;overflow:auto;font:10px var(--mono);line-height:1.9;color:var(--dim)}.damage-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}.damage-buttons button{font-size:11px;padding:9px 6px;border:1px solid #5b4640;color:#d0a18d}.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:23px}.help-block{border:1px solid #304653;border-radius:4px;padding:20px}.help-block h3{font-size:16px;font-weight:500;margin-bottom:10px}.help-block p{font-size:12px;color:var(--dim)}.help-block dl{display:grid;grid-template-columns:135px 1fr;font-size:11px;line-height:2.3}.help-block dt{color:var(--text)}.help-block dd{color:var(--dim);margin:0}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;margin-top:18px;font-size:11px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid #2a3946;white-space:nowrap}th{font:9px var(--mono);color:var(--dim);letter-spacing:.7px}.summary-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.summary-stats>div{border:1px solid #354958;padding:16px}.summary-stats strong{display:block;font-size:27px;font-weight:450;color:var(--gold);margin-bottom:8px}.summary-stats span{font:9px var(--mono);letter-spacing:1px;color:var(--dim)}#toasts{position:fixed;right:24px;top:75px;z-index:40;display:flex;flex-direction:column;gap:8px;pointer-events:none}.toast{max-width:360px;padding:13px 17px;background:#182935f5;border:1px solid #65818b;border-left:3px solid var(--gold);box-shadow:0 9px 40px #0005;font-size:12px;line-height:1.5;border-radius:3px}.danger{color:var(--red)}.agent-banner{font-size:11px;color:var(--dim);border-left:2px solid var(--gold);padding-left:13px;line-height:1.7;margin:18px 0}.network-connect{display:flex;gap:7px;margin-top:15px}.network-connect input{flex:1}.selected-outline{color:var(--gold)}
 @media(min-width:1700px){.inspector{width:300px}.fleet-panel{width:244px}.battle-status h1{font-size:29px}}
 @media(max-width:1200px){.sector{display:none}.tag{display:none}.inspector{right:15px;width:246px}.fleet-panel{left:15px;width:194px}.battle-status{left:18px}.order-controls button{padding:9px 5px;font-size:10px}.order-controls kbd{display:none}.bottom-dock{gap:4px}.event-feed{width:240px;right:278px}.view-controls button{font-size:8px}.command-line{width:calc(100% - 36px)}}
 @media(max-width:850px){.topbar{padding:0 14px;height:50px}.wordmark{font-size:14px;letter-spacing:2px}.brand-icon{font-size:25px}nav{gap:2px}nav button{padding:6px 7px;font-size:11px}main{height:calc(100% - 50px)}.fleet-panel{display:none}.battle-status{top:17px}.battle-status h1{font-size:19px;letter-spacing:2px}.battle-status p{display:none}.scoreline{font-size:8px;gap:7px}.inspector{width:218px;top:17px;max-height:calc(100% - 176px)}.inspector .ship-preview{height:84px}.inspector .stat-grid{gap:8px;font-size:12px}.inspector .section{padding:10px 12px}.bottom-dock{height:auto;padding:7px;gap:4px;bottom:64px;flex-wrap:wrap;justify-content:center;width:max-content}.time-controls{gap:3px}.order-controls button{font-size:10px;padding:8px 5px}.order-controls button[data-order=flank],.order-controls button[data-order=escort]{display:none}.bottom-dock .dock-divider{display:none}#scenario-button{font-size:10px}#connection-state{display:none}.minimap{bottom:139px;left:14px;width:151px}.minimap canvas{width:151px;height:100px}.minimap>div{font-size:7px;padding:3px 7px}.view-controls{left:14px;bottom:113px}.event-feed{display:none}.modal-body{padding:28px 24px}.scenario-card{padding:16px;min-height:170px}.scenario-card h3{font-size:16px}.two-col{gap:16px}.tutorial-card{top:116px;left:18px;transform:none;width:280px}.hero-indicator{top:89px;font-size:10px;width:270px}.hero-indicator span{font-size:9px}}
@@ -185,11 +185,70 @@
  body:not(.campaign-battle) .pause-state{top:140px}
  #aftermath{width:calc(100% - 24px);gap:10px}
 }
-</style><meta name="iron-choir-source" content="11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092"></head>
+
+#storm-warning{position:absolute;bottom:146px;left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;max-width:80%;padding:8px 14px;border:1px solid #de9adc99;border-radius:4px;background:#211529ed;color:#ffcaee;font:600 11px var(--mono);text-align:center;letter-spacing:.06em}
+
+/* Foundry · the same preview stays in view while scrolling through systems. */
+.modal:has(.foundry){width:min(1130px,100%);background:#0d1721;border-color:#405665}
+.foundry.modal-body{padding:0 26px 20px}
+.foundry-head{display:flex;align-items:center;gap:10px;padding:14px 38px 14px 0;border-bottom:1px solid var(--line)}
+.foundry-head h2{margin:0 6px 0 0;font-size:24px;letter-spacing:.4px}
+.foundry-head .eyebrow{margin-right:auto;font-size:9px}
+.foundry .foundry-grid{margin-top:17px;grid-template-columns:minmax(0, .91fr) minmax(0, 1.09fr);gap:22px}
+.foundry .foundry-fields{min-width:0;padding:2px 15px 0 2px;scrollbar-color:#405463 transparent}
+.foundry-fields h3{display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:16px;font-weight:500;color:var(--gold)}
+.foundry-fields h3 span{color:#9cb1bf;font-size:11px;letter-spacing:.2px}
+.foundry .field-inline{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.foundry .field{margin-bottom:11px;min-width:0;gap:5px}
+.foundry .field label{color:#b3c7d4}
+.foundry :is(select,input:not([type=range],[type=checkbox])){font-size:12px;padding:8px;width:100%}
+.foundry .note{font-size:11.5px;line-height:1.45;color:#99afbf;margin:0 0 13px}
+.foundry #design-hint{margin:9px 0 14px;color:#c3d4dd}
+.design-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.design-picks button{display:grid;gap:3px;text-align:left;background:#142432;border:1px solid #304759;padding:7px 10px}
+.design-picks b{font-size:13px;font-weight:500}
+.design-picks span{font-size:10px;color:#9eb5c7;text-transform:capitalize}
+.design-picks button:hover{border-color:var(--cyan);background:#183241}
+.design-picks button[aria-pressed=true]{border-color:#c6a76c;background:#332d25;color:#f7d59a}
+.design-picks button[aria-pressed=true] span{color:#dec396}
+.design-sheet .preview-box canvas{height:clamp(140px,27dvh,270px)}
+.design-sheet .module-legend{gap:5px 12px;padding:8px 15px;color:#9aafbf}
+.design-baseline{display:flex;align-items:center;gap:6px;border-block:1px solid var(--line);background:#142433;padding:9px 13px}
+#design-compare{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--gold)}
+.design-baseline button{flex:none;background:#0f1b26;border-color:#435869}
+.design-baseline button:not(:disabled):hover{border-color:var(--cyan)}
+.design-sheet .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 15px 12px;gap:10px 9px;border:0;font-variant-numeric:tabular-nums}
+.design-sheet .stat-grid div span{font:9px var(--mono);letter-spacing:.65px;color:#99afbf;margin-bottom:3px}
+.design-sheet .stat-grid b{font-size:14px}
+.design-sheet .stat-grid em{display:inline-block;font:11px var(--mono);color:var(--cyan)}
+.design-sheet .design-detail b{font:11px var(--mono);color:#bfced6}
+.design-sheet .design-detail:nth-child(-n+12){border-top:1px solid var(--line);padding-top:9px}
+#design-fleet{margin-top:10px;color:#b9cbd6;font-size:12px;line-height:1.5}
+.design-sheet .fitting-actions{margin-top:10px}
+.design-sheet .fitting-actions button{flex:1 1 auto;padding:11px 9px;font-size:13px}
+@media(min-width:901px){
+ .foundry .foundry-grid>.foundry-fields{max-height:calc(100dvh - 148px);overflow-y:auto;overscroll-behavior:contain}
+}
+@media(max-width:900px){
+ .foundry .foundry-grid{grid-template-columns:1fr}
+ .foundry .foundry-grid>.foundry-fields{max-height:none;overflow:visible;padding-right:2px}
+ .foundry .foundry-grid>.design-sheet{position:static}
+ .foundry-head{flex-wrap:wrap}
+}
+@media(max-width:570px){
+ .foundry.modal-body{padding:0 12px 16px}
+ .foundry-head .eyebrow{display:none}
+ .design-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .design-sheet .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .design-baseline{flex-wrap:wrap}
+ #design-compare{width:100%}
+}
+</style><meta name="iron-choir-source" content="06f83407fd9718bfdf8d3e7ed96851e29455276c033deeb3b7311404a8b5ca66"></head>
 <body>
 <div id="app">
-<header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.16.0</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
+<header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.17.0</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
 <main id="battlefield"><canvas id="space" aria-label="Interactive space battlefield" tabindex="0"></canvas><div class="vignette"></div>
+<div id="storm-warning" class="hidden" role="status"></div>
 <div class="battle-status"><span class="eyebrow">OPERATION <span id="operation">01</span></span><h1 id="battle-title">THE IRON LINE</h1><p id="battle-subtitle">Break their formation. Keep yours alive.</p><div class="scoreline"><span class="friendly" id="blue-score">18 VESSELS</span><div class="balance"><div id="balance-blue"></div></div><span class="enemy" id="red-score">CONTACTS UNKNOWN</span></div></div>
 <aside class="fleet-panel panel"><div class="panel-head"><span>YOUR FLEET</span><button id="select-all" title="Select fleet [1]">Select all</button></div><div id="fleet-list"></div><div class="fleet-footer"><span id="part-count"></span><button id="fleet-home">Frame fleet <kbd>F</kbd></button></div></aside>
 <aside class="inspector panel" id="inspector"><div class="panel-head"><span id="selection-label">VESSEL INSPECTOR</span><button id="clear-selection" title="Hide inspector; keep selection">×</button></div><div id="inspect-content"><div class="empty-inspect"><span>⌖</span><h3>Take command</h3><p>Select a ship to inspect its physical systems, captain, and orders.</p></div></div></aside>
@@ -460,18 +519,25 @@ exports.ActionReview = ActionReview;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.assessShip = assessShip;
 exports.usefulWeaponRange = usefulWeaponRange;
+exports.survivingBatteryHeading = survivingBatteryHeading;
 exports.canRecoverOffense = canRecoverOffense;
+/** Captain-facing affordances derived from our own parts, not class or damage-state labels.
+ * Installed != connected != currently supplied. Cooling or deprioritizing guns is NOT disarmament.
+ */
+const math_1 = require("./math");
 const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
 function assessShip(s) {
     const parts = s.parts.filter(p => p.hp > 0), modules = s.staticParts?.modules || parts;
     const installed = parts.filter(p => (0, content_1.isWeapon)(p.kind)), usable = installed.filter(p => (0, components_1.systemEnabled)(p) && p.connected);
+    const primary = usable.filter(p => p.primary);
+    const contactBattery = primary.length > 0 && primary.every(p => (0, content_1.weaponDelivery)(p.kind) === 'contact');
     const work = parts.reduce((n, p) => n + ((0, components_1.systemEnabled)(p) ? p.maxHp - p.hp : 0), 0);
     const stock = modules.filter(p => p.kind === 'hangar').reduce((n, p) => n + (p.deck?.stock || 0), 0);
     const living = new Map(parts.map(p => [p.anatomySlot, p]));
     const frontier = s.morphology?.slots.filter(q => !q.part.controlSource && !living.has(q.part.id) && q.neighbors.some(id => { const p = living.get(id); return p && (0, components_1.systemEnabled)(p); })) || [];
-    return { installedWeapons: installed.length, usableWeapons: usable.length, melee: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) === 'contact').length, ranged: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) !== 'contact').length,
+    return { contactBattery, installedWeapons: installed.length, usableWeapons: usable.length, melee: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) === 'contact').length, ranged: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) !== 'contact').length,
         mobile: !s.cap.anchored && modules.some(p => p.kind === 'engine' && p.output > 0 && p.connected && (0, components_1.systemEnabled)(p)),
         shielding: s.cap.shieldMax.reduce((a, b) => a + b, 0), shieldReserve: s.shields.reduce((a, b) => a + b, 0), decks: modules.filter(p => p.kind === 'hangar').length, stock,
         repairWork: work, missing: s.cap.missingTissue || 0, repairRate: s.cap.repairRate, biomass: s.cap.repairStock,
@@ -479,7 +545,7 @@ function assessShip(s) {
 }
 /** A representative fitted range, rather than one anomalously long gun dictating every role. */
 function usefulWeaponRange(s, primaryOnly = false) {
-    const mounts = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.connected && (0, content_1.isWeapon)(p.kind) && (!primaryOnly || p.primary));
+    const mounts = (s.staticParts?.modules || s.parts).filter(p => (0, components_1.systemEnabled)(p) && p.connected && (0, content_1.isWeapon)(p.kind) && (!primaryOnly || p.primary));
     if (!mounts.length)
         return 0;
     const ranges = mounts.map(p => ({ range: (0, fire_control_1.mountStats)(p).range, weight: (0, fire_control_1.mountStats)(p).damage / (0, fire_control_1.mountStats)(p).cooldown })).sort((a, b) => a.range - b.range);
@@ -491,6 +557,24 @@ function usefulWeaponRange(s, primaryOnly = false) {
             return v.range;
     }
     return ranges[0].range;
+}
+/** If the bow has gone silent, turn the nearest surviving primary bank into arc.
+ * Keep a forward solution when it works. A cooldown is not loss of a gun. */
+function survivingBatteryHeading(s, bearing) {
+    let best, turn = Infinity;
+    for (const p of s.staticParts?.modules || s.parts) {
+        if (!p.primary || !p.connected || !(0, components_1.systemEnabled)(p) || !(0, content_1.isWeapon)(p.kind))
+            continue;
+        const axis = p.mountHeading || 0;
+        if (Math.abs((0, math_1.normAngle)(axis)) <= (0, fire_control_1.mountStats)(p).arc)
+            return;
+        const heading = (0, math_1.normAngle)(bearing - axis), delta = Math.abs((0, math_1.normAngle)(heading - s.angle));
+        if (delta < turn) {
+            turn = delta;
+            best = heading;
+        }
+    }
+    return best;
 }
 /** Can finite controlled material still rebuild an offensive organ? Used only for battle
  * continuation, not enemy observation or damage. Weighted anatomy paths prevent a tiny
@@ -931,18 +1015,22 @@ exports.prepareRock = prepareRock;
 exports.rockBody = rockBody;
 exports.saveRock = saveRock;
 exports.rockPolygon = rockPolygon;
+exports.liveRock = liveRock;
+exports.firstRockHit = firstRockHit;
 exports.strikeRock = strikeRock;
 exports.advanceRocks = advanceRocks;
 exports.fractureRocks = fractureRocks;
 exports.seedOutskirts = seedOutskirts;
 const ships_1 = require("./ships");
 const math_1 = require("./math");
+const tiles_1 = require("./tiles");
 exports.ROCK_LIMIT = 420;
 function prepareRock(t) {
     if (t.kind !== 'asteroid')
         return;
     t.mass ?? (t.mass = Math.max(4, Math.pow(t.radius, 3) * .014));
-    t.maxHp ?? (t.maxHp = Math.max(45, Math.pow(t.radius, 1.45) * 2.2));
+    // A through-crack follows the span of the boulder, while inertia still follows volume.
+    t.maxHp ?? (t.maxHp = Math.max(36, t.radius * 2.4, t.hp ?? 0));
     t.hp ?? (t.hp = t.maxHp);
     t.vx ?? (t.vx = ((0, math_1.hash)(t.seed + 70) - .5) * 3);
     t.vy ?? (t.vy = ((0, math_1.hash)(t.seed + 81) - .5) * 3);
@@ -980,13 +1068,32 @@ function rockPolygon(t) {
     }
     return points;
 }
+function liveRock(w, id) {
+    return id ? w.terrain.find(t => t.kind === 'asteroid' && t.id === id && (t.hp ?? 1) > 0) : undefined;
+}
+/** A charted circle only rejects distant candidates. Clip the full segment against rotating material. */
+function firstRockHit(w, a, b) {
+    let hit;
+    const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
+    for (const rock of w.terrain) {
+        if (rock.kind !== 'asteroid' || (rock.hp ?? 1) <= 0 || rock.x + rock.radius < left || rock.x - rock.radius > right ||
+            rock.y + rock.radius < top || rock.y - rock.radius > bottom || (0, math_1.segmentCircle)(a, b, rock, rock.radius) === null)
+            continue;
+        const t = (0, tiles_1.segmentPolygon)(a, b, rockPolygon(rock));
+        if (t !== undefined && (!hit || t < hit.t))
+            hit = { rock, t };
+    }
+    return hit;
+}
 function strikeRock(w, t, energy, source, velocity) {
+    if (t.kind !== 'asteroid' || (t.hp ?? 1) <= 0 || !Number.isFinite(energy) || energy <= 0)
+        return;
     const s = rockBody(w, t), before = s.parts[0].hp;
     (0, ships_1.damagePart)(w, s, s.parts[0], Math.max(0, energy), undefined);
     w.metrics.rockDamage = (w.metrics.rockDamage || 0) + before - s.parts[0].hp;
     // Bounded projectile impulse; not a free source of capital-scale collision energy.
     if (velocity) {
-        const speed = Math.hypot(velocity.x, velocity.y) || 1, j = Math.sqrt(Math.max(0, energy)) * .4;
+        const speed = Math.hypot(velocity.x, velocity.y) || 1, j = Math.sqrt(before - s.parts[0].hp) * .4;
         s.vx += velocity.x / speed * j / s.cap.mass;
         s.vy += velocity.y / speed * j / s.cap.mass;
     }
@@ -1003,23 +1110,50 @@ function advanceRocks(w, dt) {
 }
 function fractureRocks(w) {
     const survivors = w.terrain.filter(t => t.kind !== 'asteroid' || (t.hp ?? 1) > 0), broken = w.terrain.filter(t => t.kind === 'asteroid' && (t.hp ?? 1) <= 0);
+    if (!broken.length)
+        return;
+    // A rock focus ends with that body. Do not release a pilot's other channels,
+    // or a policy/flight setting sharing this same targeting lease.
+    const gone = new Set(broken.map(t => t.id));
+    for (const ship of w.ships)
+        ship.intents = ship.intents.filter(intent => {
+            if (intent.channel !== 'targeting' || !intent.target || !gone.has(intent.target))
+                return true;
+            delete intent.target;
+            return !!(intent.flightMode || intent.targetPolicy || intent.focus);
+        });
+    let count = survivors.filter(t => t.kind === 'asteroid').length;
     for (const t of broken) {
         prepareRock(t);
         w.rockBodies?.delete(t.id);
         w.metrics.rocksFractured = (w.metrics.rocksFractured || 0) + 1;
         w.asteroidRevision = (w.asteroidRevision || 0) + 1;
         w.effects.push({ kind: 'blast', x: t.x, y: t.y, vx: t.vx, vy: t.vy, size: t.radius, life: .65, maxLife: .65, team: 0 });
-        if (t.radius < 22 || t.fracture >= 3 || survivors.length + 2 > exports.ROCK_LIMIT) {
+        // Even a chip below the simulation cutoff scatters visible grit. Effects carry no mass.
+        for (let i = 0; i < 7; i++) {
+            const a = (i + (0, math_1.hash)(t.seed + 270 + i)) * Math.PI * 2 / 7, v = 12 + (0, math_1.hash)(t.seed + 310 + i) * 38;
+            w.effects.push({ kind: 'debris', x: t.x, y: t.y, vx: t.vx + Math.cos(a) * v, vy: t.vy + Math.sin(a) * v,
+                size: (0, math_1.clamp)(t.radius * .1, 2, 12), angle: a, life: 1.4, maxLife: 1.4, team: 0 });
+        }
+        if (t.radius < 22 || t.fracture >= 3 || count + 2 > exports.ROCK_LIMIT) {
             w.asteroidMassDust = (w.asteroidMassDust || 0) + t.mass;
             continue;
         }
         const f = .42 + (0, math_1.hash)(t.seed + 19) * .16, angle = (0, math_1.hash)(t.seed + 117) * Math.PI * 2, n = { x: Math.cos(angle), y: Math.sin(angle) };
-        // Existing momentum partitions exactly. Very small separating impulse comes from fracture work.
+        count += 2;
+        // Disjoint children about the old centre of mass. Shared rotation includes orbital
+        // inertia. At most 15% of spent fracture work becomes radial kinetic energy (MJ).
+        const separation = t.radius * 1.15, scale = .8 * t.radius, reduced = f * (1 - f);
+        const inertia = .4 * scale ** 2 * (f * f + (1 - f) ** 2) + reduced * separation ** 2;
+        const spin = t.omega * .4 * t.radius ** 2 / inertia;
+        const speed = Math.min(24, Math.sqrt(300 * t.maxHp / (t.mass * reduced)));
         for (let i = 0; i < 2; i++) {
-            const fraction = i === 0 ? f : 1 - f, sign = i === 0 ? -1 : 1, r = t.radius * Math.cbrt(fraction) * .85, offset = sign * t.radius * (i === 0 ? 1 - f : f) * 1.25;
-            const child = { id: `rock-${++w.nextId}`, kind: 'asteroid', x: t.x + n.x * offset, y: t.y + n.y * offset, radius: r, seed: t.seed + 101 + i * 53,
-                mass: t.mass * fraction, maxHp: t.maxHp * fraction * .36, hp: t.maxHp * fraction * .36,
-                vx: t.vx + n.x * sign * .6 / fraction, vy: t.vy + n.y * sign * .6 / fraction, angle: t.angle, omega: t.omega, fracture: t.fracture + 1, rim: t.rim };
+            const fraction = i === 0 ? f : 1 - f, share = i === 0 ? f - 1 : f, offset = share * separation;
+            const child = { id: `rock-${++w.nextId}`, kind: 'asteroid', x: t.x + n.x * offset, y: t.y + n.y * offset,
+                radius: scale * Math.sqrt(fraction), seed: t.seed * 3 + 101 + i * 53, mass: t.mass * fraction,
+                maxHp: t.maxHp * fraction * .55, hp: t.maxHp * fraction * .55,
+                vx: t.vx + n.x * share * speed - n.y * offset * spin, vy: t.vy + n.y * share * speed + n.x * offset * spin,
+                angle: t.angle, omega: spin, fracture: t.fracture + 1, rim: t.rim };
             survivors.push(child);
         }
     }
@@ -1183,7 +1317,7 @@ const content_1 = require("./content");
 const geometry_1 = require("./geometry");
 const math_1 = require("./math");
 const fire_control_1 = require("./fire-control");
-const tiles_1 = require("./tiles");
+const asteroids_1 = require("./asteroids");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
 function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
@@ -1217,9 +1351,22 @@ function clearLaunch(w, mother, p, craft) {
         let from = { x: craft.x, y: craft.y };
         for (const end of points) {
             const v = (0, math_1.normalize)(end.x - from.x, end.y - from.y), r = craft.radius + 12;
-            for (const side of [-1, 0, 1])
-                if ((0, tiles_1.raycastTile)(mother, { x: from.x - v.y * r * side, y: from.y + v.x * r * side }, { x: end.x - v.y * r * side, y: end.y + v.x * r * side }))
+            const corner = (point, side) => ({ x: point.x - v.y * r * side, y: point.y + v.x * r * side });
+            const lane = [corner(from, -1), corner(end, -1), corner(end, 1), corner(from, 1)];
+            if (w.terrain.some(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.pointSegment)(t, from, end) < t.radius + r && (0, geometry_1.polygonContact)(lane, (0, asteroids_1.rockPolygon)(t))))
+                return false;
+            for (const hull of w.ships) {
+                // Deck traffic knows friendly material. Hidden hostiles cannot veto a
+                // distant route. Physical overlap at the spawn was checked above.
+                if (hull.team !== mother.team || hull.neutral || !hull.parts.length || (0, math_1.pointSegment)(hull, from, end) > hull.radius + r)
+                    continue;
+                // Adjacent ports can feed the same gallery in sequence. The lead
+                // pilot is already under way, with ordinary traffic separation.
+                if ((0, traffic_1.inLaunchLane)(w, mother, hull) && hull.wingLaunchedAt === w.time)
+                    continue;
+                if ((0, geometry_1.materialPolygonContact)(hull, lane))
                     return false;
+            }
             from = end;
         }
         craft.angle = Math.atan2(points[0].y - craft.y, points[0].x - craft.x);
@@ -1308,8 +1455,9 @@ function updateCarriers(w, dt) {
             craft.name = `${s.initial.name} / ${content_1.WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
             craft.initial.name = craft.name;
             craft.sortie = { carrierRoot: s.root, bayId: p.id, serial, home: s.id };
-            craft.vx = s.vx + Math.cos(craft.angle) * 12;
-            craft.vy = s.vy + Math.sin(craft.angle) * 12;
+            craft.vx = s.vx - s.omega * (craft.y - s.y) + Math.cos(craft.angle) * 12;
+            craft.vy = s.vy + s.omega * (craft.x - s.x) + Math.sin(craft.angle) * 12;
+            craft.desiredVelocity = { x: craft.vx, y: craft.vy };
             craft.wingLaunchedAt = w.time;
             craft.home = { x: s.x, y: s.y };
             craft.desired = { x: craft.x, y: craft.y };
@@ -1394,7 +1542,7 @@ function carrierStation(w, s, target) {
             point = { x: w.bounds.center.x + n.x * safe, y: w.bounds.center.y + n.y * safe };
         }
     }
-    return { point, heading: w.ships.some(c => c.departure?.carrierRoot === s.root && c.cap.acceleration > .1) ? s.angle : target && target.radius > s.radius * .3 ? Math.atan2(target.y - s.y, target.x - s.x) - Math.PI / 2 : s.desiredAngle };
+    return { point, heading: w.ships.some(c => (0, traffic_1.inLaunchLane)(w, s, c)) ? s.angle : target && target.radius > s.radius * .3 ? Math.atan2(target.y - s.y, target.x - s.x) - Math.PI / 2 : s.desiredAngle };
 }
 /** Individual muster points occupy a broad exterior arc, not a pile of fighters at one coordinate. */
 function rallyPoint(w, home, craft, target) {
@@ -1465,20 +1613,26 @@ function departureMotion(w, s, home) {
     if (!d)
         return;
     const bay = home.parts.find(p => p.id === d.bayId && p.hp > 0 && p.deck);
-    if (!bay || d.cursor >= d.points.length) {
+    if (!bay?.deck?.launchOffset || d.cursor >= d.points.length) {
         s.departure = undefined;
         return;
     }
     const local = d.points[d.cursor], q = (0, math_1.rotate)(bay.x + local.x, bay.y + local.y, home.angle), point = { x: home.x + q.x, y: home.y + q.y };
     if ((0, math_1.dist)(s, point) < Math.max(80, s.radius * 1.5)) {
         d.cursor++;
-        if (d.cursor >= d.points.length) {
-            s.departure = undefined;
-            return;
-        }
+        return departureMotion(w, s, home);
     }
-    const v = (0, navigation_1.arrivalVelocity)(s, point);
-    return { point, velocity: (0, navigation_1.limited)({ x: v.x + home.vx - home.omega * q.y, y: v.y + home.vy + home.omega * q.x }, Math.min(s.cap.maxSpeed, 150)), heading: Math.atan2(point.y - s.y, point.x - s.x) };
+    // Limit speed relative to the deck. Its translation and the local tangent
+    // at the pilot (not the distant exit) are already part of the motion.
+    const start = d.cursor ? d.points[d.cursor - 1] : bay.deck.launchOffset;
+    const leg = (0, math_1.rotate)(local.x - start.x, local.y - start.y, home.angle), axis = (0, math_1.normalize)(leg.x, leg.y);
+    const dx = point.x - s.x, dy = point.y - s.y;
+    const cross = -axis.y * dx + axis.x * dy;
+    // Correct sideways drift along the entire leg, not just at its far end.
+    const approach = (0, navigation_1.arrivalVelocity)(s, point), along = axis.x * approach.x + axis.y * approach.y;
+    const v = (0, navigation_1.limited)({ x: along * axis.x - cross * axis.y, y: along * axis.y + cross * axis.x }, 150);
+    const velocity = (0, navigation_1.limited)({ x: v.x + home.vx - home.omega * (s.y - home.y), y: v.y + home.vy + home.omega * (s.x - home.x) }, s.cap.maxSpeed);
+    return { point, velocity, heading: Math.atan2(point.y - s.y, point.x - s.x) };
 }
 
 },
@@ -1495,6 +1649,7 @@ const content_1 = require("./content");
 const operation_packs_1 = require("./operation-packs");
 const scenarios_1 = require("./scenarios");
 const validation_1 = require("./validation");
+const drift_pack_1 = require("./drift-pack");
 exports.CONTENT_CATALOG = { hulls: content_1.HULLS, parts: content_1.PARTS, weapons: content_1.WEAPONS, doctrines: content_1.DOCTRINES, utilities: content_1.UTILITIES, maps: operation_packs_1.MAPS, packs: operation_packs_1.OPERATION_PACKS, scenarios: scenarios_1.SCENARIOS, fittings: content_1.FITTINGS };
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 function inspectCatalog(c = exports.CONTENT_CATALOG) {
@@ -1571,6 +1726,11 @@ function inspectCatalog(c = exports.CONTENT_CATALOG) {
         const delivery = p.delivery ?? 'projectile';
         if (!['projectile', 'beam', 'contact'].includes(String(delivery)))
             fail(path + '.delivery', 'Unknown delivery');
+        if (p.splashShare !== undefined) {
+            num(p.splashShare, path + '.splashShare', Number.MIN_VALUE, 1);
+            if (delivery !== 'projectile' || !(Number(p.splash) > 0) || p.penetration !== 0)
+                fail(path + '.splashShare', 'Shared splash requires a positive-radius, nonpenetrating projectile');
+        }
         if (delivery === 'projectile' && !(Number(p.speed) > 0))
             fail(path + '.speed', 'Projectiles need positive speed');
         if (p.guided && (delivery !== 'projectile' || !(Number(p.turnRate) > 0)))
@@ -1681,9 +1841,24 @@ function inspectCatalog(c = exports.CONTENT_CATALOG) {
     }
     for (const [id, v] of Object.entries(c.utilities)) {
         const path = 'utilities.' + id, p = obj(v, path);
-        if (p) {
-            text(p.label, path + '.label');
-            num(p.cost, path + '.cost');
+        if (!p)
+            continue;
+        text(p.label, path + '.label');
+        text(p.description, path + '.description');
+        num(p.cost, path + '.cost');
+        if (p.modules !== undefined && !own(drift_pack_1.MODULE_PACKAGES, id))
+            fail(path + '.modules', 'Register paired hardware in MODULE_PACKAGES');
+        if (own(drift_pack_1.MODULE_PACKAGES, id)) {
+            const modules = p.modules;
+            if (!Array.isArray(modules) || modules.length !== 2 || modules[0] === modules[1])
+                fail(path + '.modules', 'Choose two distinct hardware sockets');
+            else
+                for (const [i, kind] of modules.entries()) {
+                    const slot = path + '.modules[' + i + ']';
+                    ref(c.parts, kind, slot);
+                    if (!drift_pack_1.PACKAGE_PARTS.some(allowed => allowed === kind))
+                        fail(slot, 'Module needs a specialized placement rule');
+                }
         }
     }
     for (const [id, v] of Object.entries(c.maps)) {
@@ -1978,15 +2153,19 @@ function collideHulls(w) {
             const a = rocks[i], b = rocks[j];
             if (b.x - b.radius > a.x + a.radius)
                 break;
-            if (Math.abs(a.y - b.y) > a.radius + b.radius || (0, math_1.dist)(a, b) > a.radius + b.radius)
+            // A previous pair in this same sweep may have consumed either body.
+            if (a.hp <= 0)
+                break;
+            if (b.hp <= 0 || Math.abs(a.y - b.y) > a.radius + b.radius || (0, math_1.dist)(a, b) > a.radius + b.radius)
                 continue;
             const m = (0, geometry_1.polygonContact)((0, asteroids_1.rockPolygon)(a), (0, asteroids_1.rockPolygon)(b));
             if (!m)
                 continue;
-            const A = (0, asteroids_1.rockBody)(w, a), B = (0, asteroids_1.rockBody)(w, b);
+            const A = (0, asteroids_1.rockBody)(w, a), B = (0, asteroids_1.rockBody)(w, b), before = a.hp + b.hp;
             resolveImpact(w, A, B, m, () => A.parts[0].hp > 0 && B.parts[0].hp > 0 ? (0, geometry_1.polygonContact)((0, asteroids_1.rockPolygon)(a), (0, asteroids_1.rockPolygon)(b)) : undefined);
             (0, asteroids_1.saveRock)(a, A);
             (0, asteroids_1.saveRock)(b, B);
+            w.metrics.rockDamage = (w.metrics.rockDamage || 0) + Math.max(0, before - (a.hp + b.hp));
         }
     if (w.tick % 300 === 0)
         for (const [key, time] of w.impactPairs)
@@ -2221,7 +2400,7 @@ exports.needsControlRecovery = needsControlRecovery;
 "core/content":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WINGS = exports.BATTERY_LAYOUTS = exports.CONTACT_TTL = exports.TILE_STYLES = exports.ARMOR_LAYOUTS = exports.ARMORS = exports.REACTORS = exports.FITTINGS = exports.UTILITIES = exports.WEAPONS = exports.PARTS = exports.DOCTRINES = exports.DEFAULT_POWER = exports.HULLS = void 0;
+exports.DRIFT_FITTINGS = exports.WINGS = exports.BATTERY_LAYOUTS = exports.CONTACT_TTL = exports.TILE_STYLES = exports.ARMOR_LAYOUTS = exports.ARMORS = exports.REACTORS = exports.FITTINGS = exports.UTILITIES = exports.WEAPONS = exports.PARTS = exports.DRIFT_WEAPONS = exports.DOCTRINES = exports.DEFAULT_POWER = exports.HULLS = exports.isModulePackage = exports.MODULE_PACKAGES = exports.DRIFT_HULLS = void 0;
 exports.isWeapon = isWeapon;
 exports.weaponDelivery = weaponDelivery;
 exports.isGuided = isGuided;
@@ -2231,6 +2410,11 @@ exports.cost = cost;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
 exports.deckSpecification = deckSpecification;
+const drift_pack_1 = require("./drift-pack");
+var drift_pack_2 = require("./drift-pack");
+Object.defineProperty(exports, "DRIFT_HULLS", { enumerable: true, get: function () { return drift_pack_2.DRIFT_HULLS; } });
+Object.defineProperty(exports, "MODULE_PACKAGES", { enumerable: true, get: function () { return drift_pack_2.MODULE_PACKAGES; } });
+Object.defineProperty(exports, "isModulePackage", { enumerable: true, get: function () { return drift_pack_2.isModulePackage; } });
 exports.HULLS = {
     saros: { name: 'Saros', nx: 43, ny: 19, bays: 4, engine: 6, cost: 16000, tag: 'LANCE DESTROYER', cell: 14, guns: 4, shape: 'fork', drive: { thrust: 1.8, turn: 2.2, demand: 1.45, mass: 1.3 }, description: 'A slender twin-spar gunship. Wind up focused lances, hold a real firing solution, then displace. Fragile spars punish careless charges.', defaults: { weapon: 'lance', utility: 'firecontrol', doctrine: 'siege', batteryLayout: 'axial', reactorType: 'fusion', engine: 1.4 } },
     moraine: { name: 'Moraine', nx: 53, ny: 29, bays: 5, engine: 7, cost: 46000, tag: 'SIEGE ARSENAL', cell: 21, guns: 6, shape: 'diamond', drive: { thrust: 2, turn: 2, demand: 1.6, mass: 1.4 }, description: 'A hollow siege frame with deep-penetrating sabot accelerators. Slow heavy rounds punish large targets; fighters can exploit the reload.', defaults: { weapon: 'sabot', utility: 'firecontrol', doctrine: 'siege', batteryLayout: 'axial', reactorType: 'fusion', armorLayers: 2, engine: 1.5 } },
@@ -2263,7 +2447,8 @@ exports.HULLS = {
     sovereign: { name: 'Sovereign', nx: 91, ny: 39, bays: 10, engine: 12, cost: 780000, tag: 'DREADNOUGHT', cell: 84, guns: 20 },
     wayfarer: { name: 'Wayfarer', nx: 61, ny: 49, bays: 8, engine: 0, cost: 380000, tag: 'SMALL STATION', cell: 126, guns: 24, station: true },
     orison: { name: 'Orison Basilica', nx: 121, ny: 91, bays: 12, engine: 0, cost: 2600000, tag: 'HABITAT FORTRESS', cell: 280, guns: 40, station: true },
-    district: { name: 'Arcology district', nx: 45, ny: 29, bays: 6, engine: 0, cost: 190000, tag: 'STATION SECTOR', cell: 140, guns: 12, station: true }
+    district: { name: 'Arcology district', nx: 45, ny: 29, bays: 6, engine: 0, cost: 190000, tag: 'STATION SECTOR', cell: 140, guns: 12, station: true },
+    ...drift_pack_1.DRIFT_HULLS
 };
 exports.DEFAULT_POWER = { engines: .34, weapons: .4, shields: .26 };
 exports.DOCTRINES = {
@@ -2285,6 +2470,10 @@ exports.DOCTRINES = {
     pusher: { id: 'pusher', name: 'Wreck marshal', range: .65, aggression: .3, retreat: .2, orbit: 0, leash: 22000, focus: 'center', approach: { engines: .55, weapons: .25, shields: .2 }, attack: { engines: .65, weapons: .20, shields: .15 }, withdraw: { engines: .65, weapons: .15, shields: .2 } },
     sentry: { id: 'sentry', name: 'Hold the line', range: .85, aggression: 0, retreat: 0, orbit: 0, leash: 0, focus: 'center', approach: { engines: .15, weapons: .5, shields: .35 }, attack: { engines: .08, weapons: .57, shields: .35 }, withdraw: { engines: .1, weapons: .55, shields: .35 } }
 };
+function batteryColumn(key) {
+    return Object.fromEntries(Object.entries(drift_pack_1.DRIFT_BATTERIES).map(([id, entry]) => [id, entry[key]]));
+}
+exports.DRIFT_WEAPONS = batteryColumn('profile');
 exports.PARTS = {
     lance: { label: 'Focused lance', hp: 52, mass: 10, demand: 105, output: 0, color: '#bceaff' },
     sabot: { label: 'Siege accelerator', hp: 72, mass: 15, demand: 76, output: 0, color: '#ffca9b' },
@@ -2324,7 +2513,8 @@ exports.PARTS = {
     scanner: { label: 'Deep-scan array', hp: 32, mass: 5, demand: 24, output: 0, color: '#9ed2ff' },
     cargo: { label: 'Mission cargo vault', hp: 200, mass: 28, demand: 0, output: 0, color: '#d6b877' },
     bomb: { label: 'Breach-bomb bay', hp: 40, mass: 11, demand: 28, output: 0, color: '#ffbc85' },
-    anchor: { label: 'Structural anchor', hp: 1200, mass: 120, demand: 0, output: 0, color: '#7ba99e' }
+    anchor: { label: 'Structural anchor', hp: 1200, mass: 120, demand: 0, output: 0, color: '#7ba99e' },
+    ...batteryColumn('part')
 };
 exports.WEAPONS = {
     lance: { label: 'Focused lance', description: 'Long, narrow, penetrating beam. Requires continuous powered tracking to wind up; losing the solution cancels charge. Slow reload and fragile hardware.', range: 1050, speed: 0, damage: 155, cooldown: 6.2, arc: .72, penetration: 4, shieldFactor: .8, armorFactor: .95, splash: 0, turnRate: 0, color: '#bceaff', delivery: 'beam', damageType: 'energy', windup: 1.1, premium: .22 },
@@ -2341,7 +2531,8 @@ exports.WEAPONS = {
     missile: { guided: true, interceptable: true, premium: .05, label: 'Guided missiles', description: 'Mobile long-range attack. Tracking needs fresh shared contacts; vulnerable to point defense.', range: 950, speed: 210, damage: 110, cooldown: 4.5, arc: 3.14, penetration: 0, shieldFactor: 1, armorFactor: .72, splash: 25.6, turnRate: 2.2, color: '#ffe5ac' },
     plasma: { damageType: 'energy', premium: .12, label: 'Plasma accelerator', description: '2.2× shield drain, weak against armor. Slow unguided bolts; high power demand.', range: 640, speed: 310, damage: 65, cooldown: 2.1, arc: 1.6, penetration: 0, shieldFactor: 2.2, armorFactor: .38, splash: 0, turnRate: 0, color: '#d29cff' },
     torpedo: { guided: true, interceptable: true, premium: .15, label: 'Siege torpedoes', description: 'Heavy local blast. Slow reload and turn; dodge or intercept them before impact.', range: 1150, speed: 135, damage: 230, cooldown: 9, arc: 1.35, penetration: 0, shieldFactor: .85, armorFactor: .92, splash: 39, turnRate: .58, color: '#ffb875' },
-    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' }
+    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' },
+    ...exports.DRIFT_WEAPONS
 };
 function isWeapon(kind) { return Object.prototype.hasOwnProperty.call(exports.WEAPONS, kind); }
 function weaponDelivery(kind) { return isWeapon(kind) ? exports.WEAPONS[kind].delivery || 'projectile' : 'projectile'; }
@@ -2358,7 +2549,8 @@ exports.UTILITIES = {
     standard: { label: 'Standard systems', description: 'No additional utility mass or power demand.', cost: 0 },
     repair: { label: 'Repair fabricators', description: 'Finite material repairs surviving damaged parts on this hull. Cannot replace a destroyed part. Draws shared utility power.', cost: 150 },
     scanner: { label: 'Deep-scan arrays', description: 'Powered long-range observation. Fragile, heavier, and competing for utility power; does not bypass occlusion.', cost: 120 },
-    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 }
+    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 },
+    ...drift_pack_1.MODULE_PACKAGES
 };
 exports.FITTINGS = [];
 function blueprint(hull, patch = {}) { return { wing: 'interceptor', flightMode: 'auto', hull, name: exports.HULLS[hull].name, batteryLayout: exports.HULLS[hull].station ? 'distributed' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : 'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull === 'eidolon' || hull === 'umbra' ? 'carrier' : 'standard', reactorType: 'stable', armorLayout: 'uniform', armorMaterial: 'steel', armorLayers: 1, tileStyle: 'plates', shieldRadius: 1.08, targetPolicy: 'threat', redundancy: true, doctrine: exports.HULLS[hull].station ? 'sentry' : (patch.utility === 'carrier' || hull === 'eidolon') ? 'carrier' : patch.weapon === 'bomb' ? 'bomber' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...exports.HULLS[hull].defaults, ...patch, ...(exports.HULLS[hull].anatomy ? { defense: 'none' } : {}) }; }
@@ -2417,6 +2609,156 @@ for (const hull of ['gnath', 'vesper', 'bastionleaf', 'myriarch'])
 // Counterpoint specialists use exactly the same editable blueprint and fitting path.
 for (const hull of ['saros', 'moraine', 'hospice', 'bellwether', 'censer', 'veilfin']) {
     exports.FITTINGS.push({ name: exports.HULLS[hull].name + ' / Counterpoint', hint: exports.HULLS[hull].description, blueprint: blueprint(hull) });
+}
+exports.DRIFT_FITTINGS = Object.keys(drift_pack_1.DRIFT_HULLS).map(id => {
+    const h = drift_pack_1.DRIFT_HULLS[id];
+    return { name: h.name + ' / ' + h.tag, hint: h.description, blueprint: blueprint(id) };
+});
+exports.FITTINGS.push(...exports.DRIFT_FITTINGS);
+
+},
+"core/drift-pack":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.DRIFT_HULLS = exports.MODULE_PACKAGES = exports.PACKAGE_PARTS = exports.DRIFT_BATTERIES = void 0;
+exports.battery = battery;
+exports.isModulePackage = isModulePackage;
+/** Keep the physical socket and its firing profile together under one ID. */
+function battery(mount, profile) {
+    const part = { ...mount, label: profile.label, color: profile.color, output: 0 };
+    return { part, profile };
+}
+exports.DRIFT_BATTERIES = {
+    choir: battery({ hp: 41, mass: 8, demand: 39 }, {
+        label: 'Choir rack', color: '#ffd37b',
+        description: 'Three guided rockets spread out and turn back onto a fresh track. Each can be intercepted. Long reload between volleys.',
+        range: 1030, speed: 245, damage: 47, cooldown: 5.8, arc: 2.45, penetration: 0,
+        shieldFactor: .82, armorFactor: .74, splash: 12, splashShare: .2, turnRate: 1.6,
+        guided: true, interceptable: true, pattern: { count: 3, spacing: .26, jitter: .02 }, premium: .16
+    }),
+    bell: battery({ hp: 76, mass: 17, demand: 96 }, {
+        label: 'Bell mortar', color: '#ff916f',
+        description: 'Hold a powered track for 0.8 s to launch one explosive shell. Slow flight rewards a steady target. Point defense can stop it.',
+        range: 885, speed: 325, damage: 198, cooldown: 4.8, arc: 1.15, penetration: 0,
+        shieldFactor: .54, armorFactor: .98, splash: 48, splashShare: .56, turnRate: 0,
+        interceptable: true, windup: .8, premium: .19
+    }),
+    staticfan: battery({ hp: 34, mass: 4, demand: 58 }, {
+        label: 'Static fan', color: '#acbcff',
+        description: 'Four short-range bolts suppress struck shield sectors. Quick follow-up shots, high power draw and little bite against armor.',
+        range: 360, speed: 760, damage: 8, cooldown: .92, arc: 2.65, penetration: 0,
+        shieldFactor: 2.25, armorFactor: .17, splash: 0, turnRate: 0, damageType: 'energy',
+        shieldDisruption: 1.25, pattern: { count: 4, spacing: .075, jitter: .012 }, reachCurve: 'fan', premium: .11
+    })
+};
+/** Only hardware that can be installed by ordinary interior placement. Decks,
+ * grapples and service ports have separate stock or surface constraints. */
+exports.PACKAGE_PARTS = ['scanner', 'relay', 'firecontrol', 'heatsink', 'capacitor', 'repair'];
+exports.MODULE_PACKAGES = {
+    lookout: {
+        label: 'Lookout suite', cost: 540, modules: ['scanner', 'relay'],
+        description: 'One deep scanner and one relay share the utility budget. A long link carries earned reports even if the fragile scanner falls.'
+    },
+    sentinel: {
+        label: 'Sentinel suite', cost: 880, modules: ['firecontrol', 'heatsink'],
+        description: 'One fire-control computer and one heat exchanger. Fit close defense to use the cooling. Each helps only its own power island.'
+    },
+    ballast: {
+        label: 'Ballast suite', cost: 490, modules: ['capacitor', 'repair'],
+        description: 'One extra capacitor and one repair fabricator. Finite stores buy time under fire. A charged bank adds a breach hazard.'
+    }
+};
+function isModulePackage(id) {
+    return Object.prototype.hasOwnProperty.call(exports.MODULE_PACKAGES, id);
+}
+exports.DRIFT_HULLS = {
+    petrel: {
+        name: 'Petrel', tag: 'RELAY SCOUT', nx: 25, ny: 17, bays: 2, engine: 4, guns: 2, cost: 920, shape: 'crescent',
+        description: 'Scout ahead and relay sightings. The light crescent carries a jammer but no shields.',
+        defaults: { weapon: 'choir', utility: 'lookout', defense: 'jammer', doctrine: 'picket', engine: 1.65, armor: .7, tileStyle: 'truss', reactorType: 'fusion' }
+    },
+    sundog: {
+        name: 'Sundog', tag: 'SALVO CORVETTE', nx: 31, ny: 21, bays: 3, engine: 5, guns: 4, cost: 1850, shape: 'fork',
+        description: 'Cross the flank and fire salvos from twin booms. Losing a spar cuts the salvo.',
+        defaults: { weapon: 'choir', utility: 'ballast', doctrine: 'crossfire', engine: 1.5, armor: .85, armorMaterial: 'ceramic', reactorType: 'pulse', reactor: 1.6 }
+    },
+    cairn: {
+        name: 'Cairn', tag: 'BREACH MONITOR', nx: 35, ny: 19, bays: 4, engine: 4, guns: 4, cost: 3900,
+        description: 'Brace behind an armored prow to charge the mortars. A turn exposes the thin stern.',
+        defaults: { weapon: 'bell', utility: 'ballast', doctrine: 'siege', armorLayout: 'prow', armorLayers: 2, armor: 1.4, tileStyle: 'bulkheads', reactorType: 'fusion' }
+    },
+    chime: {
+        name: 'Chime', tag: 'SCREEN CUTTER', nx: 33, ny: 29, bays: 3, engine: 5, guns: 4, cost: 2950, shape: 'ring',
+        description: 'Screen a ward with cooled defense posts. Spread static fire covers several bearings but struggles to break armor.',
+        defaults: { weapon: 'staticfan', utility: 'sentinel', defense: 'pd', doctrine: 'picket', batteryLayout: 'distributed', engine: 1.5, reactorType: 'fusion' }
+    },
+    fulmar: {
+        name: 'Fulmar', tag: 'SHIELD HARRIER', nx: 21, ny: 11, bays: 2, engine: 3, guns: 2, cost: 690,
+        description: 'Rush a shield sector, then let heavier allies finish. A light frame leaves little margin on the way out.',
+        defaults: { weapon: 'staticfan', utility: 'lookout', doctrine: 'interceptor', engine: 1.85, armor: .65, armorMaterial: 'ceramic', tileStyle: 'truss', reactorType: 'fusion' }
+    },
+    mooring: {
+        name: 'Mooring', tag: 'BROADSIDE FRIGATE', nx: 45, ny: 33, bays: 5, engine: 6, guns: 4, cost: 19500, cell: 14, shape: 'diamond',
+        drive: { thrust: 2, turn: 2.2, demand: 1.55, mass: 1.4 },
+        description: 'Turn to expose a bank of three mortars. The hollow frame leaves fragile links between banks.',
+        defaults: { weapon: 'bell', utility: 'sentinel', doctrine: 'broadside', batteryLayout: 'broadside', reactorType: 'fusion', engine: 1.4, armorLayout: 'citadel', armorMaterial: 'ablative' }
+    }
+};
+
+},
+"core/drift":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.chartStorm = chartStorm;
+exports.erodeOutskirts = erodeOutskirts;
+const math_1 = require("./math");
+const ships_1 = require("./ships");
+const asteroids_1 = require("./asteroids");
+// Anchor the front beyond the initial belt. Destroying a rock must never move the hazard.
+function chartStorm(w) {
+    const b = w.bounds;
+    if (!b)
+        return;
+    let edge = b.radius + 2 * b.band;
+    for (const t of w.terrain)
+        if (t.rim)
+            edge = Math.max(edge, (0, math_1.dist)(b.center, t) + t.radius);
+    b.stormRadius = edge + Math.max(100, b.band * .15);
+}
+const pulseTicks = 15;
+function erodeOutskirts(w) {
+    const b = w.bounds;
+    if (!b?.stormRadius || w.tick % pulseTicks)
+        return;
+    // Sample material, not the bounding circle. A bow can cross while the stern is safe.
+    // Stable per-tile wear gives the hull time to shed parts instead of vanishing in one frame.
+    const r = b.stormRadius;
+    for (const s of w.ships) {
+        if (!s.parts.length || (0, math_1.dist)(s, b.center) + s.radius <= r)
+            continue;
+        const cos = Math.cos(s.angle), sin = Math.sin(s.angle);
+        for (const p of s.parts) {
+            if (p.hp <= 0)
+                continue;
+            const x = s.x - b.center.x + p.x * cos - p.y * sin, y = s.y - b.center.y + p.x * sin + p.y * cos;
+            const depth = Math.hypot(x, y) - r;
+            if (depth <= 0)
+                continue;
+            const rate = .012 + .055 * (0, math_1.clamp)(depth / b.band, 0, 1);
+            const dose = p.maxHp * (.8 + .4 * (0, math_1.hash)(p.id + 317)) * rate * pulseTicks * math_1.DT;
+            const before = p.hp;
+            (0, ships_1.damagePart)(w, s, p, dose);
+            w.metrics.stormDamage = (w.metrics.stormDamage || 0) + before - p.hp;
+        }
+    }
+    // Stray mineral fragments use the same fracture and dust accounting as impacts.
+    for (const t of w.terrain) {
+        if (t.kind !== 'asteroid' || !t.hp || !t.maxHp)
+            continue;
+        const depth = (0, math_1.dist)(t, b.center) - r;
+        if (depth > 0)
+            (0, asteroids_1.strikeRock)(w, t, t.maxHp * (.012 + .055 * (0, math_1.clamp)(depth / b.band, 0, 1)) * pulseTicks * math_1.DT);
+    }
 }
 
 },
@@ -3693,6 +4035,7 @@ exports.avoidTraffic = avoidTraffic;
 exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
+const traffic_1 = require("./traffic");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -3709,7 +4052,7 @@ function arrivalVelocity(s, point) {
     const speed = Math.min(s.cap.maxSpeed, d * .28, Math.sqrt(Math.max(0, 2 * s.cap.acceleration * .14 * d)));
     return d < .4 ? { x: 0, y: 0 } : { x: dx / d * speed, y: dy / d * speed };
 }
-function combatVelocity(s, target, range, orbit, side) {
+function combatVelocity(s, target, range, orbit, side, pursue = false) {
     const d = (0, math_1.dist)(s, target), n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), t = { x: -n.y, y: n.x };
     const error = d - range, band = Math.max(8, range * .035);
     const outside = Math.sign(error) * Math.max(0, Math.abs(error) - band);
@@ -3725,13 +4068,31 @@ function combatVelocity(s, target, range, orbit, side) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
-    return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
+    // When a target is pulling away, a world-speed brake curve alone can stall at
+    // exactly its retreat speed outside firing range. Match only its outward
+    // component here. Incoming traffic still gets the normal approach controller.
+    const follow = pursue && outside > 0 ? Math.max(0, drift.x * n.x + drift.y * n.y) * (1 - match) : 0;
+    return limited({ x: drift.x * match + n.x * (radial + follow) + t.x * tangential,
+        y: drift.y * match + n.y * (radial + follow) + t.y * tangential }, s.cap.maxSpeed);
 }
 // A mobile escort already steers relative to its anchor. It owns the formation
 // offset, while both ships still reserve turn clearance and brake for traffic.
 function screens(anchor, other) {
     return other.team === anchor.team && !other.neutral && other.cap.acceleration > .1
         && other.currentMission.kind === 'escort' && other.currentMission.target === anchor.id;
+}
+/** Test the small ally's swept disc against our actual plates in our local frame.
+ * A projected hull width alone can stop both ships across a completely clear lane.
+ * Turn clearance is reserved separately, even if this translation is safe. */
+function crossesMaterial(s, other, relative) {
+    // Include reaction time and the weaker lateral braking axis. The captain
+    // revisits this local prediction every steering update.
+    const horizon = (0, math_1.clamp)(1 + Math.hypot(relative.x, relative.y) / Math.max(1, s.cap.acceleration * .4), 1, 12);
+    const a = (0, math_1.rotate)(other.x - s.x, other.y - s.y, -s.angle), v = (0, math_1.rotate)(relative.x, relative.y, -s.angle);
+    const b = { x: a.x - v.x * horizon, y: a.y - v.y * horizon }, pad = other.radius + 35;
+    const parts = (0, material_1.materialCandidates)(s, { minX: Math.min(a.x, b.x) - pad, maxX: Math.max(a.x, b.x) + pad,
+        minY: Math.min(a.y, b.y) - pad, maxY: Math.max(a.y, b.y) + pad });
+    return parts.some(p => (0, math_1.segmentCircle)(a, b, p, pad + Math.hypot((0, tiles_1.tileWidth)(p), (0, tiles_1.tileHeight)(p)) / 2) !== null);
 }
 function avoidTraffic(w, s, desired, candidates) {
     let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
@@ -3745,11 +4106,19 @@ function avoidTraffic(w, s, desired, candidates) {
         if (o.compound && w.chart?.structures.some(st => st.id === o.root))
             continue; // Moving hollow hulls are traffic too; only surveyed walls use local material avoidance.
         if (o.team === s.team || o.neutral) {
+            // A pilot in a working gallery tracks its local moving lane. Do not
+            // brake the whole deck against the empty court's convex projection.
+            // Revert to ordinary traffic near actual plating or on override.
+            if ((0, traffic_1.inLaunchLane)(w, s, o) && !(0, material_1.nearestMaterialPoint)(s, o, o.radius + 45))
+                continue;
             if (o.radius > s.radius * 3) {
                 // A hollow friend is material, not a force field occupying its entire court.
                 // Reserve a stopping corridor through actual material, including the small
                 // hull's beam. A nearest-point repulsion alone misses a long spar at speed.
-                const rv = { x: s.vx - o.vx, y: s.vy - o.vy }, speed = Math.hypot(rv.x, rv.y);
+                const transit = (0, traffic_1.inLaunchLane)(w, o, s);
+                // Predict a gallery collision in the same frame as its pilot.
+                const vx = o.vx - (transit ? o.omega * (s.y - o.y) : 0), vy = o.vy + (transit ? o.omega * (s.x - o.x) : 0);
+                const rv = { x: s.vx - vx, y: s.vy - vy }, speed = Math.hypot(rv.x, rv.y);
                 if (speed > 12) {
                     const dir = (0, math_1.normalize)(rv.x, rv.y), brake = Math.max(.05, s.cap.acceleration * .24), stop = speed * speed / (2 * brake) + speed * 2 + 90;
                     let clearance = Infinity;
@@ -3759,7 +4128,7 @@ function avoidTraffic(w, s, desired, candidates) {
                             clearance = Math.min(clearance, (0, math_1.dist)(a, hit.point) - s.radius);
                     }
                     if (clearance < stop) {
-                        const allowed = Math.sqrt(2 * brake * Math.max(0, clearance - 90)) * .72, toward = (velocity.x - o.vx) * dir.x + (velocity.y - o.vy) * dir.y;
+                        const allowed = Math.sqrt(2 * brake * Math.max(0, clearance - 90)) * .72, toward = (velocity.x - vx) * dir.x + (velocity.y - vy) * dir.y;
                         if (toward > allowed) {
                             velocity.x -= dir.x * (toward - allowed);
                             velocity.y -= dir.y * (toward - allowed);
@@ -3776,7 +4145,7 @@ function avoidTraffic(w, s, desired, candidates) {
                 // A small mobile escort must see the material swept by a large ally's
                 // requested turn, otherwise only the capital waits and neither yields.
                 const yaw = (0, math_1.normAngle)(o.desiredAngle - o.angle);
-                if (s.currentMission.kind !== 'hold' && o.cap.turn > .001 && Math.abs(yaw) > .12) {
+                if (s.currentMission.kind !== 'hold' && o.cap.turn > .001 && Math.abs(yaw) > .12 && !transit) {
                     for (const fraction of [.5, 1]) {
                         const planned = { ...o, angle: o.angle + yaw * fraction }, face = (0, material_1.nearestMaterialPoint)(planned, s, Math.max(180, s.radius * 2));
                         if (face)
@@ -3788,14 +4157,17 @@ function avoidTraffic(w, s, desired, candidates) {
                 traffic.push({ id: o.id, x: o.x, y: o.y, vx: o.vx, vy: o.vy, radius: o.radius, body: o, label: 'friendly traffic' });
         }
     }
+    const closingForContact = s.currentMission.kind === 'engage' && s.currentMission.range === undefined && (s.tactical?.role === 'melee' || (!s.tactical && content_1.DOCTRINES[s.doctrine].behavior === 'melee') ||
+        (s.tactical?.role === 'ordered' && !!s.aim && s.engagement?.target === s.aim));
     for (const c of visible) {
         // Only reports close enough to contribute may pay for an observed material face.
         if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (nearbyHostile + c.radius) ** 2)
             continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
-        // Friendly bodies, mineral hazards and charted walls retain normal protection.
-        if (s.currentMission.kind === 'ram' || content_1.DOCTRINES[s.doctrine].behavior === 'melee' && s.currentMission.kind === 'engage' && c.assessment !== 'unarmed' || s.pushPlan?.wreck === c.id && s.pushPlan.phase !== 'release')
+        // Tiny hostile wrecks retain real impact damage but no capital-sized
+        // steering exclusion. Larger wrecks and charted walls still need clearance.
+        if (s.currentMission.kind === 'ram' || closingForContact && (c.assessment !== 'unarmed' || c.radius * 6 < s.radius) || s.pushPlan?.wreck === c.id && s.pushPlan.phase !== 'release')
             continue;
         if (w.chart?.structures.some(st => st.id === c.root))
             continue; // Charted local material is handled below.
@@ -3844,6 +4216,9 @@ function avoidTraffic(w, s, desired, candidates) {
         const projected = closing > 1 && look > 0 && miss < safe ? (0, math_1.clamp)((horizon - look) / (horizon * .75), 0, 1) : 0;
         const threat = Math.max(proximity, projected);
         if (threat < .01)
+            continue;
+        if (closingForContact && rightOfWay && o.body && !o.body.neutral && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius
+            && !crossesMaterial(s, o.body, requested) && !crossesMaterial(s, o.body, actual))
             continue;
         if (threat > mostUrgent) {
             mostUrgent = threat;
@@ -4104,7 +4479,7 @@ function observe(w, actorId, since = 0) {
         contacts = Array.from(byId.values());
     }
     const allowed = new Set(ships.map(s => s.id));
-    return { siege: w.siege ? { ...w.siege } : undefined, visibility: w.visibility || 'sensors', chart: w.chart ? JSON.parse(JSON.stringify(w.chart)) : undefined, version: 1, tick: w.tick, time: w.time, actor: a.id, permissions: { scope: a.scope === 'all' ? 'all' : a.scope.slice(), channels: a.channels.slice(), priority: a.priority, canDelegate: a.canDelegate, canInstallCode: Boolean(a.canInstallCode), expires: a.expires, observation: a.observe, parent: a.parent }, ships: ships.map(ownView), contacts: contacts.map(c => ({ ...c, snapshot: undefined, confidence: c.confidence * (0, math_1.clamp)(1 - (w.time - c.seen) / content_1.CONTACT_TTL, 0, 1) })), terrain: w.terrain.map(t => ({ ...t })), objective: w.objective ? { ...w.objective, point: { ...w.objective.point }, progress: [...w.objective.progress] } : undefined, events: w.events.filter(e => e.seq > since && e.team === a.team && (a.observe === 'fleet' || e.ship && allowed.has(e.ship))).slice(-60).map(e => ({ ...e })), summary: { controlled: ships.filter(s => (0, ships_1.inScope)(a, s)).length, visibleContacts: contacts.length }, cursor: w.eventSeq };
+    return { bounds: w.bounds ? { ...w.bounds, center: { ...w.bounds.center } } : undefined, siege: w.siege ? { ...w.siege } : undefined, visibility: w.visibility || 'sensors', chart: w.chart ? JSON.parse(JSON.stringify(w.chart)) : undefined, version: 1, tick: w.tick, time: w.time, actor: a.id, permissions: { scope: a.scope === 'all' ? 'all' : a.scope.slice(), channels: a.channels.slice(), priority: a.priority, canDelegate: a.canDelegate, canInstallCode: Boolean(a.canInstallCode), expires: a.expires, observation: a.observe, parent: a.parent }, ships: ships.map(ownView), contacts: contacts.map(c => ({ ...c, snapshot: undefined, confidence: c.confidence * (0, math_1.clamp)(1 - (w.time - c.seen) / content_1.CONTACT_TTL, 0, 1) })), terrain: w.terrain.map(t => ({ ...t })), objective: w.objective ? { ...w.objective, point: { ...w.objective.point }, progress: [...w.objective.progress] } : undefined, events: w.events.filter(e => e.seq > since && e.team === a.team && (a.observe === 'fleet' || e.ship && allowed.has(e.ship))).slice(-60).map(e => ({ ...e })), summary: { controlled: ships.filter(s => (0, ships_1.inScope)(a, s)).length, visibleContacts: contacts.length }, cursor: w.eventSeq };
 }
 
 },
@@ -4118,6 +4493,16 @@ const content_1 = require("./content");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
 exports.MAPS = {
+    breakwater: { name: 'BREAKWATER', front: 620, briefing: 'Right-click a boulder to break cover. Keep the fleet inside the violet front. Exposed material corrodes faster deeper in the gas.', terrain: [
+            { kind: 'asteroid', x: -70, y: -355, radius: 116 }, { kind: 'asteroid', x: 55, y: 315, radius: 132 },
+            { kind: 'asteroid', x: 32, y: -820, radius: 147 }, { kind: 'asteroid', x: -15, y: 850, radius: 92 },
+            { kind: 'nebula', x: 180, y: 1250, radius: 310 }, { kind: 'nebula', x: -105, y: -1280, radius: 275 }
+        ],
+        labels: [{ text: 'BREAKWATER  /  NORTH CUT', point: { x: 0, y: -568 } }, { text: 'SOUTH PASS', point: { x: 0, y: 592 } }] },
+    narrows: { name: 'THE NARROWS', front: 470, briefing: 'One boat, one line of fire. Use the rocks as cover between salvos or shoot a passage through them.', terrain: [
+            { kind: 'asteroid', x: 0, y: 0, radius: 82 }, { kind: 'asteroid', x: 220, y: -510, radius: 92 }, { kind: 'asteroid', x: -210, y: 460, radius: 65 }
+        ],
+        labels: [{ text: 'THE NARROWS', point: { x: 0, y: -780 } }] },
     ebbReach: { name: 'EBB REACH', front: 700, briefing: 'A living reserve replenishes work, never fabrication mass. Break contact to recharge; rejoin before support is overwhelmed. Shields remain real intercepting fields.', terrain: [
             { kind: 'nebula', x: -1300, y: -2600, radius: 700 }, { kind: 'nebula', x: 1600, y: 2700, radius: 700 }, { kind: 'asteroid', x: 100, y: -2400, radius: 160 }, { kind: 'asteroid', x: -100, y: 2400, radius: 160 }
         ],
@@ -4154,6 +4539,15 @@ exports.MAPS = {
 };
 const fit = (h, count, patch = {}) => ({ blueprint: (0, content_1.blueprint)(h, patch), count });
 exports.OPERATION_PACKS = {
+    breakwater: { map: 'breakwater', visibility: 'open', meta: { number: '36', title: 'BREAKWATER', description: 'Make your own firing lane.',
+            detail: 'Six new designs face a shield wall. Send a Fulmar through the gap to strip a sector, then bring the mortars to bear. The center rocks can take only so many hits.',
+            count: 'DRIFT / FLEET ACTION', tactic: 'Right-click a rock to fire at it without changing course. Watch for the gold rocket salvos and the orange mortar windup. The violet gas beyond the belt eats exposed hull.' },
+        blue: [fit('mooring', 1), fit('cairn', 1), fit('sundog', 1), fit('chime', 1), fit('petrel', 1), fit('fulmar', 2)],
+        red: [fit('atlas', 1, { name: 'Long Watch', weapon: 'plasma', reactorType: 'fusion' }), fit('bulwark', 2, { weapon: 'ion', defense: 'shield' }), fit('lancer', 2, { weapon: 'torpedo' }), fit('needle', 3)] },
+    narrows: { map: 'narrows', visibility: 'open', meta: { number: '37', title: 'THE NARROWS', description: 'Outrun the mortar.',
+            detail: 'Your Sundog against a heavier Cairn. Use the center rock to cover your reload. Watch the orange windup before you cross.',
+            count: 'DRIFT / SINGLE SHIP', tactic: 'Press P for direct helm control. Steer with A and D, thrust with W and S, and slide with Q and E. Right-click a boulder to break it. A molten crack means cover is failing.' },
+        blue: [fit('sundog', 1)], red: [fit('cairn', 1)] },
     ebbandrend: { map: 'ebbReach', visibility: 'open', meta: { number: '34', title: 'EBB AND REND', description: 'Hunger returns with the tide.', detail: 'Command a Myriarch, spore stalkers and mandible hunters against a hollow shield fleet. Intrinsic tissue repair never spends biomass; regenerative surges recharge between pressure windows. Fabricating missing anatomy still costs finite carried material.', count: 'NEW / LIVING AGAINST HOLLOW', tactic: 'Watch the green surge reserve in the inspector. Hold reserve for a slow recovery or use Mend now. Stalkers and depleted, wounded maulers make bounded withdrawals and rejoin. Get mandibles onto actual material; inside a field, a shield is not body armor. Severed brainless limbs never recover.' },
         blue: [fit('myriarch', 1, { name: 'The Returning Hunger' }), fit('vesper', 2, { name: 'Second Breath' }), fit('gnath', 6, { name: 'Tide Tooth' })],
         red: [fit('seraph', 1, { name: 'Glass Cathedral' }), fit('lyra', 1, { name: 'Rimlight' }), fit('talon', 4, { name: 'Splinter' }), fit('crescent', 4, { name: 'Silver Eye', weapon: 'ion' })] },
@@ -4374,6 +4768,7 @@ exports.createActor = createActor;
 exports.revokeActor = revokeActor;
 exports.winningIntent = winningIntent;
 exports.issue = issue;
+const asteroids_1 = require("./asteroids");
 const commands_1 = require("./commands");
 const math_1 = require("./math");
 const content_1 = require("./content");
@@ -4461,7 +4856,9 @@ function issue(w, actorId, raw, record = true) {
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
         const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => (0, ships_1.inScope)(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
-        if (!friendly && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
+        // Terrain is public. Rocks can receive fire orders but confer no movement or observation rights.
+        const rock = raw.type === 'target' && (0, asteroids_1.liveRock)(w, requestedTarget);
+        if (!friendly && !rock && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
             return reject('Target not in authorized observations');
         if (friendly && a.observe === 'scope' && !(0, ships_1.inScope)(a, friendly))
             return reject('Friendly reference outside observation scope');
@@ -5115,7 +5512,7 @@ exports.SCENARIOS = {
 const fit = (hull, count, patch = {}) => ({ blueprint: (0, content_1.blueprint)(hull, patch), count });
 /** Curated operations. Redundant duels, diagnostic fixtures and stress scenes remain loadable
  * by API/replay but live under Laboratories, not another page of near-identical mission cards. */
-exports.MAIN_SCENARIOS = ['ebbandrend', 'glassandiron', 'counterpoint', 'manyhands', 'oblique', 'secondnature', 'firsthunger', 'sporegarden', 'endless', 'salvage', 'tutorial', 'carrier'];
+exports.MAIN_SCENARIOS = ['breakwater', 'narrows', 'ebbandrend', 'carrier', 'tutorial', 'glassandiron', 'counterpoint', 'manyhands', 'oblique', 'secondnature', 'endless', 'salvage'];
 function authoredFleets(mode) {
     const pack = (0, operation_packs_1.operationPack)(mode);
     if (pack)
@@ -6047,6 +6444,13 @@ function makeShip(input, id, team, x, y, angle = 0) {
             place('resonator', Math.cos(a) * hx * .83, Math.sin(a) * hy * .83);
         }
     }
+    else if (bp.utility && (0, content_1.isModulePackage)(bp.utility)) {
+        // Opposite sockets make each member independently vulnerable. Use ordinary
+        // placement so stores, mass, power links and neural eligibility follow the part.
+        const [port, starboard] = content_1.MODULE_PACKAGES[bp.utility].modules;
+        place(port, -hx * .27, -hy * .48);
+        place(starboard, -hx * .27, hy * .48);
+    }
     else if (bp.utility && bp.utility !== 'standard')
         for (let i = 0; i < (bp.utility === 'cargo' ? 1 : Math.max(1, Math.ceil(h.bays / 2))); i++)
             place(bp.utility, -hx * .27 + i * 3, hy * .48);
@@ -6589,13 +6993,13 @@ const carriers_1 = require("./carriers");
 const fire_control_3 = require("./fire-control");
 const navigation_1 = require("./navigation");
 const assault_navigation_1 = require("./assault-navigation");
+const drift_1 = require("./drift");
 const asteroids_1 = require("./asteroids");
-const tiles_1 = require("./tiles");
 const carriers_2 = require("./carriers");
 const station_navigation_1 = require("./station-navigation");
 const strike_runs_1 = require("./strike-runs");
 const fire_control_4 = require("./fire-control");
-const tiles_2 = require("./tiles");
+const tiles_1 = require("./tiles");
 const scenarios_1 = require("./scenarios");
 const navigation_2 = require("./navigation");
 const collisions_1 = require("./collisions");
@@ -6702,6 +7106,7 @@ function createWorld(config) {
     w.height = w.width * .85;
     w.bounds = { center: { x: 0, y: 0 }, radius: extent + Math.max(1200, extent * .3), band: Math.max(700, extent * .15) };
     (0, asteroids_1.seedOutskirts)(w, extent);
+    (0, drift_1.chartStorm)(w);
     for (const s of w.ships)
         s.home = { x: s.x, y: s.y };
     (0, observation_1.refreshSensors)(w);
@@ -6755,7 +7160,11 @@ function planCaptain(w, s) {
     s.aim = target?.id;
     const d = target ? (0, math_1.dist)(s, target) : Infinity;
     const surface = target ? (0, fire_control_4.targetSurface)(s, target) : undefined;
-    const reach = mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : weaponRange(s)) * doctrine.range * .88;
+    // A long-range auxiliary or disconnected mount must not strand the working
+    // main battery outside its envelope. Explicit range orders remain authoritative.
+    const fittedRange = mission.kind === 'engage' && mission.range === undefined
+        ? (0, ai_capabilities_1.usefulWeaponRange)(s, true) || (0, ai_capabilities_1.usefulWeaponRange)(s) || 280 : weaponRange(s);
+    const reach = mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : fittedRange) * doctrine.range * .88;
     const offset = target && surface ? Math.max(0, d - (0, math_1.dist)(s, surface)) + s.radius * .45 : 0;
     let range = reach + offset;
     // A close pass sweeps the bearing faster. Leave turning room around the
@@ -6772,6 +7181,9 @@ function planCaptain(w, s) {
     const departure = !nav?.mission && home ? (0, carriers_1.departureMotion)(w, s, home) : undefined;
     const allowPolicy = (!nav?.mission || nav.mission.kind === 'engage' && nav.mission.range === undefined) && !nav?.manual;
     let policy = allowPolicy && (doctrine.behavior === 'melee' || doctrine.behavior === 'guard') ? (0, behaviors_1.behaviorMotion)(w, s, doctrine, target) : undefined;
+    if (allowPolicy && target && !doctrine.behavior && mission.kind === 'engage' &&
+        (s.tactical?.role === 'melee' || nav && (0, ai_capabilities_1.assessShip)(s).contactBattery))
+        policy = (0, engagement_motion_1.meleeMotion)(w, s, target);
     if (!nav && s.tactical && target) {
         if (!['melee', 'guard'].includes(s.tactical.role))
             policy = undefined;
@@ -6879,7 +7291,7 @@ function planCaptain(w, s) {
         face = Math.atan2(direction.y, direction.x);
         s.trace = 'Committed collision course · no special impact bonus';
     }
-    else if (target && (mission.kind === 'strike' || mission.kind === 'engage' && target.radius > s.radius * 7 && weaponRange(s) < target.radius * .8)) {
+    else if (target && (mission.kind === 'strike' || mission.kind === 'engage' && mission.range === undefined && target.radius > s.radius * 7 && fittedRange < target.radius * .8)) {
         const run = (0, assault_navigation_1.gapRun)(w, s, target, targetOrder?.focus === 'reactors') || (0, strike_runs_1.strikeRun)(w, s, target, mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1));
         desired = run.point;
         s.desiredVelocity = run.velocity;
@@ -6893,7 +7305,11 @@ function planCaptain(w, s) {
         const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
         const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
         desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
-        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side);
+        // A high-speed pursuer can cross its entire battery reach in one second.
+        // Keep stand-off fits on the conservative approach curve in fleet traffic.
+        const pursue = fittedRange < s.cap.maxSpeed && !nav && mission.kind === 'engage' && s.tactical?.role === 'engage' &&
+            surface && (0, math_1.dist)(s, surface) > fittedRange && w.time - target.seen < .8;
+        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side, !!pursue);
         if (mission.kind === 'flank') {
             const key = `${nav?.id ?? 0}:${target.id}:${side}`;
             if (s.flankAnchor?.key !== key)
@@ -6913,6 +7329,13 @@ function planCaptain(w, s) {
             }
             else
                 beam = 'Closing for broadside';
+        }
+        if (!nav && mission.kind === 'engage' && s.tactical?.role === 'engage' && d < range * 1.6) {
+            const heading = (0, ai_capabilities_1.survivingBatteryHeading)(s, face);
+            if (heading !== undefined) {
+                face = heading;
+                beam = 'Tracking with surviving battery';
+            }
         }
         if (mission.point && mission.leash) {
             const le = (0, math_1.dist)(desired, mission.point);
@@ -6965,11 +7388,25 @@ function planCaptain(w, s) {
     // Doctrine pursuit stays within the public operation envelope. Direct player waypoints remain
     // possible outside it, at the cost of traversing the debris belt, not invisible teleport walls.
     if (w.bounds && !['move', 'retreat', 'hold'].includes(mission.kind)) {
-        const r = Math.hypot(desired.x - w.bounds.center.x, desired.y - w.bounds.center.y), limit = w.bounds.radius * .88;
+        const r = Math.hypot(desired.x - w.bounds.center.x, desired.y - w.bounds.center.y), limit = Math.max(w.bounds.radius * .88, (w.bounds.stormRadius ?? w.bounds.radius) - w.bounds.band * .6 - s.radius);
         if (r > limit) {
             desired = { x: w.bounds.center.x + (desired.x - w.bounds.center.x) / r * limit, y: w.bounds.center.y + (desired.y - w.bounds.center.y) / r * limit };
             s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, desired);
             s.trace = 'Returning to operation envelope';
+        }
+    }
+    // A moving firing station can carry two opponents out of the arena together.
+    // Check the projected stop as well as the destination. Allow for the velocity
+    // controller's settling time. No force is added and direct helm orders still win.
+    if (!nav && !departure && w.bounds?.stormRadius && s.cap.acceleration > 0 && mission.kind !== 'hold' && s.desiredVelocity) {
+        const b = w.bounds, speed = Math.hypot(s.vx, s.vy);
+        const span = ((0, navigation_2.reportedStoppingDistance)(s) ?? 0) / Math.max(1, speed) + .8;
+        const stop = { x: s.x + s.vx * span, y: s.y + s.vy * span };
+        const outward = (s.x - b.center.x) * s.desiredVelocity.x + (s.y - b.center.y) * s.desiredVelocity.y;
+        if (outward > 0 && (0, math_1.dist)(stop, b.center) + s.radius > w.bounds.stormRadius && (0, math_1.dist)(stop, b.center) > (0, math_1.dist)(s, b.center)) {
+            desired = { ...b.center };
+            s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, desired);
+            s.trace = 'Braking before the ion drift';
         }
     }
     if (!nav?.manual && w.chart && !s.assault) {
@@ -7059,24 +7496,12 @@ function moveShip(w, s, dt) {
 }
 function rebuildSpatial(w, sweepSeconds = 0) { (0, spatial_1.indexPhase)(w, sweepSeconds); }
 function nearby(w, x, y, r) { return (0, spatial_1.queryBodies)(w, x, y, r); }
-const castPart = tiles_2.raycastTile;
+const castPart = tiles_1.raycastTile;
 function shieldSector(s, point) { const p = (0, math_1.rotate)(point.x - s.x, point.y - s.y, -s.angle); return ((Math.round(Math.atan2(p.y, p.x) / (Math.PI / 2)) % 4) + 4) % 4; }
 function traceShot(w, p, a, b) {
     let hit;
-    let terrainHit = Infinity;
-    let hitRock;
-    for (const t of w.terrain) {
-        if (t.kind !== 'asteroid')
-            continue;
-        if ((t.hp ?? 1) <= 0)
-            continue;
-        const broad = (0, math_1.segmentCircle)(a, b, t, t.radius);
-        const time = broad === null ? null : (0, tiles_1.segmentPolygon)(a, b, (0, asteroids_1.rockPolygon)(t)) ?? null;
-        if (time !== null && time < terrainHit) {
-            terrainHit = time;
-            hitRock = t;
-        }
-    }
+    const rockHit = (0, asteroids_1.firstRockHit)(w, a, b);
+    let terrainHit = rockHit?.t ?? Infinity, hitRock = rockHit?.rock;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const candidates = nearby(w, mid.x, mid.y, (0, math_1.dist)(a, b) / 2 + 230);
     for (const s of candidates) {
@@ -7170,7 +7595,8 @@ function traceShot(w, p, a, b) {
         const material = content_1.ARMORS[hit.part.material || 'steel'];
         const resistance = (hit.part.kind === 'armor' || hit.part.armored) ? content_1.WEAPONS[p.kind].armorFactor * (content_1.WEAPONS[p.kind].damageType === 'energy' ? material.energy : material.kinetic) : 1;
         const hpBefore = hit.part.hp;
-        (0, ships_1.damagePart)(w, s, hit.part, damage * resistance, source);
+        const burst = (0, weapon_primitives_1.splitImpact)(p.kind, s.parts, hit.part, damage, p.splashScale || 1);
+        (0, ships_1.damagePart)(w, s, hit.part, (burst?.direct ?? damage) * resistance, source);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
@@ -7191,7 +7617,15 @@ function traceShot(w, p, a, b) {
             w.effects.push({ kind: s.cap.brains !== undefined ? 'blood' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: .4, maxLife: .4, size: 12 * Math.sqrt(p.caliber || 1), team: s.team });
             return true;
         }
-        if (content_1.WEAPONS[p.kind].splash > 0) {
+        if (burst) {
+            const profile = content_1.WEAPONS[p.kind];
+            for (const [part, amount] of burst.neighbors) {
+                const armor = content_1.ARMORS[part.material || 'steel'];
+                const factor = part.kind === 'armor' || part.armored ? profile.armorFactor * (profile.damageType === 'energy' ? armor.energy : armor.kinetic) : 1;
+                (0, ships_1.damagePart)(w, s, part, amount * factor, source);
+            }
+        }
+        else if (content_1.WEAPONS[p.kind].splash > 0) {
             for (const part of s.parts) {
                 if (part === hit.part || part.hp <= 0)
                     continue;
@@ -7230,11 +7664,11 @@ function fireWeapons(w, s) {
     telemetry.coolingMounts = 0;
     telemetry.acquiringMounts = 0;
     const reports = (0, observation_1.contactsForShip)(w, s).map(c => (0, fire_control_1.predictedContact)(c, w.time));
-    const focused = (0, permissions_1.winningIntent)(w, s, 'targeting')?.target;
+    const pref = (0, permissions_1.winningIntent)(w, s, 'targeting'), focused = pref?.target;
+    const orderedRock = (0, asteroids_1.liveRock)(w, focused);
     // A salvage captain preserves its ammunition. Explicit firing commands remain possible.
     const contacts = reports.filter(c => focused === c.id || s.doctrine !== 'pusher' || c.assessment !== 'unarmed');
     const primeTarget = contacts.find(c => c.id === s.aim);
-    const pref = (0, permissions_1.winningIntent)(w, s, 'targeting');
     const focus = pref?.focus || content_1.DOCTRINES[s.doctrine].focus;
     // Rank the same observation set once, lazily. Sorting every candidate for every gun
     // made large mixed fleets quadratic in mounts × contacts × structural parts.
@@ -7284,12 +7718,50 @@ function fireWeapons(w, s) {
             face = (0, content_1.weaponDelivery)(part.kind) === 'contact' ? (0, fire_control_1.contactSurface)(pos, c) : (0, assault_navigation_1.weakpointAim)(s, c) || (0, fire_control_4.targetSurface)(pos, c, focus);
             solutions.set(c.id, face);
         } return face; };
-        const canTrain = (c) => { if (c.neutral || w.time - c.seen > 1 || (0, math_1.dist)(pos, c) - c.radius > weapon.range)
-            return false; const face = faceFor(c); return (0, math_1.dist)(pos, face) <= weapon.range && (0, fire_control_4.inMountArc)(s, part, Math.atan2(face.y - pos.y, face.x - pos.x)) && !(0, observation_1.obscured)(w, pos, face) && (0, fire_control_3.mountHasLine)(s, part, face); };
-        // A ship's maneuver target is not a command to leave the opposite bank and close defenses idle.
-        // An explicit focus-fire order remains binding; ordinary doctrine gives each bank a local solution.
-        const target = pref?.target && part.primary ? (primeTarget && canTrain(primeTarget) ? primeTarget : undefined) :
-            (!part.primary ? intruders.slice().sort((a, b) => (0, math_1.dist)(pos, a) - (0, math_1.dist)(pos, b) || a.id.localeCompare(b.id)).find(canTrain) : undefined) || (primeTarget && canTrain(primeTarget) ? primeTarget : candidates().find(canTrain));
+        // Prefer clear lanes. A fresh, otherwise trainable report can justify opening
+        // a blocked one. Only charted terrain is used for the temporary mount track.
+        let obstruction, lane;
+        const canTrain = (c) => {
+            if (c.neutral || w.time - c.seen > 1)
+                return false;
+            if ((0, math_1.dist)(pos, c) - c.radius > weapon.range && (c !== primeTarget || (0, content_1.weaponDelivery)(part.kind) !== 'contact'))
+                return false;
+            const face = faceFor(c), d = (0, math_1.dist)(pos, face);
+            if (!(0, fire_control_4.inMountArc)(s, part, Math.atan2(face.y - pos.y, face.x - pos.x)))
+                return false;
+            const hit = (0, asteroids_1.firstRockHit)(w, pos, face);
+            if (!hit)
+                return d <= weapon.range && (0, fire_control_3.mountHasLine)(s, part, face);
+            if (!obstruction && hit.t * d <= weapon.range) {
+                obstruction = hit;
+                lane = face;
+            }
+            return false;
+        };
+        // An explicit focus binds the primary bank. Close defenses can still protect the hull.
+        let target = !part.primary ? intruders.slice().sort((a, b) => (0, math_1.dist)(pos, a) - (0, math_1.dist)(pos, b) || a.id.localeCompare(b.id)).find(canTrain) : undefined;
+        if (!target && orderedRock) {
+            if ((orderedRock.hp ?? 1) > 0) {
+                obstruction = (0, asteroids_1.firstRockHit)(w, pos, orderedRock);
+                lane = orderedRock;
+            }
+        }
+        else if (!target) {
+            target = primeTarget && canTrain(primeTarget) ? primeTarget : pref?.target && part.primary ? undefined : candidates().find(canTrain);
+        }
+        if (!target && obstruction && lane) {
+            const { rock, t } = obstruction;
+            const face = { x: pos.x + (lane.x - pos.x) * t, y: pos.y + (lane.y - pos.y) * t, vx: rock.vx ?? 0, vy: rock.vy ?? 0 };
+            if ((0, math_1.dist)(pos, face) <= weapon.range && (0, fire_control_4.inMountArc)(s, part, Math.atan2(face.y - pos.y, face.x - pos.x)) && (0, fire_control_3.mountHasLine)(s, part, face)) {
+                target = { id: rock.id, name: 'Drifting rock', neutral: true, team: s.team, hull: 'unknown', seen: w.time,
+                    x: rock.x, y: rock.y, vx: face.vx, vy: face.vy, bearing: rock.angle ?? 0, radius: rock.radius, confidence: 1, quality: 1 };
+                solutions.set(rock.id, face);
+            }
+        }
+        // A terrain order reserves only mounts with a real firing solution.
+        // Other banks remain available to fight observed contacts as we move.
+        if (!target && orderedRock)
+            target = primeTarget && canTrain(primeTarget) ? primeTarget : candidates().find(canTrain);
         if (!target) {
             (0, weapon_primitives_1.resetCharge)(part);
             telemetry.blocked = 'No observed contact in an unobstructed mount arc';
@@ -7302,7 +7774,7 @@ function fireWeapons(w, s) {
         const surface = faceFor(target), d = (0, math_1.dist)(pos, surface);
         if (part.kind === 'bomb' && (s.assault ? s.assault.phase !== 'release' : s.attackRun && s.attackRun.phase !== 'release'))
             continue;
-        if (d > weapon.range || d < 2 || (0, observation_1.obscured)(w, pos, surface))
+        if (d > weapon.range || d < 2)
             continue;
         const relative = part.kind === 'bomb' ? { ...surface, vx: surface.vx - s.vx, vy: surface.vy - s.vy } : surface;
         const solution = (0, fire_control_4.interceptPoint)(pos, relative, (0, content_1.isGuided)(part.kind) ? 0 : weapon.speed, weapon.range / Math.max(1, weapon.speed) + 1);
@@ -7332,7 +7804,7 @@ function fireWeapons(w, s) {
             continue;
         }
         if (!(0, weapon_primitives_1.chargeReady)(part, target.id, w.time, math_1.DT)) {
-            telemetry.blocked = 'Focused emitter winding up on a continuous powered track';
+            telemetry.blocked = weapon.label + ' winding up on a continuous powered track';
             continue;
         }
         s.aimQuality = tracking;
@@ -7470,7 +7942,13 @@ function step(w, steps = 1) {
             (0, carriers_2.updateCarriers)(w, math_1.DT);
             (0, salvage_1.updateGrapples)(w, math_1.DT);
             phase('motion-contact');
-            const substeps = Math.min(12, Math.max(2, ...w.ships.filter(s => !s.cap.anchored).map(s => Math.ceil(Math.hypot(s.vx, s.vy) * math_1.DT / Math.max(10, Math.min(s.radius * .25, (s.cellSize || 7) * 3))))));
+            // A fast fragment can close on a stationary hull. Include rock travel in the
+            // same bounded motion budget even when every ship is holding still.
+            let rockSteps = 2;
+            for (const t of w.terrain)
+                if (t.kind === 'asteroid' && (t.hp ?? 1) > 0)
+                    rockSteps = Math.max(rockSteps, Math.ceil(Math.hypot(t.vx ?? 0, t.vy ?? 0) * math_1.DT / Math.max(1, t.radius * .5)));
+            const substeps = Math.min(12, Math.max(rockSteps, ...w.ships.filter(s => !s.cap.anchored).map(s => Math.ceil(Math.hypot(s.vx, s.vy) * math_1.DT / Math.max(10, Math.min(s.radius * .25, (s.cellSize || 7) * 3))))));
             for (let sub = 0; sub < substeps; sub++) {
                 (0, asteroids_1.advanceRocks)(w, math_1.DT / substeps);
                 // A common pre-integration index is conservative for the bounded substep movement.
@@ -7487,6 +7965,7 @@ function step(w, steps = 1) {
                     fireWeapons(w, s);
             moveProjectiles(w);
             phase('structure');
+            (0, drift_1.erodeOutskirts)(w);
             (0, ships_1.processBreaches)(w);
             (0, asteroids_1.fractureRocks)(w);
             commitStructure(w);
@@ -7532,7 +8011,7 @@ function cutShip(w, shipId) {
     const s = w.ships.find(s => s.id === shipId);
     if (!s)
         return;
-    for (const p of s.parts.filter(p => p.hp > 0 && p.x - (0, tiles_2.tileWidth)(p) / 2 <= 0 && p.x + (0, tiles_2.tileWidth)(p) / 2 >= 0))
+    for (const p of s.parts.filter(p => p.hp > 0 && p.x - (0, tiles_1.tileWidth)(p) / 2 <= 0 && p.x + (0, tiles_1.tileWidth)(p) / 2 >= 0))
         (0, ships_1.damagePart)(w, s, p, p.maxHp * 2);
     (0, ships_1.processBreaches)(w);
     (0, ships_1.splitDisconnected)(w, s);
@@ -7676,6 +8155,15 @@ function specialistStation(w, s, ally, target, service) {
     return following(s, point, ally, target ? Math.atan2(target.y - s.y, target.x - s.x) : ally.angle, `${service ? 'Triage service station' : 'Electronic / interception picket'} · ${ally.name}`);
 }
 function specialistMotion(w, s, target) {
+    // An autonomous muster point travels with the deck. Matching its velocity
+    // leaves the exit clear for the next wave as the carrier moves ahead.
+    if (s.sortie && s.currentMission.kind === 'move' && s.currentMission.point) {
+        const home = w.ships.find(a => a.id === s.sortie.home && a.team === s.team && a.root === s.sortie.carrierRoot);
+        if (home) {
+            const point = s.currentMission.point;
+            return following(s, point, home, Math.atan2(point.y - s.y, point.x - s.x), 'Wing · matching carrier station');
+        }
+    }
     const role = s.tactical?.role;
     if (role === 'triage' || role === 'picket') {
         const ally = w.ships.find(a => a.team === s.team && a.id === s.tactical?.ally);
@@ -7701,8 +8189,13 @@ function specialistMotion(w, s, target) {
     const heading = Math.atan2(target.y - s.y, target.x - s.x), fraction = role === 'siege' ? .78 : .62;
     const range = (0, fire_control_1.batteryEnvelope)(s, target, heading, fraction).range;
     let point = { x: target.x + Math.cos(memory.bearing) * range, y: target.y + Math.sin(memory.bearing) * range };
+    // Two captains tracking offset stations on one another can amplify their
+    // shared drift. Match retreat along the line of sight, but damp sideways
+    // motion so the station error still has to justify sliding across the arena.
+    const n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), radial = target.vx * n.x + target.vy * n.y;
+    const track = { vx: (target.vx + n.x * radial) * .5, vy: (target.vy + n.y * radial) * .5 };
     if (role === 'crossfire')
-        return following(s, point, target, heading, 'Crossfire · holding a committed observed bearing');
+        return following(s, point, track, heading, 'Crossfire · holding a committed observed bearing');
     const error = (0, math_1.dist)(s, point), arrived = error < Math.max(70, s.radius * .25);
     if (memory.phase === 'approach' && (arrived || shots > memory.shots)) {
         memory.phase = 'brace';
@@ -7723,7 +8216,7 @@ function specialistMotion(w, s, target) {
         memory.shots = shots;
     }
     point = { x: target.x + Math.cos(memory.bearing) * range, y: target.y + Math.sin(memory.bearing) * range };
-    return following(s, point, target, heading, `Siege cycle · ${memory.phase === 'brace' ? 'brace and track' : memory.phase === 'relocate' ? 'bounded displacement' : 'acquire firing station'} · ${memory.cycles} completed`);
+    return following(s, point, track, heading, `Siege cycle · ${memory.phase === 'brace' ? 'brace and track' : memory.phase === 'relocate' ? 'bounded displacement' : 'acquire firing station'} · ${memory.cycles} completed`);
 }
 
 },
@@ -7955,7 +8448,10 @@ function selectTactic(w, s, reports, d, target, explicitTarget) {
     add('crossfire', 66, a.mobile && !disarmed && d.behavior === 'crossfire' && !!enemy, 'Commit an oblique bearing from observed geometry, not an endless orbit');
     add('siege', 66, !disarmed && d.behavior === 'siege' && !!enemy, 'Acquire a battery station, track a volley, then make a bounded displacement');
     add('engage', 40, !disarmed, 'Use surviving fitted weapons');
-    add('melee', 64, a.melee > 0 && d.behavior === 'melee', 'Commit an actual mandible to observed material');
+    // Ordinary line captains fitted for contact must close even with long-range
+    // secondaries. Specialist stations and explicit movement keep their own policies.
+    const fittedContact = a.contactBattery && !d.behavior && s.currentMission.kind === 'engage';
+    add('melee', 64, a.melee > 0 && (d.behavior === 'melee' || fittedContact), 'Commit an actual mandible to observed material');
     add('guard', 60, !disarmed && d.behavior === 'guard', 'Maintain a useful exterior guard station');
     add('launch-support', 76, a.decks > 0 && a.stock > 0 && !supporting, 'Protect the flight lane and coordinate finite sorties');
     add('fire-support', 67, supporting, a.stock === 0 ? 'Deck empty: advance to a real supporting battery envelope' : 'Wing committed: advance in support while retaining finite replacements');
@@ -8204,6 +8700,8 @@ function raycastTile(s, a, b, ignorePart) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.signedLane = void 0;
 exports.trafficSlot = trafficSlot;
+exports.inLaunchLane = inLaunchLane;
+const permissions_1 = require("./permissions");
 const reservations = new WeakMap();
 function trafficSlot(w, s, anchor) {
     let anchors = reservations.get(w);
@@ -8235,6 +8733,14 @@ function trafficSlot(w, s, anchor) {
 /** 0, -1, +1, -2, +2... Fixed spacing avoids roster-size-dependent lane changes. */
 const signedLane = (slot) => slot === 0 ? 0 : (slot % 2 ? -1 : 1) * Math.ceil(slot / 2);
 exports.signedLane = signedLane;
+/** Only a pilot actively following the surviving bay's local route can coordinate
+ * with its parent. A player-directed ship or drifting wreck is ordinary traffic. */
+function inLaunchLane(w, home, craft) {
+    const route = craft.departure;
+    return !!route && route.carrierRoot === home.root && craft.team === home.team && craft.cap.acceleration > .1
+        && !(0, permissions_1.winningIntent)(w, craft, 'movement')
+        && (home.staticParts?.modules || home.parts).some(p => p.id === route.bayId && p.hp > 0 && p.deck);
+}
 
 },
 "core/types":function(module,exports,require){
@@ -8309,6 +8815,7 @@ function validateScenario(value) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.resetCharge = resetCharge;
 exports.chargeReady = chargeReady;
+exports.splitImpact = splitImpact;
 const content_1 = require("./content");
 function resetCharge(p) { p.fireWarmup = undefined; }
 function chargeReady(p, target, time, dt) {
@@ -8328,6 +8835,29 @@ function chargeReady(p, target, time, dt) {
         return false;
     resetCharge(p);
     return true;
+}
+/** Divide the post-shield budget before armor. Sparse hits can waste splash.
+ * Existing profiles without a share retain their original area falloff. */
+function splitImpact(kind, parts, hit, damage, scale) {
+    const weapon = content_1.WEAPONS[kind], share = weapon.splashShare;
+    if (share === undefined)
+        return;
+    const radius = weapon.splash * scale, neighbors = [];
+    let weight = 0;
+    for (const part of parts) {
+        if (part === hit || part.hp <= 0)
+            continue;
+        const distance = Math.hypot(part.x - hit.x, part.y - hit.y);
+        if (distance >= radius)
+            continue;
+        const falloff = 1 - distance / radius;
+        neighbors.push([part, falloff]);
+        weight += falloff;
+    }
+    const unit = damage * share / Math.max(1, weight);
+    for (const entry of neighbors)
+        entry[1] *= unit;
+    return { direct: damage * (1 - share), neighbors };
 }
 
 },
@@ -8565,7 +9095,7 @@ class Campaign {
         this.plan = 'line';
     }
     panel(content) {
-        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The Evacuation</strong></div>${content}</div>`);
+        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The Evacuation</strong></div>${content}</div>`);
     }
     brief(plan = this.plan) {
         const best = this.best;
@@ -8704,7 +9234,7 @@ class CommandTour {
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The First Command</strong>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The First Command</strong>
             <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
         (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
@@ -8928,10 +9458,164 @@ function download(name, data) { const blob = new Blob([typeof data === 'string' 
 function toast(message) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = message; (0, exports.$)('toasts').appendChild(el); setTimeout(() => el.remove(), 4700); }
 
 },
+"web/foundry":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.foundryForm = foundryForm;
+exports.fittingMetrics = fittingMetrics;
+exports.renderComparison = renderComparison;
+const content_1 = require("../core/content");
+const fire_control_1 = require("../core/fire-control");
+const dom_1 = require("./dom");
+const driftHulls = new Set(content_1.DRIFT_FITTINGS.map(f => f.blueprint.hull));
+const named = (catalog) => Object.entries(catalog).map(([id, item]) => [id, item.label]);
+const titled = (catalog) => Object.keys(catalog).map(id => [id, id[0].toUpperCase() + id.slice(1)]);
+function select(id, label, value, choices, featured) {
+    const options = (items) => items.map(([key, name]) => `<option value="${(0, dom_1.esc)(key)}" ${key === value ? 'selected' : ''}>${(0, dom_1.esc)(name)}</option>`).join('');
+    const list = featured
+        ? `<optgroup label="Drift · new">${options(choices.filter(([key]) => featured.has(key)))}</optgroup>
+           <optgroup label="Fleet archive">${options(choices.filter(([key]) => !featured.has(key)))}</optgroup>`
+        : options(choices);
+    return `<div class="field"><label for="design-${id}">${label}</label><select id="design-${id}">${list}</select></div>`;
+}
+function foundryForm(bp, count, preset) {
+    const featured = content_1.DRIFT_FITTINGS.map(f => {
+        const hull = content_1.HULLS[f.blueprint.hull];
+        return `<button data-design-hull="${f.blueprint.hull}" title="${(0, dom_1.esc)(f.hint)}">
+            <b>${(0, dom_1.esc)(hull.name)}</b><span>${(0, dom_1.esc)(hull.tag.toLowerCase())}</span></button>`;
+    }).join('');
+    const presets = content_1.FITTINGS.map((f, i) => [String(i), `${f.name} / ${content_1.WEAPONS[f.blueprint.weapon].label}`]);
+    const scales = ['armor', 'reactor', 'engine'].map(k => `<div class="field">
+        <div class="range-label"><label for="design-${k}">${k === 'armor' ? 'Armor thickness' : k === 'reactor' ? 'Reactor density' : 'Engine sizing'}</label>
+        <span id="design-${k}-value" class="subtle"></span></div>
+        <input id="design-${k}" type="range" min="0.5" max="2" step="0.05" value="${bp[k]}"></div>`).join('');
+    return `<div class="modal-body foundry">
+        <div class="foundry-head"><h2>Foundry</h2><span class="eyebrow">SANDBOX / SHIP DESIGN</span>
+            <button class="mini-button" id="save-design">Export blueprint</button>
+            <button class="mini-button" id="load-design">Import blueprint</button>
+            <input type="file" id="design-file" accept=".json" hidden></div>
+        <div class="foundry-grid">
+          <div class="foundry-fields">
+            <h3>Drift <span>New fittings · load a complete design</span></h3>
+            <div class="design-picks">${featured}</div>
+            <p id="design-hint" class="note"></p>
+            ${select('preset', 'Starting fitting', preset < 0 ? '' : String(preset), [['', 'Current selection'], ...presets])}
+            <div class="field-inline">
+              <div class="field"><label for="design-name">Vessel name</label>
+                <input id="design-name" maxlength="64" value="${(0, dom_1.esc)(bp.name)}"></div>
+              ${select('doctrine', 'Captain doctrine', bp.doctrine, Object.values(content_1.DOCTRINES).map(d => [d.id, d.name]))}
+            </div>
+            ${select('hull', 'Hull template · keep fitted systems', bp.hull, Object.entries(content_1.HULLS).map(([id, h]) => [id, h.name + ' / ' + h.tag.toLowerCase()]), driftHulls)}
+            <div class="field-inline">
+              ${select('weapon', 'Weapon family', bp.weapon, named(content_1.WEAPONS), new Set(Object.keys(content_1.DRIFT_WEAPONS)))}
+              ${select('defense', 'Defensive fitting', bp.defense, [['none', 'Unshielded'], ['shield', 'Directional shields'], ['pd', 'Point defense'], ['jammer', 'Sensor jammer'], ['flak', 'Flak screen']])}
+            </div>
+            <p class="note" id="weapon-description"></p>
+            ${select('utility', 'Utility package', bp.utility || 'standard', named(content_1.UTILITIES), new Set(Object.keys(content_1.MODULE_PACKAGES)))}
+            <p class="note" id="utility-description"></p>
+            <div id="wing-fitting">${select('wing', 'Loaded flight wing', bp.wing || 'interceptor', named(content_1.WINGS))}
+              <p class="note" id="wing-description"></p></div>
+            ${select('battery', 'Main-battery layout', bp.batteryLayout || (0, content_1.blueprint)(bp.hull).batteryLayout, named(content_1.BATTERY_LAYOUTS))}
+            <p class="note" id="battery-description"></p>
+            <h3>Structure &amp; power</h3>
+            <p class="note" id="hull-description"></p>
+            ${select('plant', 'Reactor architecture', bp.reactorType || 'stable', named(content_1.REACTORS))}
+            <p class="note" id="plant-description"></p>
+            <div class="field-inline">
+              ${select('layout', 'Armor layout', bp.armorLayout || 'uniform', titled(content_1.ARMOR_LAYOUTS))}
+              ${select('material', 'Armor material', bp.armorMaterial || 'steel', named(content_1.ARMORS))}
+              ${select('layers', 'Armor layers', String(bp.armorLayers || 1), [1, 2, 3, 4].map(n => [String(n), n + ' where space allows']))}
+              ${select('tiles', 'Construction pieces', bp.tileStyle || 'plates', titled(content_1.TILE_STYLES))}
+            </div>
+            <p class="note" id="armor-description"></p>
+            <div class="field"><label for="design-shield-size">Shield expansion / radius multiplier</label>
+              <input id="design-shield-size" type="range" min="1.02" max="1.85" step=".01" value="${bp.shieldRadius || 1.08}">
+              <p class="note" id="shield-description"></p></div>
+            ${scales}
+            <div class="field"><label><input id="design-redundancy" type="checkbox" ${bp.redundancy ? 'checked' : ''}> Redundant power backbone</label></div>
+            <p class="note">Gold lines show bus connections. A broken bus can isolate healthy modules. Reference costs are for comparison only.</p>
+          </div>
+          <div class="design-sheet">
+            <div class="preview-box">
+              <canvas id="design-preview" aria-label="Fitted hull and internal systems"></canvas>
+              <div id="design-legend" class="module-legend"></div>
+              <div class="design-baseline"><span id="design-compare"></span>
+                <button class="mini-button" id="pin-design" title="Keep this fitting as the opponent when changing designs">Pin current</button>
+                <button class="mini-button" id="stock-design">Use stock</button></div>
+              <div class="stat-grid" id="design-stats"></div>
+            </div>
+            <div id="design-fleet"></div>
+            <div class="fitting-actions">
+              <button class="primary" id="test-design">Test in a duel →</button>
+              <button class="secondary" id="apply-design" ${count ? '' : 'disabled'}>Refit selected${count ? ' · ' + count : ''}</button>
+              <button class="secondary" id="deploy-design">Add to fleet</button>
+            </div>
+          </div>
+        </div></div>`;
+}
+const num = (value, digits = 0) => value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+function delta(value, base, digits = 0) {
+    const change = Math.round(value * 10 ** digits) - Math.round(base * 10 ** digits);
+    return change ? (change > 0 ? '+' : '−') + num(Math.abs(change) / 10 ** digits, digits) : '';
+}
+// Compare actual constructed ships at the same pre-launch power allocation.
+function fittingMetrics(ship) {
+    const c = ship.cap;
+    const reach = Math.max(0, ...ship.parts.filter(p => p.primary && p.kind === ship.initial.weapon).map(p => (0, fire_control_1.mountStats)(p).range));
+    return {
+        'Acceleration': [c.acceleration, 'm/s²', 1],
+        'Primary reach': [reach, 'm', 0],
+        'Sensor range': [c.sensors, 'm', 0],
+        'Mass': [c.mass, 't', 0],
+        'Armor HP': [ship.parts.reduce((n, p) => n + (p.kind === 'armor' ? p.maxHp : 0), 0), '', 0],
+        'Shield capacity': [c.shieldMax.reduce((n, v) => n + v, 0), '', 0],
+        'Generation': [c.generation, 'MW', 0],
+        'Stored energy': [c.stored, 'MJ', 0],
+        'Reference cost': [(0, content_1.cost)(ship.initial), '', 0],
+    };
+}
+function renderComparison(ship, rival, pinned, selected) {
+    const bp = ship.initial, c = ship.cap, hull = content_1.HULLS[bp.hull];
+    const base = fittingMetrics(rival), current = fittingMetrics(ship);
+    const primary = ship.parts.filter(p => p.primary && p.kind === bp.weapon);
+    const demand = primary.reduce((n, p) => n + p.demand, 0);
+    const power = primary.reduce((n, p) => n + p.demand * p.supplied, 0);
+    const supply = primary.length
+        ? `${primary.length} fitted · ${num(power)} of ${num(demand)} MW supplied at launch.`
+        : 'No primary mount of this family on this hull.';
+    (0, dom_1.$)('weapon-description').textContent = `${supply} ${content_1.WEAPONS[bp.weapon].description}`;
+    (0, dom_1.$)('design-compare').textContent = `Duel vs ${pinned ? 'pinned' : 'stock'} ${rival.name}`;
+    (0, dom_1.$)('design-compare').title = `${(0, dom_1.$)('design-compare').textContent}. Signed values compare your design to this opponent.`;
+    (0, dom_1.$)('stock-design').disabled = !pinned;
+    (0, dom_1.$)('design-legend').innerHTML = ['armor', 'reactor', 'engine', bp.weapon, 'shield', 'bus']
+        .filter(kind => ship.parts.some(p => p.kind === kind))
+        .map(k => `<span class="legend-item"><i style="background:${content_1.PARTS[k].color}"></i>${(0, dom_1.esc)(content_1.PARTS[k].label)}</span>`).join('');
+    const cells = Object.keys(current).map(label => {
+        const [v, unit, digits] = current[label], prior = base[label][0], change = delta(v, prior, digits);
+        return `<div title="Opponent · ${num(prior, digits)} ${unit}"><span>${label.toUpperCase()}</span>
+            <b>${num(v, digits)} ${unit}</b> ${change ? `<em>${change}</em>` : ''}</div>`;
+    });
+    const details = [
+        ['OPEN PLANFORM', num((c.openness || 0) * 100) + '%'], ['SHIELD COUPLING', num((c.shieldCoupling || 0) * 100) + '%'],
+        ['GUNS LINKED / FITTED', c.armed + ' / ' + c.weapons], ['PHYSICAL PIECES', ship.parts.length],
+        ['HULL LENGTH', num(hull.nx * (hull.cell || 7)) + ' m'], ['CRAFT / READY DECKS', (c.reserveCraft || 0) + ' / ' + (c.launchReady || 0)]
+    ];
+    (0, dom_1.$)('design-stats').innerHTML = cells.join('') + details.map(([k, v]) => `<div class="design-detail"><span>${k}</span><b>${v}</b></div>`).join('');
+    const n = selected.length;
+    const massChange = delta(n * c.mass, selected.reduce((sum, s) => sum + s.cap.mass, 0));
+    const total = n * (0, content_1.cost)(bp);
+    (0, dom_1.$)('design-fleet').textContent = n
+        ? `Refit restores ${n} selected ${n === 1 ? 'ship' : 'ships'} · ${num(total)} reference cost · ${num(c.mass * n)} t${massChange ? ' (' + massChange + ' t)' : ''}`
+        : 'Select ships before opening Foundry to refit them together. Add to fleet deploys one ship.';
+}
+
+},
 "web/main":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const asteroids_1 = require("../core/asteroids");
+const outskirts_1 = require("./outskirts");
 const tactical_hud_1 = require("./tactical-hud");
 const command_tour_1 = require("./command-tour");
 const reporting_1 = require("../core/reporting");
@@ -9138,6 +9822,14 @@ class GameApp {
         }
         else
             count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
+        // An accepted attack supersedes a break-rock order on either mouse button.
+        // Let the mission select the contact, without pinning a stale ID over later orders.
+        if (count && target && ['engage', 'orbit', 'broadside', 'flank', 'strike', 'ram'].includes(kind)) {
+            const switching = ships.filter(ship => (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission?.target === target &&
+                (0, asteroids_1.liveRock)(this.world, (0, permissions_1.winningIntent)(this.world, ship, 'targeting')?.target));
+            if (switching.length)
+                this.order({ type: 'target', ships: switching.map(ship => ship.id), focus: 'center' }, 'player', false);
+        }
         this.view.pending = undefined;
         this.renderUI();
         if (count && !this.world.paused)
@@ -9483,11 +10175,27 @@ class GameApp {
                     this.issueMission(kind, hit?.id);
                 return;
             }
+            const rock = !hit && this.world.terrain.find(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 &&
+                (0, math_1.dist)(point, t) <= t.radius && (0, tiles_1.segmentPolygon)(point, point, (0, asteroids_1.rockPolygon)(t)) !== undefined);
             if (s.button === 2) {
-                if (hit && hit.team === 1 && !hit.neutral)
+                if (hit && hit.team === 1 && !hit.neutral) {
                     this.issueMission('engage', hit.id);
+                }
+                else if (rock) {
+                    const ships = this.selected().map(ship => ship.id);
+                    if (!ships.length) {
+                        (0, dom_1.toast)('Select ships to fire on this rock.');
+                        return;
+                    }
+                    if (this.order({ type: 'target', ships, target: rock.id, duration: 18, note: 'Break asteroid' }).ok)
+                        (0, dom_1.toast)('Break rock · 18 s priority for guns in range and arc. Course unchanged.');
+                }
                 else
                     this.issueMission('move', undefined, point);
+                return;
+            }
+            if (rock) {
+                (0, dom_1.toast)('Asteroid · ' + Math.ceil(100 * (rock.hp ?? 1) / (rock.maxHp ?? 1)) + '% intact · Right-click to fire');
                 return;
             }
             if (hit?.neutral) {
@@ -9524,7 +10232,7 @@ class GameApp {
                 this.focus();
             }
         });
-        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = Math.min(c.width / this.world.width, c.height / this.world.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
+        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
     }
     pick(x, y) {
         const p = this.renderer.toWorld(x, y);
@@ -9948,6 +10656,9 @@ class GameApp {
         (0, dom_1.$)('aftermath').classList.toggle('hidden', !finished || this.modalOpen);
         if (!finished)
             (0, dom_1.$)('outcome-marker').classList.add('hidden');
+        const warning = (0, outskirts_1.stormWarning)(w, this.view.selected);
+        (0, dom_1.$)('storm-warning').textContent = warning;
+        (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
@@ -10198,6 +10909,7 @@ catch (error) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.orderPreviews = orderPreviews;
 exports.drawOrderPreviews = drawOrderPreviews;
+const asteroids_1 = require("../core/asteroids");
 const permissions_1 = require("../core/permissions");
 const contact_model_1 = require("./contact-model");
 /** Project leases directly. The captain's aim, desired point and trace can all predate a paused edit. */
@@ -10209,6 +10921,7 @@ function orderPreviews(w) {
             continue;
         const helm = (0, permissions_1.winningIntent)(w, ship, 'movement');
         const targeting = (0, permissions_1.winningIntent)(w, ship, 'targeting');
+        const rock = targeting?.target && (0, asteroids_1.liveRock)(w, targeting.target);
         const m = helm?.actor === 'player' ? helm.mission : undefined;
         const addTrack = (plan, id) => {
             const ally = id && fleet.get(id);
@@ -10245,11 +10958,14 @@ function orderPreviews(w) {
                 if (m.kind === 'push')
                     plan.goal = m.point;
                 // Escort and salvage references remain independent of the guns' target lock.
-                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : targeting?.target ?? m.target;
+                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : (rock ? m.target : targeting?.target ?? m.target);
                 addTrack(plan, usedTarget);
             }
         }
-        if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
+        if (rock && targeting?.actor === 'player') {
+            plans.push({ ship, kind: 'target', label: 'BREAK ROCK', point: { x: rock.x, y: rock.y }, radius: rock.radius });
+        }
+        else if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
             addTrack({ ship, kind: 'target', label: 'TARGET' }, targeting.target);
     }
     return plans;
@@ -10534,12 +11250,118 @@ function budding(c, s, time) {
 }
 
 },
+"web/outskirts":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.overviewScale = overviewScale;
+exports.stormWarning = stormWarning;
+exports.drawDrift = drawDrift;
+exports.drawFissures = drawFissures;
+const math_1 = require("../core/math");
+// Both minimap rendering and picking use the same transform, including the navigable belt.
+function overviewScale(w, width, height) {
+    const radius = w.bounds?.stormRadius;
+    return radius ? Math.min(width, height) / (2.18 * radius) : Math.min(width / w.width, height / w.height);
+}
+function stormWarning(w, selected) {
+    const b = w.bounds;
+    if (!b?.stormRadius)
+        return '';
+    let nearest = Infinity, name = '';
+    for (const s of w.ships) {
+        if (s.team !== 0 || s.neutral || !s.parts.length || (!selected.has(s.id) && !s.cap.armed && !s.cap.generation))
+            continue;
+        const gap = b.stormRadius - (0, math_1.dist)(s, b.center) - s.radius;
+        if (gap < nearest) {
+            nearest = gap;
+            name = s.name;
+        }
+    }
+    if (nearest > b.band * .45)
+        return '';
+    return nearest <= 0 ? `ION DRIFT  ·  ${name}  /  Hull exposed — turn back` :
+        `ION DRIFT  ·  ${Math.ceil(nearest)} m to corrosive gas`;
+}
+function drawDrift(c, w, z, left, top, right, bottom) {
+    const b = w.bounds;
+    if (!b?.stormRadius)
+        return;
+    const r = b.stormRadius, { x, y } = b.center;
+    const far = Math.hypot(Math.max(Math.abs(left - x), Math.abs(right - x)), Math.max(Math.abs(top - y), Math.abs(bottom - y)));
+    if (far < r - .22 * b.band)
+        return;
+    c.save();
+    c.translate(x, y);
+    const g = c.createRadialGradient(0, 0, r - b.band * .22, 0, 0, r + b.band * 1.7);
+    g.addColorStop(0, '#955dbe00');
+    g.addColorStop(.115, '#c588db42');
+    g.addColorStop(.4, '#8043a370');
+    g.addColorStop(1, '#5424609c');
+    c.fillStyle = g;
+    c.fillRect(left - x, top - y, right - left, bottom - top);
+    // Wisps stay fixed in world space when the camera moves.
+    for (let i = 0; i < 96; i++) {
+        const a = math_1.TAU * (i + (0, math_1.hash)(i * 11)) / 96, d = r + b.band * (.12 + (0, math_1.hash)(i + 704) * .95);
+        const px = d * Math.cos(a), py = d * Math.sin(a), size = b.band * (.25 + (0, math_1.hash)(i + 22) * .62);
+        if (px + size < left - x || px - size > right - x || py + size < top - y || py - size > bottom - y)
+            continue;
+        const mist = c.createRadialGradient(px, py, 0, px, py, size);
+        mist.addColorStop(0, i % 2 ? '#fba0cb33' : '#8885f747');
+        mist.addColorStop(1, '#9b72df00');
+        c.fillStyle = mist;
+        c.fillRect(px - size, py - size, 2 * size, 2 * size);
+    }
+    c.strokeStyle = '#e2a8ec95';
+    c.lineWidth = 1.25 / z;
+    c.setLineDash([4 / z, 9 / z]);
+    c.beginPath();
+    c.arc(0, 0, r, 0, math_1.TAU);
+    c.stroke();
+    c.setLineDash([]);
+    if (r * z > 170) {
+        const n = Math.min(36, Math.max(4, Math.floor(r * z / 70)));
+        c.font = `bold ${10 / z}px ui-monospace,monospace`;
+        c.fillStyle = '#f4c5f4';
+        c.textAlign = 'center';
+        for (let i = 0; i < n; i++) {
+            const a = i * math_1.TAU / n;
+            c.save();
+            c.rotate(a);
+            c.translate(0, -r - 14 / z);
+            if (Math.cos(a) < 0)
+                c.rotate(Math.PI);
+            c.fillText('ION DRIFT  /  HULL EROSION', 0, 0);
+            c.restore();
+        }
+    }
+    c.restore();
+}
+function drawFissures(c, t, z) {
+    if (!t.maxHp || !t.hp || t.hp >= t.maxHp || t.radius * z < 4)
+        return;
+    const wear = (0, math_1.clamp)(1 - t.hp / t.maxHp, 0, 1);
+    c.save();
+    c.lineWidth = Math.min(t.radius * .09, (.8 + wear) / z);
+    c.strokeStyle = `rgba(255,186,115,${.42 + wear * .5})`;
+    for (let i = 0; i < Math.ceil(wear * 6); i++) {
+        c.rotate(1.9 + (0, math_1.hash)(t.seed + i));
+        c.beginPath();
+        c.moveTo(t.radius * .9, 0);
+        c.lineTo(t.radius * .62, t.radius * .1);
+        c.lineTo(t.radius * .48, -t.radius * .04);
+        c.lineTo(t.radius * (.4 - wear * .4), t.radius * .1);
+        c.stroke();
+    }
+    c.restore();
+}
+
+},
 "web/panels":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Panels = exports.SCENARIOS = void 0;
 const reporting_1 = require("../core/reporting");
-const fire_control_1 = require("../core/fire-control");
+const foundry_1 = require("./foundry");
 const math_1 = require("../core/math");
 const tiles_1 = require("../core/tiles");
 const content_1 = require("../core/content");
@@ -10588,8 +11410,8 @@ class Panels {
         this.app.renderUI(true);
     }
     scenarios() {
-        const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'ebbandrend' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'ebbandrend' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.16</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Choose a standalone battle. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'breakwater' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'breakwater' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.17</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
         (0, dom_1.$)('fc-home').onclick = () => this.app.tour.brief();
         document.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario; const seed = Number((0, dom_1.$)('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed, visibility: (0, dom_1.$)('scenario-visibility').value === 'default' ? undefined : (0, dom_1.$)('scenario-visibility').value }, true); });
         (0, dom_1.$)('import-scenario').onclick = () => (0, dom_1.$)('scenario-file').click();
@@ -10609,30 +11431,35 @@ class Panels {
             }
         };
     }
-    foundry(preset) {
+    foundry(preset, pinned) {
         if (this.app.tour.active) {
             this.app.tour.replan();
             return;
         }
         this.app.observed.add('foundry');
         let bp = preset ? { ...preset } : this.app.selected()[0] ? { ...this.app.selected()[0].initial } : (0, content_1.blueprint)('cormorant');
+        const selected = this.app.selected();
+        const index = content_1.FITTINGS.findIndex(f => f.blueprint === preset);
         let preview;
-        const form = () => `<div class="modal-body"><span class="eyebrow">FOUNDRY / FITTING AND DESIGN</span><h2>Engineering, not tile placement.</h2><p class="intro">The hull generates the mundane structure. You choose the tradeoffs. Armor adds mass. Reactors supply capability. Fitting redundant buses helps surviving sections keep working.</p><div class="foundry-grid"><div><div class="field"><label>Starting fitting / all fields remain editable</label><select id="design-preset"><option value="">Current fitting</option>${content_1.FITTINGS.map((b, i) => `<option value="${i}">${(0, dom_1.esc)(b.name)} / ${content_1.WEAPONS[b.blueprint.weapon].label}</option>`).join('')}</select></div><div class="field"><label>Vessel name</label><input id="design-name" maxlength="64" value="${(0, dom_1.esc)(bp.name)}"></div><div class="field-inline"><div class="field"><label>Hull template</label><select id="design-hull">${Object.entries(content_1.HULLS).map(([id, h]) => `<option value="${id}" ${id === bp.hull ? 'selected' : ''}>${h.name} / ${h.tag.toLowerCase()}</option>`).join('')}</select></div><div class="field"><label>Captain doctrine</label><select id="design-doctrine">${Object.values(content_1.DOCTRINES).map(d => `<option value="${d.id}" ${d.id === bp.doctrine ? 'selected' : ''}>${d.name}</option>`).join('')}</select></div></div><div class="field-inline"><div class="field"><label>Weapon family</label><select id="design-weapon">${Object.entries(content_1.WEAPONS).map(([id, w]) => `<option value="${id}">${w.label}</option>`).join('')}</select></div><div class="field"><label>Defensive fitting</label><select id="design-defense"><option value="none">No shields / unshielded</option><option value="shield">Directional shields</option><option value="pd">Point defense / interception</option><option value="jammer">Jammer / sensor denial</option><option value="flak">Flak screen / burst interception</option></select></div></div><p class="note" id="weapon-description"></p><div class="field"><label>Main-battery layout</label><select id="design-battery">${Object.entries(content_1.BATTERY_LAYOUTS).map(([id, v]) => `<option value="${id}" ${id === (bp.batteryLayout || (0, content_1.blueprint)(bp.hull).batteryLayout) ? 'selected' : ''}>${v.label}</option>`).join('')}</select><p class="note" id="battery-description"></p></div><div class="field"><label>Utility package</label><select id="design-utility">${Object.entries(content_1.UTILITIES).map(([id, u]) => `<option value="${id}" ${id === (bp.utility || 'standard') ? 'selected' : ''}>${u.label}</option>`).join('')}</select><p class="note" id="utility-description"></p></div><div class="field" id="wing-fitting"><label>Loaded flight wing / finite carried stock</label><select id="design-wing">${Object.entries(content_1.WINGS).map(([id, v]) => `<option value="${id}" ${id === (bp.wing || 'interceptor') ? 'selected' : ''}>${v.label}</option>`).join('')}</select><p class="note" id="wing-description"></p></div><p class="note" id="hull-description"></p><div class="field"><label>Reactor architecture</label><select id="design-plant">${Object.entries(content_1.REACTORS).map(([id, r]) => `<option value="${id}" ${id === (bp.reactorType || 'stable') ? 'selected' : ''}>${r.label}</option>`).join('')}</select><p class="note" id="plant-description"></p></div><div class="field-inline"><div class="field"><label>Armor layout</label><select id="design-layout">${Object.entries(content_1.ARMOR_LAYOUTS).map(([id, r]) => `<option value="${id}" ${id === (bp.armorLayout || 'uniform') ? 'selected' : ''}>${id[0].toUpperCase() + id.slice(1)}</option>`).join('')}</select></div><div class="field"><label>Armor material</label><select id="design-material">${Object.entries(content_1.ARMORS).map(([id, r]) => `<option value="${id}" ${id === (bp.armorMaterial || 'steel') ? 'selected' : ''}>${r.label}</option>`).join('')}</select></div></div><div class="field-inline"><div class="field"><label>Armor layers</label><select id="design-layers">${[1, 2, 3, 4].map(n => `<option value="${n}" ${n === (bp.armorLayers || 1) ? 'selected' : ''}>${n} layers where material fits</option>`).join('')}</select></div><div class="field"><label>Construction pieces</label><select id="design-tiles">${Object.entries(content_1.TILE_STYLES).map(([id, r]) => `<option value="${id}" ${id === (bp.tileStyle || 'plates') ? 'selected' : ''}>${id[0].toUpperCase() + id.slice(1)}</option>`).join('')}</select></div></div><p class="note" id="armor-description"></p><div class="field"><label>Shield expansion / radius multiplier</label><input id="design-shield-size" type="range" min="1.02" max="1.85" step=".01" value="${bp.shieldRadius || 1.08}"><p class="note" id="shield-description"></p></div>${['armor', 'reactor', 'engine'].map(k => `<div class="field"><div class="range-label"><label>${k === 'armor' ? 'Armor thickness' : k === 'reactor' ? 'Reactor density' : 'Engine sizing'}</label><span id="design-${k}-value" class="subtle">${bp[k].toFixed(2)}×</span></div><input id="design-${k}" type="range" min="0.5" max="2" step="0.05" value="${bp[k]}"></div>`).join('')}<div class="field"><label><input id="design-redundancy" type="checkbox" ${bp.redundancy ? 'checked' : ''}> Redundant power backbone</label></div><p class="note">Prototype fitting bounds are experimental. This is a sandbox: refits restore a vessel, and deployment does not spend a campaign currency.</p></div><div><div class="preview-box"><canvas id="design-preview"></canvas><div class="stat-grid" id="design-stats"></div><div class="module-legend">${['armor', 'reactor', 'engine', 'railgun', 'shield', 'bus'].map(k => `<span class="legend-item"><i style="background:${content_1.PARTS[k].color}"></i>${content_1.PARTS[k].label}</span>`).join('')}</div></div><p class="note">A fitting is a physical graph—not a stat modifier. Gold lines show bus connections. Destroyed buses can isolate otherwise healthy modules.</p><div class="fitting-actions"><button class="primary" id="test-design">Test in a duel →</button><button class="secondary" id="apply-design" ${this.app.selected().length ? '' : 'disabled'}>Refit selected</button><button class="secondary" id="deploy-design">Add to fleet</button></div><div class="fitting-actions"><button class="mini-button" id="save-design">Export blueprint</button><button class="mini-button" id="load-design">Import blueprint</button><input type="file" id="design-file" accept=".json" hidden></div></div></div></div>`;
-        this.open('foundry', form());
-        (0, dom_1.$)('design-weapon').value = bp.weapon;
-        (0, dom_1.$)('design-defense').value = bp.defense;
+        let rival = (0, ships_1.makeShip)(pinned || (0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
+        this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
+        let edited = false;
         const update = () => {
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'])
                 (0, dom_1.$)(`design-${k}-value`).textContent = bp[k].toFixed(2) + '×';
             this.app.renderer.preview((0, dom_1.$)('design-preview'), preview);
-            (0, dom_1.$)('weapon-description').textContent = `${content_1.WEAPONS[bp.weapon].description} Installed primary reach ${(Math.max(...preview.parts.filter(p => p.kind === bp.weapon && p.primary).map(p => (0, fire_control_1.mountStats)(p).range)) / 1000).toFixed(1)} km. Heavy calibers trade tracking and cycle speed for reach and impact.`;
+            const startingFit = content_1.FITTINGS[index];
+            (0, dom_1.$)('design-hint').textContent = !edited && startingFit?.blueprint.hull === bp.hull
+                ? 'Original fit · ' + startingFit.hint
+                : 'Pin a fitting as your opponent, then edit it or try another hull. Signed values show the difference.';
+            document.querySelectorAll('[data-design-hull]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.designHull === bp.hull)));
             (0, dom_1.$)('battery-description').textContent = content_1.BATTERY_LAYOUTS[bp.batteryLayout || 'axial'].description;
             (0, dom_1.$)('plant-description').textContent = content_1.REACTORS[bp.reactorType || 'stable'].description;
             (0, dom_1.$)('armor-description').textContent = (content_1.HULLS[bp.hull].shape && bp.armorLayout === 'spaced' ? 'Native voids remain empty. Between armor belts, thin support ribs are retained so the open frame stays connected.' : content_1.ARMOR_LAYOUTS[bp.armorLayout || 'uniform']) + ' ' + content_1.TILE_STYLES[bp.tileStyle || 'plates'];
             (0, dom_1.$)('shield-description').textContent = `${(bp.shieldRadius || 1.08).toFixed(2)}× hull radius. Larger fields cost more power and leave more interior space. Outboard emitters couple better; resonance vanes help only their powered island. Exposed rim modules and gaps remain vulnerabilities.`;
-            (0, dom_1.$)('hull-description').textContent = content_1.HULLS[bp.hull].description || 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
+            (0, dom_1.$)('hull-description').textContent = content_1.HULLS[bp.hull].description ? 'Stock hull · ' + content_1.HULLS[bp.hull].description : 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
             const organic = !!content_1.HULLS[bp.hull].anatomy;
             (0, dom_1.$)('design-defense').value = bp.defense;
             (0, dom_1.$)('design-defense').disabled = organic;
@@ -10642,16 +11469,38 @@ class Panels {
             (0, dom_1.$)('wing-fitting').classList.toggle('hidden', bp.utility !== 'carrier');
             (0, dom_1.$)('wing-description').textContent = content_1.WINGS[bp.wing || 'interceptor'].description + ' Launches draw weapon-bus power. Stock mass and reference cost include the actual craft.';
             (0, dom_1.$)('utility-description').textContent = organic && bp.utility === 'repair' ? `${(preview.cap.passiveRepairRate || 0).toFixed(1)} HP/s intrinsic repair, even without stocked glands. ${(preview.cap.burstRepairRate || 0).toFixed(1)} HP/s rechargeable surge. ${Math.round(preview.cap.regrowthMass || 0)} t finite fabrication biomass for new anatomy. No brain resurrection or remote control of severed limbs.` : content_1.UTILITIES[bp.utility || 'standard'].description;
-            (0, dom_1.$)('design-stats').innerHTML = [['OPEN PLANFORM', Math.round((preview.cap.openness || 0) * 100) + '%'], ['SHIELD COUPLING', Math.round((preview.cap.shieldCoupling || 0) * 100) + '%'], ['LOADED CRAFT', preview.cap.reserveCraft || 0], ['POWERED DECKS', preview.cap.launchReady || 0], ['PHYSICAL PIECES', preview.parts.length], ['HULL LENGTH', (content_1.HULLS[bp.hull].nx * (content_1.HULLS[bp.hull].cell || 7)).toLocaleString() + ' m'], ['STORED ENERGY', Math.round(preview.cap.stored).toLocaleString() + ' MJ'], ['MASS', Math.round(preview.cap.mass) + ' t'], ['GENERATION', Math.round(preview.cap.generation) + ' MW'], ['ACCELERATION', preview.cap.acceleration.toFixed(1) + ' m/s²'], ['BATTERIES', preview.cap.weapons], ['REFERENCE COST', (0, content_1.cost)(bp).toLocaleString()]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+            if (!pinned && rival.hull !== bp.hull)
+                rival = (0, ships_1.makeShip)((0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
+            (0, foundry_1.renderComparison)(preview, rival, !!pinned, selected);
         };
-        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', update));
+        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', () => { edited = true; update(); }));
         (0, dom_1.$)('design-preset').onchange = e => {
             const value = e.target.value;
-            if (value !== '')
-                this.foundry(content_1.FITTINGS[Number(value)].blueprint);
+            this.foundry(value === '' ? undefined : content_1.FITTINGS[Number(value)].blueprint, pinned);
+        };
+        document.querySelectorAll('[data-design-hull]').forEach(button => {
+            button.onclick = () => this.foundry(content_1.DRIFT_FITTINGS.find(f => f.blueprint.hull === button.dataset.designHull).blueprint, pinned);
+        });
+        (0, dom_1.$)('pin-design').onclick = () => {
+            pinned = { ...bp };
+            rival = preview;
+            (0, foundry_1.renderComparison)(preview, rival, true, selected);
+        };
+        (0, dom_1.$)('stock-design').onclick = () => {
+            pinned = undefined;
+            rival = (0, ships_1.makeShip)((0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
+            (0, foundry_1.renderComparison)(preview, rival, false, selected);
         };
         update();
-        (0, dom_1.$)('test-design').onclick = () => { update(); const cfg = { mode: 'custom', seed: this.app.world.seed, blue: [{ blueprint: bp, count: 1 }], red: [{ blueprint: (0, content_1.blueprint)(bp.hull, { name: 'Baseline adversary' }), count: 1 }] }; this.close(false); this.app.loadScenario(cfg, true); (0, dom_1.toast)('Design trial: your fitting against the stock version of the same hull.'); };
+        (0, dom_1.$)('test-design').onclick = () => {
+            update();
+            const opponent = pinned || (0, content_1.blueprint)(bp.hull, { name: 'Baseline adversary' });
+            const cfg = { mode: 'custom', seed: this.app.world.seed,
+                blue: [{ blueprint: bp, count: 1 }], red: [{ blueprint: opponent, count: 1 }] };
+            this.close(false);
+            this.app.loadScenario(cfg, true);
+            (0, dom_1.toast)(pinned ? 'Design trial against your pinned fitting.' : 'Design trial against the stock version of the same hull.');
+        };
         (0, dom_1.$)('apply-design').onclick = () => {
             update();
             const w = this.app.world;
@@ -10742,7 +11591,7 @@ class Panels {
                     throw Error('Blueprint too large');
                 const loaded = (0, validation_1.validateBlueprint)(JSON.parse(await f.text()));
                 bp = loaded;
-                this.foundry(bp);
+                this.foundry(bp, pinned);
             }
             catch (e) {
                 (0, dom_1.toast)(e.message);
@@ -10911,6 +11760,7 @@ exports.Panels = Panels;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
 const assault_navigation_1 = require("../core/assault-navigation");
@@ -11364,9 +12214,9 @@ class Renderer {
                 }
             }
             else {
-                c.save();
                 if ((t.hp ?? 1) <= 0)
                     continue;
+                c.save();
                 // Cull offscreen rocks before creating gradients. Dense outskirts need not tax close combat.
                 const screen = { x: (t.x - this.view.x) * z + this.width / 2, y: (t.y - this.view.y) * z + this.height / 2 };
                 if (screen.x + t.radius * z < 0 || screen.x - t.radius * z > this.width || screen.y + t.radius * z < 0 || screen.y - t.radius * z > this.height) {
@@ -11399,10 +12249,12 @@ class Renderer {
                     c.ellipse(px, py, r, r * .7, .2, 0, math_1.TAU);
                     c.fill();
                 }
+                (0, outskirts_1.drawFissures)(c, t, z);
                 c.restore();
             }
         }
         this.sensorFog(w, time);
+        (0, outskirts_1.drawDrift)(c, w, z, left, top, right, bottom);
         if (w.chart) {
             c.save();
             for (const st of w.chart.structures) {
@@ -11562,7 +12414,7 @@ class Renderer {
                 if (part.hp > 0 && part.fireWarmup && w.time - part.fireWarmup.lastValid < .09) {
                     const p = (0, math_1.rotate)(part.x, part.y, s.angle), fraction = (0, math_1.clamp)(part.fireWarmup.progress / ((0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].windup || 1 : 1), 0, 1);
                     c.save();
-                    c.strokeStyle = '#c6f1ff';
+                    c.strokeStyle = (0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].color : '#c6f1ff';
                     c.lineWidth = 1.5 / z;
                     c.beginPath();
                     c.arc(s.x + p.x, s.y + p.y, Math.max(4 / z, (s.cellSize || 7) * .7), -Math.PI / 2, -Math.PI / 2 + math_1.TAU * fraction);
@@ -11578,7 +12430,7 @@ class Renderer {
             if (!(0, observation_2.fullView)(w) && p.team !== 0 && !w.ships.some(s => (s.team === 0 && !s.neutral || w.visibility === 'civic' && s.neutral && s.cap.comms > 100) && (0, math_1.dist)(s, p) < s.cap.sensors * (0, observation_2.sensorFactor)(w, s) * (0, observation_2.sensorFactor)(w, p) && !(0, observation_2.obscured)(w, s, p)))
                 continue;
             if ((0, content_1.isGuided)(p.kind)) {
-                c.strokeStyle = p.team === 0 ? '#e2c38a70' : '#e68b6c70';
+                c.strokeStyle = p.team === 0 ? (content_1.WEAPONS[p.kind].pattern ? content_1.WEAPONS[p.kind].color : '#e2c38a70') : '#e68b6c90';
                 c.lineWidth = 1.4 / z;
                 c.beginPath();
                 p.trail.forEach((t, i) => {
@@ -11593,6 +12445,40 @@ class Renderer {
                 c.beginPath();
                 c.arc(p.x, p.y, (p.kind === 'torpedo' ? 3.5 : 2) / z, 0, math_1.TAU);
                 c.fill();
+            }
+            else if (content_1.WEAPONS[p.kind].splashShare) {
+                const r = (2.8 + Math.min(2, Math.sqrt(p.caliber || 1))) / z;
+                c.save();
+                c.translate(p.x, p.y);
+                c.rotate(Math.atan2(p.vy, p.vx));
+                c.fillStyle = content_1.WEAPONS[p.kind].color;
+                c.beginPath();
+                c.moveTo(-r * 5, 0);
+                c.lineTo(0, -r * .72);
+                c.lineTo(r, 0);
+                c.lineTo(0, r * .72);
+                c.fill();
+                c.fillStyle = '#fff5d6';
+                c.fillRect(-r * .6, -r * .35, r, r * .7);
+                c.restore();
+            }
+            else if (content_1.WEAPONS[p.kind].pattern && content_1.WEAPONS[p.kind].shieldDisruption) {
+                // A short fork of light makes suppression fire legible beside long kinetic tracers.
+                c.save();
+                c.translate(p.x, p.y);
+                c.rotate(Math.atan2(p.vy, p.vx));
+                c.scale(1 / z, 1 / z);
+                c.strokeStyle = content_1.WEAPONS[p.kind].color;
+                c.lineWidth = 1.6;
+                c.beginPath();
+                c.moveTo(-14, 0);
+                c.lineTo(-8, -2);
+                c.lineTo(-6, 1.5);
+                c.lineTo(0, 0);
+                c.stroke();
+                c.fillStyle = '#eef5ff';
+                c.fillRect(-1, -1, 2, 2);
+                c.restore();
             }
             else if (p.kind === 'bomb') {
                 const r = (2.3 + Math.min(2, Math.sqrt(p.caliber || 1)) * .5) / z;
@@ -12202,7 +13088,24 @@ class Renderer {
         const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
         c.fillStyle = '#0c1723';
         c.fillRect(0, 0, W, H);
-        const sc = Math.min(W / w.width, H / w.height);
+        const sc = (0, outskirts_1.overviewScale)(w, W, H);
+        const b = w.bounds;
+        if (b?.stormRadius) {
+            const r = b.stormRadius * sc;
+            c.save();
+            c.translate(W / 2 + b.center.x * sc, H / 2 + b.center.y * sc);
+            c.beginPath();
+            c.rect(-W, -H, W * 2, H * 2);
+            c.arc(0, 0, r, 0, math_1.TAU, true);
+            c.fillStyle = '#9c508944';
+            c.fill('evenodd');
+            c.beginPath();
+            c.arc(0, 0, r, 0, math_1.TAU);
+            c.strokeStyle = '#df95db99';
+            c.lineWidth = 1;
+            c.stroke();
+            c.restore();
+        }
         c.strokeStyle = '#20343f';
         c.lineWidth = .5;
         for (let x = 0; x < W; x += 26) {

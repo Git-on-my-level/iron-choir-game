@@ -42,7 +42,7 @@ const fit = (hull: HullId, count: number, patch: Partial<Blueprint> = {}) => ({ 
 
 /** Curated operations. Redundant duels, diagnostic fixtures and stress scenes remain loadable
  * by API/replay but live under Laboratories, not another page of near-identical mission cards. */
-export const MAIN_SCENARIOS=['ebbandrend','glassandiron','counterpoint','manyhands','oblique','secondnature','firsthunger','sporegarden','endless','salvage','tutorial','carrier'];
+export const MAIN_SCENARIOS=['breakwater','narrows','ebbandrend','carrier','tutorial','glassandiron','counterpoint','manyhands','oblique','secondnature','endless','salvage'];
 export function authoredFleets(mode: string) {
     const pack=operationPack(mode);if(pack)return{blue:pack.blue,red:pack.red};
     if(mode==='salvage')return{blue:[{blueprint:tugBlueprint(),count:2}],red:[fit('district',1,{name:'The Receiver',weapon:'shard',reactorType:'fusion',armor:1.2,armorLayers:2,doctrine:'sentry'})]};

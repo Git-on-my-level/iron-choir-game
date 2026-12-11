@@ -7,6 +7,7 @@ exports.avoidTraffic = avoidTraffic;
 exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
+const traffic_1 = require("./traffic");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -23,7 +24,7 @@ function arrivalVelocity(s, point) {
     const speed = Math.min(s.cap.maxSpeed, d * .28, Math.sqrt(Math.max(0, 2 * s.cap.acceleration * .14 * d)));
     return d < .4 ? { x: 0, y: 0 } : { x: dx / d * speed, y: dy / d * speed };
 }
-function combatVelocity(s, target, range, orbit, side) {
+function combatVelocity(s, target, range, orbit, side, pursue = false) {
     const d = (0, math_1.dist)(s, target), n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), t = { x: -n.y, y: n.x };
     const error = d - range, band = Math.max(8, range * .035);
     const outside = Math.sign(error) * Math.max(0, Math.abs(error) - band);
@@ -39,13 +40,31 @@ function combatVelocity(s, target, range, orbit, side) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
-    return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
+    // When a target is pulling away, a world-speed brake curve alone can stall at
+    // exactly its retreat speed outside firing range. Match only its outward
+    // component here. Incoming traffic still gets the normal approach controller.
+    const follow = pursue && outside > 0 ? Math.max(0, drift.x * n.x + drift.y * n.y) * (1 - match) : 0;
+    return limited({ x: drift.x * match + n.x * (radial + follow) + t.x * tangential,
+        y: drift.y * match + n.y * (radial + follow) + t.y * tangential }, s.cap.maxSpeed);
 }
 // A mobile escort already steers relative to its anchor. It owns the formation
 // offset, while both ships still reserve turn clearance and brake for traffic.
 function screens(anchor, other) {
     return other.team === anchor.team && !other.neutral && other.cap.acceleration > .1
         && other.currentMission.kind === 'escort' && other.currentMission.target === anchor.id;
+}
+/** Test the small ally's swept disc against our actual plates in our local frame.
+ * A projected hull width alone can stop both ships across a completely clear lane.
+ * Turn clearance is reserved separately, even if this translation is safe. */
+function crossesMaterial(s, other, relative) {
+    // Include reaction time and the weaker lateral braking axis. The captain
+    // revisits this local prediction every steering update.
+    const horizon = (0, math_1.clamp)(1 + Math.hypot(relative.x, relative.y) / Math.max(1, s.cap.acceleration * .4), 1, 12);
+    const a = (0, math_1.rotate)(other.x - s.x, other.y - s.y, -s.angle), v = (0, math_1.rotate)(relative.x, relative.y, -s.angle);
+    const b = { x: a.x - v.x * horizon, y: a.y - v.y * horizon }, pad = other.radius + 35;
+    const parts = (0, material_1.materialCandidates)(s, { minX: Math.min(a.x, b.x) - pad, maxX: Math.max(a.x, b.x) + pad,
+        minY: Math.min(a.y, b.y) - pad, maxY: Math.max(a.y, b.y) + pad });
+    return parts.some(p => (0, math_1.segmentCircle)(a, b, p, pad + Math.hypot((0, tiles_1.tileWidth)(p), (0, tiles_1.tileHeight)(p)) / 2) !== null);
 }
 function avoidTraffic(w, s, desired, candidates) {
     let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
@@ -59,11 +78,19 @@ function avoidTraffic(w, s, desired, candidates) {
         if (o.compound && w.chart?.structures.some(st => st.id === o.root))
             continue; // Moving hollow hulls are traffic too; only surveyed walls use local material avoidance.
         if (o.team === s.team || o.neutral) {
+            // A pilot in a working gallery tracks its local moving lane. Do not
+            // brake the whole deck against the empty court's convex projection.
+            // Revert to ordinary traffic near actual plating or on override.
+            if ((0, traffic_1.inLaunchLane)(w, s, o) && !(0, material_1.nearestMaterialPoint)(s, o, o.radius + 45))
+                continue;
             if (o.radius > s.radius * 3) {
                 // A hollow friend is material, not a force field occupying its entire court.
                 // Reserve a stopping corridor through actual material, including the small
                 // hull's beam. A nearest-point repulsion alone misses a long spar at speed.
-                const rv = { x: s.vx - o.vx, y: s.vy - o.vy }, speed = Math.hypot(rv.x, rv.y);
+                const transit = (0, traffic_1.inLaunchLane)(w, o, s);
+                // Predict a gallery collision in the same frame as its pilot.
+                const vx = o.vx - (transit ? o.omega * (s.y - o.y) : 0), vy = o.vy + (transit ? o.omega * (s.x - o.x) : 0);
+                const rv = { x: s.vx - vx, y: s.vy - vy }, speed = Math.hypot(rv.x, rv.y);
                 if (speed > 12) {
                     const dir = (0, math_1.normalize)(rv.x, rv.y), brake = Math.max(.05, s.cap.acceleration * .24), stop = speed * speed / (2 * brake) + speed * 2 + 90;
                     let clearance = Infinity;
@@ -73,7 +100,7 @@ function avoidTraffic(w, s, desired, candidates) {
                             clearance = Math.min(clearance, (0, math_1.dist)(a, hit.point) - s.radius);
                     }
                     if (clearance < stop) {
-                        const allowed = Math.sqrt(2 * brake * Math.max(0, clearance - 90)) * .72, toward = (velocity.x - o.vx) * dir.x + (velocity.y - o.vy) * dir.y;
+                        const allowed = Math.sqrt(2 * brake * Math.max(0, clearance - 90)) * .72, toward = (velocity.x - vx) * dir.x + (velocity.y - vy) * dir.y;
                         if (toward > allowed) {
                             velocity.x -= dir.x * (toward - allowed);
                             velocity.y -= dir.y * (toward - allowed);
@@ -90,7 +117,7 @@ function avoidTraffic(w, s, desired, candidates) {
                 // A small mobile escort must see the material swept by a large ally's
                 // requested turn, otherwise only the capital waits and neither yields.
                 const yaw = (0, math_1.normAngle)(o.desiredAngle - o.angle);
-                if (s.currentMission.kind !== 'hold' && o.cap.turn > .001 && Math.abs(yaw) > .12) {
+                if (s.currentMission.kind !== 'hold' && o.cap.turn > .001 && Math.abs(yaw) > .12 && !transit) {
                     for (const fraction of [.5, 1]) {
                         const planned = { ...o, angle: o.angle + yaw * fraction }, face = (0, material_1.nearestMaterialPoint)(planned, s, Math.max(180, s.radius * 2));
                         if (face)
@@ -102,14 +129,17 @@ function avoidTraffic(w, s, desired, candidates) {
                 traffic.push({ id: o.id, x: o.x, y: o.y, vx: o.vx, vy: o.vy, radius: o.radius, body: o, label: 'friendly traffic' });
         }
     }
+    const closingForContact = s.currentMission.kind === 'engage' && s.currentMission.range === undefined && (s.tactical?.role === 'melee' || (!s.tactical && content_1.DOCTRINES[s.doctrine].behavior === 'melee') ||
+        (s.tactical?.role === 'ordered' && !!s.aim && s.engagement?.target === s.aim));
     for (const c of visible) {
         // Only reports close enough to contribute may pay for an observed material face.
         if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (nearbyHostile + c.radius) ** 2)
             continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
-        // Friendly bodies, mineral hazards and charted walls retain normal protection.
-        if (s.currentMission.kind === 'ram' || content_1.DOCTRINES[s.doctrine].behavior === 'melee' && s.currentMission.kind === 'engage' && c.assessment !== 'unarmed' || s.pushPlan?.wreck === c.id && s.pushPlan.phase !== 'release')
+        // Tiny hostile wrecks retain real impact damage but no capital-sized
+        // steering exclusion. Larger wrecks and charted walls still need clearance.
+        if (s.currentMission.kind === 'ram' || closingForContact && (c.assessment !== 'unarmed' || c.radius * 6 < s.radius) || s.pushPlan?.wreck === c.id && s.pushPlan.phase !== 'release')
             continue;
         if (w.chart?.structures.some(st => st.id === c.root))
             continue; // Charted local material is handled below.
@@ -158,6 +188,9 @@ function avoidTraffic(w, s, desired, candidates) {
         const projected = closing > 1 && look > 0 && miss < safe ? (0, math_1.clamp)((horizon - look) / (horizon * .75), 0, 1) : 0;
         const threat = Math.max(proximity, projected);
         if (threat < .01)
+            continue;
+        if (closingForContact && rightOfWay && o.body && !o.body.neutral && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius
+            && !crossesMaterial(s, o.body, requested) && !crossesMaterial(s, o.body, actual))
             continue;
         if (threat > mostUrgent) {
             mostUrgent = threat;

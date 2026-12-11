@@ -54,7 +54,7 @@ export class Campaign {
     private plan:BlackwakePlan='line';
     constructor(private app:GameApp){}
     private panel(content:string) {
-        this.app.panels.open('blackwake',`<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The Evacuation</strong></div>${content}</div>`);
+        this.app.panels.open('blackwake',`<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The Evacuation</strong></div>${content}</div>`);
     }
     brief(plan:BlackwakePlan=this.plan) {
         const best=this.best;

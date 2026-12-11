@@ -178,15 +178,19 @@ function collideHulls(w) {
             const a = rocks[i], b = rocks[j];
             if (b.x - b.radius > a.x + a.radius)
                 break;
-            if (Math.abs(a.y - b.y) > a.radius + b.radius || (0, math_1.dist)(a, b) > a.radius + b.radius)
+            // A previous pair in this same sweep may have consumed either body.
+            if (a.hp <= 0)
+                break;
+            if (b.hp <= 0 || Math.abs(a.y - b.y) > a.radius + b.radius || (0, math_1.dist)(a, b) > a.radius + b.radius)
                 continue;
             const m = (0, geometry_1.polygonContact)((0, asteroids_1.rockPolygon)(a), (0, asteroids_1.rockPolygon)(b));
             if (!m)
                 continue;
-            const A = (0, asteroids_1.rockBody)(w, a), B = (0, asteroids_1.rockBody)(w, b);
+            const A = (0, asteroids_1.rockBody)(w, a), B = (0, asteroids_1.rockBody)(w, b), before = a.hp + b.hp;
             resolveImpact(w, A, B, m, () => A.parts[0].hp > 0 && B.parts[0].hp > 0 ? (0, geometry_1.polygonContact)((0, asteroids_1.rockPolygon)(a), (0, asteroids_1.rockPolygon)(b)) : undefined);
             (0, asteroids_1.saveRock)(a, A);
             (0, asteroids_1.saveRock)(b, B);
+            w.metrics.rockDamage = (w.metrics.rockDamage || 0) + Math.max(0, before - (a.hp + b.hp));
         }
     if (w.tick % 300 === 0)
         for (const [key, time] of w.impactPairs)

@@ -1,3 +1,4 @@
+import {liveRock} from '../core/asteroids';
 import { winningIntent } from '../core/permissions';
 import { Mission, Ship, Vec, World } from '../core/types';
 import { CONTACT_TTL } from './contact-model';
@@ -20,6 +21,7 @@ export function orderPreviews(w: World): OrderPreview[] {
         if (!ship.intents.length) continue;
         const helm = winningIntent(w, ship, 'movement');
         const targeting = winningIntent(w, ship, 'targeting');
+        const rock = targeting?.target && liveRock(w,targeting.target);
         const m = helm?.actor === 'player' ? helm.mission : undefined;
         const addTrack = (plan: OrderPreview, id?: string) => {
             const ally = id && fleet.get(id);
@@ -48,11 +50,13 @@ export function orderPreviews(w: World): OrderPreview[] {
                 if (m.range !== undefined) plan.label += ' · ' + Math.round(m.range) + ' m';
                 if (m.kind === 'push') plan.goal = m.point;
                 // Escort and salvage references remain independent of the guns' target lock.
-                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : targeting?.target ?? m.target;
+                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : (rock ? m.target : targeting?.target ?? m.target);
                 addTrack(plan, usedTarget);
             }
         }
-        if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
+        if(rock && targeting?.actor==='player'){
+            plans.push({ship,kind:'target',label:'BREAK ROCK',point:{x:rock.x,y:rock.y},radius:rock.radius});
+        } else if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
             addTrack({ship, kind: 'target', label: 'TARGET'}, targeting.target);
     }
     return plans;

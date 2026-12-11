@@ -1,12 +1,13 @@
-import {nearestMaterialPoint} from './material';
+import {inLaunchLane} from './traffic';
+import {materialCandidates,nearestMaterialPoint} from './material';
 import {queryBodies} from './spatial';
 import {DOCTRINES} from './content';
-import {raycastTile} from './tiles';
+import {raycastTile,tileWidth,tileHeight} from './tiles';
 import {nearbyChartWalls} from './station-navigation';
 import {targetSurface} from './fire-control';
 /** Acceleration-aware steering. Mission decisions never get access to hidden enemy truth. */
 import { Contact, Ship, Vec, World } from './types';
-import { clamp, dist, normalize, rotate, normAngle } from './math';
+import { clamp, dist, normalize, rotate, normAngle, segmentCircle } from './math';
 import { contactsForShip } from './observation';
 import { projectedRadius } from './geometry';
 export function limited(v:Vec, speed:number):Vec {const n=Math.hypot(v.x,v.y);return n>speed&&n>0?{x:v.x*speed/n,y:v.y*speed/n}:v;}
@@ -16,7 +17,7 @@ export function arrivalVelocity(s:Ship,point:Vec):Vec {
     const speed=Math.min(s.cap.maxSpeed, d*.28, Math.sqrt(Math.max(0,2*s.cap.acceleration*.14*d)));
     return d<.4?{x:0,y:0}:{x:dx/d*speed,y:dy/d*speed};
 }
-export function combatVelocity(s:Ship,target:Contact,range:number,orbit:number,side:number):Vec {
+export function combatVelocity(s:Ship,target:Contact,range:number,orbit:number,side:number,pursue=false):Vec {
     const d=dist(s,target),n=normalize(target.x-s.x,target.y-s.y),t={x:-n.y,y:n.x};
     const error=d-range,band=Math.max(8,range*.035);
     const outside=Math.sign(error)*Math.max(0,Math.abs(error)-band);
@@ -32,13 +33,31 @@ export function combatVelocity(s:Ship,target:Contact,range:number,orbit:number,s
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match=clamp(1-Math.max(0,Math.abs(error)-band)/Math.max(100,range*.40),0,1);
     const drift=limited({x:target.vx,y:target.vy},s.cap.maxSpeed*.85);
-    return limited({x:drift.x*match+n.x*radial+t.x*tangential,y:drift.y*match+n.y*radial+t.y*tangential},s.cap.maxSpeed);
+    // When a target is pulling away, a world-speed brake curve alone can stall at
+    // exactly its retreat speed outside firing range. Match only its outward
+    // component here. Incoming traffic still gets the normal approach controller.
+    const follow=pursue&&outside>0 ? Math.max(0,drift.x*n.x+drift.y*n.y)*(1-match) : 0;
+    return limited({x:drift.x*match+n.x*(radial+follow)+t.x*tangential,
+        y:drift.y*match+n.y*(radial+follow)+t.y*tangential},s.cap.maxSpeed);
 }
 // A mobile escort already steers relative to its anchor. It owns the formation
 // offset, while both ships still reserve turn clearance and brake for traffic.
 function screens(anchor:Ship,other:Ship):boolean {
     return other.team===anchor.team&&!other.neutral&&other.cap.acceleration>.1
         &&other.currentMission.kind==='escort'&&other.currentMission.target===anchor.id;
+}
+/** Test the small ally's swept disc against our actual plates in our local frame.
+ * A projected hull width alone can stop both ships across a completely clear lane.
+ * Turn clearance is reserved separately, even if this translation is safe. */
+function crossesMaterial(s:Ship,other:Ship,relative:Vec):boolean {
+    // Include reaction time and the weaker lateral braking axis. The captain
+    // revisits this local prediction every steering update.
+    const horizon=clamp(1+Math.hypot(relative.x,relative.y)/Math.max(1,s.cap.acceleration*.4),1,12);
+    const a=rotate(other.x-s.x,other.y-s.y,-s.angle),v=rotate(relative.x,relative.y,-s.angle);
+    const b={x:a.x-v.x*horizon,y:a.y-v.y*horizon},pad=other.radius+35;
+    const parts=materialCandidates(s,{minX:Math.min(a.x,b.x)-pad,maxX:Math.max(a.x,b.x)+pad,
+        minY:Math.min(a.y,b.y)-pad,maxY:Math.max(a.y,b.y)+pad});
+    return parts.some(p=>segmentCircle(a,b,p,pad+Math.hypot(tileWidth(p),tileHeight(p))/2)!==null);
 }
 export interface Avoidance {velocity:Vec; obstacle?:string; turnBlocked?:boolean;}
 export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoidance {
@@ -50,15 +69,22 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
     for(const o of candidates){if(o===s||!o.parts.length||o.root===s.root&&w.time<Math.max(o.collisionGraceUntil,s.collisionGraceUntil))continue;
         if(o.compound&&w.chart?.structures.some(st=>st.id===o.root))continue; // Moving hollow hulls are traffic too; only surveyed walls use local material avoidance.
         if(o.team===s.team||o.neutral){
+            // A pilot in a working gallery tracks its local moving lane. Do not
+            // brake the whole deck against the empty court's convex projection.
+            // Revert to ordinary traffic near actual plating or on override.
+            if(inLaunchLane(w,s,o)&&!nearestMaterialPoint(s,o,o.radius+45))continue;
             if(o.radius>s.radius*3){
                 // A hollow friend is material, not a force field occupying its entire court.
                 // Reserve a stopping corridor through actual material, including the small
                 // hull's beam. A nearest-point repulsion alone misses a long spar at speed.
-                const rv={x:s.vx-o.vx,y:s.vy-o.vy},speed=Math.hypot(rv.x,rv.y);
+                const transit=inLaunchLane(w,o,s);
+                // Predict a gallery collision in the same frame as its pilot.
+                const vx=o.vx-(transit?o.omega*(s.y-o.y):0),vy=o.vy+(transit?o.omega*(s.x-o.x):0);
+                const rv={x:s.vx-vx,y:s.vy-vy},speed=Math.hypot(rv.x,rv.y);
                 if(speed>12){const dir=normalize(rv.x,rv.y),brake=Math.max(.05,s.cap.acceleration*.24),stop=speed*speed/(2*brake)+speed*2+90;
                     let clearance=Infinity;
                     for(const offset of [-s.radius*.9,0,s.radius*.9]){const a={x:s.x-dir.y*offset,y:s.y+dir.x*offset},b={x:a.x+dir.x*(stop+s.radius),y:a.y+dir.y*(stop+s.radius)},hit=raycastTile(o,a,b);if(hit)clearance=Math.min(clearance,dist(a,hit.point)-s.radius);}
-                    if(clearance<stop){const allowed=Math.sqrt(2*brake*Math.max(0,clearance-90))*.72,toward=(velocity.x-o.vx)*dir.x+(velocity.y-o.vy)*dir.y;
+                    if(clearance<stop){const allowed=Math.sqrt(2*brake*Math.max(0,clearance-90))*.72,toward=(velocity.x-vx)*dir.x+(velocity.y-vy)*dir.y;
                         if(toward>allowed){velocity.x-=dir.x*(toward-allowed);velocity.y-=dir.y*(toward-allowed);obstacle='braking for friendly material';mostUrgent=1;}
                     }
                 }
@@ -67,7 +93,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
                 // A small mobile escort must see the material swept by a large ally's
                 // requested turn, otherwise only the capital waits and neither yields.
                 const yaw=normAngle(o.desiredAngle-o.angle);
-                if(s.currentMission.kind!=='hold'&&o.cap.turn>.001&&Math.abs(yaw)>.12){
+                if(s.currentMission.kind!=='hold'&&o.cap.turn>.001&&Math.abs(yaw)>.12&&!transit){
                     for(const fraction of [.5,1]){const planned={...o,angle:o.angle+yaw*fraction},face=nearestMaterialPoint(planned,s,Math.max(180,s.radius*2));
                         if(face)traffic.push({id:o.id+':turn',...face,vx:o.vx,vy:o.vy,radius:12,label:'reserved friendly turn'});
                     }
@@ -76,13 +102,17 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         }
 
     }
+    const closingForContact=s.currentMission.kind==='engage'&&s.currentMission.range===undefined&&(
+        s.tactical?.role==='melee'||(!s.tactical&&DOCTRINES[s.doctrine].behavior==='melee')||
+        (s.tactical?.role==='ordered'&&!!s.aim&&s.engagement?.target===s.aim));
     for(const c of visible){
         // Only reports close enough to contribute may pay for an observed material face.
         if((s.x-c.x)**2+(s.y-c.y)**2>(nearbyHostile+c.radius)**2)continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
-        // Friendly bodies, mineral hazards and charted walls retain normal protection.
-        if(s.currentMission.kind==='ram'||DOCTRINES[s.doctrine].behavior==='melee'&&s.currentMission.kind==='engage'&&c.assessment!=='unarmed'||s.pushPlan?.wreck===c.id&&s.pushPlan.phase!=='release')continue;
+        // Tiny hostile wrecks retain real impact damage but no capital-sized
+        // steering exclusion. Larger wrecks and charted walls still need clearance.
+        if(s.currentMission.kind==='ram'||closingForContact&&(c.assessment!=='unarmed'||c.radius*6<s.radius)||s.pushPlan?.wreck===c.id&&s.pushPlan.phase!=='release')continue;
         if(w.chart?.structures.some(st=>st.id===c.root))continue; // Charted local material is handled below.
         const face=targetSurface(s,c);
         if(dist(s,face)<nearbyHostile)traffic.push({id:c.id,x:face.x,y:face.y,vx:c.vx,vy:c.vy,radius:8,observedRadius:c.radius,label:'hostile hull'});
@@ -121,6 +151,8 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         const projected=closing>1&&look>0&&miss<safe?clamp((horizon-look)/(horizon*.75),0,1):0;
         const threat=Math.max(proximity,projected);
         if(threat<.01)continue;
+        if(closingForContact&&rightOfWay&&o.body&&!o.body.neutral&&o.body.currentMission.kind!=='hold'&&o.radius*3<s.radius
+            &&!crossesMaterial(s,o.body,requested)&&!crossesMaterial(s,o.body,actual))continue;
         if(threat>mostUrgent){mostUrgent=threat;obstacle=o.label;}
         // Right of way belongs to the much more inertial hull. Small craft yield;
         // a parked carrier must not flee its own screen one nudge at a time.

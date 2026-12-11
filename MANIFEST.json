@@ -1,9 +1,9 @@
 {
-  "version": "0.16.0",
+  "version": "0.17.0",
   "build": {
-    "version": "0.16.0",
-    "sourceHash": "11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092",
-    "artifactHash": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c"
+    "version": "0.17.0",
+    "sourceHash": "06f83407fd9718bfdf8d3e7ed96851e29455276c033deeb3b7311404a8b5ca66",
+    "artifactHash": "1dce78ef6ed3cb67f62deb2ac56b9511c2e7b3b9d3bb3a68643c3ad0c7da16a7"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -13,8 +13,8 @@
       "mode": "0o755"
     },
     ".github/workflows/check.yml": {
-      "bytes": 1699,
-      "sha256": "ebf44cbcd4a387ae1f585e8770d1e33fe59eb98a1daea9e66565ddd454394fb6",
+      "bytes": 2280,
+      "sha256": "859890827302173b0c14577a9adaa4d2db6810eeaca9c860ba3bef8f23ef82ce",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -28,28 +28,28 @@
       "mode": "0o644"
     },
     "CHANGELOG.md": {
-      "bytes": 10700,
-      "sha256": "f062ebfb56940542a961a40305cf51446cd3041c090d151f3195eb07fb5854fb",
+      "bytes": 11159,
+      "sha256": "d3be87cc16d240158a708007d1e34fcd435f5ade16dbf76bd2cb5fe53e7cc54b",
       "mode": "0o644"
     },
     "HANDOFF.md": {
-      "bytes": 2008,
-      "sha256": "14d07c3faf8a5e793a99d18b50a4eff5a3aa7165f510af40b350431552d49b96",
+      "bytes": 1812,
+      "sha256": "0d6e7f50b9b06a89df0862f4724b4f6d8215eda51a350329e306555bf8c68dd8",
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 830437,
-      "sha256": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c",
+      "bytes": 880050,
+      "sha256": "1dce78ef6ed3cb67f62deb2ac56b9511c2e7b3b9d3bb3a68643c3ad0c7da16a7",
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 7696,
-      "sha256": "7787ca092d3db4afa87361c86eb9c3b1ee1b878a7cbe23efb301febe62c5a5cd",
+      "bytes": 8565,
+      "sha256": "22bb857a62abd517156f8503400b04da773c1f94a1ab4b60dce0d56cc43267e5",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
-      "bytes": 1424,
-      "sha256": "6da53f0fb68ea90870443bc00826906629a763973e3f4a5c1d446c7cf0c9cfe3",
+      "bytes": 2133,
+      "sha256": "50cb64627b4eac708ff5930844322eb4f8ef9db3b487879eda170a40675e41ad",
       "mode": "0o644"
     },
     "Start.bat": {
@@ -118,28 +118,28 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 780578,
-      "sha256": "1c510422294369f7628c3960d25b0610ad77b0af76a52f319900a13314b26151",
+      "bytes": 825988,
+      "sha256": "f1e88dc3990dbb6c7e5dc26a16eb0f9e61a8e9a745c20810221208bc8292db0e",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 195,
-      "sha256": "6a44d9960e4fc980a2ab3114215c6fb9404f98f7b70a54a8657314f56e9b2b37",
+      "sha256": "29f4f7b13174744d044fc258fa81e8dac2299be40987640fa5a45c2b508f1d20",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
-      "bytes": 12736,
-      "sha256": "9107a2d16ee19af3a7844b1e13462f5617c5cfd45e501f4c899b8b886b7e4869",
+      "bytes": 13053,
+      "sha256": "b579de5df660cbe8aa7e6b8c4f9c2ec419bce5a2f7c5708e35acda6bd566837c",
       "mode": "0o644"
     },
     "dist/catalog.json": {
       "bytes": 110,
-      "sha256": "7aec5179f8e9ba1fac92d2d42ca912aa2f22ff630c4d89c706826681fc138c1e",
+      "sha256": "fe5de850e82fde64d6ee98b971bf144b8f29cee54ffc31f7502772a93c9df51c",
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 830437,
-      "sha256": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c",
+      "bytes": 880050,
+      "sha256": "1dce78ef6ed3cb67f62deb2ac56b9511c2e7b3b9d3bb3a68643c3ad0c7da16a7",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -158,8 +158,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/ai-capabilities.js": {
-      "bytes": 4453,
-      "sha256": "4994a8e73e4c5edcde993f4019e26f2949f139d6948f4c5563fef04fe204fe2a",
+      "bytes": 5784,
+      "sha256": "c98309635b41d0e9a3fbdb847a75bf83eecaec0530c1db532c9e46281a304732",
       "mode": "0o644"
     },
     "dist/modules/core/alien-hulls.js": {
@@ -173,8 +173,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/asteroids.js": {
-      "bytes": 6945,
-      "sha256": "bad8cc6afd4a0c2e8de731cf048535f3c993efca6e61519cd2853be7ca78a5ad",
+      "bytes": 9741,
+      "sha256": "b166749fd59acd5f59e5eeb8c73d6856c3f00762afa0e9cd5bdd4042c7cbd1f7",
       "mode": "0o644"
     },
     "dist/modules/core/behaviors.js": {
@@ -188,13 +188,13 @@
       "mode": "0o644"
     },
     "dist/modules/core/carriers.js": {
-      "bytes": 18711,
-      "sha256": "caeab619c8c77d9279a84e15e3a083abd3d2f4060651c67ccbefdbdb6ab150cf",
+      "bytes": 20507,
+      "sha256": "c80c37541b0ab7eca7a76fc205e4f2637161493ff041222fbe787fdb96805d9e",
       "mode": "0o644"
     },
     "dist/modules/core/catalog-validation.js": {
-      "bytes": 13368,
-      "sha256": "12582bb29c1544fa6f21e85d25670058a4b35b9b8acf90b2e03d473e733fa14e",
+      "bytes": 14620,
+      "sha256": "1dfe0e06a64016e9e0c381b8cf5cd0a9ba9aaa0785d8f2f3b37190add379eca6",
       "mode": "0o644"
     },
     "dist/modules/core/close-defense.js": {
@@ -203,8 +203,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/collisions.js": {
-      "bytes": 11665,
-      "sha256": "df8e2a2ba9018bb436a52d3c9b60681d76cacef096d17b64dcd22f8b1f973f82",
+      "bytes": 11933,
+      "sha256": "b6db61a18763a060c3460939c2a3ef2e6a5353181647075a0aba641a676deffb",
       "mode": "0o644"
     },
     "dist/modules/core/commands.js": {
@@ -218,8 +218,18 @@
       "mode": "0o644"
     },
     "dist/modules/core/content.js": {
-      "bytes": 41175,
-      "sha256": "e5bb25a4433a83da57be659a9662ae4022f0e22dcf310c85149cc7a116a713f4",
+      "bytes": 42369,
+      "sha256": "47000919408412a81d028767bfa82a42a09785b88c960473dad5d4fa551ea25e",
+      "mode": "0o644"
+    },
+    "dist/modules/core/drift-pack.js": {
+      "bytes": 5892,
+      "sha256": "1a8236c18053b17c3255bd32b3f8f645eea0200106efc6c750e0cf0756ec068f",
+      "mode": "0o644"
+    },
+    "dist/modules/core/drift.js": {
+      "bytes": 2302,
+      "sha256": "6c781775892ac3edfdc90cb0a6ee20fecff0ae9ee867105d857b6cdb8bbe38d3",
       "mode": "0o644"
     },
     "dist/modules/core/engagement-motion.js": {
@@ -278,18 +288,18 @@
       "mode": "0o644"
     },
     "dist/modules/core/navigation.js": {
-      "bytes": 15494,
-      "sha256": "c2e957a0b0bc4a871c68901a226bced18b8dbe614feeb8bee2c1b5f7a90dff6d",
+      "bytes": 18307,
+      "sha256": "c2d27915e95fd9e2c5e33c7c5f38b50729cb1fd62e9eb26eaf26f0f92c0076fa",
       "mode": "0o644"
     },
     "dist/modules/core/observation.js": {
-      "bytes": 14060,
-      "sha256": "2b37dec0a23860546607f3e50a511357556bf8af27d4626aaddc387aa1944722",
+      "bytes": 14140,
+      "sha256": "93cbfc480709018d411cf9d3633c31dff9ef5e999b5874a05833d9973a063cd3",
       "mode": "0o644"
     },
     "dist/modules/core/operation-packs.js": {
-      "bytes": 16351,
-      "sha256": "404118b7e3cdb79646b6b2a11fa8683d793c42e0c1cd8277092fdaef1cf9d84a",
+      "bytes": 18905,
+      "sha256": "f233ea8b2580bd9a8fba321d400afbe50d32aee844970f6ff568c84c8112f8ee",
       "mode": "0o644"
     },
     "dist/modules/core/operations.js": {
@@ -298,8 +308,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/permissions.js": {
-      "bytes": 9421,
-      "sha256": "dffab0470c9264867b488d9fbcf07c426c58f28fcd8f07a11f13ddeeae827e2f",
+      "bytes": 9673,
+      "sha256": "befb556635e324ab3a5f92f1b38f049d477f88210eeec862688a78e25d06e3f4",
       "mode": "0o644"
     },
     "dist/modules/core/power-allocation.js": {
@@ -328,18 +338,18 @@
       "mode": "0o644"
     },
     "dist/modules/core/scenarios.js": {
-      "bytes": 47429,
-      "sha256": "edb047bc540940d91a0c1c231596f2453a6553a660d42683b5531815cb961505",
+      "bytes": 47424,
+      "sha256": "57831cb4463264116dcdb7d0607a1bbaf419251c783cf019ae665489d8d32014",
       "mode": "0o644"
     },
     "dist/modules/core/ships.js": {
-      "bytes": 54160,
-      "sha256": "421622cea802c71e0183566d73126358bcef87398d4516a54a2d791ad867fabd",
+      "bytes": 54584,
+      "sha256": "e76c6c9600a976d30746359c02acade2237593685732bbe3265593d40b152d65",
       "mode": "0o644"
     },
     "dist/modules/core/simulation.js": {
-      "bytes": 61195,
-      "sha256": "07614f863b4f20dfb35aa995a1e37242b3bbeb4c5215feb5cecde1afff0467f1",
+      "bytes": 66266,
+      "sha256": "31cb39e385ffe73eefa8a7a16cca0c081b4dfa09881bbc79973d3fbf8f6b5a0d",
       "mode": "0o644"
     },
     "dist/modules/core/spatial.js": {
@@ -348,8 +358,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/specialist-behaviors.js": {
-      "bytes": 5725,
-      "sha256": "c255366d692dff70218c7c46628dc75eadecf2fe66c2b411fe467ac3633807fe",
+      "bytes": 6736,
+      "sha256": "224e1f72a36d994f8772d6ca6031a249fcc945b4815da1d6c057aae85def1e05",
       "mode": "0o644"
     },
     "dist/modules/core/station-navigation.js": {
@@ -363,8 +373,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/tactical-planner.js": {
-      "bytes": 12197,
-      "sha256": "23a46e679a5d6bad7e92aa1bc0e2805627b79caca5b0b171409c6b670adfa7f3",
+      "bytes": 12481,
+      "sha256": "f8e835dbe1ad18eb174e19901f932aeadca2ab5b215f59249f6659387cba7b51",
       "mode": "0o644"
     },
     "dist/modules/core/tiles.js": {
@@ -373,8 +383,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/traffic.js": {
-      "bytes": 1235,
-      "sha256": "321c6403126342c688fa7429cc5cfbc26ffce96d6c1d2217118293a2f0ff33ec",
+      "bytes": 1853,
+      "sha256": "8a64b95f702ed7be4e2a5d62ca4a4ea49add365e801d842fadca0d3d0dcd6314",
       "mode": "0o644"
     },
     "dist/modules/core/types.js": {
@@ -388,8 +398,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/weapon-primitives.js": {
-      "bytes": 968,
-      "sha256": "6cd51503afb651851e38112173abf223eee0cd7cd9b1ab5981025ca88f30082a",
+      "bytes": 1922,
+      "sha256": "624231acb68143a9b2322fab046b6b109db5b9642cf96be8d03c8f26ed8e43b2",
       "mode": "0o644"
     },
     "dist/modules/web/aftermath.js": {
@@ -404,12 +414,12 @@
     },
     "dist/modules/web/campaign.js": {
       "bytes": 9751,
-      "sha256": "0246bd167417adc93736af165c8c4eaff2a0f68d34a68ec17ebb284ec28ff938",
+      "sha256": "bafdfe378d36645e9872883b485e8ac50cfcdeb3e35f0dafba918b55542e653c",
       "mode": "0o644"
     },
     "dist/modules/web/command-tour.js": {
       "bytes": 16001,
-      "sha256": "713efa4ec56e97190d015865439f2b08412555bc8929794ff6064df91e589b08",
+      "sha256": "dda8a1a3e3f1629cdfc0638804d4adc513aae64fc0e7680e4c26602d8e528c5b",
       "mode": "0o644"
     },
     "dist/modules/web/contact-model.js": {
@@ -422,14 +432,19 @@
       "sha256": "aa6a79fbc7245d2531e8da0864eb6f39a8e24b28d86bb57517c7eacb906bb31c",
       "mode": "0o644"
     },
+    "dist/modules/web/foundry.js": {
+      "bytes": 11110,
+      "sha256": "8da7322c4c7f3d41392e0f9bf2546fc493d9018dcbb9eb7f3a39ec4ce5b4781a",
+      "mode": "0o644"
+    },
     "dist/modules/web/main.js": {
-      "bytes": 87495,
-      "sha256": "4f8a29d8b612c2ff1ee78a3ed31da0d3db28259a99efe90cb3b81a1114c263e0",
+      "bytes": 89567,
+      "sha256": "7df2bddcf54b702459db840e39042d5c5df4a1fcef8f1a29566ae63ef1ee285b",
       "mode": "0o644"
     },
     "dist/modules/web/order-preview.js": {
-      "bytes": 7466,
-      "sha256": "d25a1c0f7d9fd85dc5b278fd1bd939619414117aceced9c7f46b32eb0aa61c7d",
+      "bytes": 7819,
+      "sha256": "5cc3ee42177eaf98657d0ae53687686cfd6affc40e67f389d95b6d4f8f6ea9bc",
       "mode": "0o644"
     },
     "dist/modules/web/organic-renderer.js": {
@@ -437,14 +452,19 @@
       "sha256": "e6342a2df7e432025702bfa007129dac51e0535730497131046ab164264a08d1",
       "mode": "0o644"
     },
+    "dist/modules/web/outskirts.js": {
+      "bytes": 4139,
+      "sha256": "5fb8e2daaa63b32508eec7b80b9178c3f3d4134a20db23d83d07785eae48ecd4",
+      "mode": "0o644"
+    },
     "dist/modules/web/panels.js": {
-      "bytes": 50170,
-      "sha256": "d6e76973235552c4a7b508ce9c98beeaa5fd4bfe678719c39a65f504845dc940",
+      "bytes": 44459,
+      "sha256": "b221d1b09478eccc185ea030b532eeafc9e658bbdfb0f0f0b451f1f336b56d39",
       "mode": "0o644"
     },
     "dist/modules/web/renderer.js": {
-      "bytes": 65989,
-      "sha256": "8259d7e75ec98f2a40fe4ea9c7da963df7f3f1467b8468ff7462a28ade437227",
+      "bytes": 68336,
+      "sha256": "d73df10d8b546df331c1d64a789197f4b99aaf452570f10cc4a9368bab6bbcc8",
       "mode": "0o644"
     },
     "dist/modules/web/tactical-hud.js": {
@@ -498,8 +518,13 @@
       "mode": "0o644"
     },
     "docs/DECISIONS.md": {
-      "bytes": 4130,
-      "sha256": "abe6ba297b8f5e17d61c36a39dd32f3b9187e0a421b61ceaf2645d9c4789d37f",
+      "bytes": 5351,
+      "sha256": "3b449168eb618997d6030609cad5ba6700d62517340652a2f07af76b854e7893",
+      "mode": "0o644"
+    },
+    "docs/DRIFT_PACK.md": {
+      "bytes": 4230,
+      "sha256": "07139e045568103a8b451b656823dd3fa440d39bed1bcf5686546b928d75d599",
       "mode": "0o644"
     },
     "docs/ENDURANCE_V0_8.md": {
@@ -513,8 +538,8 @@
       "mode": "0o644"
     },
     "docs/EXTENDING.md": {
-      "bytes": 7464,
-      "sha256": "468de220c13319d427e02f3cd70a5c8dda5fbb553c41051f5e3cd9c1bb10e83b",
+      "bytes": 7773,
+      "sha256": "a4756f635453a429c771b3d418a35c72e0e449827a4194097ff5a2f4968c9b73",
       "mode": "0o644"
     },
     "docs/FOUNDATION_REVIEW_2026-09-22.md": {
@@ -533,13 +558,13 @@
       "mode": "0o644"
     },
     "docs/IMPLEMENTATION.md": {
-      "bytes": 6842,
-      "sha256": "aef86a32faba34ff7d6dcba5effdf79651f4bc4cbb8afe5a0947574106ddff29",
+      "bytes": 7669,
+      "sha256": "17b6c5a6f33f71335c3d0c8d4fb2c3ed4e508c792e12e454d4e3d5c5cc4cace0",
       "mode": "0o644"
     },
     "docs/KNOWN_LIMITATIONS.md": {
-      "bytes": 6716,
-      "sha256": "c1bae231d79c91017f79d20961805ed11f9774277f9a2146193219a8032a0d0b",
+      "bytes": 7255,
+      "sha256": "3e82a227f8e4f05a66ad7f616ab60079e3267a8f9385aeea076906332a99ed0d",
       "mode": "0o644"
     },
     "docs/MCP.md": {
@@ -567,14 +592,19 @@
       "sha256": "17a338c357511682b8f3103eda94adab74c282da83a931ce3779f4dffb4fe37e",
       "mode": "0o644"
     },
+    "docs/SHIPYARD.md": {
+      "bytes": 5149,
+      "sha256": "79c4d1cb65ea5814c1c02ad2e9e4579611460d2038a636a5e5ba674a515e8cdb",
+      "mode": "0o644"
+    },
     "docs/TACTICS_V0_9.md": {
       "bytes": 6078,
       "sha256": "eec059797d55b25cd8c2450b889bbb81333e80036cd19082c27310d5ca189c7e",
       "mode": "0o644"
     },
     "docs/TESTING.md": {
-      "bytes": 6681,
-      "sha256": "47e47abd8e608959abdb61b6d1ab4ca8ebd90f440b52001fc65e71eec8a67547",
+      "bytes": 7131,
+      "sha256": "2e708b2bd634f2c0806a1e3f5817fcb08ad7301429f068a6a5910150923698f2",
       "mode": "0o644"
     },
     "docs/UNIT_AI_V0_11.md": {
@@ -583,8 +613,8 @@
       "mode": "0o644"
     },
     "docs/VERIFICATION.md": {
-      "bytes": 1734,
-      "sha256": "591ef144190d073d5ad7bf333ef878c53002a2ebe4e67c57563b56718a58e3d6",
+      "bytes": 1711,
+      "sha256": "5779015581e3be0bd098f09b77444dea5f553276a21c0502c55258c824ca551f",
       "mode": "0o644"
     },
     "docs/archive/V0_1_VERIFICATION.md": {
@@ -922,6 +952,21 @@
       "sha256": "f7614a02a72808736adcfdab182fe31f8bc0cd0700c46cc3bcca9cf0e977365f",
       "mode": "0o644"
     },
+    "docs/archive/v0.16/HANDOFF.md": {
+      "bytes": 2008,
+      "sha256": "14d07c3faf8a5e793a99d18b50a4eff5a3aa7165f510af40b350431552d49b96",
+      "mode": "0o644"
+    },
+    "docs/archive/v0.16/RELEASE_NOTES.md": {
+      "bytes": 1424,
+      "sha256": "6da53f0fb68ea90870443bc00826906629a763973e3f4a5c1d446c7cf0c9cfe3",
+      "mode": "0o644"
+    },
+    "docs/archive/v0.16/VERIFICATION.md": {
+      "bytes": 1734,
+      "sha256": "591ef144190d073d5ad7bf333ef878c53002a2ebe4e67c57563b56718a58e3d6",
+      "mode": "0o644"
+    },
     "docs/archive/v0.5/VERIFICATION.md": {
       "bytes": 9170,
       "sha256": "fc10bcc965763df17f0e1bbb408d4774e57caa4cb0a0bc3e6cc54faf75d2708a",
@@ -1192,6 +1237,11 @@
       "sha256": "7707af73b889fdb2b1f77f4d3f097283e352b3206d2aab4c060cafd7b9214883",
       "mode": "0o644"
     },
+    "docs/playtests/2026-12-11-drift.md": {
+      "bytes": 5096,
+      "sha256": "79071755ee4fe963f9db24deec13369b0d44351c2480c4cbb93e585e8b79d5f1",
+      "mode": "0o644"
+    },
     "docs/playtests/2026-12-11-first-command.json": {
       "bytes": 5756,
       "sha256": "6c962e7173bc71a313fcca81e068fc075b640b4e0ac2a2c2638a437841152785",
@@ -1232,6 +1282,41 @@
       "sha256": "6a3ecc0f3a8e2b13c0e72d60e41cc19c1eab4be4cca6c48ba9edfac64b51e077",
       "mode": "0o644"
     },
+    "docs/playtests/2026-12-11-v017-blackwake.json": {
+      "bytes": 16561,
+      "sha256": "aa0828688b8691bdfc4f149bf88cb1fd65075a2148a1471050c4144420084674",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-decks.json": {
+      "bytes": 18885,
+      "sha256": "b7106ce89c4b3d849434504564a6c9a8e06ae8fe39a421f694f1b695422a8973",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-drift-study.json": {
+      "bytes": 6976,
+      "sha256": "297b5efc37fa231f10f742bf9e444f6dbef50490e2bdda965de513c7cdd6d8ed",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-helm.json": {
+      "bytes": 35037,
+      "sha256": "4d77625fd792cfe7181886eaa4cc8a92e30b127323e4cd325dddf54f7d48cae2",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-pursuit-v016.json": {
+      "bytes": 25701,
+      "sha256": "c7d73271da76f76ac8332be2c2b0c3a290fd5ceaf0edc98409e9499d0808d4f9",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-pursuit.json": {
+      "bytes": 27575,
+      "sha256": "0fabd39a9b8886cc850befd51284c7426666f3ecdc2f87a7e52703b6d1c45afe",
+      "mode": "0o644"
+    },
+    "docs/playtests/2026-12-11-v017-tour.json": {
+      "bytes": 6061,
+      "sha256": "a77c8602cf49ed7ecf681769f8052104143bd91e0dab14a6add641433d4a1400",
+      "mode": "0o644"
+    },
     "docs/project-history/CONVERSATIONS.md": {
       "bytes": 8814,
       "sha256": "2fe0d46f86b4e34ee5d8eb685b577c7f9318dd428e335fd16140cb78305e00bc",
@@ -1242,14 +1327,24 @@
       "sha256": "6c60610e8122bf6d90b4254ecb14f1b19406dde10b6d505768ea8c1d4d8b8265",
       "mode": "0o644"
     },
+    "examples/shipyard/courier.json": {
+      "bytes": 152,
+      "sha256": "b091d060059dc811e1c4823737385b0017d3993275a97039bacc6526fd282ea3",
+      "mode": "0o644"
+    },
+    "examples/shipyard/warden.json": {
+      "bytes": 180,
+      "sha256": "d5cb02e94a102940b770e8a2065a57dac7acc8722e7926183d37739196a2c27f",
+      "mode": "0o644"
+    },
     "package.json": {
-      "bytes": 1789,
-      "sha256": "2b6aea7d55853142074e4df0abc33e8a2cc186bb00ae841571cf8ba6892415b1",
+      "bytes": 1834,
+      "sha256": "440eb0b2fde395ae0968933822b993ffbe20b13e82512379985c33677a692a7e",
       "mode": "0o644"
     },
     "public/template.html": {
-      "bytes": 8384,
-      "sha256": "731361b4a2043e3b8ccfdd1806a0363cacdaaca55b8a394f333cea44af5499b9",
+      "bytes": 8444,
+      "sha256": "ba51d1e138f495ca5ef6fc1d937cefd7d40ed3a4204306b479f28e497c2b00d2",
       "mode": "0o644"
     },
     "requirements-test.txt": {
@@ -1328,18 +1423,18 @@
       "mode": "0o644"
     },
     "scripts/blackwake-study.cjs": {
-      "bytes": 3310,
-      "sha256": "a9e2a12bdd184f8f6f586aa02e959e20cee306d9049ae8687bae6c36b9cfb5a6",
+      "bytes": 3461,
+      "sha256": "6400be6196af9d74cd23b8c5a53e4f9145a3d4f27679affa04a8a40816363d6d",
       "mode": "0o644"
     },
     "scripts/build.cjs": {
-      "bytes": 5163,
-      "sha256": "15e98be8a7e061888f7a38d6e6c6c9a23a57b0f376d24fdfc91996410d3297f1",
+      "bytes": 5181,
+      "sha256": "ac0e30c523a136d877c8243531b42bae87f330548a6b4268165497268e4ce815",
       "mode": "0o644"
     },
     "scripts/check.cjs": {
-      "bytes": 5516,
-      "sha256": "672c54360012dcc570f3524621844886c319954875f7e6cb6919fae422231129",
+      "bytes": 5577,
+      "sha256": "61baceb0830c2727fa18f671f976e721f817e0878a6111b420528f76b918efcd",
       "mode": "0o644"
     },
     "scripts/command-study.cjs": {
@@ -1355,6 +1450,16 @@
     "scripts/content-matrix.cjs": {
       "bytes": 1551,
       "sha256": "f434a50ac2f6c031029f362ba25d52f30db1a408abb5b4d5e0f6f7db111d0655",
+      "mode": "0o644"
+    },
+    "scripts/decks-study.cjs": {
+      "bytes": 4884,
+      "sha256": "42e63aee9ed8a6ee7950d11db41b7c7b5a6e11b4dfe45728c17ae3f350a1db95",
+      "mode": "0o644"
+    },
+    "scripts/drift-study.cjs": {
+      "bytes": 2397,
+      "sha256": "7df20c96391efccd9bccf8058bb3ac36287c07f4c0b57b1ebcf2c6b2e875a76f",
       "mode": "0o644"
     },
     "scripts/fingerprint.cjs": {
@@ -1377,9 +1482,19 @@
       "sha256": "c27ccf7426bc54dfde3ed4b0ce4c152849d9982308d7e27a90c326dd1a93f25f",
       "mode": "0o644"
     },
+    "scripts/pursuit-study.cjs": {
+      "bytes": 3877,
+      "sha256": "7597bf8bc8cc27d41685fe25e836b8f9760c4ee6954f6d317c4f38e8f70cf682",
+      "mode": "0o644"
+    },
     "scripts/release-screenshots.py": {
       "bytes": 3316,
       "sha256": "ba0b829e2194bbbc2cadc7bf27724305390cccaca352006b7cb99c9864cb65de",
+      "mode": "0o644"
+    },
+    "scripts/shipyard.cjs": {
+      "bytes": 8599,
+      "sha256": "aa00192b06646f7eb998a1343bfb92a50bae58058894f89e6c633db92d61b1af",
       "mode": "0o644"
     },
     "scripts/soak.cjs": {
@@ -1398,8 +1513,8 @@
       "mode": "0o644"
     },
     "scripts/verify-rebuild.cjs": {
-      "bytes": 6155,
-      "sha256": "567af2e22987c4f58350e30ac5df3446e24534264df622ccc2bfc7fb79fce616",
+      "bytes": 6227,
+      "sha256": "cacecf2cfa76aaa12457cbcf26bd645ab7c9212c01af5eeaa18daa86cb198e7b",
       "mode": "0o644"
     },
     "server/bridge.cjs": {
@@ -1433,8 +1548,8 @@
       "mode": "0o644"
     },
     "src/core/ai-capabilities.ts": {
-      "bytes": 3912,
-      "sha256": "b53b5b8c230e4e70e62b00a8f32d32664e6144b3d3fc9ec41f928222afd1e4b2",
+      "bytes": 4781,
+      "sha256": "bcd34a2eaf45e7b541bd9174d9ce23ef9739d8dafd616373bd20c49b6a0d56b4",
       "mode": "0o644"
     },
     "src/core/alien-hulls.ts": {
@@ -1448,8 +1563,8 @@
       "mode": "0o644"
     },
     "src/core/asteroids.ts": {
-      "bytes": 5552,
-      "sha256": "f6459be2512cd6b72a7d57b91e09c1e8106e8e0233aa8631f82f8a27ed46bf89",
+      "bytes": 7850,
+      "sha256": "126f82824e281a6ab73701c06cd69a577c473334e4f03c10df5de6f7eb00e4b4",
       "mode": "0o644"
     },
     "src/core/behaviors.ts": {
@@ -1463,13 +1578,13 @@
       "mode": "0o644"
     },
     "src/core/carriers.ts": {
-      "bytes": 14788,
-      "sha256": "f17a913154605d2fb8187503a1b335a340ff834a916036eba058b022adfb8c63",
+      "bytes": 16246,
+      "sha256": "563102f0c5fa7a16251425f704c802590b270f052f2213697b78ea183bb006f3",
       "mode": "0o644"
     },
     "src/core/catalog-validation.ts": {
-      "bytes": 10062,
-      "sha256": "1dee175a234bf0a6a57d246a91368aad97bf8b0f488e7fb718be855ebb38c4b1",
+      "bytes": 10998,
+      "sha256": "d3c5e3f7d10f7c409fec91e02cf73b3200f25851de034bb3b55ad475441a8fd3",
       "mode": "0o644"
     },
     "src/core/close-defense.ts": {
@@ -1478,8 +1593,8 @@
       "mode": "0o644"
     },
     "src/core/collisions.ts": {
-      "bytes": 9385,
-      "sha256": "e1a10d69befae1bdb3b6fdb5820697a5459693e7e436ad93ee158a52220bf969",
+      "bytes": 9616,
+      "sha256": "94fc0ebf3e9890cfd8e8b805ec5e25cc41b3caa945a6d75af9c237821b6caa93",
       "mode": "0o644"
     },
     "src/core/commands.ts": {
@@ -1493,8 +1608,18 @@
       "mode": "0o644"
     },
     "src/core/content.ts": {
-      "bytes": 39486,
-      "sha256": "44a0f5b17f217c29d9f4b3109bee4173d81c17f941a6c787e883dbe291e712d4",
+      "bytes": 40501,
+      "sha256": "7e18e8dd01e80579eb83c873cbad45b4ff66b711f3b5e944bf2f0348196d2a39",
+      "mode": "0o644"
+    },
+    "src/core/drift-pack.ts": {
+      "bytes": 6176,
+      "sha256": "94dab2d59f69bc1f740c310942850b598bf00853c8e7f58f2ab2aa07f2260a40",
+      "mode": "0o644"
+    },
+    "src/core/drift.ts": {
+      "bytes": 1859,
+      "sha256": "b54fabe87b73284ab46619b157d19d51294e861f223584022afbc85cc0723bff",
       "mode": "0o644"
     },
     "src/core/engagement-motion.ts": {
@@ -1553,18 +1678,18 @@
       "mode": "0o644"
     },
     "src/core/navigation.ts": {
-      "bytes": 13165,
-      "sha256": "cb8054766bddf8f91ca25ec461dbc9e92d4f42f2690b88522ab2303c391e9f29",
+      "bytes": 15702,
+      "sha256": "f87463b032939b88a438e04cff867b5485032d8b061c9403c1ca9f1d5fdcc4dd",
       "mode": "0o644"
     },
     "src/core/observation.ts": {
-      "bytes": 12473,
-      "sha256": "7f868c3eaa8c7f86658c943866c78bd04acb0f169f74d788591aa830e883bbfa",
+      "bytes": 12542,
+      "sha256": "c3c507f8581d3c1679e35d3c245f095a3b2a08f01dd239a70829266a3898367f",
       "mode": "0o644"
     },
     "src/core/operation-packs.ts": {
-      "bytes": 15072,
-      "sha256": "efcaf56b7b4f5937466e2bac78cac02a39cb276f41eee35825056d0327ec3cd2",
+      "bytes": 17284,
+      "sha256": "c035bb9a1ccf94cec65aee88bbd18f109b5a0dc90dced7d4677bd4e0889a8be6",
       "mode": "0o644"
     },
     "src/core/operations.ts": {
@@ -1573,8 +1698,8 @@
       "mode": "0o644"
     },
     "src/core/permissions.ts": {
-      "bytes": 9198,
-      "sha256": "74f31f64ca87b1ebeb8cca8f1a6d0f3eea2260b08c4fe0ef86dc29eef223e377",
+      "bytes": 9424,
+      "sha256": "a84082a2583b5f7930e44fa217f44bab7606aaf0c165b2e2c1a9fa00b4932d1f",
       "mode": "0o644"
     },
     "src/core/power-allocation.ts": {
@@ -1603,18 +1728,18 @@
       "mode": "0o644"
     },
     "src/core/scenarios.ts": {
-      "bytes": 42856,
-      "sha256": "16b81768ecec68ed78fec35a0d5ff5ec7ed3730d937d5cf47c0d8ce290556ca0",
+      "bytes": 42851,
+      "sha256": "327747f29f8d27d5f5fcab82aa15090545f8a601e85781a81c65057d2d99fd18",
       "mode": "0o644"
     },
     "src/core/ships.ts": {
-      "bytes": 39211,
-      "sha256": "3dabd10c11a74bae513c2fcd2b1284b43778711117306176fc1a74d95dd88cd0",
+      "bytes": 39584,
+      "sha256": "6ac9af61c70a5fa90c2d41ea5f744c2053fcddbd26c64bdb152a9c835b712713",
       "mode": "0o644"
     },
     "src/core/simulation.ts": {
-      "bytes": 51167,
-      "sha256": "aff7c40f7b98846b1371cbf784153f427e2a84945c4b1ddd22f96fe03293139f",
+      "bytes": 55398,
+      "sha256": "fa12f51e0be32383f49b4b9ef616e20688c2bbbe9e8ee23d52459be64c4fe50e",
       "mode": "0o644"
     },
     "src/core/spatial.ts": {
@@ -1623,8 +1748,8 @@
       "mode": "0o644"
     },
     "src/core/specialist-behaviors.ts": {
-      "bytes": 4915,
-      "sha256": "12025739926c27fd7918a2d37e4edba8a3c8a332bcadb6232612d755c09b92a2",
+      "bytes": 5783,
+      "sha256": "7afb8af2ee36201f264e19ac007a992d44c8881c154afd7c1ac8a1a8e9d81512",
       "mode": "0o644"
     },
     "src/core/station-navigation.ts": {
@@ -1638,8 +1763,8 @@
       "mode": "0o644"
     },
     "src/core/tactical-planner.ts": {
-      "bytes": 10685,
-      "sha256": "2c427fb2075962cbd903898adc466316baff7f914148e8fc21e49e234df88014",
+      "bytes": 10950,
+      "sha256": "a66a8b0b171b69ff45a8848daa5680e119f84131167c61bd06551b2a5dc96913",
       "mode": "0o644"
     },
     "src/core/tiles.ts": {
@@ -1648,13 +1773,13 @@
       "mode": "0o644"
     },
     "src/core/traffic.ts": {
-      "bytes": 1132,
-      "sha256": "919b5c1a5d80e75314b116618e38ed9ccdff3cd3c7439d9c4f14090e1d013d7e",
+      "bytes": 1673,
+      "sha256": "df6c89bc3a718e1d6828be2116c63f721ec13f1b912c064a2bda69233d7aedfa",
       "mode": "0o644"
     },
     "src/core/types.ts": {
-      "bytes": 23154,
-      "sha256": "60d45aeee7bcdf4db42e51e9f7080008393cbe5ff9bc93e66306fb99b0c16d60",
+      "bytes": 23455,
+      "sha256": "9a342e7e2dc6bbf255eceec806b750c56fd96035dc5b17c4130ebd83ebd58dd7",
       "mode": "0o644"
     },
     "src/core/validation.ts": {
@@ -1663,8 +1788,8 @@
       "mode": "0o644"
     },
     "src/core/weapon-primitives.ts": {
-      "bytes": 816,
-      "sha256": "51f93a43a40181d98f77588339d864250aad5b84b852c507ca4f3afd66139ffa",
+      "bytes": 1630,
+      "sha256": "018b6cdfc984228754f2263d01d2185e795270c1213e8bcde5bfb029194c1538",
       "mode": "0o644"
     },
     "src/web/aftermath.ts": {
@@ -1679,12 +1804,12 @@
     },
     "src/web/campaign.ts": {
       "bytes": 9260,
-      "sha256": "416dcf30cc14fa343048bd5cca6f494baf46089ba6c4aead29a9c4bc37705d88",
+      "sha256": "b96eafcabfb57fead7f9ec71d4d4aca5b3397c5b1e7d80b5166a749cbd894d72",
       "mode": "0o644"
     },
     "src/web/command-tour.ts": {
       "bytes": 14498,
-      "sha256": "c908984a484133167f5224e65131e7a12082798810b79af495c753f2a86cfde4",
+      "sha256": "674b097fc2a4d1c88ddb1e8da4476fb0ff15a7875061ea3251f9016a37be71cc",
       "mode": "0o644"
     },
     "src/web/contact-model.ts": {
@@ -1697,14 +1822,19 @@
       "sha256": "275903135a4fb14fae9760a19ba5347b50c730f0eb4cc56fa0c2dc79baebfffa",
       "mode": "0o644"
     },
+    "src/web/foundry.ts": {
+      "bytes": 10725,
+      "sha256": "81c3a2e08f5223132831f85f24a6445595961a90056c9af32debf132214959e1",
+      "mode": "0o644"
+    },
     "src/web/main.ts": {
-      "bytes": 81424,
-      "sha256": "93079d1f5a9ca8093b76e3eda50329d8cee4f0d064b792893350468496cd91a5",
+      "bytes": 83108,
+      "sha256": "9c55b89dcdbbcbb5c50faf851ccee4ad3751444c956b83bb47e8e6ad0bf9da06",
       "mode": "0o644"
     },
     "src/web/order-preview.ts": {
-      "bytes": 7583,
-      "sha256": "3d3a3bbcad93c87da28db38ba51c4014a1075198adbd0c4a8f663572404ead0f",
+      "bytes": 7885,
+      "sha256": "2cfcd84562949c66530c6056d6723df6fa18df549ed1afc9fdaeb4961feb667a",
       "mode": "0o644"
     },
     "src/web/organic-renderer.ts": {
@@ -1712,19 +1842,24 @@
       "sha256": "8c899fdf11a17f9874d09c549baca31f8d2becdb308afba8a2351a357573a7bf",
       "mode": "0o644"
     },
+    "src/web/outskirts.ts": {
+      "bytes": 3405,
+      "sha256": "a021f8ca33fa97597dd72e3a1ddd75558c1b674d57b6afd59fa5490cc928e35a",
+      "mode": "0o644"
+    },
     "src/web/panels.ts": {
-      "bytes": 47627,
-      "sha256": "93039cf5dd55926c22222c46015f428eb8692d0a7593c5ed39fd15a67c0d2fd2",
+      "bytes": 42138,
+      "sha256": "00ca3292dc798c11e997ffc31f379fc399d1e8f53392c8457c53f45275a6ce0c",
       "mode": "0o644"
     },
     "src/web/renderer.ts": {
-      "bytes": 53505,
-      "sha256": "71c539bafee41a134843b0e3a955aadd22faa7f181a776696088c9279f4eea67",
+      "bytes": 55120,
+      "sha256": "7fb623ecb4cc0f50344f99f42643b6c25b85bbfa9dd2512bdf97c9f80159716e",
       "mode": "0o644"
     },
     "src/web/style.css": {
-      "bytes": 41463,
-      "sha256": "071ab640f2765e97e15190cfe0148322566fb310a4d12bada87caef33514e8a4",
+      "bytes": 45606,
+      "sha256": "3e159d8fa0223b627001cd768f0419c00d3ff37fa74cdef6138c57c38862c0e3",
       "mode": "0o644"
     },
     "src/web/tactical-hud.ts": {
@@ -2357,6 +2492,26 @@
       "sha256": "7ec76caa4fce5d95f28afac02d81f8388a2da5c9097b6a001ca29eaf929f8b56",
       "mode": "0o644"
     },
+    "tests/decks.cjs": {
+      "bytes": 3351,
+      "sha256": "4b9716317aa1f937eb002423b59acd48f7c78ac84c9bbe7a5befe78e4be6bfc5",
+      "mode": "0o644"
+    },
+    "tests/drift-pack.cjs": {
+      "bytes": 8216,
+      "sha256": "ef03e871abd0c9b4bbd685bdbe9c3842947559a0b7dbc12ab673597e4291a82b",
+      "mode": "0o644"
+    },
+    "tests/drift.cjs": {
+      "bytes": 8366,
+      "sha256": "09d94fb0fed0e5c57c36fcee672266a9e756ad48ef6192b8d69ca5ac77781d84",
+      "mode": "0o644"
+    },
+    "tests/drift_browser.py": {
+      "bytes": 10252,
+      "sha256": "766c515bad84ccb696bd020866e5bd9721103ed69224f40b93459f5cacdbdcba",
+      "mode": "0o644"
+    },
     "tests/endurance.cjs": {
       "bytes": 14697,
       "sha256": "f2e13d8f1960dd1832bea939a3442efb122b8e8339c1271042ddaaf490bde613",
@@ -2378,13 +2533,18 @@
       "mode": "0o644"
     },
     "tests/first_command_browser.py": {
-      "bytes": 19993,
-      "sha256": "557cef9bf4c45a5d66daa3cfc7d92003d746720f9d3ccf16ff7d47a9f9f85455",
+      "bytes": 20105,
+      "sha256": "ef7cc9a1acdc88e9a96e2b4529cd94d4fe3f4e3e59fb0bdc718f02bc170a2934",
       "mode": "0o644"
     },
     "tests/foundations.cjs": {
-      "bytes": 12661,
-      "sha256": "6bf58e475575497af916a405eecd964bf2c1e20a0d169ca4fc8838fb85126cbe",
+      "bytes": 12735,
+      "sha256": "7da527e66ab02def5bed0fe21fe4fd410cfe6dead80ab3ecb713ba13c2d4763e",
+      "mode": "0o644"
+    },
+    "tests/fracture.cjs": {
+      "bytes": 6502,
+      "sha256": "c4c086de0eb17ee0c789dce0e9b82c39c89430b0cf5aa58a4a3ae0642214b4b4",
       "mode": "0o644"
     },
     "tests/handoff-tools.cjs": {
@@ -2422,6 +2582,11 @@
       "sha256": "ca9fd2dcd27bd696eef3bafe87f6a853e0d1ef7b81b6fe6255b69f297ac0ce01",
       "mode": "0o644"
     },
+    "tests/pursuit.cjs": {
+      "bytes": 4453,
+      "sha256": "070811e49e75a4d4bb6c29629bd5f7d00131a277953e683b30637d539b5b3b85",
+      "mode": "0o644"
+    },
     "tests/render-probes.js": {
       "bytes": 4243,
       "sha256": "0936645369f4beb42ae1ee4aaf531141beded129b40f9c4de2b304e08f14c8f3",
@@ -2435,6 +2600,11 @@
     "tests/scale.cjs": {
       "bytes": 18750,
       "sha256": "8498d4ea23f891414bfcfee622e0d0d7ba956294196b79cff9916f4e6b91cf9c",
+      "mode": "0o644"
+    },
+    "tests/shipyard.cjs": {
+      "bytes": 5359,
+      "sha256": "44fec22dea03bfb8d658510cfdd7cb57a120280f272fe801ab1f5f7f9bde8fbd",
       "mode": "0o644"
     },
     "tests/tactics.cjs": {

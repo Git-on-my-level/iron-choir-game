@@ -1,8 +1,16 @@
-# IRON CHOIR · Blackwake
+# IRON CHOIR · Drift
 
 Order a fleet, take the helm or let your captains fight. Every ship is made of destructible parts. A severed engine, an exposed reactor or a disconnected weapon can change a battle.
 
 **[Download PLAY.html](https://github.com/Git-on-my-level/iron-choir-game/releases/latest/download/PLAY.html)** and open it in a desktop browser. The single file works offline without an account, API key or build step. The same game is in `dist/index.html`.
+
+## Play Drift
+
+Choose **Sandbox → 36 · Breakwater** to command the six new designs. Send a Fulmar to suppress a shield sector as the heavy mortars charge. Right-click a rock to fire without changing course. The violet gas outside the belt eats through exposed hull.
+
+For a duel choose **37 · The Narrows**. Take the helm with **P** and shelter behind the center rock while your racks reload. In **34 · Ebb and Rend**, let the captains run at seed 42 with full visibility to see the titan close on the Cathedral.
+
+Open the **Foundry** with **B**. Pin a design, change the fitting and test it against your first choice. See [the six designs](docs/DRIFT_PACK.md) and [Shipyard](docs/SHIPYARD.md) to build fleets from JSON and run automated matchups.
 
 ## Campaign 01 · Blackwake
 
@@ -18,9 +26,9 @@ Choose **Deploy fleet** and press **Space** to start. Pause at any time. Select 
 
 Take Resolute through **The Duel**, **The Crossing**, **The Broken Line**, **The First Hunger** and **Iron Choir**. Between battles, choose a fitting and captain, decide when to spend two repair kits, then assemble your final fleet under a 3,600-point limit. Wins save the next briefing locally when browser storage is available. Keep the same file location and browser.
 
-Choose **Sandbox** for Flight Academy, the Foundry, 35 standalone scenarios and custom battles. The sandbox has 32 hulls, 15 weapon families, 11 utility packages and 17 doctrines.
+Choose **Sandbox** for Flight Academy, the Foundry, 37 standalone scenarios and custom battles. The sandbox has 38 hulls, 18 weapon families, 14 utility packages and 17 doctrines.
 
-[Release notes](RELEASE_NOTES.md) · [Playtest results](docs/playtests/2026-12-11-blackwake.md) · [Verification](docs/VERIFICATION.md) · [Decision log](docs/DECISIONS.md) · [Handoff](HANDOFF.md) · [Project history](docs/project-history/CONVERSATIONS.md)
+[Release notes](RELEASE_NOTES.md) · [Playtest results](docs/playtests/2026-12-11-drift.md) · [Verification](docs/VERIFICATION.md) · [Decision log](docs/DECISIONS.md) · [Handoff](HANDOFF.md) · [Project history](docs/project-history/CONVERSATIONS.md)
 
 ## Controls
 
@@ -29,6 +37,7 @@ Choose **Sandbox** for Flight Academy, the Foundry, 35 standalone scenarios and 
 | Select and center without changing scale | Click a friendly ship; Shift-click adds selection |
 | Inspect at a useful zoom | Double-click, Focus, or F |
 | Move / attack observed hostile | Right-click; or choose an order then click |
+| Fire on terrain | Right-click for 18 seconds of rock priority. Other guns keep fighting. Use automatic focus to cancel. |
 | Camera | Wheel, arrow keys, right/middle drag; touch pan/pinch |
 | Pause / speed | Space; 1×, 2×, 4×, 10× buttons (actual rate shown) |
 | Possess / return | P; W/S thrust, A/D heading, Q/E strafe |

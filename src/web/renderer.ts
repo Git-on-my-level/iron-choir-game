@@ -1,3 +1,4 @@
+import {drawDrift,drawFissures,overviewScale} from './outskirts';
 import { drawOrderPreviews, orderPreviews } from './order-preview';
 import {tissue,pulse,living,budding} from './organic-renderer';
 import {toObservedWorld} from '../core/assault-navigation';
@@ -354,8 +355,8 @@ render(w: World, time: number) {
                 }
             }
             else {
-                c.save();
                 if((t.hp??1)<=0)continue;
+                c.save();
                 // Cull offscreen rocks before creating gradients. Dense outskirts need not tax close combat.
                 const screen={x:(t.x-this.view.x)*z+this.width/2,y:(t.y-this.view.y)*z+this.height/2};if(screen.x+t.radius*z<0||screen.x-t.radius*z>this.width||screen.y+t.radius*z<0||screen.y-t.radius*z>this.height){c.restore();continue;}
                 c.translate(t.x, t.y);c.rotate(t.angle||0);
@@ -383,10 +384,12 @@ render(w: World, time: number) {
                     c.ellipse(px, py, r, r * .7, .2, 0, TAU);
                     c.fill();
                 }
+                drawFissures(c,t,z);
                 c.restore();
             }
         }
         this.sensorFog(w, time);
+        drawDrift(c,w,z,left,top,right,bottom);
         if(w.chart){
             c.save();
             for(const st of w.chart.structures){
@@ -479,7 +482,7 @@ render(w: World, time: number) {
             this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || fullView(w)), this.view.selected.has(s.id), time);
             for(const part of s.staticParts?.modules||s.parts)if(part.hp>0&&part.fireWarmup&&w.time-part.fireWarmup.lastValid<.09){
                 const p=rotate(part.x,part.y,s.angle),fraction=clamp(part.fireWarmup.progress/(isWeapon(part.kind)?WEAPONS[part.kind].windup||1:1),0,1);
-                c.save();c.strokeStyle='#c6f1ff';c.lineWidth=1.5/z;c.beginPath();c.arc(s.x+p.x,s.y+p.y,Math.max(4/z,(s.cellSize||7)*.7),-Math.PI/2,-Math.PI/2+TAU*fraction);c.stroke();c.restore();
+                c.save();c.strokeStyle=isWeapon(part.kind)?WEAPONS[part.kind].color:'#c6f1ff';c.lineWidth=1.5/z;c.beginPath();c.arc(s.x+p.x,s.y+p.y,Math.max(4/z,(s.cellSize||7)*.7),-Math.PI/2,-Math.PI/2+TAU*fraction);c.stroke();c.restore();
             }
         }
         if (!fullView(w))
@@ -489,7 +492,7 @@ render(w: World, time: number) {
             if (!fullView(w) && p.team !== 0 && !w.ships.some(s => (s.team===0&&!s.neutral||w.visibility==='civic'&&s.neutral&&s.cap.comms>100) && dist(s, p) < s.cap.sensors * sensorFactor(w, s) * sensorFactor(w, p) && !obscured(w, s, p)))
                 continue;
             if (isGuided(p.kind)) {
-                c.strokeStyle = p.team === 0 ? '#e2c38a70' : '#e68b6c70';
+                c.strokeStyle = p.team === 0 ? (WEAPONS[p.kind].pattern ? WEAPONS[p.kind].color : '#e2c38a70') : '#e68b6c90';
                 c.lineWidth = 1.4 / z;
                 c.beginPath();
                 p.trail.forEach((t, i) => {
@@ -504,6 +507,20 @@ render(w: World, time: number) {
                 c.beginPath();
                 c.arc(p.x, p.y, (p.kind === 'torpedo' ? 3.5 : 2) / z, 0, TAU);
                 c.fill();
+            }
+            else if (WEAPONS[p.kind].splashShare) {
+                const r=(2.8+Math.min(2,Math.sqrt(p.caliber||1)))/z;
+                c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));
+                c.fillStyle=WEAPONS[p.kind].color;
+                c.beginPath();c.moveTo(-r*5,0);c.lineTo(0,-r*.72);c.lineTo(r,0);c.lineTo(0,r*.72);c.fill();
+                c.fillStyle='#fff5d6';c.fillRect(-r*.6,-r*.35,r,r*.7);c.restore();
+            }
+            else if (WEAPONS[p.kind].pattern && WEAPONS[p.kind].shieldDisruption) {
+                // A short fork of light makes suppression fire legible beside long kinetic tracers.
+                c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.scale(1/z,1/z);
+                c.strokeStyle=WEAPONS[p.kind].color;c.lineWidth=1.6;
+                c.beginPath();c.moveTo(-14,0);c.lineTo(-8,-2);c.lineTo(-6,1.5);c.lineTo(0,0);c.stroke();
+                c.fillStyle='#eef5ff';c.fillRect(-1,-1,2,2);c.restore();
             }
             else if (p.kind === 'bomb'){
                 const r=(2.3+Math.min(2,Math.sqrt(p.caliber||1))*.5)/z;
@@ -854,7 +871,16 @@ preview(canvas: HTMLCanvasElement, s: Ship, internals = true): {
         c.lineTo(W, y);
         c.stroke();
     } const maxX = Math.max(...s.parts.map(p => Math.abs(p.x)+tileWidth(p)/2)) + 10, maxY = Math.max(...s.parts.map(p => Math.abs(p.y)+tileHeight(p)/2)) + 10; const scale = Math.min((W - 50) / (2 * maxX), (H - 35) / (2 * maxY), 4); c.translate(W / 2, H / 2); c.scale(scale, scale); this.parts(c, s, internals); return { scale, cx: W / 2, cy: H / 2 }; }
-minimap(canvas: HTMLCanvasElement, w: World) { const c = canvas.getContext('2d')!, W = canvas.width, H = canvas.height; c.fillStyle = '#0c1723'; c.fillRect(0, 0, W, H); const sc = Math.min(W / w.width, H / w.height); c.strokeStyle = '#20343f'; c.lineWidth = .5; for (let x = 0; x < W; x += 26) {
+minimap(canvas: HTMLCanvasElement, w: World) { const c = canvas.getContext('2d')!, W = canvas.width, H = canvas.height; c.fillStyle = '#0c1723'; c.fillRect(0, 0, W, H); const sc = overviewScale(w,W,H);
+    const b=w.bounds;
+    if(b?.stormRadius) {
+        const r=b.stormRadius*sc;
+        c.save();c.translate(W/2+b.center.x*sc,H/2+b.center.y*sc);
+        c.beginPath();c.rect(-W,-H,W*2,H*2);c.arc(0,0,r,0,TAU,true);
+        c.fillStyle='#9c508944';c.fill('evenodd');
+        c.beginPath();c.arc(0,0,r,0,TAU);c.strokeStyle='#df95db99';c.lineWidth=1;c.stroke();c.restore();
+    }
+     c.strokeStyle = '#20343f'; c.lineWidth = .5; for (let x = 0; x < W; x += 26) {
         c.beginPath();
         c.moveTo(x, 0);
         c.lineTo(x, H);

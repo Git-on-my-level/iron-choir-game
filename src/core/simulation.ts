@@ -2,10 +2,10 @@ import {validateScenario} from './validation';
 import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
 import {specialistMotion} from './specialist-behaviors';
-import {chargeReady,resetCharge} from './weapon-primitives';
-import {assessShip,canRecoverOffense} from './ai-capabilities';
+import {chargeReady,resetCharge,splitImpact} from './weapon-primitives';
+import {assessShip,canRecoverOffense,usefulWeaponRange,survivingBatteryHeading} from './ai-capabilities';
 import {selectTactic,orderedTactic,tacticalPower,recordProgress} from './tactical-planner';
-import {screeningMotion,supportBatteryMotion,recoveryMotion} from './engagement-motion';
+import {meleeMotion,screeningMotion,supportBatteryMotion,recoveryMotion} from './engagement-motion';
 import {behaviorMotion} from './behaviors';
 import {trafficSlot,signedLane} from './traffic';
 import {hasHeavyBank} from './fire-control';
@@ -17,8 +17,8 @@ import {departureMotion} from './carriers';
 import {batteryEnvelope,mountHasLine, mountMuzzle, chooseTacticalTarget} from './fire-control';
 import {spreadVelocity} from './navigation';
 import {gapRun,weakpointAim} from './assault-navigation';
-import {seedOutskirts,advanceRocks,fractureRocks,strikeRock,rockPolygon} from './asteroids';
-import {segmentPolygon} from './tiles';
+import {chartStorm,erodeOutskirts} from './drift';
+import {seedOutskirts,advanceRocks,fractureRocks,strikeRock,firstRockHit,liveRock} from './asteroids';
 import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation} from './carriers';
 import {routeWaypoint} from './station-navigation';
 import {strikeRun} from './strike-runs';
@@ -131,6 +131,7 @@ export function createWorld(config: ScenarioConfig): World {
     w.width=Math.max(5200,extent*2.6);w.height=w.width*.85;
     w.bounds={center:{x:0,y:0},radius:extent+Math.max(1200,extent*.3),band:Math.max(700,extent*.15)};
     seedOutskirts(w,extent);
+    chartStorm(w);
     for(const s of w.ships)s.home={x:s.x,y:s.y};
     refreshSensors(w);
     if(w.mode==='reactorrun'){const station=w.ships.find(s=>s.team===1&&s.hull==='umbra');if(station)for(const s of w.ships.filter(s=>s.team===0))issue(w,'player',{type:'target',ships:[s.id],target:station.id,focus:'reactors',priority:15});}
@@ -164,7 +165,11 @@ export function planCaptain(w: World, s: Ship): void {
     s.aim = target?.id;
     const d = target ? dist(s, target) : Infinity;
     const surface=target?targetSurface(s,target):undefined;
-    const reach=mission.range??(s.doctrine==='carrier'&&(s.cap.launchReady||0)>0?4000:weaponRange(s))*doctrine.range*.88;
+    // A long-range auxiliary or disconnected mount must not strand the working
+    // main battery outside its envelope. Explicit range orders remain authoritative.
+    const fittedRange=mission.kind==='engage'&&mission.range===undefined
+        ? usefulWeaponRange(s,true)||usefulWeaponRange(s)||280 : weaponRange(s);
+    const reach=mission.range??(s.doctrine==='carrier'&&(s.cap.launchReady||0)>0?4000:fittedRange)*doctrine.range*.88;
     const offset=target&&surface?Math.max(0,d-dist(s,surface))+s.radius*.45:0;
     let range=reach+offset;
     // A close pass sweeps the bearing faster. Leave turning room around the
@@ -180,6 +185,8 @@ export function planCaptain(w: World, s: Ship): void {
     const departure=!nav?.mission&&home?departureMotion(w,s,home):undefined;
     const allowPolicy=(!nav?.mission||nav.mission.kind==='engage'&&nav.mission.range===undefined)&&!nav?.manual;
     let policy=allowPolicy&&(doctrine.behavior==='melee'||doctrine.behavior==='guard')?behaviorMotion(w,s,doctrine,target):undefined;
+    if(allowPolicy&&target&&!doctrine.behavior&&mission.kind==='engage'&&
+        (s.tactical?.role==='melee'||nav&&assessShip(s).contactBattery))policy=meleeMotion(w,s,target);
     if(!nav&&s.tactical&&target){
         if(!['melee','guard'].includes(s.tactical.role))policy=undefined;
         if(s.tactical?.role==='recover')policy=recoveryMotion(w,s,target);
@@ -244,7 +251,7 @@ export function planCaptain(w: World, s: Ship): void {
         const direction=normalize(point.x-s.x,point.y-s.y);s.desiredVelocity={x:direction.x*s.cap.maxSpeed,y:direction.y*s.cap.maxSpeed};
         face=Math.atan2(direction.y,direction.x);s.trace='Committed collision course · no special impact bonus';
     }
-    else if(target&&(mission.kind==='strike'||mission.kind==='engage'&&target.radius>s.radius*7&&weaponRange(s)<target.radius*.8)){
+    else if(target&&(mission.kind==='strike'||mission.kind==='engage'&&mission.range===undefined&&target.radius>s.radius*7&&fittedRange<target.radius*.8)){
         const run=gapRun(w,s,target,targetOrder?.focus==='reactors')||strikeRun(w,s,target,mission.side??(s.id.charCodeAt(s.id.length-1)%2?1:-1));
         desired=run.point;s.desiredVelocity=run.velocity;face=run.heading;s.trace=run.trace;
         s.navigation={phase:run.trace,range:d,desiredRange:range,brakingDistance:reportedStoppingDistance(s)};
@@ -255,7 +262,11 @@ export function planCaptain(w: World, s: Ship): void {
         const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
         const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
         desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
-        s.desiredVelocity = combatVelocity(s, target, range, orbit, side);
+        // A high-speed pursuer can cross its entire battery reach in one second.
+        // Keep stand-off fits on the conservative approach curve in fleet traffic.
+        const pursue=fittedRange<s.cap.maxSpeed && !nav && mission.kind==='engage' && s.tactical?.role==='engage' &&
+            surface && dist(s,surface)>fittedRange && w.time-target.seen<.8;
+        s.desiredVelocity = combatVelocity(s, target, range, orbit, side,!!pursue);
         if (mission.kind === 'flank') {
             const key = `${nav?.id ?? 0}:${target.id}:${side}`;
             if (s.flankAnchor?.key !== key)
@@ -273,6 +284,10 @@ export function planCaptain(w: World, s: Ship): void {
                 const turning=Math.abs(normAngle(face-s.angle))>.15;
                 beam=`${turning?'Turning to':'Holding'} ${bank.side===-1?'port':'starboard'} broadside`;
             }else beam='Closing for broadside';
+        }
+        if(!nav && mission.kind==='engage' && s.tactical?.role==='engage' && d<range*1.6){
+            const heading=survivingBatteryHeading(s,face);
+            if(heading!==undefined){face=heading;beam='Tracking with surviving battery';}
         }
         if (mission.point && mission.leash) {
             const le = dist(desired, mission.point);
@@ -318,8 +333,23 @@ export function planCaptain(w: World, s: Ship): void {
     // Doctrine pursuit stays within the public operation envelope. Direct player waypoints remain
     // possible outside it, at the cost of traversing the debris belt, not invisible teleport walls.
     if(w.bounds&&!['move','retreat','hold'].includes(mission.kind)){
-        const r=Math.hypot(desired.x-w.bounds.center.x,desired.y-w.bounds.center.y),limit=w.bounds.radius*.88;
+        const r=Math.hypot(desired.x-w.bounds.center.x,desired.y-w.bounds.center.y),limit=Math.max(w.bounds.radius*.88,(w.bounds.stormRadius??w.bounds.radius)-w.bounds.band*.6-s.radius);
         if(r>limit){desired={x:w.bounds.center.x+(desired.x-w.bounds.center.x)/r*limit,y:w.bounds.center.y+(desired.y-w.bounds.center.y)/r*limit};s.desiredVelocity=arrivalVelocity(s,desired);s.trace='Returning to operation envelope';}
+    }
+
+    // A moving firing station can carry two opponents out of the arena together.
+    // Check the projected stop as well as the destination. Allow for the velocity
+    // controller's settling time. No force is added and direct helm orders still win.
+    if(!nav&&!departure&&w.bounds?.stormRadius&&s.cap.acceleration>0&&mission.kind!=='hold'&&s.desiredVelocity){
+        const b=w.bounds,speed=Math.hypot(s.vx,s.vy);
+        const span=(reportedStoppingDistance(s)??0)/Math.max(1,speed)+.8;
+        const stop={x:s.x+s.vx*span,y:s.y+s.vy*span};
+        const outward=(s.x-b.center.x)*s.desiredVelocity.x+(s.y-b.center.y)*s.desiredVelocity.y;
+        if(outward>0 && dist(stop,b.center)+s.radius>w.bounds.stormRadius && dist(stop,b.center)>dist(s,b.center)){
+            desired={...b.center};
+            s.desiredVelocity=arrivalVelocity(s,desired);
+            s.trace='Braking before the ion drift';
+        }
     }
 
     if(!nav?.manual&&w.chart&&!s.assault){
@@ -397,15 +427,8 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         part?: Part;
         sector?: number;
     } | undefined;
-    let terrainHit = Infinity;let hitRock:World['terrain'][number]|undefined;
-    for (const t of w.terrain) {
-        if (t.kind !== 'asteroid')
-            continue;
-        if((t.hp??1)<=0)continue;
-        const broad=segmentCircle(a,b,t,t.radius);
-        const time = broad===null?null:segmentPolygon(a,b,rockPolygon(t))??null;
-        if (time !== null && time < terrainHit){terrainHit = time;hitRock=t;}
-    }
+    const rockHit=firstRockHit(w,a,b);
+    let terrainHit=rockHit?.t??Infinity,hitRock=rockHit?.rock;
     const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     const candidates = nearby(w, mid.x, mid.y, dist(a, b) / 2 + 230);
     for (const s of candidates) {
@@ -471,7 +494,8 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         const material=ARMORS[hit.part.material||'steel'];
         const resistance = (hit.part.kind === 'armor'||hit.part.armored) ? WEAPONS[p.kind].armorFactor*(WEAPONS[p.kind].damageType==='energy'?material.energy:material.kinetic) : 1;
         const hpBefore=hit.part.hp;
-        damagePart(w, s, hit.part, damage * resistance, source);
+        const burst=splitImpact(p.kind,s.parts,hit.part,damage,p.splashScale||1);
+        damagePart(w, s, hit.part, (burst?.direct??damage) * resistance, source);
         if(weaponDelivery(p.kind)==='contact'){
          const dealt=hpBefore-hit.part.hp;w.metrics.meleeHits=(w.metrics.meleeHits||0)+1;w.metrics.meleeHullDamage=(w.metrics.meleeHullDamage||0)+dealt;
          if(source?.combat){source.combat.contactHits=(source.combat.contactHits||0)+1;source.combat.contactDamage=(source.combat.contactDamage||0)+dealt;}
@@ -483,7 +507,14 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
          w.effects.push({kind:s.cap.brains!==undefined?'blood':'spark',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.4,maxLife:.4,size:12*Math.sqrt(p.caliber||1),team:s.team});
          return true;
         }
-        if (WEAPONS[p.kind].splash > 0) {
+        if(burst){
+            const profile=WEAPONS[p.kind];
+            for(const [part,amount] of burst.neighbors){
+                const armor=ARMORS[part.material||'steel'];
+                const factor=part.kind==='armor'||part.armored?profile.armorFactor*(profile.damageType==='energy'?armor.energy:armor.kinetic):1;
+                damagePart(w,s,part,amount*factor,source);
+            }
+        }else if (WEAPONS[p.kind].splash > 0) {
             for (const part of s.parts) {
                 if (part === hit.part || part.hp <= 0)
                     continue;
@@ -519,11 +550,11 @@ export function fireWeapons(w: World, s: Ship): void {
     const telemetry=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
     telemetry.coolingMounts=0;telemetry.acquiringMounts=0;
     const reports = contactsForShip(w, s).map(c=>predictedContact(c,w.time));
-    const focused=winningIntent(w,s,'targeting')?.target;
+    const pref=winningIntent(w,s,'targeting'),focused=pref?.target;
+    const orderedRock=liveRock(w,focused);
     // A salvage captain preserves its ammunition. Explicit firing commands remain possible.
     const contacts=reports.filter(c=>focused===c.id||s.doctrine!=='pusher'||c.assessment!=='unarmed');
     const primeTarget = contacts.find(c => c.id === s.aim);
-    const pref = winningIntent(w, s, 'targeting');
     const focus = pref?.focus || DOCTRINES[s.doctrine].focus;
     // Rank the same observation set once, lazily. Sorting every candidate for every gun
     // made large mixed fleets quadratic in mounts × contacts × structural parts.
@@ -562,16 +593,44 @@ export function fireWeapons(w: World, s: Ship): void {
         const weapon=mountStats(part);
         const solutions=new Map<string,ReturnType<typeof targetSurface>>();
         const faceFor=(c:Contact)=>{let face=solutions.get(c.id);if(!face){face=weaponDelivery(part.kind)==='contact'?contactSurface(pos,c):weakpointAim(s,c)||targetSurface(pos,c,focus);solutions.set(c.id,face);}return face;};
-        const canTrain=(c:Contact)=>{if(c.neutral||w.time-c.seen>1||dist(pos,c)-c.radius>weapon.range)return false;const face=faceFor(c);return dist(pos,face)<=weapon.range&&inMountArc(s,part,Math.atan2(face.y-pos.y,face.x-pos.x))&&!obscured(w,pos,face)&&mountHasLine(s,part,face);};
-        // A ship's maneuver target is not a command to leave the opposite bank and close defenses idle.
-        // An explicit focus-fire order remains binding; ordinary doctrine gives each bank a local solution.
-        const target=pref?.target&&part.primary?(primeTarget&&canTrain(primeTarget)?primeTarget:undefined):
-            (!part.primary?intruders.slice().sort((a,b)=>dist(pos,a)-dist(pos,b)||a.id.localeCompare(b.id)).find(canTrain):undefined)||(primeTarget&&canTrain(primeTarget)?primeTarget:candidates().find(canTrain));
+        // Prefer clear lanes. A fresh, otherwise trainable report can justify opening
+        // a blocked one. Only charted terrain is used for the temporary mount track.
+        let obstruction:ReturnType<typeof firstRockHit>,lane:Vec|undefined;
+        const canTrain=(c:Contact)=>{
+            if(c.neutral||w.time-c.seen>1)return false;
+            if(dist(pos,c)-c.radius>weapon.range&&(c!==primeTarget||weaponDelivery(part.kind)!=='contact'))return false;
+            const face=faceFor(c),d=dist(pos,face);
+            if(!inMountArc(s,part,Math.atan2(face.y-pos.y,face.x-pos.x)))return false;
+            const hit=firstRockHit(w,pos,face);
+            if(!hit)return d<=weapon.range&&mountHasLine(s,part,face);
+            if(!obstruction&&hit.t*d<=weapon.range){obstruction=hit;lane=face;}
+            return false;
+        };
+        // An explicit focus binds the primary bank. Close defenses can still protect the hull.
+        let target=!part.primary?intruders.slice().sort((a,b)=>dist(pos,a)-dist(pos,b)||a.id.localeCompare(b.id)).find(canTrain):undefined;
+        if(!target&&orderedRock){
+            if((orderedRock.hp??1)>0){obstruction=firstRockHit(w,pos,orderedRock);lane=orderedRock;}
+        }else if(!target){
+            target=primeTarget&&canTrain(primeTarget)?primeTarget:pref?.target&&part.primary?undefined:candidates().find(canTrain);
+        }
+        if(!target&&obstruction&&lane){
+            const {rock,t}=obstruction;
+            const face={x:pos.x+(lane.x-pos.x)*t,y:pos.y+(lane.y-pos.y)*t,vx:rock.vx??0,vy:rock.vy??0};
+            if(dist(pos,face)<=weapon.range&&inMountArc(s,part,Math.atan2(face.y-pos.y,face.x-pos.x))&&mountHasLine(s,part,face)){
+                target={id:rock.id,name:'Drifting rock',neutral:true,team:s.team,hull:'unknown',seen:w.time,
+                    x:rock.x,y:rock.y,vx:face.vx,vy:face.vy,bearing:rock.angle??0,radius:rock.radius,confidence:1,quality:1};
+                solutions.set(rock.id,face);
+            }
+        }
+        // A terrain order reserves only mounts with a real firing solution.
+        // Other banks remain available to fight observed contacts as we move.
+        if(!target&&orderedRock)
+            target=primeTarget&&canTrain(primeTarget)?primeTarget:candidates().find(canTrain);
         if(!target){resetCharge(part);telemetry.blocked='No observed contact in an unobstructed mount arc';continue;}
         if(!defenseReady(s,part,target,DT)){telemetry.acquiringMounts!++;continue;}
         const surface=faceFor(target),d=dist(pos,surface);
         if(part.kind==='bomb'&&(s.assault?s.assault.phase!=='release':s.attackRun&&s.attackRun.phase!=='release'))continue;
-        if(d>weapon.range||d<2||obscured(w,pos,surface))continue;
+        if(d>weapon.range||d<2)continue;
         const relative=part.kind==='bomb'?{...surface,vx:surface.vx-s.vx,vy:surface.vy-s.vy}:surface;
         const solution=interceptPoint(pos,relative,isGuided(part.kind)?0:weapon.speed,weapon.range/Math.max(1,weapon.speed)+1);
         // Good sensors improve the solution continuously rather than switching weapons off.
@@ -590,7 +649,7 @@ export function fireWeapons(w: World, s: Ship): void {
         if(part.cooldown>0)continue;
         if(!mountHasLine(s,part,{x:pos.x+Math.cos(angle)*Math.max(d,part.width||7),y:pos.y+Math.sin(angle)*Math.max(d,part.height||7)})){telemetry.blocked='Own structure blocks the firing lane';continue;}
 
-        if(!chargeReady(part,target.id,w.time,DT)){telemetry.blocked='Focused emitter winding up on a continuous powered track';continue;}
+        if(!chargeReady(part,target.id,w.time,DT)){telemetry.blocked=weapon.label+' winding up on a continuous powered track';continue;}
 s.aimQuality=tracking;s.lastFired=w.time;part.lastShot=w.time;if(part.kind==='bomb')s.lastBombRelease=w.time;
         heatDefense(part);if(part.closeDefense){telemetry.defenseShots=(telemetry.defenseShots||0)+1;w.metrics.defenseShots=(w.metrics.defenseShots||0)+1;}
         part.cooldown = weapon.cooldown / Math.max(.15, part.supplied * clamp(part.hp / part.maxHp, .2, 1));
@@ -673,7 +732,12 @@ export function step(w: World, steps = 1): void {
    }
    updateFleetSupport(w,DT);updateCarriers(w,DT);updateGrapples(w,DT);
    phase('motion-contact');
-   const substeps=Math.min(12,Math.max(2,...w.ships.filter(s=>!s.cap.anchored).map(s=>Math.ceil(Math.hypot(s.vx,s.vy)*DT/Math.max(10,Math.min(s.radius*.25,(s.cellSize||7)*3))))));
+   // A fast fragment can close on a stationary hull. Include rock travel in the
+   // same bounded motion budget even when every ship is holding still.
+   let rockSteps=2;
+   for(const t of w.terrain)if(t.kind==='asteroid'&&(t.hp??1)>0)
+    rockSteps=Math.max(rockSteps,Math.ceil(Math.hypot(t.vx??0,t.vy??0)*DT/Math.max(1,t.radius*.5)));
+   const substeps=Math.min(12,Math.max(rockSteps,...w.ships.filter(s=>!s.cap.anchored).map(s=>Math.ceil(Math.hypot(s.vx,s.vy)*DT/Math.max(10,Math.min(s.radius*.25,(s.cellSize||7)*3))))));
    for(let sub=0;sub<substeps;sub++){
     advanceRocks(w,DT/substeps);
     // A common pre-integration index is conservative for the bounded substep movement.
@@ -684,7 +748,7 @@ export function step(w: World, steps = 1): void {
    phase('weapons');rebuildSpatial(w);
    for(const s of w.ships)if(s.parts.length&&hasActiveSystems(s))fireWeapons(w,s);
    moveProjectiles(w);
-   phase('structure');processBreaches(w);fractureRocks(w);commitStructure(w);
+   phase('structure');erodeOutskirts(w);processBreaches(w);fractureRocks(w);commitStructure(w);
    phase('telemetry');
    for(const e of w.effects){e.life-=DT;e.x+=e.vx*DT;e.y+=e.vy*DT;}
    w.effects=w.effects.filter(e=>e.life>0).slice(-1200);

@@ -1,9 +1,10 @@
 {
   "name": "iron-choir",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "description": "AI-native fleet command: a playable, web-first engineering prototype",
   "scripts": {
+    "shipyard": "node scripts/shipyard.cjs",
     "start": "node server/bridge.cjs",
     "build": "node scripts/build.cjs",
     "typecheck": "node scripts/typecheck.cjs",

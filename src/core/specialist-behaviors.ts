@@ -29,6 +29,15 @@ export function specialistStation(w:World,s:Ship,ally:Ship,target:Contact|undefi
  return following(s,point,ally,target?Math.atan2(target.y-s.y,target.x-s.x):ally.angle,`${service?'Triage service station':'Electronic / interception picket'} · ${ally.name}`);
 }
 export function specialistMotion(w:World,s:Ship,target?:Contact):PolicyMotion|undefined {
+ // An autonomous muster point travels with the deck. Matching its velocity
+ // leaves the exit clear for the next wave as the carrier moves ahead.
+ if(s.sortie&&s.currentMission.kind==='move'&&s.currentMission.point){
+  const home=w.ships.find(a=>a.id===s.sortie!.home&&a.team===s.team&&a.root===s.sortie!.carrierRoot);
+  if(home){
+   const point=s.currentMission.point;
+   return following(s,point,home,Math.atan2(point.y-s.y,point.x-s.x),'Wing · matching carrier station');
+  }
+ }
  const role=s.tactical?.role;
  if(role==='triage'||role==='picket'){
   const ally=w.ships.find(a=>a.team===s.team&&a.id===s.tactical?.ally);if(ally)return specialistStation(w,s,ally,target,role==='triage');
@@ -49,7 +58,12 @@ export function specialistMotion(w:World,s:Ship,target?:Contact):PolicyMotion|un
  const heading=Math.atan2(target.y-s.y,target.x-s.x),fraction=role==='siege'?.78:.62;
  const range=batteryEnvelope(s,target,heading,fraction).range;
  let point={x:target.x+Math.cos(memory.bearing)*range,y:target.y+Math.sin(memory.bearing)*range};
- if(role==='crossfire')return following(s,point,target,heading,'Crossfire · holding a committed observed bearing');
+ // Two captains tracking offset stations on one another can amplify their
+ // shared drift. Match retreat along the line of sight, but damp sideways
+ // motion so the station error still has to justify sliding across the arena.
+ const n=normalize(target.x-s.x,target.y-s.y),radial=target.vx*n.x+target.vy*n.y;
+ const track={vx:(target.vx+n.x*radial)*.5,vy:(target.vy+n.y*radial)*.5};
+ if(role==='crossfire')return following(s,point,track,heading,'Crossfire · holding a committed observed bearing');
  const error=dist(s,point),arrived=error<Math.max(70,s.radius*.25);
  if(memory.phase==='approach'&&(arrived||shots>memory.shots)){
   memory.phase='brace';memory.since=w.time;memory.shots=shots;
@@ -62,5 +76,5 @@ export function specialistMotion(w:World,s:Ship,target?:Contact):PolicyMotion|un
   memory.phase='approach';memory.since=w.time;memory.shots=shots;
  }
  point={x:target.x+Math.cos(memory.bearing)*range,y:target.y+Math.sin(memory.bearing)*range};
- return following(s,point,target,heading,`Siege cycle · ${memory.phase==='brace'?'brace and track':memory.phase==='relocate'?'bounded displacement':'acquire firing station'} · ${memory.cycles} completed`);
+ return following(s,point,track,heading,`Siege cycle · ${memory.phase==='brace'?'brace and track':memory.phase==='relocate'?'bounded displacement':'acquire firing station'} · ${memory.cycles} completed`);
 }

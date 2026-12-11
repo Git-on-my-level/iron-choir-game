@@ -1,4 +1,4 @@
-# Testing and evidence — v0.16
+# Testing and evidence — v0.17
 
 ## Warm local gate
 
@@ -11,6 +11,8 @@ A repeated validation exposed a clock-install/pause race before game load. The h
 The browser tests require actual Canvas ship and enemy-contact pixels. Suppressing vessel drawing, suppressing contact drawing or painting a blank surface must make the same positive probes fail. Zero-layout startup, reveal, pause, resize, synthetic context loss, runtime-error recovery, selection, Foundry, scenario cards, live fire, living pulses, regenerative controls, carrier waypoints, support, report downloads and command boundaries remain covered. A HUD-only render is not a pass. PNGs are optional supplemental evidence (`IC_TEST_SCREENSHOTS=1`), never a substitute for assertions.
 
 Run `python3 tests/first_command_browser.py` for the separate offline tour, order and campaign tests. After building, run `node scripts/blackwake-study.cjs` for the evacuation trials and `node scripts/helm-study.cjs` for the motion comparison. Run `node scripts/first-command-study.cjs` to record outcomes with stock captains. See [VERIFICATION.md](VERIFICATION.md). The tracked reports under `test-results/` are historical. For clean comparisons run in a disposable checkout.
+
+Run `python3 tests/drift_browser.py` for comparisons, fire on terrain and storm exposure. Use `node scripts/pursuit-study.cjs` for the unassisted 49-second reproduction, `node scripts/decks-study.cjs` for controlled launches and `node scripts/drift-study.cjs` for 12 autonomous openings. The deck study accepts a built baseline directory as a positional argument. These scripts emit JSON to stdout. See [trial notes](playtests/2026-12-11-drift.md).
 
 ## Focused commands
 

@@ -6,6 +6,7 @@ import {MAPS,OPERATION_PACKS} from './operation-packs';
 import {SCENARIOS,authoredFleets} from './scenarios';
 import {validateBlueprint} from './validation';
 import {HullId} from './types';
+import {PACKAGE_PARTS,MODULE_PACKAGES} from './drift-pack';
 export interface CatalogIssue {path:string;message:string;}
 export interface CatalogInput {
  hulls:Record<string,unknown>;parts:Record<string,unknown>;weapons:Record<string,unknown>;doctrines:Record<string,unknown>;
@@ -42,6 +43,10 @@ export function inspectCatalog(c:CatalogInput=CONTENT_CATALOG):CatalogIssue[] {
   num(p.arc,path+'.arc',Number.MIN_VALUE,Math.PI*2);
   for(const k of ['windup','drainFactor','shieldDisruption','premium','traverse','traverseScaling'])if(p[k]!==undefined)num(p[k],path+'.'+k);
   const delivery=p.delivery??'projectile';if(!['projectile','beam','contact'].includes(String(delivery)))fail(path+'.delivery','Unknown delivery');
+  if(p.splashShare!==undefined){
+   num(p.splashShare,path+'.splashShare',Number.MIN_VALUE,1);
+   if(delivery!=='projectile'||!(Number(p.splash)>0)||p.penetration!==0)fail(path+'.splashShare','Shared splash requires a positive-radius, nonpenetrating projectile');
+  }
   if(delivery==='projectile'&&!(Number(p.speed)>0))fail(path+'.speed','Projectiles need positive speed');
   if(p.guided&&(delivery!=='projectile'||!(Number(p.turnRate)>0)))fail(path+'.guided','Guidance requires a projectile with positive turn rate');
   if(p.interceptable&&delivery!=='projectile')fail(path+'.interceptable','Only projectiles can be intercepted');
@@ -64,7 +69,20 @@ export function inspectCatalog(c:CatalogInput=CONTENT_CATALOG):CatalogIssue[] {
   if(p.anatomy!==undefined){const a=obj(p.anatomy,path+'.anatomy');if(a){num(a.biomass,path+'.anatomy.biomass',Number.MIN_VALUE);num(a.repairMultiplier,path+'.anatomy.repairMultiplier',Number.MIN_VALUE);const brain=obj(a.brain,path+'.anatomy.brain');if(brain){num(brain.x,path+'.anatomy.brain.x',-1,1);num(brain.y,path+'.anatomy.brain.y',-1,1);}}}
   if(c===CONTENT_CATALOG){try{fitting(blueprint(id as HullId),path+'.defaultFitting');}catch(e){fail(path,String(e));}}
  }
- for(const [id,v]of Object.entries(c.utilities)){const path='utilities.'+id,p=obj(v,path);if(p){text(p.label,path+'.label');num(p.cost,path+'.cost');}}
+ for(const [id,v]of Object.entries(c.utilities)){
+  const path='utilities.'+id,p=obj(v,path);if(!p)continue;
+  text(p.label,path+'.label');text(p.description,path+'.description');num(p.cost,path+'.cost');
+  if(p.modules!==undefined&&!own(MODULE_PACKAGES,id))fail(path+'.modules','Register paired hardware in MODULE_PACKAGES');
+  if(own(MODULE_PACKAGES,id)){
+   const modules=p.modules;
+   if(!Array.isArray(modules)||modules.length!==2||modules[0]===modules[1])fail(path+'.modules','Choose two distinct hardware sockets');
+   else for(const [i,kind] of modules.entries()){
+    const slot=path+'.modules['+i+']';
+    ref(c.parts,kind,slot);
+    if(!PACKAGE_PARTS.some(allowed=>allowed===kind))fail(slot,'Module needs a specialized placement rule');
+   }
+  }
+ }
  for(const [id,v]of Object.entries(c.maps)){
   const path='maps.'+id,p=obj(v,path);if(!p)continue;text(p.name,path+'.name');num(p.front,path+'.front',1,250000);
   if(!Array.isArray(p.terrain))fail(path+'.terrain','Expected terrain array');else for(const [i,t]of p.terrain.entries()){const q=obj(t,`${path}.terrain[${i}]`);if(q){if(!['asteroid','nebula'].includes(String(q.kind)))fail(`${path}.terrain[${i}].kind`,'Unknown terrain');num(q.x,`${path}.terrain[${i}].x`,-250000,250000);num(q.y,`${path}.terrain[${i}].y`,-250000,250000);num(q.radius,`${path}.terrain[${i}].radius`,Number.MIN_VALUE,100000);}}

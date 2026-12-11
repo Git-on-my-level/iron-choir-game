@@ -11,14 +11,14 @@ export type FlightMode = 'auto' | 'hold' | 'recall' | 'defend' | 'assault';
 export interface FlightDeck {launchOffset?:Vec; exitOffset?:Vec; exitPath?:Vec[]; protected?:boolean; stock:number; capacity:number; activeLimit:number; progress:number; cycle:number; wing:WingKind; dryMass:number; craftMass:number; serial:number;}
 export interface FlightStatus {bays:number; stock:number; active:number; available:number; mode:FlightMode; progress:number; reason:string; mustering?:number; sorties?:number; phase?:string;}
 export type Channel = 'movement' | 'targeting' | 'power' | 'doctrine';
-export type PartKind = 'lance' | 'sabot' | 'flechette' | 'siphon' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'armor' | 'structure' | 'reactor' | 'capacitor' | 'bus' | 'engine' | 'thruster' | 'railgun' | 'beam' | 'missile' | 'pd' | 'shield' | 'sensor' | 'comms' | 'jammer' | 'plasma' | 'torpedo' | 'flak' | 'repair' | 'scanner' | 'cargo' | 'anchor' | 'bomb' | 'ion' | 'shard' | 'hangar' | 'resonator' | 'grapple' | 'brain' | 'claw' | 'spore';
-export type HullId = 'saros' | 'moraine' | 'hospice' | 'bellwether' | 'censer' | 'veilfin' | 'needle' | 'cormorant' | 'bastion' | 'leviathan' | 'lancer' | 'bulwark' | 'tender' | 'atlas' | 'regent' | 'dominion' | 'sovereign' | 'wayfarer' | 'district' | 'orison' | 'crescent' | 'talon' | 'lyra' | 'seraph' | 'aureole' | 'eidolon' | 'umbra' | 'mule' | 'gnath' | 'vesper' | 'myriarch' | 'bastionleaf';
+export type PartKind = 'choir' | 'bell' | 'staticfan' | 'lance' | 'sabot' | 'flechette' | 'siphon' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'armor' | 'structure' | 'reactor' | 'capacitor' | 'bus' | 'engine' | 'thruster' | 'railgun' | 'beam' | 'missile' | 'pd' | 'shield' | 'sensor' | 'comms' | 'jammer' | 'plasma' | 'torpedo' | 'flak' | 'repair' | 'scanner' | 'cargo' | 'anchor' | 'bomb' | 'ion' | 'shard' | 'hangar' | 'resonator' | 'grapple' | 'brain' | 'claw' | 'spore';
+export type HullId = 'petrel' | 'sundog' | 'cairn' | 'chime' | 'fulmar' | 'mooring' | 'saros' | 'moraine' | 'hospice' | 'bellwether' | 'censer' | 'veilfin' | 'needle' | 'cormorant' | 'bastion' | 'leviathan' | 'lancer' | 'bulwark' | 'tender' | 'atlas' | 'regent' | 'dominion' | 'sovereign' | 'wayfarer' | 'district' | 'orison' | 'crescent' | 'talon' | 'lyra' | 'seraph' | 'aureole' | 'eidolon' | 'umbra' | 'mule' | 'gnath' | 'vesper' | 'myriarch' | 'bastionleaf';
 export interface Vec {
     x: number;
     y: number;
 }
-export type WeaponKind = 'lance' | 'sabot' | 'flechette' | 'siphon' | 'railgun' | 'beam' | 'missile' | 'plasma' | 'torpedo' | 'flak' | 'bomb' | 'ion' | 'shard' | 'claw' | 'spore';
-export type UtilityKind = 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'standard' | 'repair' | 'scanner' | 'cargo' | 'carrier' | 'resonator' | 'grapple';
+export type WeaponKind = 'choir' | 'bell' | 'staticfan' | 'lance' | 'sabot' | 'flechette' | 'siphon' | 'railgun' | 'beam' | 'missile' | 'plasma' | 'torpedo' | 'flak' | 'bomb' | 'ion' | 'shard' | 'claw' | 'spore';
+export type UtilityKind = 'lookout' | 'sentinel' | 'ballast' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'standard' | 'repair' | 'scanner' | 'cargo' | 'carrier' | 'resonator' | 'grapple';
 export type ReactorType = 'stable' | 'fusion' | 'volatile' | 'pulse';
 export type ArmorLayout = 'uniform' | 'citadel' | 'prow' | 'spaced';
 export type ArmorMaterial = 'steel' | 'ceramic' | 'ablative';
@@ -409,6 +409,7 @@ export interface Objective {
 export interface SiegeStatus {wave:number; next:number; interval:number; activeLimit:number; deferred:number; arrived:number; targetRoot:string;}
 export type SimulationPhase = 'arrivals'|'sensors-intent'|'resources'|'motion-contact'|'weapons'|'structure'|'telemetry';
 export interface SimulationDiagnostics {phase:SimulationPhase; phases:SimulationPhase[]; activeBodies:number; passiveBodies:number; spatialQueries:number; spatialCandidates:number; bruteCandidates:number;}
+export interface OperationBounds { radius:number; center:Vec; band:number; stormRadius?:number; }
 export interface World {
     diagnostics?:SimulationDiagnostics;
     siege?:SiegeStatus;
@@ -451,6 +452,7 @@ export interface World {
     winner: Team | null;
     ended: boolean;
     metrics: {
+        stormDamage?: number;
         shots: number;
         hits: number;
         splits: number;
@@ -468,7 +470,7 @@ export interface World {
     impactPairs: Map<string, number>;
     cachedSpatial: Map<string, Ship[]>;
     spatialCell?: number; spatialLarge?: Ship[];
-    bounds?: {radius:number; center:Vec; band:number};
+    bounds?: OperationBounds;
     breachQueue?: {source?:string;owner:string;x:number;y:number;energy:number;radius:number}[];
     tileCount?: number;
 }
@@ -504,6 +506,7 @@ export interface OwnShipView {
     doctrine: DoctrineId;
 }
 export interface Observation {
+    bounds?: OperationBounds;
     siege?:SiegeStatus;
     visibility?:VisibilityMode; chart?:NavigationChart;
     objective?: Objective;

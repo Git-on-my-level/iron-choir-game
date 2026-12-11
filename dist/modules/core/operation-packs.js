@@ -7,6 +7,16 @@ const content_1 = require("./content");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
 exports.MAPS = {
+    breakwater: { name: 'BREAKWATER', front: 620, briefing: 'Right-click a boulder to break cover. Keep the fleet inside the violet front. Exposed material corrodes faster deeper in the gas.', terrain: [
+            { kind: 'asteroid', x: -70, y: -355, radius: 116 }, { kind: 'asteroid', x: 55, y: 315, radius: 132 },
+            { kind: 'asteroid', x: 32, y: -820, radius: 147 }, { kind: 'asteroid', x: -15, y: 850, radius: 92 },
+            { kind: 'nebula', x: 180, y: 1250, radius: 310 }, { kind: 'nebula', x: -105, y: -1280, radius: 275 }
+        ],
+        labels: [{ text: 'BREAKWATER  /  NORTH CUT', point: { x: 0, y: -568 } }, { text: 'SOUTH PASS', point: { x: 0, y: 592 } }] },
+    narrows: { name: 'THE NARROWS', front: 470, briefing: 'One boat, one line of fire. Use the rocks as cover between salvos or shoot a passage through them.', terrain: [
+            { kind: 'asteroid', x: 0, y: 0, radius: 82 }, { kind: 'asteroid', x: 220, y: -510, radius: 92 }, { kind: 'asteroid', x: -210, y: 460, radius: 65 }
+        ],
+        labels: [{ text: 'THE NARROWS', point: { x: 0, y: -780 } }] },
     ebbReach: { name: 'EBB REACH', front: 700, briefing: 'A living reserve replenishes work, never fabrication mass. Break contact to recharge; rejoin before support is overwhelmed. Shields remain real intercepting fields.', terrain: [
             { kind: 'nebula', x: -1300, y: -2600, radius: 700 }, { kind: 'nebula', x: 1600, y: 2700, radius: 700 }, { kind: 'asteroid', x: 100, y: -2400, radius: 160 }, { kind: 'asteroid', x: -100, y: 2400, radius: 160 }
         ],
@@ -43,6 +53,15 @@ exports.MAPS = {
 };
 const fit = (h, count, patch = {}) => ({ blueprint: (0, content_1.blueprint)(h, patch), count });
 exports.OPERATION_PACKS = {
+    breakwater: { map: 'breakwater', visibility: 'open', meta: { number: '36', title: 'BREAKWATER', description: 'Make your own firing lane.',
+            detail: 'Six new designs face a shield wall. Send a Fulmar through the gap to strip a sector, then bring the mortars to bear. The center rocks can take only so many hits.',
+            count: 'DRIFT / FLEET ACTION', tactic: 'Right-click a rock to fire at it without changing course. Watch for the gold rocket salvos and the orange mortar windup. The violet gas beyond the belt eats exposed hull.' },
+        blue: [fit('mooring', 1), fit('cairn', 1), fit('sundog', 1), fit('chime', 1), fit('petrel', 1), fit('fulmar', 2)],
+        red: [fit('atlas', 1, { name: 'Long Watch', weapon: 'plasma', reactorType: 'fusion' }), fit('bulwark', 2, { weapon: 'ion', defense: 'shield' }), fit('lancer', 2, { weapon: 'torpedo' }), fit('needle', 3)] },
+    narrows: { map: 'narrows', visibility: 'open', meta: { number: '37', title: 'THE NARROWS', description: 'Outrun the mortar.',
+            detail: 'Your Sundog against a heavier Cairn. Use the center rock to cover your reload. Watch the orange windup before you cross.',
+            count: 'DRIFT / SINGLE SHIP', tactic: 'Press P for direct helm control. Steer with A and D, thrust with W and S, and slide with Q and E. Right-click a boulder to break it. A molten crack means cover is failing.' },
+        blue: [fit('sundog', 1)], red: [fit('cairn', 1)] },
     ebbandrend: { map: 'ebbReach', visibility: 'open', meta: { number: '34', title: 'EBB AND REND', description: 'Hunger returns with the tide.', detail: 'Command a Myriarch, spore stalkers and mandible hunters against a hollow shield fleet. Intrinsic tissue repair never spends biomass; regenerative surges recharge between pressure windows. Fabricating missing anatomy still costs finite carried material.', count: 'NEW / LIVING AGAINST HOLLOW', tactic: 'Watch the green surge reserve in the inspector. Hold reserve for a slow recovery or use Mend now. Stalkers and depleted, wounded maulers make bounded withdrawals and rejoin. Get mandibles onto actual material; inside a field, a shield is not body armor. Severed brainless limbs never recover.' },
         blue: [fit('myriarch', 1, { name: 'The Returning Hunger' }), fit('vesper', 2, { name: 'Second Breath' }), fit('gnath', 6, { name: 'Tide Tooth' })],
         red: [fit('seraph', 1, { name: 'Glass Cathedral' }), fit('lyra', 1, { name: 'Rimlight' }), fit('talon', 4, { name: 'Splinter' }), fit('crescent', 4, { name: 'Silver Eye', weapon: 'ion' })] },

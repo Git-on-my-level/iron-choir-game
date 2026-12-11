@@ -1,17 +1,21 @@
-# IRON CHOIR v0.16.0 · Blackwake
+# IRON CHOIR v0.17.0 · Drift
 
-Open **PLAY.html** in a desktop browser. Choose **Campaign / Blackwake** above the training missions or on the completed tour record. Reload if you have the previous version open.
+Download **PLAY.html** and open it offline. If the game is already open, reload the updated file and choose **Sandbox**. The campaign and training checkpoints stay separate.
 
-## The Evacuation · 01
+## Start with a fight
 
-Four ships, two deployments and a civilian convoy waiting west of the relay. Every ship you commit to the fight is one you may need to bring home.
+- **36 · Breakwater** puts all six new designs in a fleet action. Send a Fulmar in to suppress shields while the mortars charge. Right-click a rock to concentrate fire on it without changing course. A glowing crack means your cover is failing.
+- **37 · The Narrows** pits a Sundog against a Cairn. Press **P** to take the helm, hide behind the center rock during reloads and watch the orange charge before crossing. Use **W/S**, **A/D** and **Q/E** to thrust, turn and strafe.
+- **34 · Ebb and Rend** lets you watch Returning Hunger close on the Cathedral. Try seed 42 with full visibility. In **21 · Twelve Little Suns**, turn the carrier while fighters are leaving.
 
-Hold the gold ring for 30 uncontested seconds before the enemy does. Capturing it pauses the battle and starts a new objective. Get two powered ships inside the western beacon together within 45 seconds. Keep Resolute mobile and armed for the secondary objective. The campaign tracks your best win separately from The First Command.
+## What changed
 
-## Fleet control
+Default captains use the working battery, approach observed hull surfaces and can turn a surviving side bank into the fight. Carrier wings follow moving launch lanes and wait for real obstructions to clear. The outer asteroid belt can be opened just like central cover. Beyond it, violet gas erodes exposed parts, wrecks and mineral debris.
 
-- Pause with **Space**. Shift-click to add ships. Give an order and the map shows it immediately. A new helm order replaces the previous one. **Release helm** leaves targeting and power alone.
-- **Orbit** keeps the bow toward a contact while circling. **Broadside** turns side-on and tries to hold battery range. A damaged ship may be unable to complete either maneuver.
-- At the end of a battle, watch the final effects and inspect the field. **Debrief** or **Space** opens the report when you are ready.
+The six new hulls carry guided salvos, charged mortars or short-range shield suppressors. Three utility packages combine physical modules. In the Foundry, pin a fitting to compare its cost and performance with a second design, then fly the matchup. [Shipyard](docs/SHIPYARD.md) accepts JSON recipes and runs headless trials using the same game.
 
-This is one fixed-seed campaign level. The five training missions and sandbox remain available. The [recorded trials](docs/playtests/2026-12-11-blackwake.md) contain spoilers.
+## What still needs playtesting
+
+In the seed-42 reproduction, the titan landed 13 claw hits by 49 seconds without orders. Fleet-wide friendly collision damage rose from 186 to 198. The separate moving-carrier tests recorded six clean exits in six turning attempts. Neither result guarantees clear passage through a crowded melee. The new designs need more matchups and human playtests.
+
+[Designs and tradeoffs](docs/DRIFT_PACK.md) · [Trial results](docs/playtests/2026-12-11-drift.md) · [Verification](docs/VERIFICATION.md)

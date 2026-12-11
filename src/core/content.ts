@@ -1,6 +1,9 @@
 import { WeaponKind } from './types';
 import { Blueprint, Doctrine, DoctrineId, HullId, PartKind } from './types';
-export const HULLS: Record<HullId, {
+import {DRIFT_BATTERIES, DRIFT_HULLS, MODULE_PACKAGES} from './drift-pack';
+export {DRIFT_HULLS, MODULE_PACKAGES, isModulePackage} from './drift-pack';
+
+export interface HullDefinition {
     name: string;
     nx: number;
     ny: number;
@@ -10,7 +13,8 @@ export const HULLS: Record<HullId, {
     tag: string; cell?:number; guns?:number; station?:boolean; shape?:'crescent'|'fork'|'diamond'|'ring'|'carrier'|'core'|'arthropod'|'polyp'|'medusa'|'mantle'|'ray'; description?:string;
     drive?:{thrust:number;turn:number;demand:number;mass:number};
     anatomy?:{brain:{x:number;y:number};repairMultiplier:number;biomass:number}; defaults?:Partial<Blueprint>;
-}> = {
+}
+export const HULLS: Record<HullId, HullDefinition> = {
     saros:{name:'Saros',nx:43,ny:19,bays:4,engine:6,cost:16000,tag:'LANCE DESTROYER',cell:14,guns:4,shape:'fork',drive:{thrust:1.8,turn:2.2,demand:1.45,mass:1.3},description:'A slender twin-spar gunship. Wind up focused lances, hold a real firing solution, then displace. Fragile spars punish careless charges.',defaults:{weapon:'lance',utility:'firecontrol',doctrine:'siege',batteryLayout:'axial',reactorType:'fusion',engine:1.4}},
     moraine:{name:'Moraine',nx:53,ny:29,bays:5,engine:7,cost:46000,tag:'SIEGE ARSENAL',cell:21,guns:6,shape:'diamond',drive:{thrust:2,turn:2,demand:1.6,mass:1.4},description:'A hollow siege frame with deep-penetrating sabot accelerators. Slow heavy rounds punish large targets; fighters can exploit the reload.',defaults:{weapon:'sabot',utility:'firecontrol',doctrine:'siege',batteryLayout:'axial',reactorType:'fusion',armorLayers:2,engine:1.5}},
     hospice:{name:'Hospice',nx:37,ny:31,bays:4,engine:5,cost:18000,tag:'REPAIR TENDER',cell:14,guns:2,shape:'diamond',drive:{thrust:2,turn:2,demand:1.4,mass:1.3},description:'A mobile maintenance lattice. Finite nanoforge charges restore allied surviving parts through clear, short-range service corridors. No resurrection or replenishment.',defaults:{weapon:'beam',utility:'nanoforge',doctrine:'triage',batteryLayout:'axial',reactorType:'fusion',engine:1.6,armor:1.2}},
@@ -42,7 +46,8 @@ export const HULLS: Record<HullId, {
     sovereign: {name:'Sovereign', nx:91, ny:39, bays:10, engine:12, cost:780000, tag:'DREADNOUGHT', cell:84, guns:20},
     wayfarer: {name:'Wayfarer', nx:61, ny:49, bays:8, engine:0, cost:380000, tag:'SMALL STATION', cell:126, guns:24, station:true},
     orison: {name:'Orison Basilica',nx:121,ny:91,bays:12,engine:0,cost:2600000,tag:'HABITAT FORTRESS',cell:280,guns:40,station:true},
-    district: {name:'Arcology district', nx:45, ny:29, bays:6, engine:0, cost:190000, tag:'STATION SECTOR', cell:140, guns:12, station:true}
+    district: {name:'Arcology district', nx:45, ny:29, bays:6, engine:0, cost:190000, tag:'STATION SECTOR', cell:140, guns:12, station:true},
+    ...DRIFT_HULLS
 };
 
 export const DEFAULT_POWER = { engines: .34, weapons: .4, shields: .26 };
@@ -68,14 +73,20 @@ export const DOCTRINES: Record<DoctrineId, Doctrine> = {
     sentry: { id: 'sentry', name: 'Hold the line', range: .85, aggression: 0, retreat: 0, orbit: 0, leash: 0, focus: 'center', approach: { engines: .15, weapons: .5, shields: .35 }, attack: { engines: .08, weapons: .57, shields: .35 }, withdraw: { engines: .1, weapons: .55, shields: .35 } }
 };
 
-export const PARTS: Record<PartKind, {
+export interface PartDefinition {
     label: string;
     hp: number;
     mass: number;
     demand: number;
     output: number;
     color: string;
-}> = {
+}
+function batteryColumn<K extends 'profile'|'part'>(key:K) {
+    type Columns = {[Id in keyof typeof DRIFT_BATTERIES]:typeof DRIFT_BATTERIES[Id][K]};
+    return Object.fromEntries(Object.entries(DRIFT_BATTERIES).map(([id,entry])=>[id,entry[key]])) as Columns;
+}
+export const DRIFT_WEAPONS = batteryColumn('profile');
+export const PARTS: Record<PartKind, PartDefinition> = {
     lance:{label:'Focused lance',hp:52,mass:10,demand:105,output:0,color:'#bceaff'},
     sabot:{label:'Siege accelerator',hp:72,mass:15,demand:76,output:0,color:'#ffca9b'},
     flechette:{label:'Flechette fan',hp:44,mass:6,demand:40,output:0,color:'#d8efb4'},
@@ -115,7 +126,8 @@ export const PARTS: Record<PartKind, {
     scanner: { label: 'Deep-scan array', hp: 32, mass: 5, demand: 24, output: 0, color: '#9ed2ff' },
     cargo: { label: 'Mission cargo vault', hp: 200, mass: 28, demand: 0, output: 0, color: '#d6b877' },
     bomb: {label:'Breach-bomb bay',hp:40,mass:11,demand:28,output:0,color:'#ffbc85'},
-    anchor: {label:'Structural anchor',hp:1200,mass:120,demand:0,output:0,color:'#7ba99e'}
+    anchor: {label:'Structural anchor',hp:1200,mass:120,demand:0,output:0,color:'#7ba99e'},
+    ...batteryColumn('part')
 };
 
 /** Delivery and effect traits are content, not branches on weapon names. */
@@ -124,6 +136,8 @@ export interface WeaponDefinition {
  penetration:number;shieldFactor:number;armorFactor:number;splash:number;turnRate:number;color:string;
  delivery?:'beam'|'projectile'|'contact';guided?:boolean;interceptable?:boolean;damageType?:'kinetic'|'energy';
  pattern?:{count:number;spacing:number;jitter:number};windup?:number;drainFactor?:number;shieldDisruption?:number;
+ /** Portion of the remaining impact budget dispersed to nearby surviving parts. */
+ splashShare?:number;
  reachCurve?:'fan'|'bomb';premium?:number;
  /** Articulated contact hardware need not traverse like a heavy gun turret. */
  traverse?:number; traverseScaling?:number; contactSweep?:{rays:number;arc:number};
@@ -144,7 +158,8 @@ export const WEAPONS:Record<WeaponKind,WeaponDefinition> = {
     missile: {guided:true,interceptable:true,premium:.05, label: 'Guided missiles', description: 'Mobile long-range attack. Tracking needs fresh shared contacts; vulnerable to point defense.', range: 950, speed: 210, damage: 110, cooldown: 4.5, arc: 3.14, penetration: 0, shieldFactor: 1, armorFactor: .72, splash: 25.6, turnRate: 2.2, color: '#ffe5ac' },
     plasma: {damageType:'energy',premium:.12, label: 'Plasma accelerator', description: '2.2× shield drain, weak against armor. Slow unguided bolts; high power demand.', range: 640, speed: 310, damage: 65, cooldown: 2.1, arc: 1.6, penetration: 0, shieldFactor: 2.2, armorFactor: .38, splash: 0, turnRate: 0, color: '#d29cff' },
     torpedo: {guided:true,interceptable:true,premium:.15, label: 'Siege torpedoes', description: 'Heavy local blast. Slow reload and turn; dodge or intercept them before impact.', range: 1150, speed: 135, damage: 230, cooldown: 9, arc: 1.35, penetration: 0, shieldFactor: .85, armorFactor: .92, splash: 39, turnRate: .58, color: '#ffb875' },
-    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' }
+    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' },
+    ...DRIFT_WEAPONS
 };
 
 export function isWeapon(kind: string): kind is WeaponKind { return Object.prototype.hasOwnProperty.call(WEAPONS, kind); }
@@ -165,7 +180,8 @@ export const UTILITIES = {
     standard: { label: 'Standard systems', description: 'No additional utility mass or power demand.', cost: 0 },
     repair: { label: 'Repair fabricators', description: 'Finite material repairs surviving damaged parts on this hull. Cannot replace a destroyed part. Draws shared utility power.', cost: 150 },
     scanner: { label: 'Deep-scan arrays', description: 'Powered long-range observation. Fragile, heavier, and competing for utility power; does not bypass occlusion.', cost: 120 },
-    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 }
+    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 },
+    ...MODULE_PACKAGES
 };
 
 export const FITTINGS: {name: string; hint: string; blueprint: Blueprint}[] = [];
@@ -255,3 +271,9 @@ for(const hull of ['gnath','vesper','bastionleaf','myriarch'] as const)FITTINGS.
 for (const hull of ['saros','moraine','hospice','bellwether','censer','veilfin'] as const) {
     FITTINGS.push({name: HULLS[hull].name+' / Counterpoint', hint: HULLS[hull].description!, blueprint: blueprint(hull)});
 }
+
+export const DRIFT_FITTINGS = (Object.keys(DRIFT_HULLS) as (keyof typeof DRIFT_HULLS)[]).map(id=>{
+    const h=DRIFT_HULLS[id];
+    return {name:h.name+' / '+h.tag, hint:h.description, blueprint:blueprint(id)};
+});
+FITTINGS.push(...DRIFT_FITTINGS);

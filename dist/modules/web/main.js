@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const asteroids_1 = require("../core/asteroids");
+const outskirts_1 = require("./outskirts");
 const tactical_hud_1 = require("./tactical-hud");
 const command_tour_1 = require("./command-tour");
 const reporting_1 = require("../core/reporting");
@@ -207,6 +209,14 @@ class GameApp {
         }
         else
             count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
+        // An accepted attack supersedes a break-rock order on either mouse button.
+        // Let the mission select the contact, without pinning a stale ID over later orders.
+        if (count && target && ['engage', 'orbit', 'broadside', 'flank', 'strike', 'ram'].includes(kind)) {
+            const switching = ships.filter(ship => (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission?.target === target &&
+                (0, asteroids_1.liveRock)(this.world, (0, permissions_1.winningIntent)(this.world, ship, 'targeting')?.target));
+            if (switching.length)
+                this.order({ type: 'target', ships: switching.map(ship => ship.id), focus: 'center' }, 'player', false);
+        }
         this.view.pending = undefined;
         this.renderUI();
         if (count && !this.world.paused)
@@ -552,11 +562,27 @@ class GameApp {
                     this.issueMission(kind, hit?.id);
                 return;
             }
+            const rock = !hit && this.world.terrain.find(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 &&
+                (0, math_1.dist)(point, t) <= t.radius && (0, tiles_1.segmentPolygon)(point, point, (0, asteroids_1.rockPolygon)(t)) !== undefined);
             if (s.button === 2) {
-                if (hit && hit.team === 1 && !hit.neutral)
+                if (hit && hit.team === 1 && !hit.neutral) {
                     this.issueMission('engage', hit.id);
+                }
+                else if (rock) {
+                    const ships = this.selected().map(ship => ship.id);
+                    if (!ships.length) {
+                        (0, dom_1.toast)('Select ships to fire on this rock.');
+                        return;
+                    }
+                    if (this.order({ type: 'target', ships, target: rock.id, duration: 18, note: 'Break asteroid' }).ok)
+                        (0, dom_1.toast)('Break rock · 18 s priority for guns in range and arc. Course unchanged.');
+                }
                 else
                     this.issueMission('move', undefined, point);
+                return;
+            }
+            if (rock) {
+                (0, dom_1.toast)('Asteroid · ' + Math.ceil(100 * (rock.hp ?? 1) / (rock.maxHp ?? 1)) + '% intact · Right-click to fire');
                 return;
             }
             if (hit?.neutral) {
@@ -593,7 +619,7 @@ class GameApp {
                 this.focus();
             }
         });
-        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = Math.min(c.width / this.world.width, c.height / this.world.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
+        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
     }
     pick(x, y) {
         const p = this.renderer.toWorld(x, y);
@@ -1017,6 +1043,9 @@ class GameApp {
         (0, dom_1.$)('aftermath').classList.toggle('hidden', !finished || this.modalOpen);
         if (!finished)
             (0, dom_1.$)('outcome-marker').classList.add('hidden');
+        const warning = (0, outskirts_1.stormWarning)(w, this.view.selected);
+        (0, dom_1.$)('storm-warning').textContent = warning;
+        (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
         (0, dom_1.$)('break-away').disabled = !this.selected().length;

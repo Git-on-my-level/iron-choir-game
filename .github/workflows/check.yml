@@ -24,6 +24,9 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Exercise tour controls and capture playtest screens
         run: python tests/first_command_browser.py
+      - name: Exercise ship comparisons, asteroid fire and the outer storm
+        if: success() || failure()
+        run: python tests/drift_browser.py
       - run: npm run check
         if: success() || failure()
       - name: Audit the complete tour and source-only reproduction
@@ -31,7 +34,12 @@ jobs:
           node scripts/first-command-study.cjs > test-results/first-command-study.json
           node scripts/blackwake-study.cjs > test-results/blackwake-study.json
           node scripts/helm-study.cjs > test-results/helm-study.json
+          node scripts/pursuit-study.cjs > test-results/pursuit-study.json
+          node scripts/decks-study.cjs > test-results/decks-study.json
+          node scripts/drift-study.cjs > test-results/drift-study.json
           npm run verify:rebuild
+      - name: Check unassisted encounters through one minute or a declared result
+        run: node scripts/soak.cjs --seconds=60 --scenarios=ebbandrend,carrier,breakwater,narrows,counterpoint --name=drift-soak
       - name: Check that the committed offline build matches source
         run: |
           cmp PLAY.html dist/index.html
