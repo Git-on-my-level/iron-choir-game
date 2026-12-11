@@ -1,0 +1,635 @@
+{
+  "build": {
+    "version": "0.16.0",
+    "sourceHash": "11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092",
+    "artifactHash": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c"
+  },
+  "runtime": "v24.12.0",
+  "studyHash": "a9e2a12bdd184f8f6f586aa02e959e20cee306d9049ae8687bae6c36b9cfb5a6",
+  "method": "Fixed seed. Individual moves to the objective center at tick zero and, where specified, at relay capture. Other ships under captain control. Progress arrays show blue then red, in seconds. No lab interventions.",
+  "runs": [
+    {
+      "plan": "line",
+      "seed": 73,
+      "orders": [],
+      "tick": 2731,
+      "seconds": 91.03333333333333,
+      "audits": 93,
+      "firstContestTick": 101,
+      "contestedTicks": 1741,
+      "deadline": 120,
+      "peak": [
+        0,
+        30
+      ],
+      "final": [
+        0,
+        30
+      ],
+      "ended": true,
+      "winner": 1,
+      "result": "relay lost",
+      "flagshipOperational": false,
+      "shots": 165,
+      "hits": 589,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Returning to operation envelope"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Sweeping operation center for contact"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 4,
+          "engines": 3,
+          "reason": "Returning to operation envelope"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 0,
+          "engines": 1,
+          "reason": "Returning to operation envelope"
+        }
+      ]
+    },
+    {
+      "plan": "flank",
+      "seed": 73,
+      "orders": [],
+      "tick": 1133,
+      "seconds": 37.766666666666666,
+      "audits": 39,
+      "firstContestTick": 185,
+      "contestedTicks": 144,
+      "deadline": 120,
+      "peak": [
+        0,
+        30
+      ],
+      "final": [
+        0,
+        30
+      ],
+      "ended": true,
+      "winner": 1,
+      "result": "relay lost",
+      "flagshipOperational": false,
+      "shots": 136,
+      "hits": 326,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Shield interposition · protecting Kestrel"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 4,
+          "engines": 3,
+          "reason": "Closing to firing envelope · 547 m"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 2,
+          "engines": 3,
+          "reason": "Matching velocity / holding range · 1070 m"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 0,
+          "engines": 1,
+          "reason": "Shield interposition · protecting Ember"
+        }
+      ]
+    },
+    {
+      "plan": "line",
+      "seed": 73,
+      "orders": [
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b2"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b4"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        }
+      ],
+      "tick": 1156,
+      "seconds": 38.53333333333333,
+      "audits": 40,
+      "firstContestTick": 114,
+      "contestedTicks": 166,
+      "deadline": 120,
+      "peak": [
+        0,
+        30
+      ],
+      "final": [
+        0,
+        30
+      ],
+      "ended": true,
+      "winner": 1,
+      "result": "relay lost",
+      "flagshipOperational": false,
+      "shots": 89,
+      "hits": 114,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Shield interposition · protecting Kestrel"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 4,
+          "engines": 3,
+          "reason": "Matching velocity / holding range · 1023 m"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 0,
+          "engines": 0,
+          "reason": "Passive wreck · no powered active systems"
+        }
+      ]
+    },
+    {
+      "plan": "flank",
+      "seed": 73,
+      "orders": [
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b2"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b4"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 2185,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b2"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": -1200,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 2185,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b4"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": -1200,
+                "y": 0
+              }
+            }
+          }
+        }
+      ],
+      "tick": 2544,
+      "seconds": 84.8,
+      "audits": 87,
+      "firstContestTick": 104,
+      "contestedTicks": 1182,
+      "captureTick": 2185,
+      "arrived": 2,
+      "required": 2,
+      "deadline": 117.83333333333333,
+      "peak": [
+        30,
+        0.16666666666666666
+      ],
+      "final": [
+        30,
+        0
+      ],
+      "ended": true,
+      "winner": 0,
+      "result": "escort assembled",
+      "flagshipOperational": false,
+      "shots": 165,
+      "hits": 177,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 0,
+          "engines": 0,
+          "reason": "Passive wreck · no powered active systems"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 2,
+          "engines": 3,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Shield interposition · protecting Ember"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 0,
+          "engines": 1,
+          "reason": "No motion or weapon capability"
+        }
+      ]
+    },
+    {
+      "plan": "line",
+      "seed": 73,
+      "orders": [
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        }
+      ],
+      "tick": 3461,
+      "seconds": 115.36666666666666,
+      "audits": 118,
+      "firstContestTick": 100,
+      "contestedTicks": 665,
+      "captureTick": 2111,
+      "arrived": 0,
+      "required": 2,
+      "deadline": 115.36666666666666,
+      "peak": [
+        30,
+        12.766666666666632
+      ],
+      "final": [
+        30,
+        0
+      ],
+      "ended": true,
+      "winner": 1,
+      "result": "rendezvous missed",
+      "flagshipOperational": true,
+      "shots": 241,
+      "hits": 571,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 4,
+          "engines": 2,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 2,
+          "engines": 3,
+          "reason": "Returning to operation envelope"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 4,
+          "engines": 3,
+          "reason": "Returning to operation envelope"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 1,
+          "engines": 1,
+          "reason": "Returning to operation envelope"
+        }
+      ]
+    },
+    {
+      "plan": "line",
+      "seed": 73,
+      "orders": [
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 2111,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": -1200,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 2111,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b2"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": -1200,
+                "y": 0
+              }
+            }
+          }
+        }
+      ],
+      "tick": 2450,
+      "seconds": 81.66666666666667,
+      "audits": 84,
+      "firstContestTick": 100,
+      "contestedTicks": 665,
+      "captureTick": 2111,
+      "arrived": 2,
+      "required": 2,
+      "deadline": 115.36666666666666,
+      "peak": [
+        30,
+        12.766666666666632
+      ],
+      "final": [
+        30,
+        0
+      ],
+      "ended": true,
+      "winner": 0,
+      "result": "escort assembled",
+      "flagshipOperational": true,
+      "shots": 191,
+      "hits": 540,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 4,
+          "engines": 2,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 2,
+          "engines": 3,
+          "reason": "Waypoint reached; holding"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 4,
+          "engines": 3,
+          "reason": "Matching velocity / holding range · 992 m"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 1,
+          "engines": 1,
+          "reason": "Controlled orbit · 270 m"
+        }
+      ]
+    },
+    {
+      "plan": "line",
+      "seed": 73,
+      "orders": [
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b2"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b3"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b4"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 0,
+                "y": 0
+              }
+            }
+          }
+        }
+      ],
+      "tick": 3600,
+      "seconds": 120,
+      "audits": 121,
+      "firstContestTick": 119,
+      "contestedTicks": 2313,
+      "deadline": 120,
+      "peak": [
+        27.833333333333876,
+        11.133333333333304
+      ],
+      "final": [
+        22.266666666667525,
+        11.133333333333304
+      ],
+      "ended": true,
+      "winner": 1,
+      "result": "relay timeout",
+      "flagshipOperational": false,
+      "shots": 199,
+      "hits": 290,
+      "originalBodies": [
+        {
+          "id": "b1",
+          "name": "Resolute",
+          "guns": 0,
+          "engines": 2,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b2",
+          "name": "Ember",
+          "guns": 0,
+          "engines": 3,
+          "reason": "Transiting to assigned waypoint"
+        },
+        {
+          "id": "b3",
+          "name": "Kestrel",
+          "guns": 0,
+          "engines": 0,
+          "reason": "Passive wreck · no powered active systems"
+        },
+        {
+          "id": "b4",
+          "name": "Wisp",
+          "guns": 0,
+          "engines": 0,
+          "reason": "No motion or weapon capability"
+        }
+      ]
+    }
+  ]
+}

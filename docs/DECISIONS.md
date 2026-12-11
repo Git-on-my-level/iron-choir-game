@@ -19,3 +19,15 @@ The [command trials](playtests/2026-12-11-orders.md) showed that a single order 
 The host owns a validated local checkpoint. Store roster choices, two repair kits, flagship armor fractions and completion times. Each sortie creates a fresh world. The yard restores essential systems and at least 40% per armor plate to keep the next battle playable. Broken Line then applies its own physical damage. Won sorties commit inventory once. A retry reuses its starting inventory. Mission fitting replaces free Foundry mutations and sensor overrides during a tour. The sandbox retains those tools.
 
 For escort movement, remove stacked sidesteps when a requested velocity alone predicts a conflict with the anchor’s own mobile screen. Keep braking, real momentum and material collision rules. The matched [arrival trials and limitations](playtests/2026-12-11-first-command.md) justify this narrow change.
+
+## 2026-12-11 · Show accepted orders and preserve the final moment
+
+After the [first human tour](playtests/2026-12-11-v015-player-feedback.md), show winning player orders immediately through the existing authority system. One movement order replaces another. Keep targeting and power independent. Use dated contacts for enemy markers. Draw orders as instructions, since thrust, collision avoidance and damage can change the path.
+
+Give Orbit sustained tangential motion and bow tracking. Give Broadside a side-on heading and range control. Both use normal propulsion, power and firing constraints. The [paired trials](playtests/2026-12-11-blackwake.md) compare motion with and without live fire.
+
+Freeze the result and commit the checkpoint once. Animate copies of the remaining effects and mark a lost cargo vault even when its carrier survives. The player chooses when to open the report.
+
+## 2026-12-11 · Make Blackwake a separate operation
+
+The five-mission checkpoint already encodes completion, fitting costs and wear. Preserve it and give Blackwake its own best record. Test one fixed battlefield with two deployments. Extend relay control with an optional timed rendezvous so other encounters can reuse it. Keep damage, momentum, surviving ships and contact history through the change of objective. The browser pauses at capture to let the player respond.

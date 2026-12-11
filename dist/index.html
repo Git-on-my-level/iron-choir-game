@@ -185,7 +185,7 @@
  body:not(.campaign-battle) .pause-state{top:140px}
  #aftermath{width:calc(100% - 24px);gap:10px}
 }
-</style><meta name="iron-choir-source" content="bde9c4bab1b6ddf7fe5701de838b9fe1d1febc0610c98584b0d486d3bcacd10b"></head>
+</style><meta name="iron-choir-source" content="11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.16.0</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -8524,12 +8524,12 @@ function readRecord() {
     try {
         const r = JSON.parse(localStorage.getItem(recordKey) || 'null');
         if (r && ['line', 'flank'].includes(r.plan) && Number.isFinite(r.time) && r.time > 0 &&
-            r.time <= blackwake_1.blackwakeRules.deadline + 1 && typeof r.intact === 'boolean')
+            r.time <= blackwake_1.blackwakeRules.deadline + blackwake_1.blackwakeRules.rendezvous.seconds + 1 && typeof r.intact === 'boolean')
             return r;
     }
     catch { /* Storage is optional when playing a local file. */ }
 }
-// The briefing plots only friendly launch positions and the public relay.
+// The briefing plots only friendly launch positions and public objectives.
 function chart(plan) {
     const scale = .158, x0 = 267, y0 = 111;
     const ships = (0, blackwake_1.blackwakePositions)(plan).map(({ name, x, y }) => {
@@ -8543,6 +8543,11 @@ function chart(plan) {
       <path d="M31.6 0H0V31.6" fill="none" stroke="#76bdd8" stroke-opacity=".16"/></pattern>
       <radialGradient id="bw-glow"><stop stop-color="#ffc273" stop-opacity=".23"/><stop offset="1" stop-color="#ffc273" stop-opacity="0"/></radialGradient></defs>
       <rect width="430" height="285" fill="url(#bw-grid)"/>
+      <g transform="translate(${x0 + blackwake_1.blackwakeRules.rendezvous.point.x * scale} ${y0 + blackwake_1.blackwakeRules.rendezvous.point.y * scale})" stroke="#92c9dd" fill="none">
+        <circle r="${blackwake_1.blackwakeRules.rendezvous.radius * scale}" stroke-dasharray="4 5" opacity=".45"/>
+        <path d="M-6 0H6M0-6V6M0 57V82" opacity=".7"/>
+        <text y="98" stroke="none" fill="#a3d3e6" text-anchor="middle" letter-spacing="2">CONVOY</text>
+      </g>
       <g transform="translate(${x0} ${y0})" stroke="#ebc584" fill="none">
         <circle r="98" stroke="none" fill="url(#bw-glow)"/><circle r="${scale * blackwake_1.blackwakeRules.radius}" stroke-width="1.5"/>
         <circle r="${scale * blackwake_1.blackwakeRules.radius + 6}" opacity=".45" stroke-dasharray="2 5"/>
@@ -8571,7 +8576,7 @@ class Campaign {
           <p class="fc-goal">Open a corridor for the last civilian convoy.</p>
           <p>The eastern pickets are closing on the relay. Get a powered ship inside the gold ring and hold it for ${blackwake_1.blackwakeRules.duration} uncontested seconds. Beat the enemy to full control within ${blackwake_1.blackwakeRules.deadline} seconds.</p><p>Then bring two powered ships to the western beacon together. You have ${blackwake_1.blackwakeRules.rendezvous.seconds} seconds once the relay opens.</p>
           <div class="fc-hint"><b>Secondary objective</b>Keep Resolute mobile and armed for the return trip.</div>
-          <p class="fc-small">${best ? `Best victory · ${planName(best.plan)} · ${best.time.toFixed(1)} s · ${best.intact ? 'Both objectives' : 'Relay only'}` : 'Resolute and Ember carry the heavy guns. Kestrel delivers torpedoes. Wisp scouts with a beam battery.'}</p>
+          <p class="fc-small">${best ? `Best victory · ${planName(best.plan)} · ${best.time.toFixed(1)} s · ${best.intact ? 'Both objectives' : 'Convoy escorted'}` : 'Resolute and Ember carry the heavy guns. Kestrel delivers torpedoes. Wisp scouts with a beam battery.'}</p>
          </section>
          <section class="fc-dock"><div class="fc-id"><b>DEPLOYMENT</b><span>4 SHIPS &nbsp; / &nbsp; SEED ${blackwake_1.blackwakeRules.seed}</span></div>
           <div id="bw-chart"></div>
@@ -9089,7 +9094,7 @@ class GameApp {
         this.renderTutorial();
         this.bridge.pendingReceipts = [];
     }
-    order(order, actor = 'player') {
+    order(order, actor = 'player', refresh = true) {
         if (this.tour.active?.report)
             return { ok: false, applied: [], rejected: [], status: 'rejected', tick: this.world.tick, message: 'Battle complete' };
         const result = (0, permissions_2.issue)(this.world, actor, order);
@@ -9098,7 +9103,8 @@ class GameApp {
         else {
             if (actor === 'player')
                 this.observed.add(order.type === 'mission' ? order.mission.kind : order.type);
-            this.renderUI();
+            if (refresh)
+                this.renderUI();
         }
         return result;
     }
@@ -9120,7 +9126,7 @@ class GameApp {
         if (!target && (kind === 'orbit' || kind === 'broadside' || kind === 'flank' || kind === 'strike')) {
             for (const ship of ships) {
                 const contact = (0, tactical_hud_1.combatTarget)(this.world, ship);
-                count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }).applied.length;
+                count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }, 'player', false).applied.length;
             }
         }
         else if (kind === 'move' && point && ships.length > 1) {
@@ -9128,13 +9134,12 @@ class GameApp {
             // Use one spacing for the entire group. Per-ship scaling made mixed-size slots overlap.
             // Bounding diameter leaves turning clearance, not only static hull clearance.
             const spacing = Math.max(85, ...ships.map(s => s.radius * 2 + 32));
-            ships.forEach((s, i) => { count += this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }).applied.length; });
+            ships.forEach((s, i) => { count += this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }, 'player', false).applied.length; });
         }
         else
-            count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }).applied.length;
+            count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
         this.view.pending = undefined;
-        if (this.world.paused)
-            (0, tactical_hud_1.drawPausePlan)(this);
+        this.renderUI();
         if (count && !this.world.paused)
             this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
     }
@@ -12294,7 +12299,7 @@ function drawPausePlan(app) {
             plans.length ? `${plans.length} fleet order${plans.length === 1 ? '' : 's'} plotted` : 'Select ships and issue orders before resuming';
     const rally = app.tour.active?.plan && w.objective?.kind === 'rendezvous';
     (0, dom_1.$)('pause-plan').textContent = label || (rally ? 'Relay secured · Rally two ships west' : caption);
-    (0, dom_1.$)('pause-detail').textContent = !label && rally ? caption : !label && common ? cues[p.kind] || '' : '';
+    (0, dom_1.$)('pause-detail').textContent = !label && rally ? (selected.size < 2 ? 'Shift-click a second ship, then Join convoy' : caption) : !label && common ? cues[p.kind] || '' : '';
     (0, dom_1.$)('clear-plan').classList.toggle('hidden', !p || !!label);
     for (const button of Array.from(document.querySelectorAll('[data-order]'))) {
         const active = app.view.pending || (common ? p.kind : '');

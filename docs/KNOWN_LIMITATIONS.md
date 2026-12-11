@@ -1,4 +1,4 @@
-# Known limitations — v0.15
+# Known limitations — v0.16
 
 Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and evidence.
 
@@ -15,6 +15,8 @@ Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and eviden
 **Physics and performance.** Crumpling is discrete material failure and fragmentation, not continuous soft-body bending. Ordinary weapon/contact physics remains enabled in large fights. Late fragmentation, large contact graphs and many active weapons remain stress cases. Requested 10× is best-effort; achieved speed is displayed. This pass adds opt-in development audits and correctness fixes, not a performance claim or a named-device frame-rate target. Stable traffic slots and right-of-way reduce deadlock, not all friendly collisions.
 
 **Observation and geometry.** Final collisions and shots use material, while some target and traffic estimates remain conservative envelopes. Contact approach cost uses instantaneous observed motion, not future enemy intent. Hidden damage is not refreshed from live truth. Old path/assault/salvage limitations remain; new role adapters do not create a general moving-obstacle path planner.
+
+**Campaign limits.** Blackwake is one fixed-seed level with two starting formations. The convoy is represented by its rendezvous beacon. The record stores a best victory, without a mid-battle save. Formation moves use separate slots. An individual command to each ship can produce a different outcome from moving the group. Displayed orders are intentions, and collisions, missing hardware, lost contacts or power limits can prevent execution. The aftermath continues visual effects only. Use the same runtime for timing comparisons.
 
 **Tour limits.** Five fixed seeds, one persistent fitting and a fixed final budget. The yard restores systems and replaces lost armor at reduced strength. The underlying scenario export omits tour wear and scripted starting damage. Keep the separate Report checkpoint for reproduction. Browser storage can be unavailable, isolated by file path or cleared. Use one tab per tour because the last write wins. No mid-sortie persistence or cross-device sync. Combat missions without a deadline can stall if neither side can finish the fight. Reopen Mission to plan a new deployment.
 

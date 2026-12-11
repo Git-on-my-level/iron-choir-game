@@ -163,7 +163,7 @@ class GameApp {
         this.renderTutorial();
         this.bridge.pendingReceipts = [];
     }
-    order(order, actor = 'player') {
+    order(order, actor = 'player', refresh = true) {
         if (this.tour.active?.report)
             return { ok: false, applied: [], rejected: [], status: 'rejected', tick: this.world.tick, message: 'Battle complete' };
         const result = (0, permissions_2.issue)(this.world, actor, order);
@@ -172,7 +172,8 @@ class GameApp {
         else {
             if (actor === 'player')
                 this.observed.add(order.type === 'mission' ? order.mission.kind : order.type);
-            this.renderUI();
+            if (refresh)
+                this.renderUI();
         }
         return result;
     }
@@ -194,7 +195,7 @@ class GameApp {
         if (!target && (kind === 'orbit' || kind === 'broadside' || kind === 'flank' || kind === 'strike')) {
             for (const ship of ships) {
                 const contact = (0, tactical_hud_1.combatTarget)(this.world, ship);
-                count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }).applied.length;
+                count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }, 'player', false).applied.length;
             }
         }
         else if (kind === 'move' && point && ships.length > 1) {
@@ -202,13 +203,12 @@ class GameApp {
             // Use one spacing for the entire group. Per-ship scaling made mixed-size slots overlap.
             // Bounding diameter leaves turning clearance, not only static hull clearance.
             const spacing = Math.max(85, ...ships.map(s => s.radius * 2 + 32));
-            ships.forEach((s, i) => { count += this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }).applied.length; });
+            ships.forEach((s, i) => { count += this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }, 'player', false).applied.length; });
         }
         else
-            count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }).applied.length;
+            count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
         this.view.pending = undefined;
-        if (this.world.paused)
-            (0, tactical_hud_1.drawPausePlan)(this);
+        this.renderUI();
         if (count && !this.world.paused)
             this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
     }

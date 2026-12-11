@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.16.0 · Blackwake · 2026-12-11
+
+Added a two-phase evacuation battle, alternative deployments and a local best record. Paused orders now appear on the map as soon as they are accepted. Orbit and Broadside use different movement, heading and power requests. Mission endings preserve the battlefield until the player opens the debrief. Added [player feedback](docs/playtests/2026-12-11-v015-player-feedback.md), [measured outcomes](docs/playtests/2026-12-11-blackwake.md) and regression coverage.
+
 ## 0.15.0 · The First Command · 2026-12-11
 
 Added five linked sorties, local checkpoints, same-seed retries, persistent armor wear, limited repairs, refits, captain selection, a fleet budget and sampled debriefs. Improved waypoint arrival under escort pressure. Added focused mechanics tests, browser flow coverage and [paired deployment evidence](docs/playtests/2026-12-11-first-command.md).
@@ -53,6 +57,10 @@ Reusable capability/role/progress/motion/power layers; mount-relative committed 
 Free-facing physical gun sockets; independent close-defense target selection; real traverse and material-safe muzzle checks; primary-only focus semantics; local timed ion shield suppression and useful support telemetry. Protected interior carrier launches with swept exits, heading stabilization and post-departure muster. Powered reciprocal grapples, Mule fitting, observation-scoped Push command and fifth captain example. New finite-defender/infinite-external-attacker siege and wreck-impact proving ground. Earlier braking, material-aware friendly routing, School opening separation and a fix for charted station voids obscured by coarse-contact avoidance. Per-refresh earned geometry cache. 369 managed-environment checks passed; optional multi-minute measurements disclose late-fragmentation slowdown and incomplete final overrun. See current release notes and verification; earlier counts below are historical.
 
 # Changelog
+
+## 0.16.0 · Blackwake · 2026-12-11
+
+Added a two-phase evacuation battle, alternative deployments and a local best record. Paused orders now appear on the map as soon as they are accepted. Orbit and Broadside use different movement, heading and power requests. Mission endings preserve the battlefield until the player opens the debrief. Added [player feedback](docs/playtests/2026-12-11-v015-player-feedback.md), [measured outcomes](docs/playtests/2026-12-11-blackwake.md) and regression coverage.
 
 ## 0.7.0 — Through the Breach
 

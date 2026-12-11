@@ -13,12 +13,12 @@ function readRecord() {
     try {
         const r = JSON.parse(localStorage.getItem(recordKey) || 'null');
         if (r && ['line', 'flank'].includes(r.plan) && Number.isFinite(r.time) && r.time > 0 &&
-            r.time <= blackwake_1.blackwakeRules.deadline + 1 && typeof r.intact === 'boolean')
+            r.time <= blackwake_1.blackwakeRules.deadline + blackwake_1.blackwakeRules.rendezvous.seconds + 1 && typeof r.intact === 'boolean')
             return r;
     }
     catch { /* Storage is optional when playing a local file. */ }
 }
-// The briefing plots only friendly launch positions and the public relay.
+// The briefing plots only friendly launch positions and public objectives.
 function chart(plan) {
     const scale = .158, x0 = 267, y0 = 111;
     const ships = (0, blackwake_1.blackwakePositions)(plan).map(({ name, x, y }) => {
@@ -32,6 +32,11 @@ function chart(plan) {
       <path d="M31.6 0H0V31.6" fill="none" stroke="#76bdd8" stroke-opacity=".16"/></pattern>
       <radialGradient id="bw-glow"><stop stop-color="#ffc273" stop-opacity=".23"/><stop offset="1" stop-color="#ffc273" stop-opacity="0"/></radialGradient></defs>
       <rect width="430" height="285" fill="url(#bw-grid)"/>
+      <g transform="translate(${x0 + blackwake_1.blackwakeRules.rendezvous.point.x * scale} ${y0 + blackwake_1.blackwakeRules.rendezvous.point.y * scale})" stroke="#92c9dd" fill="none">
+        <circle r="${blackwake_1.blackwakeRules.rendezvous.radius * scale}" stroke-dasharray="4 5" opacity=".45"/>
+        <path d="M-6 0H6M0-6V6M0 57V82" opacity=".7"/>
+        <text y="98" stroke="none" fill="#a3d3e6" text-anchor="middle" letter-spacing="2">CONVOY</text>
+      </g>
       <g transform="translate(${x0} ${y0})" stroke="#ebc584" fill="none">
         <circle r="98" stroke="none" fill="url(#bw-glow)"/><circle r="${scale * blackwake_1.blackwakeRules.radius}" stroke-width="1.5"/>
         <circle r="${scale * blackwake_1.blackwakeRules.radius + 6}" opacity=".45" stroke-dasharray="2 5"/>
@@ -60,7 +65,7 @@ class Campaign {
           <p class="fc-goal">Open a corridor for the last civilian convoy.</p>
           <p>The eastern pickets are closing on the relay. Get a powered ship inside the gold ring and hold it for ${blackwake_1.blackwakeRules.duration} uncontested seconds. Beat the enemy to full control within ${blackwake_1.blackwakeRules.deadline} seconds.</p><p>Then bring two powered ships to the western beacon together. You have ${blackwake_1.blackwakeRules.rendezvous.seconds} seconds once the relay opens.</p>
           <div class="fc-hint"><b>Secondary objective</b>Keep Resolute mobile and armed for the return trip.</div>
-          <p class="fc-small">${best ? `Best victory · ${planName(best.plan)} · ${best.time.toFixed(1)} s · ${best.intact ? 'Both objectives' : 'Relay only'}` : 'Resolute and Ember carry the heavy guns. Kestrel delivers torpedoes. Wisp scouts with a beam battery.'}</p>
+          <p class="fc-small">${best ? `Best victory · ${planName(best.plan)} · ${best.time.toFixed(1)} s · ${best.intact ? 'Both objectives' : 'Convoy escorted'}` : 'Resolute and Ember carry the heavy guns. Kestrel delivers torpedoes. Wisp scouts with a beam battery.'}</p>
          </section>
          <section class="fc-dock"><div class="fc-id"><b>DEPLOYMENT</b><span>4 SHIPS &nbsp; / &nbsp; SEED ${blackwake_1.blackwakeRules.seed}</span></div>
           <div id="bw-chart"></div>

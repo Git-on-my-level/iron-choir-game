@@ -1,21 +1,17 @@
-# IRON CHOIR v0.15.0 — The First Command
+# IRON CHOIR v0.16.0 · Blackwake
 
-Take Resolute through five connected battles, from a corvette duel to a fleet you assemble yourself. Open **PLAY.html**, select **Deploy fleet** and press **Space**. Your captain can act while you watch. Pause to give orders, right-click a contact to attack, or use **F** to inspect your selection.
+Open **PLAY.html** in a desktop browser. Choose **Campaign / Blackwake** above the training missions or on the completed tour record. Reload if you have the previous version open.
 
-- **The Duel** introduces one ship, its captain and the opening exchange.
-- **The Crossing** asks you to deliver Pilgrim’s physical cargo vault before the deadline.
-- **The Broken Line** starts with damaged drives and a missing gun.
-- **The First Hunger** puts your formation in the path of a regenerating hunter.
-- **Iron Choir** gives you 3,600 fitted points, counting Resolute. Pick from five escorts.
+## The Evacuation · 01
 
-## Between battles
+Four ships, two deployments and a civilian convoy waiting west of the relay. Every ship you commit to the fight is one you may need to bring home.
 
-Choose a main battery and captain. The yard replaces missing systems and patches armor to at least 40% per plate. Two kits are available for the entire tour. Each restores all armor for a sortie, and only a win commits the expenditure. Starting mission damage still applies. The debrief shows observed changes, the outcome and a same-seed retry. **Mission** opens the fitting screen again during a sortie. Choose **Restart with fleet** to commit changes. Closing the panel discards the preview.
+Hold the gold ring for 30 uncontested seconds before the enemy does. Capturing it pauses the battle and starts a new objective. Get two powered ships inside the western beacon together within 45 seconds. Keep Resolute mobile and armed for the secondary objective. The campaign tracks your best win separately from The First Command.
 
-Progress saves locally between missions when browser storage is available. Keep using the same browser and file location, and use one tab per tour. Reloading begins at a briefing. There is no mid-battle save or account sync. The final record lets you start again.
+## Fleet control
 
-## Sandbox and steering
+- Pause with **Space**. Shift-click to add ships. Give an order and the map shows it immediately. A new helm order replaces the previous one. **Release helm** leaves targeting and power alone.
+- **Orbit** keeps the bow toward a contact while circling. **Broadside** turns side-on and tries to hold battery range. A damaged ship may be unable to complete either maneuver.
+- At the end of a battle, watch the final effects and inspect the field. **Debrief** or **Space** opens the report when you are ready.
 
-Choose **Sandbox** for all 35 standalone scenarios, Flight Academy, the Foundry and Systems Lab. The campaign uses the existing simulation. Escorts now take responsibility for spacing around their anchor while both vessels still brake for actual traffic. See [playtest findings](docs/playtests/2026-12-11-first-command.md) for the convoy comparison and remaining limits.
-
-Desktop Chromium is the tested target. The three refits and five escorts are curated combinations of existing parts. The tour has fixed seeds, no strategic economy and no new hull classes. Large battles and fast-forward remain hardware dependent.
+This is one fixed-seed campaign level. The five training missions and sandbox remain available. The [recorded trials](docs/playtests/2026-12-11-blackwake.md) contain spoilers.

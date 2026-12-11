@@ -1,6 +1,12 @@
-# Implementation map — v0.15
+# Implementation map — v0.16
 
 The runtime remains a strict TypeScript core, a Canvas/DOM host, isolated captain workers, and an optional loopback MCP/HTTP bridge. No engine replacement, ECS migration, runtime plugin loader, or new service was introduced.
+
+## Campaign and presentation
+
+`core/blackwake.ts` composes a sensor-limited battle and its two opening deployments. `scenarios.ts` reads an optional `afterControl` transition. The relay and rendezvous share a world and a clock. The objective changes at capture. The browser pauses then, while headless callers can keep advancing. `web/campaign.ts` presents the briefing, chart and personal record.
+
+`web/order-preview.ts` projects accepted player intents and contact reports. `web/tactical-hud.ts` supplies selection and objective readouts. The renderer draws previews in screen coordinates at tactical pause. `web/aftermath.ts` advances copied effects after the final tick.
 
 ## Guided tour
 

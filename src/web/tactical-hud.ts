@@ -38,7 +38,7 @@ export function drawPausePlan(app:GameApp) {
         plans.length?`${plans.length} fleet order${plans.length===1?'':'s'} plotted`:'Select ships and issue orders before resuming';
     const rally=app.tour.active?.plan && w.objective?.kind==='rendezvous';
     $('pause-plan').textContent=label||(rally?'Relay secured · Rally two ships west':caption);
-    $('pause-detail').textContent=!label&&rally?caption:!label&&common?cues[p.kind]||'':'';
+    $('pause-detail').textContent=!label&&rally?(selected.size<2?'Shift-click a second ship, then Join convoy':caption):!label&&common?cues[p.kind]||'':'';
     $('clear-plan').classList.toggle('hidden',!p||!!label);
     for(const button of Array.from(document.querySelectorAll<HTMLElement>('[data-order]'))){
         const active=app.view.pending || (common?p.kind:'');
