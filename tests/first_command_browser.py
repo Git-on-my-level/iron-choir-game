@@ -334,6 +334,8 @@ def run(page, errors):
         else:
             check(result["winner"] == 0, f"Expected natural victory in stage {index + 1}")
             click("#fc-next")
+            if index == 4:
+                break  # A natural first-attempt victory already reached the record.
     check(find("#fc-new").is_visible(), "Natural tour did not reach the final record")
     shot("06-natural-record")
     clean()

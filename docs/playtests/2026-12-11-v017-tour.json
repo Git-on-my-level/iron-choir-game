@@ -1,8 +1,8 @@
 {
   "build": {
     "version": "0.17.0",
-    "sourceHash": "07f7259b32b7c3b0d87c996ecd77a33268d0c5f8325ad4e49622421ed8d8755d",
-    "artifactHash": "da3827b846cb386c15a3ca82128a3f569792d641f642642d0a1478572bd81931"
+    "sourceHash": "06f83407fd9718bfdf8d3e7ed96851e29455276c033deeb3b7311404a8b5ca66",
+    "artifactHash": "1dce78ef6ed3cb67f62deb2ac56b9511c2e7b3b9d3bb3a68643c3ad0c7da16a7"
   },
   "runtime": "v24.12.0",
   "studyHash": "1c4f91ba92c5c0883ddb16346e0bb54232b74b92b03aaff9fdacab51e7676017",
@@ -32,7 +32,7 @@
         "tacticalSwitches": 3,
         "underShieldHits": 14
       },
-      "elapsedMs": 89
+      "elapsedMs": 87
     },
     {
       "mission": "The Crossing",
@@ -57,7 +57,7 @@
         "tacticalSwitches": 5,
         "underShieldHits": 20
       },
-      "elapsedMs": 180
+      "elapsedMs": 174
     },
     {
       "mission": "The Broken Line",
@@ -83,7 +83,7 @@
         "underShieldHits": 13,
         "rockDamage": 0
       },
-      "elapsedMs": 169
+      "elapsedMs": 183
     },
     {
       "mission": "The First Hunger",
@@ -123,16 +123,16 @@
         "meleeHullDamage": 1898.7422306444314,
         "stormDamage": 229.57129866135654
       },
-      "elapsedMs": 914
+      "elapsedMs": 931
     },
     {
       "mission": "Iron Choir",
       "seed": 42,
-      "tick": 1770,
-      "seconds": 59,
-      "audits": 60,
+      "tick": 2010,
+      "seconds": 67,
+      "audits": 68,
       "ended": true,
-      "result": "defeat",
+      "result": "victory",
       "startArmorPercent": 69,
       "flagshipGuns": 0,
       "escorts": [
@@ -140,44 +140,44 @@
         "Hook"
       ],
       "fittedCost": 2147,
-      "hunterAttacks": 82,
+      "hunterAttacks": 88,
       "metrics": {
-        "shots": 231,
-        "hits": 887,
-        "splits": 7,
-        "partsLost": 427,
+        "shots": 236,
+        "hits": 907,
+        "splits": 31,
+        "partsLost": 821,
         "rejected": 0,
-        "collisions": 27,
-        "collisionDamage": 6821.3624889558505,
+        "collisions": 38,
+        "collisionDamage": 16336.39777025463,
         "intercepted": 0,
-        "repaired": 2337.6521146006753,
-        "tacticalSwitches": 65,
-        "passiveRepaired": 149.96236529651912,
-        "regenRecharged": 1406.34044547657,
-        "underShieldHits": 256,
-        "burstRepaired": 2187.6897493041583,
-        "regenWorkSpent": 2689.5697493041575,
-        "meleeShieldDamage": 1948.7815653545244,
-        "meleeHits": 280,
-        "meleeHullDamage": 7759.826497267696,
-        "regrownParts": 38,
-        "regrownMass": 99.36000000000007,
-        "biomassSpent": 828.0000000000001,
+        "repaired": 852.4803241859009,
+        "tacticalSwitches": 66,
+        "passiveRepaired": 124.58749341965726,
+        "regenRecharged": 524.34044547657,
+        "underShieldHits": 275,
+        "burstRepaired": 727.8928307662436,
+        "regenWorkSpent": 756.8928307662435,
+        "meleeShieldDamage": 2019.0700181021182,
+        "meleeHits": 296,
+        "meleeHullDamage": 8063.589256411443,
+        "regrownParts": 2,
+        "regrownMass": 9.5,
+        "biomassSpent": 79.16666666666667,
         "screenAbsorbed": 587.242106344012,
-        "friendlyCollisionDamage": 42.872617586367795,
-        "friendlyFragmentCollisionDamage": 42.872617586367795,
-        "rockDamage": 529.8936611489667,
-        "rocksFractured": 11,
-        "stormDamage": 4539.129961896866
+        "friendlyCollisionDamage": 16.335649072349113,
+        "friendlyFragmentCollisionDamage": 16.335649072349113,
+        "rockDamage": 1057.551550004716,
+        "rocksFractured": 16,
+        "stormDamage": 11215.534390132221
       },
-      "elapsedMs": 966
+      "elapsedMs": 1141
     },
     {
       "mission": "Iron Choir",
       "seed": 42,
-      "tick": 3600,
-      "seconds": 120,
-      "audits": 121,
+      "tick": 960,
+      "seconds": 32,
+      "audits": 33,
       "ended": true,
       "result": "victory",
       "startArmorPercent": 69,
@@ -190,32 +190,32 @@
       "fittedCost": 2837,
       "hunterAttacks": 0,
       "metrics": {
-        "shots": 269,
-        "hits": 621,
-        "splits": 31,
-        "partsLost": 460,
+        "shots": 174,
+        "hits": 545,
+        "splits": 15,
+        "partsLost": 233,
         "rejected": 0,
-        "collisions": 36,
-        "collisionDamage": 2496.6146645512013,
+        "collisions": 6,
+        "collisionDamage": 1105.2539407447223,
         "intercepted": 0,
         "repaired": 9.464679411682226,
-        "tacticalSwitches": 82,
+        "tacticalSwitches": 69,
         "passiveRepaired": 0.5046794116822273,
         "regenRecharged": 0,
-        "underShieldHits": 129,
-        "friendlyCollisionDamage": 241.04146379289404,
+        "underShieldHits": 93,
+        "friendlyCollisionDamage": 84.32989451676713,
         "friendlyFleetCollisionDamage": 84.32989451676713,
         "burstRepaired": 8.959999999999997,
         "regenWorkSpent": 20.159999999999997,
         "regrownParts": 2,
         "regrownMass": 1.96,
         "biomassSpent": 16.333333333333332,
-        "rockDamage": 519.0265640228013,
-        "rocksFractured": 9,
-        "friendlyFragmentCollisionDamage": 156.71156927612685,
-        "stormDamage": 8652.089839788647
+        "rockDamage": 163.18104412979642,
+        "rocksFractured": 5,
+        "screenAbsorbed": 34,
+        "stormDamage": 21.26194320686616
       },
-      "elapsedMs": 1615
+      "elapsedMs": 588
     }
   ],
   "completed": true

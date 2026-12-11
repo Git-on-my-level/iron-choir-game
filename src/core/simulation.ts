@@ -337,6 +337,21 @@ export function planCaptain(w: World, s: Ship): void {
         if(r>limit){desired={x:w.bounds.center.x+(desired.x-w.bounds.center.x)/r*limit,y:w.bounds.center.y+(desired.y-w.bounds.center.y)/r*limit};s.desiredVelocity=arrivalVelocity(s,desired);s.trace='Returning to operation envelope';}
     }
 
+    // A moving firing station can carry two opponents out of the arena together.
+    // Check the projected stop as well as the destination. Allow for the velocity
+    // controller's settling time. No force is added and direct helm orders still win.
+    if(!nav&&!departure&&w.bounds?.stormRadius&&s.cap.acceleration>0&&mission.kind!=='hold'&&s.desiredVelocity){
+        const b=w.bounds,speed=Math.hypot(s.vx,s.vy);
+        const span=(reportedStoppingDistance(s)??0)/Math.max(1,speed)+.8;
+        const stop={x:s.x+s.vx*span,y:s.y+s.vy*span};
+        const outward=(s.x-b.center.x)*s.desiredVelocity.x+(s.y-b.center.y)*s.desiredVelocity.y;
+        if(outward>0 && dist(stop,b.center)+s.radius>w.bounds.stormRadius && dist(stop,b.center)>dist(s,b.center)){
+            desired={...b.center};
+            s.desiredVelocity=arrivalVelocity(s,desired);
+            s.trace='Braking before the ion drift';
+        }
+    }
+
     if(!nav?.manual&&w.chart&&!s.assault){
         const route=routeWaypoint(w,s,desired);
         if(route.routed){desired=route.point;s.desiredVelocity=arrivalVelocity(s,desired);face=Math.atan2(desired.y-s.y,desired.x-s.x);s.trace=route.blocked?'Charted passage too narrow / destination in material':'Transiting charted station passage';}
@@ -607,6 +622,10 @@ export function fireWeapons(w: World, s: Ship): void {
                 solutions.set(rock.id,face);
             }
         }
+        // A terrain order reserves only mounts with a real firing solution.
+        // Other banks remain available to fight observed contacts as we move.
+        if(!target&&orderedRock)
+            target=primeTarget&&canTrain(primeTarget)?primeTarget:candidates().find(canTrain);
         if(!target){resetCharge(part);telemetry.blocked='No observed contact in an unobstructed mount arc';continue;}
         if(!defenseReady(s,part,target,DT)){telemetry.acquiringMounts!++;continue;}
         const surface=faceFor(target),d=dist(pos,surface);

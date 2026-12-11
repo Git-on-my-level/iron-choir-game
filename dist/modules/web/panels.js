@@ -84,6 +84,7 @@ class Panels {
         let preview;
         let rival = (0, ships_1.makeShip)(pinned || (0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
         this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
+        let edited = false;
         const update = () => {
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
@@ -91,7 +92,7 @@ class Panels {
                 (0, dom_1.$)(`design-${k}-value`).textContent = bp[k].toFixed(2) + '×';
             this.app.renderer.preview((0, dom_1.$)('design-preview'), preview);
             const startingFit = content_1.FITTINGS[index];
-            (0, dom_1.$)('design-hint').textContent = startingFit?.blueprint.hull === bp.hull
+            (0, dom_1.$)('design-hint').textContent = !edited && startingFit?.blueprint.hull === bp.hull
                 ? 'Original fit · ' + startingFit.hint
                 : 'Pin a fitting as your opponent, then edit it or try another hull. Signed values show the difference.';
             document.querySelectorAll('[data-design-hull]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.designHull === bp.hull)));
@@ -113,7 +114,7 @@ class Panels {
                 rival = (0, ships_1.makeShip)((0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
             (0, foundry_1.renderComparison)(preview, rival, !!pinned, selected);
         };
-        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', update));
+        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', () => { edited = true; update(); }));
         (0, dom_1.$)('design-preset').onchange = e => {
             const value = e.target.value;
             this.foundry(value === '' ? undefined : content_1.FITTINGS[Number(value)].blueprint, pinned);

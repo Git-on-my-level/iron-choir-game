@@ -7120,6 +7120,20 @@ function planCaptain(w, s) {
             s.trace = 'Returning to operation envelope';
         }
     }
+    // A moving firing station can carry two opponents out of the arena together.
+    // Check the projected stop as well as the destination. Allow for the velocity
+    // controller's settling time. No force is added and direct helm orders still win.
+    if (!nav && !departure && w.bounds?.stormRadius && s.cap.acceleration > 0 && mission.kind !== 'hold' && s.desiredVelocity) {
+        const b = w.bounds, speed = Math.hypot(s.vx, s.vy);
+        const span = ((0, navigation_2.reportedStoppingDistance)(s) ?? 0) / Math.max(1, speed) + .8;
+        const stop = { x: s.x + s.vx * span, y: s.y + s.vy * span };
+        const outward = (s.x - b.center.x) * s.desiredVelocity.x + (s.y - b.center.y) * s.desiredVelocity.y;
+        if (outward > 0 && (0, math_1.dist)(stop, b.center) + s.radius > w.bounds.stormRadius && (0, math_1.dist)(stop, b.center) > (0, math_1.dist)(s, b.center)) {
+            desired = { ...b.center };
+            s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, desired);
+            s.trace = 'Braking before the ion drift';
+        }
+    }
     if (!nav?.manual && w.chart && !s.assault) {
         const route = (0, station_navigation_1.routeWaypoint)(w, s, desired);
         if (route.routed) {
@@ -7469,6 +7483,10 @@ function fireWeapons(w, s) {
                 solutions.set(rock.id, face);
             }
         }
+        // A terrain order reserves only mounts with a real firing solution.
+        // Other banks remain available to fight observed contacts as we move.
+        if (!target && orderedRock)
+            target = primeTarget && canTrain(primeTarget) ? primeTarget : candidates().find(canTrain);
         if (!target) {
             (0, weapon_primitives_1.resetCharge)(part);
             telemetry.blocked = 'No observed contact in an unobstructed mount arc';
@@ -7896,8 +7914,13 @@ function specialistMotion(w, s, target) {
     const heading = Math.atan2(target.y - s.y, target.x - s.x), fraction = role === 'siege' ? .78 : .62;
     const range = (0, fire_control_1.batteryEnvelope)(s, target, heading, fraction).range;
     let point = { x: target.x + Math.cos(memory.bearing) * range, y: target.y + Math.sin(memory.bearing) * range };
+    // Two captains tracking offset stations on one another can amplify their
+    // shared drift. Match retreat along the line of sight, but damp sideways
+    // motion so the station error still has to justify sliding across the arena.
+    const n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), radial = target.vx * n.x + target.vy * n.y;
+    const track = { vx: (target.vx + n.x * radial) * .5, vy: (target.vy + n.y * radial) * .5 };
     if (role === 'crossfire')
-        return following(s, point, target, heading, 'Crossfire · holding a committed observed bearing');
+        return following(s, point, track, heading, 'Crossfire · holding a committed observed bearing');
     const error = (0, math_1.dist)(s, point), arrived = error < Math.max(70, s.radius * .25);
     if (memory.phase === 'approach' && (arrived || shots > memory.shots)) {
         memory.phase = 'brace';
@@ -7918,7 +7941,7 @@ function specialistMotion(w, s, target) {
         memory.shots = shots;
     }
     point = { x: target.x + Math.cos(memory.bearing) * range, y: target.y + Math.sin(memory.bearing) * range };
-    return following(s, point, target, heading, `Siege cycle · ${memory.phase === 'brace' ? 'brace and track' : memory.phase === 'relocate' ? 'bounded displacement' : 'acquire firing station'} · ${memory.cycles} completed`);
+    return following(s, point, track, heading, `Siege cycle · ${memory.phase === 'brace' ? 'brace and track' : memory.phase === 'relocate' ? 'bounded displacement' : 'acquire firing station'} · ${memory.cycles} completed`);
 }
 
 },
@@ -9889,8 +9912,8 @@ class GameApp {
                         (0, dom_1.toast)('Select ships to fire on this rock.');
                         return;
                     }
-                    if (this.order({ type: 'target', ships, target: rock.id, note: 'Break asteroid' }).ok)
-                        (0, dom_1.toast)('Break rock · Fire when in range and in arc. Movement unchanged.');
+                    if (this.order({ type: 'target', ships, target: rock.id, duration: 18, note: 'Break asteroid' }).ok)
+                        (0, dom_1.toast)('Break rock · 18 s priority for guns in range and arc. Course unchanged.');
                 }
                 else
                     this.issueMission('move', undefined, point);
@@ -11145,6 +11168,7 @@ class Panels {
         let preview;
         let rival = (0, ships_1.makeShip)(pinned || (0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
         this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
+        let edited = false;
         const update = () => {
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
@@ -11152,7 +11176,7 @@ class Panels {
                 (0, dom_1.$)(`design-${k}-value`).textContent = bp[k].toFixed(2) + '×';
             this.app.renderer.preview((0, dom_1.$)('design-preview'), preview);
             const startingFit = content_1.FITTINGS[index];
-            (0, dom_1.$)('design-hint').textContent = startingFit?.blueprint.hull === bp.hull
+            (0, dom_1.$)('design-hint').textContent = !edited && startingFit?.blueprint.hull === bp.hull
                 ? 'Original fit · ' + startingFit.hint
                 : 'Pin a fitting as your opponent, then edit it or try another hull. Signed values show the difference.';
             document.querySelectorAll('[data-design-hull]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.designHull === bp.hull)));
@@ -11174,7 +11198,7 @@ class Panels {
                 rival = (0, ships_1.makeShip)((0, content_1.blueprint)(bp.hull), 'rival', 1, 0, 0);
             (0, foundry_1.renderComparison)(preview, rival, !!pinned, selected);
         };
-        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', update));
+        document.querySelectorAll('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', () => { edited = true; update(); }));
         (0, dom_1.$)('design-preset').onchange = e => {
             const value = e.target.value;
             this.foundry(value === '' ? undefined : content_1.FITTINGS[Number(value)].blueprint, pinned);

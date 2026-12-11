@@ -574,8 +574,8 @@ class GameApp {
                         (0, dom_1.toast)('Select ships to fire on this rock.');
                         return;
                     }
-                    if (this.order({ type: 'target', ships, target: rock.id, note: 'Break asteroid' }).ok)
-                        (0, dom_1.toast)('Break rock · Fire when in range and in arc. Movement unchanged.');
+                    if (this.order({ type: 'target', ships, target: rock.id, duration: 18, note: 'Break asteroid' }).ok)
+                        (0, dom_1.toast)('Break rock · 18 s priority for guns in range and arc. Course unchanged.');
                 }
                 else
                     this.issueMission('move', undefined, point);

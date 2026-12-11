@@ -37,7 +37,7 @@ Choose **Sandbox** for Flight Academy, the Foundry, 37 standalone scenarios and 
 | Select and center without changing scale | Click a friendly ship; Shift-click adds selection |
 | Inspect at a useful zoom | Double-click, Focus, or F |
 | Move / attack observed hostile | Right-click; or choose an order then click |
-| Fire on terrain | Right-click a rock to fire when in range and arc. Use automatic focus to cancel. |
+| Fire on terrain | Right-click for 18 seconds of rock priority. Other guns keep fighting. Use automatic focus to cancel. |
 | Camera | Wheel, arrow keys, right/middle drag; touch pan/pinch |
 | Pause / speed | Space; 1×, 2×, 4×, 10× buttons (actual rate shown) |
 | Possess / return | P; W/S thrust, A/D heading, Q/E strafe |

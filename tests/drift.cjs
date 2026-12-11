@@ -120,4 +120,43 @@ test('the captain can recover from loss of a forward firing arc',()=>{
     front.connected=false;
     assert.equal(Math.abs(survivingBatteryHeading(ship,0)),Math.PI/2);
 });
+test('two opposing firing stations do not carry the Narrows duel into the gas',()=>{
+    const w=createWorld({mode:'narrows',seed:42}),duel=w.ships.slice();
+    let furthest=0;
+    while(w.tick<1800&&!w.ended){
+        step(w,15);
+        for(const s of duel)if(s.parts.length)furthest=Math.max(furthest,dist(s,w.bounds.center)+s.radius);
+    }
+    assertWorld(w);
+    assert.equal(w.commandLog.length,0);
+    assert(duel.every(s=>s.combat?.primaryShots>0));
+    assert(furthest<w.bounds.stormRadius,`Hull reached ${furthest} m`);
+    metrics.narrows={tick:w.tick,furthest,front:w.bounds.stormRadius,winner:w.winner};
+});
+test('an unreachable asteroid does not silence the primary battery during a move',()=>{
+    const w=createWorld({mode:'duel',seed:42,visibility:'open'}), [s,enemy]=w.ships;
+    const rock=w.terrain.find(t=>t.rim&&t.x< -1800);
+    assert(rock);
+    assert(issue(w,'player',{type:'target',ships:[s.id],target:rock.id,duration:18}).ok);
+    assert(issue(w,'player',{type:'mission',ships:[s.id],mission:{kind:'move',point:{x:0,y:0}}}).ok);
+    step(w,150);
+    assert.equal(winningIntent(w,s,'targeting').target,rock.id);
+    assert(s.combat.primaryShots>0 && enemy.damageTaken+s.combat.shieldDamage>0);
+});
+test('autonomous pursuit allows stopping room but a direct waypoint can cross the front',()=>{
+    const {planCaptain}=require('../dist/modules/core/simulation');
+    const {setVisibility}=require('../dist/modules/core/observation');
+    const w=createWorld({mode:'duel',seed:42}),[s,r]=w.ships,b=w.bounds;
+    Object.assign(s,{x:3600,y:0,vx:240,vy:0});
+    Object.assign(r,{x:5400,y:0});
+    setVisibility(w,'open');
+    planCaptain(w,s);
+    assert(Math.abs(dist(s.desired,b.center)+s.radius-(b.stormRadius-b.band*.6))<.01);
+    s.vx=440;
+    planCaptain(w,s);
+    assert(s.desiredVelocity.x<0);
+    assert(issue(w,'player',{type:'mission',ships:[s.id],mission:{kind:'move',point:{x:5500,y:0}}}).ok);
+    planCaptain(w,s);
+    assert.equal(s.desired.x,5500);
+});
 done(metrics);

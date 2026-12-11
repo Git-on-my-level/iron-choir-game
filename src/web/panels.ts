@@ -67,6 +67,7 @@ foundry(preset?: Blueprint, pinned?: Blueprint) {
         let preview: Ship;
         let rival = makeShip(pinned || blueprint(bp.hull), 'rival', 1, 0, 0);
         this.open('foundry', foundryForm(bp, selected.length, index));
+        let edited = false;
         const update = () => {
             bp = validateBlueprint({ wing:$<HTMLSelectElement>('design-wing').value,flightMode:bp.flightMode||'auto',name: $<HTMLInputElement>('design-name').value || 'Untitled', hull: $<HTMLInputElement>('design-hull').value, doctrine: $<HTMLInputElement>('design-doctrine').value, armor: Number($<HTMLInputElement>('design-armor').value), reactor: Number($<HTMLInputElement>('design-reactor').value), engine: Number($<HTMLInputElement>('design-engine').value), weapon: $<HTMLInputElement>('design-weapon').value, defense: $<HTMLInputElement>('design-defense').value, utility: $<HTMLInputElement>('design-utility').value, redundancy: $<HTMLInputElement>('design-redundancy').checked,reactorType:$<HTMLSelectElement>('design-plant').value,armorLayout:$<HTMLSelectElement>('design-layout').value,armorMaterial:$<HTMLSelectElement>('design-material').value,armorLayers:Number($<HTMLSelectElement>('design-layers').value),tileStyle:$<HTMLSelectElement>('design-tiles').value,shieldRadius:Number($<HTMLInputElement>('design-shield-size').value),targetPolicy:bp.targetPolicy,batteryLayout:$<HTMLSelectElement>('design-battery').value });
             preview = makeShip(bp, 'preview', 0, 0, 0);
@@ -74,7 +75,7 @@ foundry(preset?: Blueprint, pinned?: Blueprint) {
                 $(`design-${k}-value`).textContent = bp[k].toFixed(2) + '×';
             this.app.renderer.preview($<HTMLCanvasElement>('design-preview'), preview);
             const startingFit = FITTINGS[index];
-            $('design-hint').textContent = startingFit?.blueprint.hull===bp.hull
+            $('design-hint').textContent = !edited && startingFit?.blueprint.hull===bp.hull
                 ? 'Original fit · '+startingFit.hint
                 : 'Pin a fitting as your opponent, then edit it or try another hull. Signed values show the difference.';
             document.querySelectorAll<HTMLElement>('[data-design-hull]').forEach(button =>
@@ -95,7 +96,7 @@ foundry(preset?: Blueprint, pinned?: Blueprint) {
             if (!pinned && rival.hull!==bp.hull) rival = makeShip(blueprint(bp.hull), 'rival', 1, 0, 0);
             renderComparison(preview, rival, !!pinned, selected);
         };
-        document.querySelectorAll<HTMLElement>('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', update));
+        document.querySelectorAll<HTMLElement>('#modal-content input:not([type=file]),#modal-content select:not(#design-preset)').forEach(e => e.addEventListener('input', () => {edited=true;update();}));
         $('design-preset').onchange = e => {
             const value = (e.target as HTMLSelectElement).value;
             this.foundry(value==='' ? undefined : FITTINGS[Number(value)].blueprint, pinned);

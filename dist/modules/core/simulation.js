@@ -433,6 +433,20 @@ function planCaptain(w, s) {
             s.trace = 'Returning to operation envelope';
         }
     }
+    // A moving firing station can carry two opponents out of the arena together.
+    // Check the projected stop as well as the destination. Allow for the velocity
+    // controller's settling time. No force is added and direct helm orders still win.
+    if (!nav && !departure && w.bounds?.stormRadius && s.cap.acceleration > 0 && mission.kind !== 'hold' && s.desiredVelocity) {
+        const b = w.bounds, speed = Math.hypot(s.vx, s.vy);
+        const span = ((0, navigation_2.reportedStoppingDistance)(s) ?? 0) / Math.max(1, speed) + .8;
+        const stop = { x: s.x + s.vx * span, y: s.y + s.vy * span };
+        const outward = (s.x - b.center.x) * s.desiredVelocity.x + (s.y - b.center.y) * s.desiredVelocity.y;
+        if (outward > 0 && (0, math_1.dist)(stop, b.center) + s.radius > w.bounds.stormRadius && (0, math_1.dist)(stop, b.center) > (0, math_1.dist)(s, b.center)) {
+            desired = { ...b.center };
+            s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, desired);
+            s.trace = 'Braking before the ion drift';
+        }
+    }
     if (!nav?.manual && w.chart && !s.assault) {
         const route = (0, station_navigation_1.routeWaypoint)(w, s, desired);
         if (route.routed) {
@@ -782,6 +796,10 @@ function fireWeapons(w, s) {
                 solutions.set(rock.id, face);
             }
         }
+        // A terrain order reserves only mounts with a real firing solution.
+        // Other banks remain available to fight observed contacts as we move.
+        if (!target && orderedRock)
+            target = primeTarget && canTrain(primeTarget) ? primeTarget : candidates().find(canTrain);
         if (!target) {
             (0, weapon_primitives_1.resetCharge)(part);
             telemetry.blocked = 'No observed contact in an unobstructed mount arc';

@@ -1,8 +1,8 @@
 {
   "build": {
     "version": "0.17.0",
-    "sourceHash": "07f7259b32b7c3b0d87c996ecd77a33268d0c5f8325ad4e49622421ed8d8755d",
-    "artifactHash": "da3827b846cb386c15a3ca82128a3f569792d641f642642d0a1478572bd81931"
+    "sourceHash": "06f83407fd9718bfdf8d3e7ed96851e29455276c033deeb3b7311404a8b5ca66",
+    "artifactHash": "1dce78ef6ed3cb67f62deb2ac56b9511c2e7b3b9d3bb3a68643c3ad0c7da16a7"
   },
   "runtime": "v24.12.0",
   "harness": "7df20c96391efccd9bccf8058bb3ac36287c07f4c0b57b1ebcf2c6b2e875a76f",
@@ -35,12 +35,12 @@
       "initialDistance": 1178,
       "tick": 450,
       "firstPrimary": 8,
-      "firstRange": 1171.820159936261,
-      "closest": 855.3480395376594,
+      "firstRange": 1171.8201599031495,
+      "closest": 852.5700358885139,
       "primary": 36,
       "secondary": 0,
       "shield": 527.2171796299839,
-      "hullWork": 568.4055719159875,
+      "hullWork": 527.4158397962672,
       "interceptions": 6,
       "shieldSuppression": 0,
       "integrity": 1,
@@ -55,14 +55,14 @@
       "tick": 450,
       "firstPrimary": 74,
       "firstRange": 1043.7210066749967,
-      "closest": 832.5207298053758,
+      "closest": 829.0446257657936,
       "primary": 12,
       "secondary": 0,
       "shield": 477.1891200821377,
       "hullWork": 275.4149158633514,
-      "interceptions": 4,
+      "interceptions": 3,
       "shieldSuppression": 0,
-      "integrity": 0.9936658960266413,
+      "integrity": 0.9936658960266411,
       "trace": "Siege cycle · brace and track · 1 completed"
     },
     {
