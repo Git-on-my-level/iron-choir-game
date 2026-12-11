@@ -343,7 +343,11 @@ function planCaptain(w, s) {
         const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
         const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
         desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
-        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side);
+        // A high-speed pursuer can cross its entire battery reach in one second.
+        // Keep stand-off fits on the conservative approach curve in fleet traffic.
+        const pursue = fittedRange < s.cap.maxSpeed && !nav && mission.kind === 'engage' && s.tactical?.role === 'engage' &&
+            surface && (0, math_1.dist)(s, surface) > fittedRange && w.time - target.seen < .8;
+        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side, !!pursue);
         if (mission.kind === 'flank') {
             const key = `${nav?.id ?? 0}:${target.id}:${side}`;
             if (s.flankAnchor?.key !== key)
@@ -363,6 +367,13 @@ function planCaptain(w, s) {
             }
             else
                 beam = 'Closing for broadside';
+        }
+        if (!nav && mission.kind === 'engage' && s.tactical?.role === 'engage' && d < range * 1.6) {
+            const heading = (0, ai_capabilities_1.survivingBatteryHeading)(s, face);
+            if (heading !== undefined) {
+                face = heading;
+                beam = 'Tracking with surviving battery';
+            }
         }
         if (mission.point && mission.leash) {
             const le = (0, math_1.dist)(desired, mission.point);

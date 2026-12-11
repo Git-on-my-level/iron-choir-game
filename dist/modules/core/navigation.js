@@ -24,7 +24,7 @@ function arrivalVelocity(s, point) {
     const speed = Math.min(s.cap.maxSpeed, d * .28, Math.sqrt(Math.max(0, 2 * s.cap.acceleration * .14 * d)));
     return d < .4 ? { x: 0, y: 0 } : { x: dx / d * speed, y: dy / d * speed };
 }
-function combatVelocity(s, target, range, orbit, side) {
+function combatVelocity(s, target, range, orbit, side, pursue = false) {
     const d = (0, math_1.dist)(s, target), n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), t = { x: -n.y, y: n.x };
     const error = d - range, band = Math.max(8, range * .035);
     const outside = Math.sign(error) * Math.max(0, Math.abs(error) - band);
@@ -40,7 +40,12 @@ function combatVelocity(s, target, range, orbit, side) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
-    return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
+    // When a target is pulling away, a world-speed brake curve alone can stall at
+    // exactly its retreat speed outside firing range. Match only its outward
+    // component here. Incoming traffic still gets the normal approach controller.
+    const follow = pursue && outside > 0 ? Math.max(0, drift.x * n.x + drift.y * n.y) * (1 - match) : 0;
+    return limited({ x: drift.x * match + n.x * (radial + follow) + t.x * tangential,
+        y: drift.y * match + n.y * (radial + follow) + t.y * tangential }, s.cap.maxSpeed);
 }
 // A mobile escort already steers relative to its anchor. It owns the formation
 // offset, while both ships still reserve turn clearance and brake for traffic.

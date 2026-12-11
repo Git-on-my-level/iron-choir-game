@@ -36,6 +36,7 @@ jobs:
           node scripts/helm-study.cjs > test-results/helm-study.json
           node scripts/pursuit-study.cjs > test-results/pursuit-study.json
           node scripts/decks-study.cjs > test-results/decks-study.json
+          node scripts/drift-study.cjs > test-results/drift-study.json
           npm run verify:rebuild
       - name: Check unassisted encounters through one minute or a declared result
         run: node scripts/soak.cjs --seconds=60 --scenarios=ebbandrend,carrier,breakwater,narrows,counterpoint --name=drift-soak

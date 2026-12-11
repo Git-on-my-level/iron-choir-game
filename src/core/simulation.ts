@@ -3,7 +3,7 @@ import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
 import {specialistMotion} from './specialist-behaviors';
 import {chargeReady,resetCharge,splitImpact} from './weapon-primitives';
-import {assessShip,canRecoverOffense,usefulWeaponRange} from './ai-capabilities';
+import {assessShip,canRecoverOffense,usefulWeaponRange,survivingBatteryHeading} from './ai-capabilities';
 import {selectTactic,orderedTactic,tacticalPower,recordProgress} from './tactical-planner';
 import {meleeMotion,screeningMotion,supportBatteryMotion,recoveryMotion} from './engagement-motion';
 import {behaviorMotion} from './behaviors';
@@ -262,7 +262,11 @@ export function planCaptain(w: World, s: Ship): void {
         const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
         const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
         desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
-        s.desiredVelocity = combatVelocity(s, target, range, orbit, side);
+        // A high-speed pursuer can cross its entire battery reach in one second.
+        // Keep stand-off fits on the conservative approach curve in fleet traffic.
+        const pursue=fittedRange<s.cap.maxSpeed && !nav && mission.kind==='engage' && s.tactical?.role==='engage' &&
+            surface && dist(s,surface)>fittedRange && w.time-target.seen<.8;
+        s.desiredVelocity = combatVelocity(s, target, range, orbit, side,!!pursue);
         if (mission.kind === 'flank') {
             const key = `${nav?.id ?? 0}:${target.id}:${side}`;
             if (s.flankAnchor?.key !== key)
@@ -280,6 +284,10 @@ export function planCaptain(w: World, s: Ship): void {
                 const turning=Math.abs(normAngle(face-s.angle))>.15;
                 beam=`${turning?'Turning to':'Holding'} ${bank.side===-1?'port':'starboard'} broadside`;
             }else beam='Closing for broadside';
+        }
+        if(!nav && mission.kind==='engage' && s.tactical?.role==='engage' && d<range*1.6){
+            const heading=survivingBatteryHeading(s,face);
+            if(heading!==undefined){face=heading;beam='Tracking with surviving battery';}
         }
         if (mission.point && mission.leash) {
             const le = dist(desired, mission.point);

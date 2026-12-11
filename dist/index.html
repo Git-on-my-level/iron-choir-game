@@ -243,7 +243,7 @@
  .design-baseline{flex-wrap:wrap}
  #design-compare{width:100%}
 }
-</style><meta name="iron-choir-source" content="461fed3ee46a22d7c88d3273a52fbd1011a014d6318670e371f608deeaffbe69"></head>
+</style><meta name="iron-choir-source" content="07f7259b32b7c3b0d87c996ecd77a33268d0c5f8325ad4e49622421ed8d8755d"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.17.0</span></div><nav><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -519,7 +519,12 @@ exports.ActionReview = ActionReview;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.assessShip = assessShip;
 exports.usefulWeaponRange = usefulWeaponRange;
+exports.survivingBatteryHeading = survivingBatteryHeading;
 exports.canRecoverOffense = canRecoverOffense;
+/** Captain-facing affordances derived from our own parts, not class or damage-state labels.
+ * Installed != connected != currently supplied. Cooling or deprioritizing guns is NOT disarmament.
+ */
+const math_1 = require("./math");
 const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
@@ -552,6 +557,24 @@ function usefulWeaponRange(s, primaryOnly = false) {
             return v.range;
     }
     return ranges[0].range;
+}
+/** If the bow has gone silent, turn the nearest surviving primary bank into arc.
+ * Keep a forward solution when it works. A cooldown is not loss of a gun. */
+function survivingBatteryHeading(s, bearing) {
+    let best, turn = Infinity;
+    for (const p of s.staticParts?.modules || s.parts) {
+        if (!p.primary || !p.connected || !(0, components_1.systemEnabled)(p) || !(0, content_1.isWeapon)(p.kind))
+            continue;
+        const axis = p.mountHeading || 0;
+        if (Math.abs((0, math_1.normAngle)(axis)) <= (0, fire_control_1.mountStats)(p).arc)
+            return;
+        const heading = (0, math_1.normAngle)(bearing - axis), delta = Math.abs((0, math_1.normAngle)(heading - s.angle));
+        if (delta < turn) {
+            turn = delta;
+            best = heading;
+        }
+    }
+    return best;
 }
 /** Can finite controlled material still rebuild an offensive organ? Used only for battle
  * continuation, not enemy observation or damage. Weighted anatomy paths prevent a tiny
@@ -4029,7 +4052,7 @@ function arrivalVelocity(s, point) {
     const speed = Math.min(s.cap.maxSpeed, d * .28, Math.sqrt(Math.max(0, 2 * s.cap.acceleration * .14 * d)));
     return d < .4 ? { x: 0, y: 0 } : { x: dx / d * speed, y: dy / d * speed };
 }
-function combatVelocity(s, target, range, orbit, side) {
+function combatVelocity(s, target, range, orbit, side, pursue = false) {
     const d = (0, math_1.dist)(s, target), n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), t = { x: -n.y, y: n.x };
     const error = d - range, band = Math.max(8, range * .035);
     const outside = Math.sign(error) * Math.max(0, Math.abs(error) - band);
@@ -4045,7 +4068,12 @@ function combatVelocity(s, target, range, orbit, side) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
-    return limited({ x: drift.x * match + n.x * radial + t.x * tangential, y: drift.y * match + n.y * radial + t.y * tangential }, s.cap.maxSpeed);
+    // When a target is pulling away, a world-speed brake curve alone can stall at
+    // exactly its retreat speed outside firing range. Match only its outward
+    // component here. Incoming traffic still gets the normal approach controller.
+    const follow = pursue && outside > 0 ? Math.max(0, drift.x * n.x + drift.y * n.y) * (1 - match) : 0;
+    return limited({ x: drift.x * match + n.x * (radial + follow) + t.x * tangential,
+        y: drift.y * match + n.y * (radial + follow) + t.y * tangential }, s.cap.maxSpeed);
 }
 // A mobile escort already steers relative to its anchor. It owns the formation
 // offset, while both ships still reserve turn clearance and brake for traffic.
@@ -7277,7 +7305,11 @@ function planCaptain(w, s) {
         const orbit = mission.kind === 'orbit' ? 1 : !nav?.mission && doctrine.orbit >= .5 ? doctrine.orbit : 0;
         const side = mission.side ?? (s.id.charCodeAt(s.id.length - 1) % 2 ? 1 : -1);
         desired = { x: target.x - toward.x * range, y: target.y - toward.y * range };
-        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side);
+        // A high-speed pursuer can cross its entire battery reach in one second.
+        // Keep stand-off fits on the conservative approach curve in fleet traffic.
+        const pursue = fittedRange < s.cap.maxSpeed && !nav && mission.kind === 'engage' && s.tactical?.role === 'engage' &&
+            surface && (0, math_1.dist)(s, surface) > fittedRange && w.time - target.seen < .8;
+        s.desiredVelocity = (0, navigation_2.combatVelocity)(s, target, range, orbit, side, !!pursue);
         if (mission.kind === 'flank') {
             const key = `${nav?.id ?? 0}:${target.id}:${side}`;
             if (s.flankAnchor?.key !== key)
@@ -7297,6 +7329,13 @@ function planCaptain(w, s) {
             }
             else
                 beam = 'Closing for broadside';
+        }
+        if (!nav && mission.kind === 'engage' && s.tactical?.role === 'engage' && d < range * 1.6) {
+            const heading = (0, ai_capabilities_1.survivingBatteryHeading)(s, face);
+            if (heading !== undefined) {
+                face = heading;
+                beam = 'Tracking with surviving battery';
+            }
         }
         if (mission.point && mission.leash) {
             const le = (0, math_1.dist)(desired, mission.point);
@@ -9760,6 +9799,14 @@ class GameApp {
         }
         else
             count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
+        // An accepted attack supersedes a break-rock order on either mouse button.
+        // Let the mission select the contact, without pinning a stale ID over later orders.
+        if (count && target && ['engage', 'orbit', 'broadside', 'flank', 'strike', 'ram'].includes(kind)) {
+            const switching = ships.filter(ship => (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission?.target === target &&
+                (0, asteroids_1.liveRock)(this.world, (0, permissions_1.winningIntent)(this.world, ship, 'targeting')?.target));
+            if (switching.length)
+                this.order({ type: 'target', ships: switching.map(ship => ship.id), focus: 'center' }, 'player', false);
+        }
         this.view.pending = undefined;
         this.renderUI();
         if (count && !this.world.paused)
@@ -10109,9 +10156,6 @@ class GameApp {
                 (0, math_1.dist)(point, t) <= t.radius && (0, tiles_1.segmentPolygon)(point, point, (0, asteroids_1.rockPolygon)(t)) !== undefined);
             if (s.button === 2) {
                 if (hit && hit.team === 1 && !hit.neutral) {
-                    const switching = this.selected().filter(ship => (0, asteroids_1.liveRock)(this.world, (0, permissions_1.winningIntent)(this.world, ship, 'targeting')?.target));
-                    if (switching.length)
-                        this.order({ type: 'target', ships: switching.map(ship => ship.id), target: hit.id });
                     this.issueMission('engage', hit.id);
                 }
                 else if (rock) {

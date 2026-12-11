@@ -211,6 +211,13 @@ issueMission(kind: Mission['kind'], target?: string, point?: {
         }
         else
             count=this.order({ type: 'mission', ships: ships.map(s => s.id), mission },'player',false).applied.length;
+        // An accepted attack supersedes a break-rock order on either mouse button.
+        // Let the mission select the contact, without pinning a stale ID over later orders.
+        if(count && target && ['engage','orbit','broadside','flank','strike','ram'].includes(kind)){
+            const switching=ships.filter(ship=>getWinningIntent(this.world,ship,'movement')?.mission?.target===target &&
+                liveRock(this.world,getWinningIntent(this.world,ship,'targeting')?.target));
+            if(switching.length)this.order({type:'target',ships:switching.map(ship=>ship.id),focus:'center'},'player',false);
+        }
         this.view.pending = undefined;
         this.renderUI();
         if(count && !this.world.paused)this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
@@ -506,8 +513,6 @@ bind() {
                 dist(point,t)<=t.radius && segmentPolygon(point,point,rockPolygon(t))!==undefined);
             if (s.button === 2) {
                 if (hit && hit.team === 1 && !hit.neutral) {
-                    const switching=this.selected().filter(ship=>liveRock(this.world,getWinningIntent(this.world,ship,'targeting')?.target));
-                    if(switching.length)this.order({type:'target',ships:switching.map(ship=>ship.id),target:hit.id});
                     this.issueMission('engage', hit.id);
                 }
                 else if(rock) {

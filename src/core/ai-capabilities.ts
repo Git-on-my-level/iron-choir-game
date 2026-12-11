@@ -1,6 +1,7 @@
 /** Captain-facing affordances derived from our own parts, not class or damage-state labels.
  * Installed != connected != currently supplied. Cooling or deprioritizing guns is NOT disarmament.
  */
+import {normAngle} from './math';
 import {Ship} from './types';
 import {isWeapon,weaponDelivery} from './content';
 import {systemEnabled} from './components';
@@ -33,6 +34,20 @@ export function usefulWeaponRange(s:Ship,primaryOnly=false):number {
  const total=ranges.reduce((n,v)=>n+v.weight,0);let n=0;
  for(const v of ranges){n+=v.weight;if(n>=total*.35)return v.range;}
  return ranges[0].range;
+}
+
+/** If the bow has gone silent, turn the nearest surviving primary bank into arc.
+ * Keep a forward solution when it works. A cooldown is not loss of a gun. */
+export function survivingBatteryHeading(s:Ship,bearing:number):number|undefined {
+ let best:number|undefined,turn=Infinity;
+ for(const p of s.staticParts?.modules||s.parts){
+  if(!p.primary||!p.connected||!systemEnabled(p)||!isWeapon(p.kind))continue;
+  const axis=p.mountHeading||0;
+  if(Math.abs(normAngle(axis))<=mountStats(p).arc)return;
+  const heading=normAngle(bearing-axis),delta=Math.abs(normAngle(heading-s.angle));
+  if(delta<turn){turn=delta;best=heading;}
+ }
+ return best;
 }
 
 /** Can finite controlled material still rebuild an offensive organ? Used only for battle

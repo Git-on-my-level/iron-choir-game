@@ -96,4 +96,28 @@ test('Charted asteroid targeting previews without movement and releases on fract
     assert.equal(winningIntent(w,s,'movement'),helm);
     assertWorld(w);
 });
+for (const hull of ['cormorant','chime']) {
+    test(hull+' closes to short range and brings a surviving bank to bear without orders',()=>{
+        const {blueprint}=require('../dist/modules/core/content');
+        const blue=[{blueprint:blueprint(hull,{weapon:'staticfan'}),count:1}];
+        const red=[{blueprint:blueprint('bastion',{defense:'shield'}),count:1}];
+        const w=createWorld({mode:'custom',seed:42,visibility:'sensors',blue,red});
+        const pilot=w.ships[0];
+        while(!w.ended&&w.tick<450)step(w);
+        assertWorld(w);
+        assert.equal(w.commandLog.length,0);
+        assert(pilot.combat?.primaryShots>0,pilot.trace);
+    });
+}
+test('the captain can recover from loss of a forward firing arc',()=>{
+    const {survivingBatteryHeading}=require('../dist/modules/core/ai-capabilities');
+    const {blueprint}=require('../dist/modules/core/content');
+    const ship=createWorld({mode:'custom',seed:42,blue:[{blueprint:blueprint('chime'),count:1}],
+        red:[{blueprint:blueprint('bastion'),count:1}]}).ships[0];
+    const front=ship.parts.find(p=>p.primary&&!p.mountHeading);
+    assert(front);
+    assert.equal(survivingBatteryHeading(ship,0),undefined);
+    front.connected=false;
+    assert.equal(Math.abs(survivingBatteryHeading(ship,0)),Math.PI/2);
+});
 done(metrics);

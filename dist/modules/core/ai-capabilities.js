@@ -2,7 +2,12 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.assessShip = assessShip;
 exports.usefulWeaponRange = usefulWeaponRange;
+exports.survivingBatteryHeading = survivingBatteryHeading;
 exports.canRecoverOffense = canRecoverOffense;
+/** Captain-facing affordances derived from our own parts, not class or damage-state labels.
+ * Installed != connected != currently supplied. Cooling or deprioritizing guns is NOT disarmament.
+ */
+const math_1 = require("./math");
 const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
@@ -35,6 +40,24 @@ function usefulWeaponRange(s, primaryOnly = false) {
             return v.range;
     }
     return ranges[0].range;
+}
+/** If the bow has gone silent, turn the nearest surviving primary bank into arc.
+ * Keep a forward solution when it works. A cooldown is not loss of a gun. */
+function survivingBatteryHeading(s, bearing) {
+    let best, turn = Infinity;
+    for (const p of s.staticParts?.modules || s.parts) {
+        if (!p.primary || !p.connected || !(0, components_1.systemEnabled)(p) || !(0, content_1.isWeapon)(p.kind))
+            continue;
+        const axis = p.mountHeading || 0;
+        if (Math.abs((0, math_1.normAngle)(axis)) <= (0, fire_control_1.mountStats)(p).arc)
+            return;
+        const heading = (0, math_1.normAngle)(bearing - axis), delta = Math.abs((0, math_1.normAngle)(heading - s.angle));
+        if (delta < turn) {
+            turn = delta;
+            best = heading;
+        }
+    }
+    return best;
 }
 /** Can finite controlled material still rebuild an offensive organ? Used only for battle
  * continuation, not enemy observation or damage. Weighted anatomy paths prevent a tiny

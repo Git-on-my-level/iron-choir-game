@@ -76,7 +76,7 @@ def run(page, errors):
         const rock = w.terrain.find(t => t.kind === 'asteroid' && t.rim && t.radius > 35);
         w.terrain = [rock];
         Object.assign(rock, {x:blue.x+400, y:blue.y, vx:0, vy:0, hp:1});
-        Object.assign(red, {x:0, y:2400});
+        Object.assign(red, {x:w.bounds.radius, y:0});
         ironChoir.visibility('sensors');
         const observation = ironChoir.observe();
         if (observation.contacts.length) throw Error('Firing lane has hostile contacts');

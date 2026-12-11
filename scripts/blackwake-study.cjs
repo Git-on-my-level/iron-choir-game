@@ -60,6 +60,8 @@ const study = {
     runs:[
         trial('line', []), trial('flank', []),
         trial('line', ['b2', 'b4']), trial('flank', ['b2', 'b4'], ['b2', 'b4']),
+        // Compare the original retreat to sending a reserve when Wisp can no longer make the run.
+        trial('flank', ['b2', 'b4'], ['b2', 'b3']),
         trial('line', ['b1']), trial('line', ['b1'], ['b1', 'b2']),
         trial('line', ['b1', 'b2', 'b3', 'b4'])
     ]
