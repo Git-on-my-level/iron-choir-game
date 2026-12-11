@@ -76,6 +76,11 @@ export function orderedTactic(w:World,s:Ship,nav:Intent):void {
 export function tacticalPower(s:Ship,d:Doctrine,mission:Mission,nav:Intent|undefined,distance:number,range:number):Power {
  if(nav?.manual||mission.kind==='move'||mission.kind==='retreat')return{engines:.76,weapons:.14,shields:.10};
  if(mission.kind==='ram')return{engines:.94,weapons:0,shields:.06};
+ // Circling needs sustained lateral thrust. A broadside can return that
+ // power to the battery once beam-on. Explicit power leases still win.
+ if(s.aim&&nav?.mission?.kind==='orbit')return{engines:.48,weapons:.34,shields:.18};
+ if(s.aim&&nav?.mission?.kind==='broadside'&&Math.abs(normAngle(s.desiredAngle-s.angle))>.15)
+  return{engines:.60,weapons:.22,shields:.18};
  if(s.tactical?.role==='screen')return{engines:.22,weapons:0,shields:.78};
  if(s.tactical?.role==='triage')return{engines:.48,weapons:.15,shields:.37};
  if(s.tactical?.role==='picket')return{engines:.44,weapons:.42,shields:.14};

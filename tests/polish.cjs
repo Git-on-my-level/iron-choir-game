@@ -44,7 +44,31 @@ test('Impact range is repeatable, weapons stay safed, and both ships suffer dama
 test('Arrival reaches a fixed waypoint and settles instead of circling',()=>{const w=pair(),a=w.ships[0];w.ships=[a];a.x=0;a.vx=120;command(w,'player',a,{kind:'move',point:{x:1000,y:250}});step(w,1500);assert(dist(a,{x:1000,y:250})<3);assert(Math.hypot(a.vx,a.vy)<1);});
 test('Matched range controllers extinguish an inherited orbit',()=>{const w=pair(),[a,b]=w.ships;a.x=-300;b.x=300;a.vy=90;b.vy=-90;command(w,'player',a,{kind:'engage',range:600});command(w,'opponent',b,{kind:'engage',range:600});step(w,1800);assert(Math.hypot(a.vx-b.vx,a.vy-b.vy)<5);assert(Math.abs(dist(a,b)-(a.navigation.desiredRange||600))<55);measurements.rangeLock={seconds:w.time,separation:dist(a,b),relativeSpeed:Math.hypot(a.vx-b.vx,a.vy-b.vy)};});
 test('Explicit orbit remains available as a bounded maneuver',()=>{const w=pair(),[a,b]=w.ships;a.x=-420;b.x=0;command(w,'player',a,{kind:'orbit',target:b.id,range:420,side:1});command(w,'opponent',b,{kind:'hold'});step(w,1200);const ds=[],speeds=[];for(let i=0;i<450;i++){step(w);ds.push(dist(a,b));speeds.push(Math.hypot(a.vx-b.vx,a.vy-b.vy));}const mean=ds.reduce((a,b)=>a+b)/ds.length;assert(Math.abs(mean-(a.navigation.desiredRange||420))<90,`mean orbital radius ${mean}`);assert(speeds.reduce((a,b)=>a+b)/speeds.length>15);measurements.orbit={meanRadius:mean,minRadius:Math.min(...ds),maxRadius:Math.max(...ds)};});
-test('Fixed escape waypoint overrides orbit without disabling automatic weapons',()=>{const w=pair(),[a,b]=w.ships;a.x=-420;b.x=0;command(w,'player',a,{kind:'orbit',target:b.id,range:420,side:1});command(w,'opponent',b,{kind:'hold'});step(w,600);const end={x:a.x-1200,y:a.y};command(w,'player',a,{kind:'retreat',point:end});step(w,1500);assert(dist(a,end)<15);assert(a.cap.armed>0);assert(dist(a,b)>800);});
+function escapeOrbit(waypoint){
+  const w=pair(),[a,b]=w.ships;
+  a.x=-420;b.x=0;
+  command(w,'player',a,{kind:'orbit',target:b.id,range:420,side:1});
+  command(w,'opponent',b,{kind:'hold'});
+  step(w,600);
+  const end=waypoint(a,b);
+  command(w,'player',a,{kind:'retreat',point:end});
+  step(w,1500);
+  assert(dist(a,end)<15);
+  assert(a.cap.armed>0);
+  return {separation:dist(a,b),planned:dist(end,b),error:dist(a,end)};
+}
+test('Fixed escape waypoint overrides orbit without disabling automatic weapons',()=>{
+  // The orbital phase after 600 ticks depends on the guidance law. Retreat radially outward.
+  measurements.escape=escapeOrbit((a,b)=>{
+    const scale=1200/dist(a,b);
+    return {x:a.x+scale*(a.x-b.x),y:a.y+scale*(a.y-b.y)};
+  });
+  assert(measurements.escape.separation>800);
+});
+test('A westward retreat reaches its fixed point even after orbit carries the ship east',()=>{
+  measurements.west=escapeOrbit(a=>({x:a.x-1200,y:a.y}));
+  near(measurements.west.separation,measurements.west.planned,15);
+});
 test('More available engine acceleration shortens reported stopping distance',()=>{const w=pair(),a=w.ships[0];a.vx=100;a.power={engines:.1,weapons:.8,shields:.1};resolvePower(a,1/30);const low=stoppingDistance(a);a.power={engines:.8,weapons:.1,shields:.1};resolvePower(a,1/30);assert(stoppingDistance(a)<low);});
 test('Two-way friendly traffic avoids a damaging head-on crossing',()=>{const w=pair('cormorant','cormorant',0),[a,b]=w.ships;a.x=-350;b.x=350;command(w,'player',a,{kind:'move',point:{x:550,y:0}});command(w,'player',b,{kind:'move',point:{x:-550,y:0}});step(w,1800);assert(w.metrics.collisionDamage<1,`damage ${w.metrics.collisionDamage}`);assert(dist(a,{x:550,y:0})<30&&dist(b,{x:-550,y:0})<30);});
 test('Lost-braking telemetry remains explicit and JSON-safe for agents',()=>{const w=createWorld({mode:'collision',seed:42});step(w,1);const view=observe(w,'player');assert.equal(view.ships[0].navigation.brakingDistance,null);assert.equal(JSON.parse(JSON.stringify(view)).ships[0].navigation.brakingDistance,null);const finite=(x)=>{if(typeof x==='number')assert(Number.isFinite(x));else if(x&&typeof x==='object')for(const value of Object.values(x))finite(value);};finite(view);});

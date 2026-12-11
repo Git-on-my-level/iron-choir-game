@@ -403,7 +403,8 @@ export interface Terrain {
     hp?:number; maxHp?:number; fracture?:number; rim?:boolean;
 }
 export interface Objective {
- kind: 'extract' | 'control' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline: number; outcome?: 'success' | 'failure';
+ arrived?: number; required?: number;
+ kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline: number; outcome?: 'success' | 'failure';
 }
 export interface SiegeStatus {wave:number; next:number; interval:number; activeLimit:number; deferred:number; arrived:number; targetRoot:string;}
 export type SimulationPhase = 'arrivals'|'sensors-intent'|'resources'|'motion-contact'|'weapons'|'structure'|'telemetry';
@@ -416,6 +417,7 @@ export interface World {
     rockBodies?:Map<string,Ship>; asteroidMassDust?:number; asteroidRevision?:number;
     reinforcements?:{team:Team;remaining:number;size:number;interval:number;next:number;blueprint:Blueprint;point:Vec;target:string};
  objective?: Objective;
+ afterControl?: { point: Vec; radius: number; required: number; seconds: number };
     version: 1;
     seed: number;
     rng: number;

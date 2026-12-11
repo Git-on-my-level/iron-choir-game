@@ -1,0 +1,1132 @@
+{
+  "build": {
+    "version": "0.16.0",
+    "sourceHash": "11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092",
+    "artifactHash": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c"
+  },
+  "runtime": "v24.12.0",
+  "harness": "cb2d2c87fb8f87eb0f325d409ae2efbf9fdcb54e80dae71728c1a9820774ea63",
+  "method": "Seed 42 custom Cormorant vs plasma Lancer, 10 seconds or outcome. Controlled trials zero initial velocities, defer all shots and order the opponent to hold. Live trials change only the player mission. Angles are signed clockwise in screen coordinates. Sweep measures the change in line of sight since tick 0.",
+  "runs": [
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -426.7551451040519,
+          "y": -30.663053054039413,
+          "distance": 970.7395476766565,
+          "sweepDeg": -0.010657785340095663,
+          "targetFromBowDeg": 0.03916044312213926,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Closing to firing envelope · 634 m",
+          "requestedRange": 634.0428333161033
+        },
+        {
+          "tick": 120,
+          "x": -261.57960727127346,
+          "y": -25.428534690122422,
+          "distance": 805.4810888037997,
+          "sweepDeg": -0.011686007774343693,
+          "targetFromBowDeg": -0.0005420254913118426,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Closing to firing envelope · 634 m",
+          "requestedRange": 634.0427446757841
+        },
+        {
+          "tick": 180,
+          "x": -158.51940597684862,
+          "y": -22.170756011085963,
+          "distance": 702.3694104886619,
+          "sweepDeg": -0.011898814198969206,
+          "targetFromBowDeg": -0.001284238707792228,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Closing to firing envelope · 634 m",
+          "requestedRange": 634.0433104851503
+        },
+        {
+          "tick": 240,
+          "x": -122.79041604147345,
+          "y": -21.041552668169604,
+          "distance": 666.6225809612265,
+          "sweepDeg": -0.011970271476934602,
+          "targetFromBowDeg": -0.001357687618362277,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.04283537332
+        },
+        {
+          "tick": 300,
+          "x": -114.43216976093632,
+          "y": -20.777398601874317,
+          "distance": 658.2601615615171,
+          "sweepDeg": -0.01198761690577389,
+          "targetFromBowDeg": -0.0013747480308265588,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.04275261687
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -407.3747038110719,
+          "y": 39.109330395843536,
+          "distance": 951.6786443289589,
+          "sweepDeg": -4.176017661073707,
+          "targetFromBowDeg": -2.0378063560028967,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.1613789478824
+        },
+        {
+          "tick": 120,
+          "x": -172.2948362405696,
+          "y": 227.06147575902696,
+          "distance": 750.945511580255,
+          "sweepDeg": -19.420631544481843,
+          "targetFromBowDeg": -5.6456013646902266,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.56027573423336
+        },
+        {
+          "tick": 180,
+          "x": 51.914206061703865,
+          "y": 376.86980741702735,
+          "distance": 619.4250919558331,
+          "sweepDeg": -39.296030639999685,
+          "targetFromBowDeg": -8.652512230762198,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.6087937159394
+        },
+        {
+          "tick": 240,
+          "x": 271.37553045062583,
+          "y": 458.73360371682026,
+          "distance": 533.3743958108122,
+          "sweepDeg": -61.14401907581557,
+          "targetFromBowDeg": -10.82428280955185,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.52045814623756
+        },
+        {
+          "tick": 300,
+          "x": 488.6067174100578,
+          "y": 483.07305235987246,
+          "distance": 486.1819066869758,
+          "sweepDeg": -85.33786673506349,
+          "targetFromBowDeg": -12.980493744504338,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 414.9290817827819
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit",
+          "side": -1
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -403.4648841229663,
+          "y": -104.53874753769001,
+          "distance": 952.7176084752355,
+          "sweepDeg": 4.478794111869819,
+          "targetFromBowDeg": 2.2371192315117057,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.188949932718
+        },
+        {
+          "tick": 120,
+          "x": -155.28035189019963,
+          "y": -279.03085821306246,
+          "distance": 752.4308606263498,
+          "sweepDeg": 19.946603661090208,
+          "targetFromBowDeg": 5.682632134142441,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.5621266495364
+        },
+        {
+          "tick": 180,
+          "x": 79.58591905980555,
+          "y": -412.30699364285124,
+          "distance": 620.6555659150988,
+          "sweepDeg": 39.808546564023196,
+          "targetFromBowDeg": 8.64779596972922,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.6083146724431
+        },
+        {
+          "tick": 240,
+          "x": 304.67485057344487,
+          "y": -477.82350755382686,
+          "distance": 534.1841970422361,
+          "sweepDeg": 61.62247865182737,
+          "targetFromBowDeg": 10.799471133033503,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.51999953460705
+        },
+        {
+          "tick": 300,
+          "x": 523.2874365203238,
+          "y": -486.0465053376015,
+          "distance": 486.4666001621437,
+          "sweepDeg": 85.7979108766951,
+          "targetFromBowDeg": 12.960506049624922,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 0,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 414.9370429507265
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -425.5484994230977,
+          "y": -30.49406045390587,
+          "distance": 969.5281749166055,
+          "sweepDeg": -0.018387235862563793,
+          "targetFromBowDeg": 23.254060099588614,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.5225217209122
+        },
+        {
+          "tick": 120,
+          "x": -257.71572913854556,
+          "y": -25.187752948504755,
+          "distance": 801.6115440271593,
+          "sweepDeg": -0.02016885664281338,
+          "targetFromBowDeg": 70.38295846806533,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.5225243598231
+        },
+        {
+          "tick": 180,
+          "x": -150.4368855605319,
+          "y": -21.812019813491034,
+          "distance": 694.2796017094228,
+          "sweepDeg": -0.020434206573652466,
+          "targetFromBowDeg": 89.15263374106691,
+          "acceleration": 74.70162748643735,
+          "turn": 0.15493670886075897,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5225172323743
+        },
+        {
+          "tick": 240,
+          "x": -105.95130898618383,
+          "y": -20.377874656635313,
+          "distance": 649.7709292661447,
+          "sweepDeg": -0.023594898034765537,
+          "targetFromBowDeg": 89.983486012212,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5225294773239
+        },
+        {
+          "tick": 300,
+          "x": -98.45727843405881,
+          "y": -20.138408262058043,
+          "distance": 642.2730749625063,
+          "sweepDeg": -0.0239805967588348,
+          "targetFromBowDeg": 89.99830028274671,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5231217411327
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside",
+          "side": -1
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -425.57329685137984,
+          "y": -30.62112186193235,
+          "distance": 969.5569646877309,
+          "sweepDeg": -0.010928372100017765,
+          "targetFromBowDeg": -19.64181860734764,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to port broadside · 624 m",
+          "requestedRange": 623.5225762375444
+        },
+        {
+          "tick": 120,
+          "x": -257.73551005014247,
+          "y": -25.303084645299183,
+          "distance": 801.6349472533487,
+          "sweepDeg": -0.01197417300422948,
+          "targetFromBowDeg": -68.09299947376562,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to port broadside · 624 m",
+          "requestedRange": 623.5224908549825
+        },
+        {
+          "tick": 180,
+          "x": -150.44488062085696,
+          "y": -21.91212655943875,
+          "distance": 694.2907450270761,
+          "sweepDeg": -0.01219778500319381,
+          "targetFromBowDeg": -88.90297813553192,
+          "acceleration": 74.70162748643735,
+          "turn": 0.15493670886075897,
+          "shots": 0,
+          "trace": "Holding port broadside · 624 m",
+          "requestedRange": 623.5224891228371
+        },
+        {
+          "tick": 240,
+          "x": -105.94519978605045,
+          "y": -20.54840651759091,
+          "distance": 649.7701936342996,
+          "sweepDeg": -0.008548151564074954,
+          "targetFromBowDeg": -89.98363588679446,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding port broadside · 624 m",
+          "requestedRange": 623.5224830978369
+        },
+        {
+          "tick": 300,
+          "x": -98.44588313545903,
+          "y": -20.31589063140701,
+          "distance": 642.2672748059889,
+          "sweepDeg": -0.008123549425892827,
+          "targetFromBowDeg": -90.00105898239438,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding port broadside · 624 m",
+          "requestedRange": 623.5228686684942
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": true,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside",
+          "side": 1
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -425.5484994230977,
+          "y": -30.49406045390587,
+          "distance": 969.5281749166055,
+          "sweepDeg": -0.018387235862563793,
+          "targetFromBowDeg": 23.254060099588614,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.5225217209122
+        },
+        {
+          "tick": 120,
+          "x": -257.71572913854556,
+          "y": -25.187752948504755,
+          "distance": 801.6115440271593,
+          "sweepDeg": -0.02016885664281338,
+          "targetFromBowDeg": 70.38295846806533,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 0,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.5225243598231
+        },
+        {
+          "tick": 180,
+          "x": -150.4368855605319,
+          "y": -21.812019813491034,
+          "distance": 694.2796017094228,
+          "sweepDeg": -0.020434206573652466,
+          "targetFromBowDeg": 89.15263374106691,
+          "acceleration": 74.70162748643735,
+          "turn": 0.15493670886075897,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5225172323743
+        },
+        {
+          "tick": 240,
+          "x": -105.95130898618383,
+          "y": -20.377874656635313,
+          "distance": 649.7709292661447,
+          "sweepDeg": -0.023594898034765537,
+          "targetFromBowDeg": 89.983486012212,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5225294773239
+        },
+        {
+          "tick": 300,
+          "x": -98.45727843405881,
+          "y": -20.138408262058043,
+          "distance": 642.2730749625063,
+          "sweepDeg": -0.0239805967588348,
+          "targetFromBowDeg": 89.99830028274671,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 0,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5231217411327
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "engage"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -449.0922650696968,
+          "y": -43.6666581619684,
+          "distance": 810.0042609306781,
+          "sweepDeg": 2.2027848819876406,
+          "targetFromBowDeg": 1.4568532659590612,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Closing to firing envelope · 634 m",
+          "requestedRange": 634.2186761570622
+        },
+        {
+          "tick": 120,
+          "x": -448.1664904281102,
+          "y": -53.271172203782605,
+          "distance": 650.7253083816302,
+          "sweepDeg": 4.322591205618562,
+          "targetFromBowDeg": 0.22262004378841643,
+          "acceleration": 40.983067565345905,
+          "turn": 0.08500191791331003,
+          "shots": 4,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.0611345175233
+        },
+        {
+          "tick": 180,
+          "x": -552.8262060381496,
+          "y": -62.7925163488641,
+          "distance": 634.284489669583,
+          "sweepDeg": 4.3017611960191156,
+          "targetFromBowDeg": -0.03206135388360753,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.0427357153491
+        },
+        {
+          "tick": 240,
+          "x": -688.3698386531363,
+          "y": -74.69501621550248,
+          "distance": 627.192016839887,
+          "sweepDeg": 4.186630567822597,
+          "targetFromBowDeg": -0.004958776629075185,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.0455141204834
+        },
+        {
+          "tick": 300,
+          "x": -839.9030063400747,
+          "y": -86.69121084614098,
+          "distance": 622.747027335998,
+          "sweepDeg": 4.068914585579945,
+          "targetFromBowDeg": -0.04508753453733763,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 12,
+          "trace": "Matching velocity / holding range · 634 m",
+          "requestedRange": 634.0427475734326
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -413.4126623421184,
+          "y": 39.02108988024055,
+          "distance": 774.8232918770799,
+          "sweepDeg": -4.967079072634325,
+          "targetFromBowDeg": -2.5890359840595147,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.20584254625913
+        },
+        {
+          "tick": 120,
+          "x": -222.14309548996215,
+          "y": 230.8626415775027,
+          "distance": 550.6545309784439,
+          "sweepDeg": -19.46725902751718,
+          "targetFromBowDeg": -4.313111330989281,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.49708842879966
+        },
+        {
+          "tick": 180,
+          "x": -23.04175144163626,
+          "y": 440.15260417370695,
+          "distance": 526.5608694790097,
+          "sweepDeg": -28.686893567793845,
+          "targetFromBowDeg": -2.387596294112929,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 8,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.3489954153676
+        },
+        {
+          "tick": 240,
+          "x": 226.45762156778753,
+          "y": 657.629702751877,
+          "distance": 518.1067643759083,
+          "sweepDeg": -33.32534048859977,
+          "targetFromBowDeg": -1.2969616970152398,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 8,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.07116406944135
+        },
+        {
+          "tick": 300,
+          "x": 516.1231811523134,
+          "y": 883.4065187588974,
+          "distance": 513.6733788675696,
+          "sweepDeg": -37.287731588355165,
+          "targetFromBowDeg": -1.2852462062054382,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 8,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.0456685376989
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "orbit",
+          "side": -1
+        }
+      },
+      "tick": 180,
+      "ended": true,
+      "winner": 0,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -409.45369853657235,
+          "y": -104.76682936292234,
+          "distance": 775.7064561272333,
+          "sweepDeg": 5.300577195581205,
+          "targetFromBowDeg": 2.784175592214167,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 415.2457124049967
+        },
+        {
+          "tick": 120,
+          "x": -204.49058191209852,
+          "y": -285.85330625998637,
+          "distance": 551.5624406106447,
+          "sweepDeg": 19.969569396859264,
+          "targetFromBowDeg": 4.192912490663211,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Controlled orbit · 416 m",
+          "requestedRange": 415.521694837239
+        },
+        {
+          "tick": 180,
+          "x": 9.248582231375005,
+          "y": -480.34135592016486,
+          "distance": 531.629613754984,
+          "sweepDeg": 29.479285931794433,
+          "targetFromBowDeg": 2.720538262528555,
+          "acceleration": 66.40144665461096,
+          "turn": 0.13772151898734128,
+          "shots": 8,
+          "trace": "Controlled orbit · 415 m",
+          "requestedRange": 414.55751587241593
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside"
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -446.2240381813795,
+          "y": -46.260895952762134,
+          "distance": 807.3340614901222,
+          "sweepDeg": 2.428526129354762,
+          "targetFromBowDeg": 25.70097346480594,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.7397563926804
+        },
+        {
+          "tick": 120,
+          "x": -446.3132775063274,
+          "y": -58.66268378192413,
+          "distance": 641.3909254241421,
+          "sweepDeg": 4.259587880940937,
+          "targetFromBowDeg": 73.02876758024138,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.539800588391
+        },
+        {
+          "tick": 180,
+          "x": -572.472505563081,
+          "y": -69.37361922437005,
+          "distance": 625.4335227271188,
+          "sweepDeg": 4.129122985503404,
+          "targetFromBowDeg": 92.75287708573455,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5226274784926
+        },
+        {
+          "tick": 240,
+          "x": -725.3973549664997,
+          "y": -81.3221967194839,
+          "distance": 620.5141941700869,
+          "sweepDeg": 3.922353112348872,
+          "targetFromBowDeg": 97.90302988935217,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.523057643051
+        },
+        {
+          "tick": 300,
+          "x": -888.2878872973693,
+          "y": -93.32018973120763,
+          "distance": 618.3467225213793,
+          "sweepDeg": 3.727127465066594,
+          "targetFromBowDeg": 91.56785897531184,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 12,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5251546915912
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside",
+          "side": -1
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -451.0454041379041,
+          "y": -50.02107799381776,
+          "distance": 812.3303036801343,
+          "sweepDeg": 2.624705594110306,
+          "targetFromBowDeg": -17.006184641137317,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to port broadside · 624 m",
+          "requestedRange": 623.7285649050621
+        },
+        {
+          "tick": 120,
+          "x": -436.92912603476753,
+          "y": -80.97746996380049,
+          "distance": 640.2825554422298,
+          "sweepDeg": 6.140624230528791,
+          "targetFromBowDeg": -63.795738024627866,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to port broadside · 624 m",
+          "requestedRange": 623.5964877678726
+        },
+        {
+          "tick": 180,
+          "x": -547.4221615987445,
+          "y": -105.46927631831898,
+          "distance": 620.517828534544,
+          "sweepDeg": 6.476864416759755,
+          "targetFromBowDeg": -89.5901549202443,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Holding port broadside · 624 m",
+          "requestedRange": 623.5236223375714
+        },
+        {
+          "tick": 240,
+          "x": -690.795191076626,
+          "y": -129.48766634941643,
+          "distance": 613.3883553486846,
+          "sweepDeg": 6.546887574005218,
+          "targetFromBowDeg": -99.13320413535102,
+          "acceleration": 83.00180831826373,
+          "turn": 0.17215189873417663,
+          "shots": 8,
+          "trace": "Turning to port broadside · 624 m",
+          "requestedRange": 623.5250915121571
+        },
+        {
+          "tick": 300,
+          "x": -847.5956415248714,
+          "y": -153.4883841008541,
+          "distance": 610.437244656001,
+          "sweepDeg": 6.548314969690412,
+          "targetFromBowDeg": -91.18148976489164,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 12,
+          "trace": "Holding port broadside · 624 m",
+          "requestedRange": 623.5240452492194
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "controlled": false,
+      "order": {
+        "type": "mission",
+        "ships": [
+          "b1"
+        ],
+        "mission": {
+          "kind": "broadside",
+          "side": 1
+        }
+      },
+      "tick": 300,
+      "ended": false,
+      "winner": null,
+      "samples": [
+        {
+          "tick": 0,
+          "x": -557.5,
+          "y": -35,
+          "distance": 1101.5561719676396,
+          "sweepDeg": 0,
+          "targetFromBowDeg": 1.8207785501017775,
+          "acceleration": 47.03435804701613,
+          "turn": 0.09755274261603343,
+          "shots": 0,
+          "trace": "Awaiting contact"
+        },
+        {
+          "tick": 60,
+          "x": -446.2240381813795,
+          "y": -46.260895952762134,
+          "distance": 807.3340614901222,
+          "sweepDeg": 2.428526129354762,
+          "targetFromBowDeg": 25.70097346480594,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.7397563926804
+        },
+        {
+          "tick": 120,
+          "x": -446.3132775063274,
+          "y": -58.66268378192413,
+          "distance": 641.3909254241421,
+          "sweepDeg": 4.259587880940937,
+          "targetFromBowDeg": 73.02876758024138,
+          "acceleration": 89.51175406871579,
+          "turn": 0.18565400843881794,
+          "shots": 4,
+          "trace": "Turning to starboard broadside · 624 m",
+          "requestedRange": 623.539800588391
+        },
+        {
+          "tick": 180,
+          "x": -572.472505563081,
+          "y": -69.37361922437005,
+          "distance": 625.4335227271188,
+          "sweepDeg": 4.129122985503404,
+          "targetFromBowDeg": 92.75287708573455,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5226274784926
+        },
+        {
+          "tick": 240,
+          "x": -725.3973549664997,
+          "y": -81.3221967194839,
+          "distance": 620.5141941700869,
+          "sweepDeg": 3.922353112348872,
+          "targetFromBowDeg": 97.90302988935217,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 8,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.523057643051
+        },
+        {
+          "tick": 300,
+          "x": -888.2878872973693,
+          "y": -93.32018973120763,
+          "distance": 618.3467225213793,
+          "sweepDeg": 3.727127465066594,
+          "targetFromBowDeg": 91.56785897531184,
+          "acceleration": 27.667269439421244,
+          "turn": 0.05738396624472553,
+          "shots": 12,
+          "trace": "Holding starboard broadside · 624 m",
+          "requestedRange": 623.5251546915912
+        }
+      ]
+    }
+  ]
+}

@@ -1,10 +1,18 @@
-# IRON CHOIR · The First Command
+# IRON CHOIR · Blackwake
 
 Order a fleet, take the helm or let your captains fight. Every ship is made of destructible parts. A severed engine, an exposed reactor or a disconnected weapon can change a battle.
 
 **[Download PLAY.html](https://github.com/Git-on-my-level/iron-choir-game/releases/latest/download/PLAY.html)** and open it in a desktop browser. The single file works offline without an account, API key or build step. The same game is in `dist/index.html`.
 
-## Your first tour
+## Campaign 01 · Blackwake
+
+Choose **Campaign / Blackwake** at the top of the briefing or your completed tour record. Choose a deployment, then **Deploy fleet**. You can play immediately with or without a saved tour.
+
+Four ships must open an evacuation corridor. Take control of the relay before your rival does. At capture the game pauses and marks the convoy beacon. Rally two powered ships there together within 45 seconds. For the secondary objective, keep Resolute mobile and armed.
+
+**Space** pauses the battle. Shift-click to build a selection. Give an order and look for the route or maneuver marker immediately. A new helm order replaces the previous one for those ships. **Release helm** gives movement back to the captain. Use **Move to relay** or **Join convoy** to order your selection to the current objective. At the end, inspect the battlefield for as long as you like. Choose **Debrief** or press **Space** for the report.
+
+## The First Command · training tour
 
 Choose **Deploy fleet** and press **Space** to start. Pause at any time. Select a ship and right-click to move or attack. Press **B** to preview a different deployment. Restart to apply changes or close to resume.
 
@@ -12,7 +20,7 @@ Take Resolute through **The Duel**, **The Crossing**, **The Broken Line**, **The
 
 Choose **Sandbox** for Flight Academy, the Foundry, 35 standalone scenarios and custom battles. The sandbox has 32 hulls, 15 weapon families, 11 utility packages and 17 doctrines.
 
-[Release notes](RELEASE_NOTES.md) · [Playtest results](docs/playtests/2026-12-11-first-command.md) · [Verification](docs/VERIFICATION.md) · [Decision log](docs/DECISIONS.md) · [Handoff](HANDOFF.md) · [Project history](docs/project-history/CONVERSATIONS.md)
+[Release notes](RELEASE_NOTES.md) · [Playtest results](docs/playtests/2026-12-11-blackwake.md) · [Verification](docs/VERIFICATION.md) · [Decision log](docs/DECISIONS.md) · [Handoff](HANDOFF.md) · [Project history](docs/project-history/CONVERSATIONS.md)
 
 ## Controls
 
@@ -27,6 +35,7 @@ Choose **Sandbox** for Flight Academy, the Foundry, 35 standalone scenarios and 
 | Break away / hold / move | R / H / M |
 | Hull detail / sensor overlay / frame known map | X / G / V |
 | Visibility rules | Lower-left visibility selector; scenario menu override |
+| Orbit / Broadside | Orbit closes and circles while facing the contact. Broadside turns side-on and holds battery range. |
 | Broadside / bomb pass | Broadside or Strike run order; Port/Starboard in Ship inspector |
 | Mission fitting or sandbox Foundry / clear view | B / Tab |
 | Hide/show components | Fleet, Ship, Map, Intel, Log buttons |

@@ -1,3 +1,4 @@
+import { drawOrderPreviews, orderPreviews } from './order-preview';
 import {tissue,pulse,living,budding} from './organic-renderer';
 import {toObservedWorld} from '../core/assault-navigation';
 import {contactsForShip} from '../core/observation';
@@ -415,7 +416,7 @@ render(w: World, time: number) {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'extract' ? 'EXTRACTION BEACON' :o.kind==='survival'?'LASTLIGHT CORE':o.kind==='reactor'?'CONTAINMENT CORE': 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' :o.kind==='survival'?'LASTLIGHT CORE':o.kind==='reactor'?'CONTAINMENT CORE': 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);
@@ -424,7 +425,8 @@ render(w: World, time: number) {
             c.stroke();
             c.restore();
         }
-        if (this.view.traces || this.view.selected.size) {
+        // Desired motion still belongs to the previous tick until the captain replans.
+        if (!w.paused && (this.view.traces || this.view.selected.size)) {
             for (const s of w.ships) {
                 if (s.team !== 0 || !this.view.selected.has(s.id) && !this.view.traces)
                     continue;
@@ -641,8 +643,12 @@ render(w: World, time: number) {
             c.restore();
         }
         c.restore();
+        if (w.paused && !w.ended) {
+            const plans = orderPreviews(w);
+            if (plans.length) drawOrderPreviews(c, plans, this.view.selected, (x, y) => this.toScreen(x, y), z, this.width, this.height);
+        }
         const hero = this.view.hero && w.ships.find(s => s.id === this.view.hero);
-        const impacted = w.ships.find(s => this.view.selected.has(s.id) && s.lastImpact && w.time - s.lastImpact.time < .6);
+        const impacted = !w.ended && w.ships.find(s => this.view.selected.has(s.id) && s.lastImpact && w.time - s.lastImpact.time < .6);
         if (impacted && this.view.reducedMotion !== true) {
             const age = w.time - impacted.lastImpact!.time;
             c.strokeStyle = `rgba(241,151,92,${(1 - age / .6) * .42})`;

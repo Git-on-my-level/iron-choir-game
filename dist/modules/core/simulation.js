@@ -197,7 +197,13 @@ function planCaptain(w, s) {
     s.aim = target?.id;
     const d = target ? (0, math_1.dist)(s, target) : Infinity;
     const surface = target ? (0, fire_control_4.targetSurface)(s, target) : undefined;
-    let range = (mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : weaponRange(s)) * doctrine.range * .88) + (target && surface ? Math.max(0, (0, math_1.dist)(s, target) - (0, math_1.dist)(s, surface)) + s.radius * .45 : 0);
+    const reach = mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : weaponRange(s)) * doctrine.range * .88;
+    const offset = target && surface ? Math.max(0, d - (0, math_1.dist)(s, surface)) + s.radius * .45 : 0;
+    let range = reach + offset;
+    // A close pass sweeps the bearing faster. Leave turning room around the
+    // reported hull, and keep an operator's explicit range in the usual units.
+    if (target && nav?.mission?.kind === 'orbit' && mission.range === undefined)
+        range = Math.max(reach * .58 + offset, target.radius + s.radius + 80);
     const bank = target && mission.kind === 'broadside' ? (0, fire_control_4.broadsideBearing)(s, target, mission.side) : undefined;
     if (target && bank && mission.range === undefined)
         range = (0, fire_control_3.batteryEnvelope)(s, target, bank.heading, doctrine.range * .96).range;
@@ -339,12 +345,16 @@ function planCaptain(w, s) {
             s.desiredVelocity = (0, navigation_2.limited)({ x: v.x + target.vx, y: v.y + target.vy }, s.cap.maxSpeed);
         }
         face = Math.atan2(target.y - s.y, target.x - s.x);
-        if (mission.kind === 'broadside') {
-            const bearing = bank || (0, fire_control_4.broadsideBearing)(s, target, mission.side);
-            s.broadside = { target: target.id, side: bearing.side };
-            if (d < range * 1.4 || s.cap.anchored)
-                face = bearing.heading;
-            // Turning into a line is a maneuver, not a new gun buff or artificial orbit.
+        let beam;
+        if (bank) {
+            s.broadside = { target: target.id, side: bank.side };
+            if (nav?.mission || d < range * 1.4 || s.cap.anchored) {
+                face = bank.heading;
+                const turning = Math.abs((0, math_1.normAngle)(face - s.angle)) > .15;
+                beam = `${turning ? 'Turning to' : 'Holding'} ${bank.side === -1 ? 'port' : 'starboard'} broadside`;
+            }
+            else
+                beam = 'Closing for broadside';
         }
         if (mission.point && mission.leash) {
             const le = (0, math_1.dist)(desired, mission.point);
@@ -355,7 +365,7 @@ function planCaptain(w, s) {
             }
         }
         const closing = (s.vx - target.vx) * toward.x + (s.vy - target.vy) * toward.y;
-        s.trace = `${mission.kind === 'broadside' ? `Presenting ${s.broadside?.side === -1 ? 'port' : 'starboard'} battery` : mission.kind === 'flank' ? 'Taking assigned attack bearing' : orbit ? 'Controlled orbit' : d > range * 1.1 ? 'Closing to firing envelope' : d < range * .9 ? 'Opening range' : 'Matching velocity / holding range'} · ${Math.round(range)} m`;
+        s.trace = `${beam || (mission.kind === 'flank' ? 'Taking assigned attack bearing' : orbit ? 'Controlled orbit' : d > range * 1.1 ? 'Closing to firing envelope' : d < range * .9 ? 'Opening range' : 'Matching velocity / holding range')} · ${Math.round(range)} m`;
         s.navigation = { phase: s.trace.split(' · ')[0], range: d, desiredRange: range, closingSpeed: closing, brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
     }
     else {

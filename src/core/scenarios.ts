@@ -246,10 +246,24 @@ function finish(w: World, winner: Team, message: string) {
     event(w, 'system', message, 0);
 }
 
+function checkRendezvous(w: World) {
+    const o = w.objective!;
+    // Check simultaneous presence afresh. Sisters from one split hull count once.
+    const roots = new Set<string>();
+    for (const s of w.ships) {
+        if (s.team !== 0 || s.neutral || s.sortie || !s.parts.length) continue;
+        if ((s.cap.generation > 1 || s.cap.stored > 1) && dist(s, o.point) < o.radius) roots.add(s.root);
+    }
+    o.arrived = roots.size;
+    if (o.arrived >= o.required!) finish(w, 0, 'Rendezvous complete. The escort group is in position.');
+    else if (w.time >= o.deadline) finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
+}
+
 export function updateObjective(w: World) {
     const o = w.objective;
     if (!o || w.ended)
         return;
+    if (o.kind === 'rendezvous') return checkRendezvous(w);
     if(o.kind==='survival'){
         const body=w.ships.find(s=>s.root===o.targetRoot&&s.parts.some(p=>p.id===o.payloadId&&p.hp>0));
         o.progress[0]=w.time;
@@ -290,6 +304,17 @@ export function updateObjective(w: World) {
                 o.progress[1 - team] = Math.max(0, o.progress[1 - team] - DT * .5);
             }
             if (o.progress[team] >= o.duration - 1e-8) {
+                if (team === 0 && w.afterControl) {
+                    const rally = w.afterControl;
+                    o.kind = 'rendezvous';
+                    o.title = 'ESCORT RENDEZVOUS';
+                    o.point = { ...rally.point };
+                    o.radius = rally.radius;
+                    o.required = rally.required;
+                    o.deadline = (w.tick + Math.round(rally.seconds / DT)) * DT;
+                    event(w, 'system', `Relay secured. Assemble ${rally.required} powered ships at the rendezvous within ${rally.seconds} seconds.`, 0);
+                    return checkRendezvous(w);
+                }
                 finish(w, team, team === 0 ? 'Relay secured: required uncontested control time reached.' : 'Relay lost: the opposing fleet completed its control window.');
                 return;
             }

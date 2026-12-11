@@ -1,3 +1,4 @@
+import {combatTarget,drawPausePlan,drawCampaignStatus} from './tactical-hud';
 import { CommandTour } from './command-tour';
 import {reportFacts} from '../core/reporting';
 import {capabilityReason} from '../core/components';
@@ -112,7 +113,7 @@ constructor() {
         $('btn-report').onclick = () => this.exportDiagnostics();
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
-        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => issue(this.world, actor, order), scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
+        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => { const receipt=issue(this.world,actor,order); if(this.world.paused && receipt.ok)this.renderUI(); return receipt; }, scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
     }
 selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
 select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
@@ -140,6 +141,7 @@ loadWorld(w:World, play:boolean) {
         this.world.paused = !play;
         this.view.hero = undefined;
         this.view.pending = undefined;
+        this.pushTarget=undefined;
         this.view.selected.clear();
         this.renderer.recover();
         this.fault = undefined;
@@ -166,12 +168,14 @@ loadWorld(w:World, play:boolean) {
         this.renderTutorial();
         this.bridge.pendingReceipts = [];
     }
-order(order: OrderRequest, actor = 'player') { const result = issue(this.world, actor, order); if (!result.ok)
+order(order: OrderRequest, actor = 'player', refresh = true) {
+    if(this.tour.active?.report)return {ok:false,applied:[],rejected:[],status:'rejected',tick:this.world.tick,message:'Battle complete'};
+    const result = issue(this.world, actor, order); if (!result.ok)
         toast(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
     else {
         if (actor === 'player')
             this.observed.add(order.type === 'mission' ? order.mission!.kind : order.type);
-        this.renderUI();
+        if(refresh)this.renderUI();
     } return result; }
 issueMission(kind: Mission['kind'], target?: string, point?: {
         x: number;
@@ -182,23 +186,32 @@ issueMission(kind: Mission['kind'], target?: string, point?: {
             toast('Select at least one friendly ship.');
             return;
         }
+        if(this.tour.active?.report)return;
         const mission: Mission = { kind, target, point };
         this.pushTarget=undefined;
         if (kind === 'flank')
             mission.side = -1;
         if (kind === 'escort' && target)
             mission.leash = 600;
-        if (kind === 'move' && point && ships.length > 1) {
+        let count=0;
+        if (!target && (kind==='orbit'||kind==='broadside'||kind==='flank'||kind==='strike')) {
+            for(const ship of ships) {
+                const contact=combatTarget(this.world,ship);
+                count+=this.order({type:'mission',ships:[ship.id],mission:{...mission,target:contact}},'player',false).applied.length;
+            }
+        }
+        else if (kind === 'move' && point && ships.length > 1) {
             const cols = Math.ceil(Math.sqrt(ships.length)), rows=Math.ceil(ships.length/cols);
             // Use one spacing for the entire group. Per-ship scaling made mixed-size slots overlap.
             // Bounding diameter leaves turning clearance, not only static hull clearance.
             const spacing=Math.max(85,...ships.map(s=>s.radius*2+32));
-            ships.forEach((s, i) => { this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }); });
+            ships.forEach((s, i) => { count+=this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } },'player',false).applied.length; });
         }
         else
-            this.order({ type: 'mission', ships: ships.map(s => s.id), mission });
+            count=this.order({ type: 'mission', ships: ships.map(s => s.id), mission },'player',false).applied.length;
         this.view.pending = undefined;
-        this.notice(`${kind.toUpperCase()} · ${ships.length} ${ships.length === 1 ? 'VESSEL' : 'VESSELS'}`);
+        this.renderUI();
+        if(count && !this.world.paused)this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
     }
 breakAway() {
         if(!this.selected().length){toast('Select ships to break away.');return;}
@@ -215,27 +228,39 @@ breakAway() {
     }
 setCombatRange(factor:number){
         for(const ship of this.selected()){
-            const previous=ship.currentMission;
+            const previous=getWinningIntent(this.world,ship,'movement')?.mission ?? {kind:'engage' as const};
             const kind=previous.kind==='orbit'||previous.kind==='flank'||previous.kind==='broadside'?previous.kind:'engage';
-            this.order({type:'mission',ships:[ship.id],mission:{kind,target:ship.aim,range:Math.round(weaponRange(ship)*factor),side:previous.side},note:'Change preferred combat range'});
+            this.order({type:'mission',ships:[ship.id],mission:{kind,target:combatTarget(this.world,ship),range:Math.round(weaponRange(ship)*factor),side:previous.side},note:'Change preferred combat range'});
         }
         this.notice(factor<.7?'CLOSE ENGAGEMENT RANGE':'STAND-OFF ENGAGEMENT RANGE');
     }
 reverseOrbit(){for(const ship of this.selected()){
-        const side=ship.currentMission.side??(ship.id.charCodeAt(ship.id.length-1)%2?1:-1);
-        this.order({type:'mission',ships:[ship.id],mission:{kind:'orbit',target:ship.aim,range:ship.navigation.desiredRange,side:-side},note:'Reverse orbit direction'});
+        const previous=getWinningIntent(this.world,ship,'movement')?.mission;
+        const side=(previous?.kind==='orbit'?previous.side:undefined)??(ship.id.charCodeAt(ship.id.length-1)%2?1:-1);
+        this.order({type:'mission',ships:[ship.id],mission:{kind:'orbit',target:combatTarget(this.world,ship),range:previous?.range,side:-side},note:'Reverse orbit direction'});
     }this.notice('REVERSING ORBIT · THRUST AND TURN LIMITS APPLY');}
 setVision(mode:VisibilityMode){if(this.tour.active)return;setVisibility(this.world,mode);this.renderer.reset();this.renderUI(true);event(this.world,'system',`Sandbox visibility changed to ${mode}; applies equally to both sides`,0);toast(mode==='open'?'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.':mode==='civic'?'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.':'Sensor-limited play restored. Omniscient contact memory cleared.');}
+frameRelay(){
+        const o=this.world.objective;
+        if(!o)return;
+        // A fixed chart extent avoids deriving the camera from unseen enemy positions.
+        const exit=o.kind==='rendezvous';
+        this.view.x=exit?o.point.x*.55:0;
+        this.view.y=this.tour.active?.plan==='flank'?180:0;
+        const width=this.renderer.width || innerWidth, height=this.renderer.height || innerHeight-58;
+        const free=width-(width>=1450?595:75);
+        this.view.zoom=Math.max(.05,Math.min(free/2800,Math.max(140,height-350)/2000));
+    }
 frameMap(){
         const w=this.world,points=[...w.ships.filter(s=>s.team===0&&!s.neutral).map(s=>({x:s.x,y:s.y,r:s.radius})),...Array.from(w.contacts[0].values()).map(c=>({x:c.x,y:c.y,r:c.radius})),...(w.chart?.structures||[]).map(c=>({x:c.x,y:c.y,r:c.radius}))];
         if(!points.length)return;
         const minX=Math.min(...points.map(p=>p.x-p.r)),maxX=Math.max(...points.map(p=>p.x+p.r)),minY=Math.min(...points.map(p=>p.y-p.r)),maxY=Math.max(...points.map(p=>p.y+p.r));
         this.view.x=(minX+maxX)/2;this.view.y=(minY+maxY)/2;this.view.zoom=clamp(Math.min(this.renderer.width*.8/Math.max(1,maxX-minX),this.renderer.height*.74/Math.max(1,maxY-minY)),.002,1.3);
     }
-broadside(side?:number){for(const s of this.selected())this.order({type:'mission',ships:[s.id],mission:{kind:'broadside',target:s.aim,side},note:side===-1?'Present port battery':side===1?'Present starboard battery':'Select strongest usable broadside'});}
+broadside(side?:number,target?:string){for(const s of this.selected())this.order({type:'mission',ships:[s.id],mission:{kind:'broadside',target:target??combatTarget(this.world,s),side,range:getWinningIntent(this.world,s,'movement')?.mission?.range},note:side===-1?'Present port battery':side===1?'Present starboard battery':'Select strongest usable broadside'});}
 notice(text: string) { clearTimeout(this.noticeTimer);const e = $('notice'); e.textContent = text; e.classList.add('visible'); this.noticeTimer=window.setTimeout(() => e.classList.remove('visible'), 2200); }
 togglePause() { if(this.tour.active && this.world.ended){this.tour.results();return;} this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
-hero() { if (this.view.hero) {
+hero() { if(this.tour.active?.report)return; if (this.view.hero) {
         const s = this.world.ships.find(s => s.id === this.view.hero);
         if (s)
             s.intents = s.intents.filter(i => !(i.actor === 'player' && i.manual));
@@ -271,6 +296,15 @@ bind() {
         $('strip-inspect').onclick=()=>{body.classList.remove('hide-inspector','clean-view');};
         $('strip-focus').onclick=()=>this.focus();
         $('pause').onclick = () => this.togglePause();
+        $('see-debrief').onclick=()=>this.tour.results();
+        $('clear-plan').onclick=()=>{
+            this.view.pending=undefined;
+            this.order({type:'release',ships:this.selected().map(s=>s.id),channels:['movement']});
+        };
+        $('bw-contest').onclick=()=>{
+            const o=this.world.objective;
+            if(o && this.tour.active?.plan && !this.world.ended)this.issueMission('move',undefined,{...o.point});
+        };
         $('brand').onclick = $('scenario-button').onclick = () => this.panels.scenarios();
         $('restart').onclick = () => { if(this.tour.active)this.tour.restart();else this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
         $('btn-foundry').onclick = () => this.panels.foundry();
@@ -523,7 +557,7 @@ commandText() {
             return;
         }
         if (text === 'resume' || text === 'play') {
-            this.world.paused = false;
+            if(this.world.paused)this.togglePause();
             return;
         }
         if (text === 'help') {
@@ -583,7 +617,7 @@ commandText() {
             this.issueMission('hold');
             return;
         }
-        if (/\bbroadside\b/.test(text)){this.broadside(/port/.test(text)?-1:/starboard/.test(text)?1:undefined);return;}
+        if (/\bbroadside\b/.test(text)){this.broadside(/port/.test(text)?-1:/starboard/.test(text)?1:undefined,target);return;}
         if (/\b(strike|bomb run)\b/.test(text)){this.issueMission('strike',target);return;}
         if (/\borbit\b/.test(text)) {
             this.issueMission('orbit', target);
@@ -716,7 +750,7 @@ diagnostics() {
         viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
         renderer: { width: this.renderer.width, height: this.renderer.height, status: this.renderer.status,
             frames: this.renderer.renderedFrames, drawnShips: this.renderer.drawnShips },
-        firstCommand:this.tour.active?.start, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+        firstCommand:this.tour.active?.start, blackwake:this.tour.active?.plan, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
         camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
         performance: { fps: this.fps, meanStepMs: this.stepMs,requestedSpeed:this.world.speed,effectiveSpeed:this.effectiveSpeed },
         ...facts, errors: this.runtimeErrors.slice(),
@@ -774,7 +808,7 @@ advanceFrame(t: number) {
             const before = performance.now();
             this.runLocalAgents();
             this.tour.step(1);
-            if (this.world.ended && this.tour.active) {
+            if (this.tour.active && (this.world.ended || this.world.paused)) {
                 this.accumulator=0;
                 this.renderUI(true);
                 break;
@@ -789,7 +823,7 @@ advanceFrame(t: number) {
     }
     this.effectiveSpeed=this.effectiveSpeed*.92+.08*(this.world.paused?0:clamp((this.world.time-this.lastSimTime)/Math.max(.001,dt),0,this.world.speed));
     this.lastSimTime=this.world.time;
-    this.renderer.render(this.world, t / 1000);
+    this.renderer.render(this.tour.active?.aftermath?.frame(dt)??this.world, t / 1000);
     if (t - this.lastUI > 350) {
         this.renderUI();
         this.lastUI = t;
@@ -808,7 +842,7 @@ advanceFrame(t: number) {
             this.impactSound(e.strength || .3);
         }
     }
-    if (this.world.ended && !this.lastWon) {
+    if (this.world.ended && !this.tour.active && !this.lastWon) {
         this.lastWon = true;
         this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
     }
@@ -827,7 +861,7 @@ renderUI(force = false) {
         this.tour.finishIfNeeded();
         const w = this.world, mission=this.tour.mission;
         const meta = mission ? {title:mission.title.toUpperCase(),description:mission.objective,tactic:mission.hint,
-            number:'0'+(this.tour.active!.start.index+1)+' / 05'} : SCENARIOS[w.mode] || SCENARIOS.skirmish;
+            number:this.tour.active?.plan?'01 / BLACKWAKE':'0'+(this.tour.active!.start!.index+1)+' / 05'} : SCENARIOS[w.mode] || SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         $('sector-name').textContent = meta.title;
         $('battle-title').textContent = meta.title;
@@ -852,7 +886,14 @@ renderUI(force = false) {
         $('sensor-legend').classList.toggle('hidden', false);
         const live = Array.from(w.contacts[0].values()).filter(c => w.time - c.seen <= .5).length;
         $('intel-summary').textContent = `${live} LIVE / ${w.contacts[0].size - live} LAST KNOWN`;
-        $('pause-state').classList.toggle('hidden', !w.paused || this.modalOpen);
+        const finished=!!this.tour.active?.report;
+        document.body.classList.toggle('mission-over',finished);
+        document.body.classList.toggle('campaign-battle',!!this.tour.active?.plan);
+        document.body.classList.toggle('planning',w.paused&&!finished);
+        $('aftermath').classList.toggle('hidden',!finished||this.modalOpen);
+        if(!finished)$('outcome-marker').classList.add('hidden');
+        drawCampaignStatus(this);
+        drawPausePlan(this);
         $<HTMLInputElement>('break-away').disabled = !this.selected().length;
         $('toggle-fog').textContent = w.visibility==='open' ? 'Full visibility: on' : 'Reveal all';
         $('toggle-fog').classList.toggle('active',w.visibility==='open');
@@ -968,14 +1009,18 @@ updateInspector() {
                 input.value = String(Math.round(s.power[k] * 100));
             $(`power-${k}-value`).textContent = Math.round(s.power[k] * 100) + '%';
         }
-        $('intent-text').textContent = s.trace;
+        const helm=getWinningIntent(this.world,s,'movement');
+        const pending=this.world.paused&&!this.world.ended;
+        $('intent-text').textContent = pending ? (helm?.mission?
+            `On resume · ${helm.mission.kind.toUpperCase()}${helm.mission.target?' → '+helm.mission.target:''}`:
+            helm?.manual?'Manual control':'Captain chooses maneuver') : s.trace;
         const tactic=s.tactical,growth=s.growth;
         $('tactical-status').textContent=tactic?`${tactic.role.toUpperCase()} · ${tactic.reason}${tactic.progress?.stalled?' · Progress stalled: re-solving approach':''}`:'Captain follows the assigned wing or stationary doctrine.';
         $('tactical-options').innerHTML=(tactic?.alternatives||[]).map(o=>`<span class="wide" title="${esc(o.reason)}">${esc(o.role)} <b>${o.eligible?o.score.toFixed(0)+' utility':'not feasible'}</b></span>`).join('');
         $('growth-status').textContent=s.morphology?`${(growth?.phase||'idle').toUpperCase()} · ${growth?.reason||'Anatomy intact'} · ${growth?.regrown||0} sections regrown${growth?.needed?' · bud '+Math.round(growth.work/growth.needed*100)+'%':''}. Destroyed brains never regrow; detached limbs remain separate bodies.`:'';
 
         $('service-status').textContent=s.support?`${s.support.phase.toUpperCase()} · ${s.support.reason}. ${Math.round(s.support.restored)} HP restored · ${Math.round(s.support.stock)} maintenance charges left.`:(s.cap.serviceRate||0)>0?`NANOFORGE · ${Math.round(s.cap.serviceRate||0)} HP/s maximum supplied work · ${Math.round(s.cap.serviceStock||0)} charges. Waiting for a useful allied casualty.`:'';
-        $('intent-by').textContent = `NAV ${s.activeBy.movement} · POWER ${s.activeBy.power}`;
+        $('intent-by').textContent = `NAV ${pending?helm?.actor||'captain':s.activeBy.movement} · POWER ${pending?getWinningIntent(this.world,s,'power')?.actor||'captain':s.activeBy.power}`;
         const n = s.navigation, speed = Math.hypot(s.vx, s.vy);
         $('helm-readout').innerHTML = `<span>SPEED <b>${Math.round(speed)} m/s</b></span><span>STOPPING <b>${n.brakingDistance !== null && Number.isFinite(n.brakingDistance) ? Math.round(n.brakingDistance) + ' m' : 'NO BRAKING'}</b></span>${n.range !== undefined ? `<span>OBS. RANGE <b>~${Math.round(n.range)} / ${Math.round(n.desiredRange || 0)} m</b></span><span>CLOSURE <b>${Math.round(n.closingSpeed || 0)} m/s</b></span>` : ''}${n.avoiding ? `<span class="wide">AVOIDING <b>${esc(n.avoiding)}</b></span>` : ''}`;
         const decks=total(s=>s.cap.hangars||0);$('flight-section').classList.toggle('hidden',!decks);

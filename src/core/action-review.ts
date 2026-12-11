@@ -42,6 +42,9 @@ function result(w:World) {
             if (won) return ['Relay secured', 'Your fleet completed the control window.'];
             if (o.progress[1] >= o.duration - 1e-8) return ['Relay lost', 'The opposition completed its control window.'];
             return ['Relay timed out', 'Neither fleet secured the relay before the deadline.'];
+        case 'rendezvous':
+            return won ? ['Escort assembled', 'The relay is secure and the convoy has its escort.']
+                : ['Rendezvous missed', `The relay was secured, but only ${o.arrived} of ${o.required} ships were in position at the deadline.`];
         case 'reactor':
             return won ? ['Core breached', 'The target reactor was destroyed.']
                 : ['Strike window closed', 'The target reactor survived the attack.'];
@@ -80,6 +83,8 @@ export class ActionReview {
     }
 
     sample(w:World):void {
+        if (w.objective?.kind === 'rendezvous')
+            this.record(w, 'relay', 7, 'Relay secured. The rendezvous window opened.');
         if (!w.ended && w.tick < this.nextTick) return;
         this.nextTick = w.tick + 15;
         const before = this.previous, now = fleet(w, this.roots, this.root);
@@ -135,6 +140,7 @@ export class ActionReview {
     private tip(w:World):string {
         switch (w.objective?.kind) {
             case 'extract': return 'Send the vault straight to extraction. Use escorts to draw fire off its route.';
+            case 'rendezvous': return 'Send powered ships to the rendezvous together. Fragments of the same ship count once.';
             case 'control': return 'Keep a powered ship with sensors or weapons inside the ring. Push rivals outside to score.';
             case 'reactor': return 'Focus on the marked reactor. Damage elsewhere won’t finish the strike.';
             case 'survival': return 'Keep a mobile reserve near the core to intercept ships that slip through.';

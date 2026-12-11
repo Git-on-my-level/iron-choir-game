@@ -4,7 +4,7 @@ jobs:
   check:
     # Playwright 1.57 cannot install Chromium dependencies on Ubuntu 26.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -29,6 +29,8 @@ jobs:
       - name: Audit the complete tour and source-only reproduction
         run: |
           node scripts/first-command-study.cjs > test-results/first-command-study.json
+          node scripts/blackwake-study.cjs > test-results/blackwake-study.json
+          node scripts/helm-study.cjs > test-results/helm-study.json
           npm run verify:rebuild
       - name: Check that the committed offline build matches source
         run: |

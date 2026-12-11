@@ -119,3 +119,68 @@
  .tour-active .operation-brief{max-width:60vw}
  .tour-active .operation-brief summary{font-size:8px}
 }
+
+/* Campaign chart and battle orders */
+#bw-open{margin-left:auto;font-size:13px;color:var(--gold);border-color:#a68a59;background:#2a271f}
+#bw-open:hover{background:#403725}
+.bw .fc-columns{border-top:var(--fc-edge);padding-block:23px;grid-template-columns:1fr 1.15fr}
+.bw .fc-brief p{font-size:14px}
+.bw .fc-brief p.fc-goal{font-size:19px}
+.bw .fc-brief p.fc-small{font-size:12px}
+.bw .fc-hint{margin:16px 0}
+.bw-map{display:block;width:100%;margin:16px 0;background:radial-gradient(ellipse at 5% 55%,#1534447d,transparent 75%),#07121c;font:11px var(--mono)}
+.bw-plans{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.bw-plans button{font-size:13px;padding:10px 5px}
+#bw-back,#bw-home{margin-right:auto}
+#bw-choice{min-height:3em}
+#bw-status,#aftermath{display:flex;position:absolute;align-items:center;justify-content:space-between;gap:19px;left:50%;transform:translateX(-50%);background:#08131ff5;border:1px solid #384a57;border-radius:6px;box-shadow:0 8px 35px #0004}
+#bw-status{top:17px;padding:10px 13px;z-index:3}
+.bw-meter{width:235px;font:10px var(--mono);color:#adc3d1}
+.bw-meter>div{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.bw-meter strong{color:var(--gold);font-weight:500}
+.bw-bars{margin-top:7px}
+.bw-bars progress{appearance:none;flex:1;width:0;height:4px;background:#263848;border:none}
+.bw-bars progress::-webkit-progress-bar{background:#263848}
+.bw-bars progress::-webkit-progress-value{background:var(--cyan)}
+#bw-red{transform:rotate(180deg)}
+#bw-red::-webkit-progress-value{background:var(--red)}
+#bw-contest,#clear-plan{border:1px solid #47878e;color:#9be7ea;font-size:12px;white-space:nowrap;padding:7px 10px}
+#bw-contest:hover,#clear-plan:hover{background:#16434b}
+#bw-contest:disabled{opacity:.5}
+.campaign-battle .sensor-legend,.planning .sensor-legend,.planning .center-notice{display:none}
+.pause-state{top:16px;background:#091521f0;min-width:254px;max-width:365px;line-height:1.4;letter-spacing:1px}
+.campaign-battle .pause-state{top:84px}
+#pause-plan{font-size:13px;color:#deedf4}
+#pause-detail{font-size:11px;color:#a6bdcc}
+#pause-detail:empty{display:none}
+#clear-plan{pointer-events:auto;font-size:11px;margin-top:8px;padding:4px 12px}
+.planning .order-controls button.planned{background:#504736;color:#ffe3a6;box-shadow:inset 0 -2px var(--gold)}
+.mission-over :is(.bottom-dock,.command-line,.view-controls,.center-notice,.hero-indicator,.event-feed,.inspector,.selection-strip,.fleet-panel,.sensor-legend,.minimap,.panel-switches){display:none!important}
+#aftermath{bottom:28px;gap:38px;padding:14px 18px;z-index:5;border-left:3px solid var(--red)}
+#aftermath.won{border-left-color:var(--cyan)}
+#aftermath strong{display:block;font-size:18px;font-weight:500}
+#aftermath span{display:block;color:#9eb4c4;font:11px var(--mono);margin-top:5px}
+#see-debrief{font-size:13px;padding:11px 17px;white-space:nowrap}
+#see-debrief kbd{color:#374351;border-color:#634f3266}
+#outcome-marker{position:absolute;width:37px;height:37px;transform:translate(-50%,-50%);border:1.5px dashed #ffa58f;border-radius:50%;pointer-events:none}
+#outcome-marker span{position:absolute;top:42px;left:50%;transform:translateX(-50%);padding:5px 7px;background:#190f11db;font:11px var(--mono);color:#ffb293;white-space:nowrap}
+@media(max-width:1100px){
+ #bw-status{left:60%;gap:10px}
+ .campaign-battle .pause-state{left:60%}
+ .bw-meter{width:218px}
+ .bw .fc-columns{grid-template-columns:1fr 1fr}
+}
+@media(max-width:840px){
+ .fc-mast{flex-wrap:wrap;gap:8px}
+ #bw-open{font-size:12px;padding:7px}
+ #bw-status{left:auto;right:12px;transform:none;top:8px;padding:7px;flex-wrap:wrap}
+ .pause-state,.campaign-battle .pause-state{left:auto;right:12px;transform:none;top:70px;max-width:280px}
+}
+@media(max-width:670px){
+ .bw .fc-columns{grid-template-columns:1fr}
+ #bw-open{margin:0}
+ #bw-status{top:138px;left:12px;right:12px;justify-content:center}
+ .pause-state,.campaign-battle .pause-state{top:205px;min-width:0;max-width:calc(100% - 24px);font-size:9px}
+ body:not(.campaign-battle) .pause-state{top:140px}
+ #aftermath{width:calc(100% - 24px);gap:10px}
+}
