@@ -1,0 +1,725 @@
+{
+  "runtime": "v24.12.0",
+  "harness": "42e63aee9ed8a6ee7950d11db41b7c7b5a6e11b4dfe45728c17ae3f350a1db95",
+  "method": "Controlled seed 42. Open visibility, bare map, weapons deferred, fusion Eidolon at 60 m/s with all decks ready, Atlas holding at (6800,0). Obstruction trial uses three stationary rocks at lane midpoints for one tick. Other runs hold reserves after one wave. Exit tick requires route completion and separation beyond both radii. Fixed 15 s observation window.",
+  "baseline": {
+    "build": {
+      "version": "0.16.0",
+      "sourceHash": "11e06366475bd56809013cdfc11f1f1dbad52c5c7bf9db7273e43dbf20198092",
+      "artifactHash": "34ce90fcbd4838e87872b7251eadfcdfc9f120457cf62579bd125fb0d263d35c"
+    },
+    "blocked": {
+      "seed": 42,
+      "tick": 1,
+      "orders": [
+        {
+          "tick": 0,
+          "actor": "player",
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 5000,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "actor": "opponent",
+          "order": {
+            "type": "mission",
+            "ships": [
+              "r1"
+            ],
+            "mission": {
+              "kind": "hold"
+            }
+          }
+        }
+      ],
+      "stock": 36,
+      "remaining": 33,
+      "launched": 3,
+      "reason": "Wing away · finite reserves"
+    },
+    "departures": [
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": 0
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {
+          "wing-4": 421,
+          "wing-5": 421,
+          "wing-6": 421
+        },
+        "samples": [
+          {
+            "tick": 90,
+            "x": 155.72729911300252,
+            "y": 0,
+            "vx": 43.90760162188016,
+            "angle": 0,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 263.1774030916456,
+            "y": 0,
+            "vx": 27.815203243760322,
+            "angle": 0,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 322.3503119359292,
+            "y": 0,
+            "vx": 11.722804865640484,
+            "angle": 0,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 335.8845454809678,
+            "y": 0,
+            "vx": 0.3247163491392609,
+            "angle": 0,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 336.0805534984888,
+            "y": 0.000046481668057813954,
+            "vx": 0.0024699613426986972,
+            "angle": -5.824070115068025e-10,
+            "cleared": 3,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 0,
+        "damaged": 0
+      },
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": 5000
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {},
+        "samples": [
+          {
+            "tick": 90,
+            "x": 155.66516816362153,
+            "y": 12.32457378757035,
+            "vx": 43.82659490702219,
+            "angle": 0.0296431711514753,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 262.23434759294656,
+            "y": 47.70070394705592,
+            "vx": 27.207045918746267,
+            "angle": 0.11824513575335871,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 317.89890315799926,
+            "y": 101.6610274305258,
+            "vx": 9.874105395556558,
+            "angle": 0.26580589380564845,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 320.63208450895104,
+            "y": 166.55277835396592,
+            "vx": -7.610536396594705,
+            "angle": 0.45410908024443586,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 285.32648609902293,
+            "y": 236.65255163172534,
+            "vx": -13.296321513964266,
+            "angle": 0.6044671848775938,
+            "cleared": 0,
+            "avoiding": "turn held for friendly clearance",
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 202.09143850384515,
+        "damaged": 1
+      },
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": -5000
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {},
+        "samples": [
+          {
+            "tick": 90,
+            "x": 155.66516816362153,
+            "y": -12.32457378757035,
+            "vx": 43.82659490702219,
+            "angle": -0.0296431711514753,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 262.23434759294656,
+            "y": -47.70070394705592,
+            "vx": 27.207045918746267,
+            "angle": -0.11824513575335871,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 317.90562694384045,
+            "y": -101.6355039913393,
+            "vx": 9.935106334966159,
+            "angle": -0.26580589380564845,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 325.8809491882342,
+            "y": -151.0772621953239,
+            "vx": -4.513699643637901,
+            "angle": -0.4442106983354428,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 305.9068494732854,
+            "y": -182.0891248447563,
+            "vx": -6.3553509400184565,
+            "angle": -0.5988917960872353,
+            "cleared": 0,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 62.083514633376964,
+        "damaged": 1
+      }
+    ]
+  },
+  "current": {
+    "build": {
+      "version": "0.17.0",
+      "sourceHash": "07f7259b32b7c3b0d87c996ecd77a33268d0c5f8325ad4e49622421ed8d8755d",
+      "artifactHash": "da3827b846cb386c15a3ca82128a3f569792d641f642642d0a1478572bd81931"
+    },
+    "blocked": {
+      "seed": 42,
+      "tick": 1,
+      "orders": [
+        {
+          "tick": 0,
+          "actor": "player",
+          "order": {
+            "type": "mission",
+            "ships": [
+              "b1"
+            ],
+            "mission": {
+              "kind": "move",
+              "point": {
+                "x": 5000,
+                "y": 0
+              }
+            }
+          }
+        },
+        {
+          "tick": 0,
+          "actor": "opponent",
+          "order": {
+            "type": "mission",
+            "ships": [
+              "r1"
+            ],
+            "mission": {
+              "kind": "hold"
+            }
+          }
+        }
+      ],
+      "stock": 36,
+      "remaining": 36,
+      "launched": 0,
+      "reason": "Launch lane obstructed · reserve preserved"
+    },
+    "departures": [
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": 0
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {
+          "wing-4": 367,
+          "wing-5": 367,
+          "wing-6": 367
+        },
+        "samples": [
+          {
+            "tick": 90,
+            "x": 197.67196934461793,
+            "y": 0,
+            "vx": 67.66801144125502,
+            "angle": 0,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 400.8549378505937,
+            "y": 0,
+            "vx": 67.74210494004072,
+            "angle": 0,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 604.0826323581979,
+            "y": 0,
+            "vx": 67.74267624436904,
+            "angle": 0,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 807.3106717295045,
+            "y": 0,
+            "vx": 67.74268064946044,
+            "angle": 0,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 990.3316815032839,
+            "y": -1.3418492179488848,
+            "vx": 57.409691772280624,
+            "angle": 0.00015087966964699717,
+            "cleared": 3,
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 0,
+        "damaged": 0
+      },
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": 5000
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {
+          "wing-6": 349,
+          "wing-4": 355,
+          "wing-5": 355
+        },
+        "samples": [
+          {
+            "tick": 90,
+            "x": 158.13059165944995,
+            "y": 12.367347773617169,
+            "vx": 48.495938940103166,
+            "angle": 0.0296431711514753,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 305.0851117176532,
+            "y": 49.50125424822974,
+            "vx": 49.860859903398364,
+            "angle": 0.11824513575335871,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 457.8327134334853,
+            "y": 112.36648014331455,
+            "vx": 51.88774640116895,
+            "angle": 0.26580589380564845,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 614.6969027859963,
+            "y": 201.9380378426964,
+            "vx": 50.2673107449836,
+            "angle": 0.4570444373383129,
+            "cleared": 3,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 738.2631790964606,
+            "y": 300.7838980411554,
+            "vx": 32.2416630219028,
+            "angle": 0.6162738761530289,
+            "cleared": 3,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 0,
+        "damaged": 0
+      },
+      {
+        "seed": 42,
+        "tick": 450,
+        "orders": [
+          {
+            "tick": 0,
+            "actor": "player",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "b1"
+              ],
+              "mission": {
+                "kind": "move",
+                "point": {
+                  "x": 5000,
+                  "y": -5000
+                }
+              }
+            }
+          },
+          {
+            "tick": 0,
+            "actor": "opponent",
+            "order": {
+              "type": "mission",
+              "ships": [
+                "r1"
+              ],
+              "mission": {
+                "kind": "hold"
+              }
+            }
+          },
+          {
+            "tick": 1,
+            "actor": "player",
+            "order": {
+              "type": "flight",
+              "ships": [
+                "b1"
+              ],
+              "flightMode": "hold"
+            }
+          }
+        ],
+        "launched": 3,
+        "exits": {
+          "wing-5": 349,
+          "wing-4": 355,
+          "wing-6": 355
+        },
+        "samples": [
+          {
+            "tick": 90,
+            "x": 158.13059165944995,
+            "y": -12.367347773617169,
+            "vx": 48.495938940103166,
+            "angle": -0.0296431711514753,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 180,
+            "x": 305.0851117176532,
+            "y": -49.50125424822974,
+            "vx": 49.860859903398364,
+            "angle": -0.11824513575335871,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 270,
+            "x": 457.8327134334853,
+            "y": -112.36648014331455,
+            "vx": 51.88774640116895,
+            "angle": -0.26580589380564845,
+            "cleared": 0,
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 360,
+            "x": 614.6969027859963,
+            "y": -201.9380378426964,
+            "vx": 50.2673107449836,
+            "angle": -0.4570444373383129,
+            "cleared": 3,
+            "avoiding": "friendly traffic",
+            "trace": "Transiting to assigned waypoint"
+          },
+          {
+            "tick": 450,
+            "x": 739.3002364175329,
+            "y": -301.49736635658337,
+            "vx": 36.6937230835178,
+            "angle": -0.6163651001101833,
+            "cleared": 3,
+            "trace": "Transiting to assigned waypoint"
+          }
+        ],
+        "friendlyDamage": 0,
+        "damaged": 0
+      }
+    ]
+  }
+}

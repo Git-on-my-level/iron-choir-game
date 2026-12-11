@@ -1,6 +1,14 @@
-# Implementation map — v0.16
+# Implementation map — v0.17
 
 The runtime remains a strict TypeScript core, a Canvas/DOM host, isolated captain workers, and an optional loopback MCP/HTTP bridge. No engine replacement, ECS migration, runtime plugin loader, or new service was introduced.
+
+## Drift
+
+The captain reads working primary mounts and dated contact surfaces. The approach controller accounts for range, relative speed and local material. Departure guidance follows the moving carrier frame while a surviving deck and its route exist. Captain behavior yields to explicit player movement.
+
+The storm radius is fixed at world creation outside the farthest initial rim material. On half-second pulses, exposed part centers take damage according to depth. Rocks enter the same fracture path as impacts. The structural phase commits the resulting splits. The browser uses the shared chart for the map and a conservative envelope for warnings.
+
+The [content pack](DRIFT_PACK.md) composes typed profiles and hardware. [Shipyard](SHIPYARD.md) validates JSON recipes and uses normal world construction and stepping.
 
 ## Campaign and presentation
 

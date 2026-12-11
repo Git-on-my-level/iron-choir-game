@@ -1,0 +1,981 @@
+{
+  "build": {
+    "version": "0.17.0",
+    "sourceHash": "07f7259b32b7c3b0d87c996ecd77a33268d0c5f8325ad4e49622421ed8d8755d",
+    "artifactHash": "da3827b846cb386c15a3ca82128a3f569792d641f642642d0a1478572bd81931"
+  },
+  "runtime": "v24.12.0",
+  "harness": "7597bf8bc8cc27d41685fe25e836b8f9760c4ee6954f6d317c4f38e8f70cf682",
+  "method": "Unmodified Ebb and Rend through 49 s. Every 15 ticks test live controlled claw origins and arcs against the reported Glass Cathedral tiles. Work is Returning Hunger’s actual claw receipts across all targets, excluding spores and collisions. Times are first sampled ticks.",
+  "run": {
+    "config": {
+      "mode": "ebbandrend",
+      "seed": 42,
+      "visibility": "open"
+    },
+    "orders": [],
+    "ship": "The Returning Hunger 1",
+    "target": "Glass Cathedral 1",
+    "targetId": "r1",
+    "tick": 1470,
+    "firstInReach": 615,
+    "firstHullWork": 1005,
+    "inReachSamples": 37,
+    "friendlyCollisionDamage": 198.425181757627,
+    "samples": [
+      {
+        "tick": 60,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 48.062753837691275,
+        "requested": {
+          "x": 138.172688647253,
+          "y": -24.076343101447193
+        },
+        "afterTraffic": {
+          "x": 138.172688647253,
+          "y": -24.076343101447193
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 1774.4186305283338,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 1774.4186305283338,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 120,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 96.20112553510795,
+        "requested": {
+          "x": 138.29498396146244,
+          "y": -23.36363833498896
+        },
+        "afterTraffic": {
+          "x": 138.29498396146244,
+          "y": -23.36363833498896
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 1634.902454184001,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 1634.902454184001,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 180,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 135.64981531642746,
+        "requested": {
+          "x": 138.3211921208188,
+          "y": -23.17803521798763
+        },
+        "afterTraffic": {
+          "x": 138.3211921208188,
+          "y": -23.17803521798763
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 1408.0507184912237,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 1408.0507184912237,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 240,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 129.31352577628385,
+        "requested": {
+          "x": 124.0387098671985,
+          "y": -21.48927213409928
+        },
+        "afterTraffic": {
+          "x": 124.0387098671985,
+          "y": -21.48927213409928
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 1153.4056782724704,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 1153.4056782724704,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 300,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 115.02069411288265,
+        "requested": {
+          "x": 109.46945611183604,
+          "y": -19.709802041358945
+        },
+        "afterTraffic": {
+          "x": 109.46945611183604,
+          "y": -19.709802041358945
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 923.8278704757342,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 923.8278704757342,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 360,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 100.59419415868743,
+        "requested": {
+          "x": 95.20508245264872,
+          "y": -18.080381541845124
+        },
+        "afterTraffic": {
+          "x": 95.20508245264872,
+          "y": -18.080381541845124
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 727.3447379169169,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 727.3447379169169,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 420,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 86.56001034781234,
+        "requested": {
+          "x": 81.36354583042025,
+          "y": -16.529079494237937
+        },
+        "afterTraffic": {
+          "x": 81.36354583042025,
+          "y": -16.529079494237937
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 560.7239682431984,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 560.7239682431984,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 480,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 74.87888569446173,
+        "requested": {
+          "x": 70.39617494315861,
+          "y": -14.496767862528648
+        },
+        "afterTraffic": {
+          "x": 70.39617494315861,
+          "y": -14.496767862528648
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 424.5038793690266,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 424.5038793690266,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 540,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 63.40652469991294,
+        "requested": {
+          "x": 59.02473328951241,
+          "y": -13.042268347892056
+        },
+        "afterTraffic": {
+          "x": 59.02473328951241,
+          "y": -13.042268347892056
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 316.0435427690363,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 316.0435427690363,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 600,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 51.79794961304258,
+        "requested": {
+          "x": 47.3040134801594,
+          "y": -11.302416514660568
+        },
+        "afterTraffic": {
+          "x": 47.3040134801594,
+          "y": -11.302416514660568
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 231.66895065676388,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 231.66895065676388,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 615,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 48.91176076464179,
+        "requested": {
+          "x": 43.86917219894016,
+          "y": -11.098554263310206
+        },
+        "afterTraffic": {
+          "x": 43.86917219894016,
+          "y": -11.098554263310206
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 217.34100118969997,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 217.34100118969997,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 0,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 660,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "avoiding": "friendly traffic",
+        "speed": 26.615956292165773,
+        "requested": {
+          "x": 49.23610199070633,
+          "y": -20.456764831353134
+        },
+        "afterTraffic": {
+          "x": 8.196123267161141,
+          "y": 10.771344519242575
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 260.1933797577078,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 260.1933797577078,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 1,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 720,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "avoiding": "friendly traffic",
+        "speed": 11.789192311056349,
+        "requested": {
+          "x": 48.11624942186189,
+          "y": -23.674239880517188
+        },
+        "afterTraffic": {
+          "x": 6.877956881074638,
+          "y": 8.748132218137318
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 269.5641766595895,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 269.5641766595895,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 1,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 780,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "avoiding": "friendly traffic",
+        "speed": 12.60740929549162,
+        "requested": {
+          "x": 50.054867014012046,
+          "y": -30.847040039800287
+        },
+        "afterTraffic": {
+          "x": 50.054867014012046,
+          "y": -30.847040039800287
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 304.08239164196544,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 304.08239164196544,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 1,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 840,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 39.94068076181547,
+        "requested": {
+          "x": 65.74385275494167,
+          "y": -13.01233282914602
+        },
+        "afterTraffic": {
+          "x": 65.74385275494167,
+          "y": -13.01233282914602
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 349.9169425535122,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 349.9169425535122,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 1,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 900,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 60.59199880463567,
+        "requested": {
+          "x": 58.46408922750721,
+          "y": -12.440101806463428
+        },
+        "afterTraffic": {
+          "x": 58.46408922750721,
+          "y": -12.440101806463428
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 276.89943938420583,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 276.89943938420583,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 1,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 960,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 52.336262779021595,
+        "requested": {
+          "x": 48.36655962299558,
+          "y": -11.644010143828064
+        },
+        "afterTraffic": {
+          "x": 48.36655962299558,
+          "y": -11.644010143828064
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 206.87990252998262,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 206.87990252998262,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 2,
+        "hullHits": 0,
+        "clawHullDamage": 0,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1005,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 44.78332046734944,
+        "requested": {
+          "x": 40.82326029037385,
+          "y": -10.792506330077343
+        },
+        "afterTraffic": {
+          "x": 40.82326029037385,
+          "y": -10.792506330077343
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 174.0883901525754,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 174.0883901525754,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 5,
+        "hullHits": 2,
+        "clawHullDamage": 970.4314091475667,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1020,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 44.41493606894694,
+        "requested": {
+          "x": 43.560128207647274,
+          "y": -20.993669462517058
+        },
+        "afterTraffic": {
+          "x": 43.560128207647274,
+          "y": -20.993669462517058
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 196.07031801940815,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 196.07031801940815,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 6,
+        "hullHits": 3,
+        "clawHullDamage": 1026.9828044506469,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1080,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "speed": 45.98147403176909,
+        "requested": {
+          "x": 44.8096126433347,
+          "y": -8.061853933859409
+        },
+        "afterTraffic": {
+          "x": 44.8096126433347,
+          "y": -8.061853933859409
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 171.32657665796907,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 171.32657665796907,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 10,
+        "hullHits": 6,
+        "clawHullDamage": 2461.212899479151,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1140,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "avoiding": "friendly traffic",
+        "speed": 44.024257590027396,
+        "requested": {
+          "x": 40.39855462348714,
+          "y": -18.595533821921954
+        },
+        "afterTraffic": {
+          "x": 40.39855462348714,
+          "y": -18.595533821921954
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 175.4746301246363,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 175.4746301246363,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 13,
+        "hullHits": 11,
+        "clawHullDamage": 4571.729903683524,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1200,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Committed approach · mandible 1462",
+        "avoiding": "friendly traffic",
+        "speed": 40.657981289059336,
+        "requested": {
+          "x": 29.835610505468644,
+          "y": -26.916642349931806
+        },
+        "afterTraffic": {
+          "x": 29.835610505468644,
+          "y": -26.916642349931806
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 173.8612268938832,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 173.8612268938832,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1260,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Mandibles working · physical contact geometry",
+        "speed": 38.97759949199812,
+        "requested": {
+          "x": 31.60738666097499,
+          "y": -21.426895457179125
+        },
+        "afterTraffic": {
+          "x": 31.60738666097499,
+          "y": -21.426895457179125
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 153.43256988844868,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 153.43256988844868,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1320,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Mandibles working · physical contact geometry",
+        "speed": 36.41139496707955,
+        "requested": {
+          "x": 31.197270049583203,
+          "y": -18.334453024305446
+        },
+        "afterTraffic": {
+          "x": 31.197270049583203,
+          "y": -18.334453024305446
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 144.48652726867724,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 144.48652726867724,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1380,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Mandibles working · physical contact geometry",
+        "avoiding": "friendly traffic",
+        "speed": 35.40875391733168,
+        "requested": {
+          "x": 31.342898625322285,
+          "y": -16.743248668828084
+        },
+        "afterTraffic": {
+          "x": 31.342898625322285,
+          "y": -16.743248668828084
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 140.9451814278424,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 140.9451814278424,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1440,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Mandibles working · physical contact geometry",
+        "avoiding": "friendly traffic",
+        "speed": 36.45706322077517,
+        "requested": {
+          "x": 35.447222516606566,
+          "y": -14.555620392785272
+        },
+        "afterTraffic": {
+          "x": 35.447222516606566,
+          "y": -14.555620392785272
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 144.81121230253376,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 144.81121230253376,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      },
+      {
+        "tick": 1470,
+        "aim": "r1",
+        "role": "melee",
+        "reason": "Commit an actual mandible to observed material",
+        "trace": "Mandibles working · physical contact geometry",
+        "avoiding": "friendly traffic",
+        "speed": 37.92555946787889,
+        "requested": {
+          "x": 35.31928615616776,
+          "y": -14.272786475910888
+        },
+        "afterTraffic": {
+          "x": 35.31928615616776,
+          "y": -14.272786475910888
+        },
+        "acceleration": 23.36345839255548,
+        "claws": 8,
+        "supplied": 8,
+        "nearest": {
+          "mount": 1462,
+          "gap": 143.62442065261317,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "committed": {
+          "mount": 1462,
+          "gap": 143.62442065261317,
+          "reach": 217.34697250521165,
+          "inArc": true
+        },
+        "primaryShots": 14,
+        "hullHits": 13,
+        "clawHullDamage": 5499.327275445398,
+        "clawShieldDamage": 0
+      }
+    ]
+  }
+}

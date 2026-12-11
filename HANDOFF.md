@@ -1,17 +1,14 @@
-# IRON CHOIR v0.16 · Blackwake
+# IRON CHOIR v0.17 · Drift
 
-Start with [AGENTS.md](AGENTS.md), [player feedback](docs/playtests/2026-12-11-v015-player-feedback.md), [decisions](docs/DECISIONS.md), [trials](docs/playtests/2026-12-11-blackwake.md) and [verification](docs/VERIFICATION.md). Keep [Keystone](docs/archive/v0.14/HANDOFF.md) and [The First Command](docs/archive/v0.15/HANDOFF.md) available for comparisons.
+Start with [AGENTS.md](AGENTS.md), [decisions](docs/DECISIONS.md), [feedback and trials](docs/playtests/2026-12-11-drift.md), [verification](docs/VERIFICATION.md) and the [previous handoff](docs/archive/v0.16/HANDOFF.md). Keep the v0.14 architecture contracts. The explicit request for an outer hazard supersedes the earlier assumption that all space beyond the rocks stays safe.
 
 ## Where to work
 
-- `src/core/blackwake.ts` composes the fleets, geography and deployments. `src/core/scenarios.ts` evaluates objectives. Keep both phases in one world. Count distinct roots in the convoy ring.
-- `src/web/campaign.ts` owns the deployment screen and local best win. `src/web/command-tour.ts` hosts both kinds of sortie. Only training uses the expedition checkpoint, armor, repair kits and fitting budget.
-- `src/web/order-preview.ts` reads player intents and reported contacts. `src/web/tactical-hud.ts` reconciles the selected ships with the accepted orders. Preserve independent authority channels.
-- `src/core/tactical-planner.ts` and `navigation.ts` translate orders to physical requests. Check observed sweep, orientation and weapons use before changing guidance.
-- `src/web/aftermath.ts` advances display copies after a result. Keep the checkpoint and final tick independent of frame rate and the player's decision to open the report.
+- Use [Shipyard](docs/SHIPYARD.md) to fit and compare designs on stock hulls. See [Drift](docs/DRIFT_PACK.md) for new content and [extension guide](docs/EXTENDING.md) for authored mechanics.
+- Look in `ai-capabilities.ts`, `tactical-planner.ts`, `engagement-motion.ts` and `navigation.ts` for reach, reported surfaces and traffic. Inspect the requested velocity alongside actual velocity and damage receipts. Do not infer contact from two overlapping circles.
+- `carriers.ts` owns the launch corridor. `traffic.ts` identifies active departures. `asteroids.ts` and `drift.ts` own breakage and exposure. Preserve the shared structural commit and existing damage path.
+- Keep individual flight commands separate from targeting. A rock order comes through `issue()` and expires on fracture. `web/outskirts.ts` draws the environmental warning. `web/panels.ts` owns the Foundry comparison.
 
 ## Next human playtest
 
-Watch the first attempt without prescribing a deployment. Record where the player thinks each ship will go before pressing Space. Compare that prediction to the first few seconds, especially after replacing a group order. At capture, check whether the player notices the phase change, knows how to select two ships and can see the beacon. Ask what they would change on retry and why.
-
-For a bug, save the Report JSON, release, plan, tick, orders and expected outcome. Reproduce with `buildBlackwake(plan)` or the expedition's `deploy()`. The underlying sandbox preset alone cannot reconstruct a mission. See [testing](docs/TESTING.md).
+Watch a fresh player pick a hull and predict its opening before using the numbers. Compare piloting The Narrows with commanding Breakwater. Which opening feels worth repeating? Can the player read a charged shot, a lost shield sector and a blocked deck? Record the build, mode, seed, visibility, design, orders and tick with the Report JSON. Prioritize matched-cost trials across seeds, real launch losses in traffic and readable counters before another large content batch.

@@ -31,3 +31,10 @@ Freeze the result and commit the checkpoint once. Animate copies of the remainin
 ## 2026-12-11 · Make Blackwake a separate operation
 
 The five-mission checkpoint already encodes completion, fitting costs and wear. Preserve it and give Blackwake its own best record. Test one fixed battlefield with two deployments. Extend relay control with an optional timed rendezvous so other encounters can reuse it. Keep damage, momentum, surviving ships and contact history through the change of objective. The browser pauses at capture to let the player respond.
+
+## 2026-12-11 · Drift
+
+- Treat stalling as a navigation and hardware problem. Estimate reach from connected, controlled mounts, use dated observed surfaces around hollow ships and recover from the loss of forward arcs. Apply extra pursuit speed only to fast, short-range approaches. A broader trial raised friendly collision damage sharply. [Measurements](playtests/2026-12-11-drift.md).
+- Reserve moving deck exits until the launch route clears. Check for obstructions before consuming stock. Keep ordinary collisions and manual helm authority.
+- The player requested a visible environmental hazard beyond a destructible belt. This supersedes the historical assumption of indefinite safety outside the rocks. Keep the old chart edge free of wall forces and damage. Anchor the gas beyond the initial belt. Apply wear to exposed material using the normal damage, breach and fracture phases. Targeting terrain never spends movement authority.
+- Offer a single-ship and a fleet test of the same new content. Extend the typed catalogs and projectile profiles, keep utility pairs physically separable, and support agent fitting through validated JSON. Use the same creation and simulation paths in the browser and Shipyard.

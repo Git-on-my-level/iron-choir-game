@@ -1,6 +1,8 @@
-# Extension cookbook — v0.14
+# Extension cookbook — v0.17
 
 The shortest correct change is preferred. First reuse an existing fitting, shape, weapon delivery or captain primitive. Types describe authoring inputs; physical hardware and shared execution determine the result. Do not make an effect true merely because a hull has a particular name.
+
+For variants start with a [Shipyard recipe](SHIPYARD.md). To add reusable hulls, paired modules or a projectile profile, follow the [Drift pack](DRIFT_PACK.md). Then run a comparison and a trial before adding a scenario. Check hull connectivity, costs, power, line of fire and default behavior after damage.
 
 ## Add a level with existing combat rules
 
