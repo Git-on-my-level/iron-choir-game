@@ -1,4 +1,4 @@
-# Testing and evidence — v0.14
+# Testing and evidence — v0.15
 
 ## Warm local gate
 
@@ -10,7 +10,7 @@ A repeated validation exposed a clock-install/pause race before game load. The h
 
 The browser tests require actual Canvas ship and enemy-contact pixels. Suppressing vessel drawing, suppressing contact drawing or painting a blank surface must make the same positive probes fail. Zero-layout startup, reveal, pause, resize, synthetic context loss, runtime-error recovery, selection, Foundry, scenario cards, live fire, living pulses, regenerative controls, carrier waypoints, support, report downloads and command boundaries remain covered. A HUD-only render is not a pass. PNGs are optional supplemental evidence (`IC_TEST_SCREENSHOTS=1`), never a substitute for assertions.
 
-Current counts, runtime and artifact identity are in [VERIFICATION.md](VERIFICATION.md) and `test-results/check.json`. `gate:false` is an explicit remaining acceptance gap, not a typo. The included CI workflow is a template; this release does not claim it ran in your repository.
+Run `python3 tests/first_command_browser.py` for the separate offline progression test. Run `node scripts/first-command-study.cjs` to record outcomes with stock captains. See [VERIFICATION.md](VERIFICATION.md). The tracked reports under `test-results/` are historical. For clean comparisons run in a disposable checkout.
 
 ## Focused commands
 

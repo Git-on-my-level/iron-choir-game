@@ -1,31 +1,18 @@
-# IRON CHOIR — v0.14: Keystone
+# IRON CHOIR · The First Command
 
-Version **0.14.0**. A standalone TypeScript/browser fleet-combat prototype: physically destructible ships, autonomous captains, permission-scoped player/agent orders, and a local simulation authority. Offline play requires no model, account, network asset, or API key.
+Order a fleet, take the helm or let your captains fight. Every ship is made of destructible parts. A severed engine, an exposed reactor or a disconnected weapon can change a battle.
 
-## Play or hand off
+**[Download PLAY.html](https://github.com/Git-on-my-level/iron-choir-game/releases/latest/download/PLAY.html)** and open it in a desktop browser. The single file works offline without an account, API key or build step. The same game is in `dist/index.html`.
 
-Open **`PLAY.html`** in a desktop browser. `dist/index.html` is byte-identical. [Download the standalone game](https://raw.githubusercontent.com/Git-on-my-level/iron-choir-game/main/PLAY.html) and save it as HTML before opening it. No build step is required.
+## Your first tour
 
-**Try one command.** Under *Laboratories & earlier operations*, choose *The Long Crossing* with seed 91. Protect Pilgrim’s cargo. Reset with the same seed, send only the three Wisps to Engage and see what changes. [Compare results](docs/playtests/2026-12-11-orders.md).
+Choose **Deploy fleet** and press **Space** to start. Pause at any time. Select a ship and right-click to move or attack. Press **B** to revisit the briefing and change your deployment.
 
-[Current CI](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml) · [Decision log](docs/DECISIONS.md) · [Project history](docs/project-history/CONVERSATIONS.md). The original managed-runner reports in `test-results/` describe the tagged import. Check the workflow for fresh file and localhost browser results.
+Take Resolute through **The Duel**, **The Crossing**, **The Broken Line**, **The First Hunger** and **Iron Choir**. Between battles, choose a fitting and captain, decide when to spend two repair kits, then assemble your final fleet under a 3,600-point limit. Wins save the next briefing locally when browser storage is available. Keep the same file location and browser.
 
-**Next agent: start with [HANDOFF.md](HANDOFF.md), then [AGENTS.md](AGENTS.md).** The current implementation and extension recipes are consolidated rather than appended to years of release notes. Historical design and release documents remain under `docs/foundation/` and `docs/archive/`.
+Choose **Sandbox** for Flight Academy, the Foundry, 35 standalone scenarios and custom battles. The sandbox has 32 hulls, 15 weapon families, 11 utility packages and 17 doctrines.
 
-The existing roster is retained: **32 hulls, 32 starting fittings, 15 weapon families, 11 utility packages, 17 doctrines and 35 authored scenarios**, plus custom battles. This is a correctness/extensibility release, not a new roster or a competitive-balance claim.
-
-Start with **Ebb and Rend** for living melee/recovery, **Counterpoint** for specialist roles and allied service, **Twelve Little Suns** for carriers, and **Glass and Iron** for hollow-versus-solid budget comparisons. The original living, industrial, hollow, carrier and station content remains available.
-
-## Foundation changes
-
-- **Canonical command and grant boundaries.** Malformed payloads reject before command mutation. Valid transport data is detached and projected into supported fields; authority and observed-target checks remain separate.
-- **Explicit fragment ownership.** New bodies transfer real surviving parts and share only their root morphology design/ID allocator. Orders, power objects, captain memory, routes, and service plans are not accidentally shared through a parent-object spread.
-- **Local resource ceilings.** A charged capacitor cannot borrow the discharge rating of an empty neighbor. Neural eligibility and power use agree on source throughput. Regenerative work budgets cannot be spent repeatedly by consumers in the same phase.
-- **Correct cache dependencies.** Allied maintenance caches wound ordering but rechecks live neural eligibility; losing brain supply does not leave a stale repairable casualty.
-- **Validated content and typed operations.** Every build checks numeric ranges, hardware references, fleets and maps. A declarative operation's ID joins the scenario type automatically. The release audit adds and runs a temporary new operation without changing simulation code.
-- **Inspectable, reproducible development.** Optional committed-state audits, canonical diagnostic witnesses, recorded fault-injection soaks, source-only rebuild checks, clean output publication and unified report visibility rules support the next agent's work.
-
-See [foundation contracts](docs/FOUNDATION_V0_14.md), [extension cookbook](docs/EXTENDING.md), [release notes](RELEASE_NOTES.md), [verification](docs/VERIFICATION.md), and [known limitations](docs/KNOWN_LIMITATIONS.md).
+[Release notes](RELEASE_NOTES.md) · [Playtest results](docs/playtests/2026-12-11-first-command.md) · [Verification](docs/VERIFICATION.md) · [Decision log](docs/DECISIONS.md) · [Handoff](HANDOFF.md) · [Project history](docs/project-history/CONVERSATIONS.md)
 
 ## Controls
 
@@ -41,7 +28,7 @@ See [foundation contracts](docs/FOUNDATION_V0_14.md), [extension cookbook](docs/
 | Hull detail / sensor overlay / frame known map | X / G / V |
 | Visibility rules | Lower-left visibility selector; scenario menu override |
 | Broadside / bomb pass | Broadside or Strike run order; Port/Starboard in Ship inspector |
-| Foundry / clear view | B / Tab |
+| Mission fitting or sandbox Foundry / clear view | B / Tab |
 | Hide/show components | Fleet, Ship, Map, Intel, Log buttons |
 | Power and aiming policy | Open Ship inspector; select Normal/Charge/Burst and Threat/Nearest/Finish |
 | Push a physical wreck | Select tugs → Push → click an observed wreck → click a destination; type `push` for autonomous salvage |

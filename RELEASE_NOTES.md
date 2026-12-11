@@ -1,32 +1,21 @@
-# IRON CHOIR v0.14 — Keystone
+# IRON CHOIR v0.15.0 — The First Command
 
-Final core-foundation pass before playtesting, polish and content expansion. The v0.13 roster and tuning definitions are retained; this is not a competitive-balance verdict.
+Take Resolute through five connected battles, from a corvette duel to a fleet you assemble yourself. Open **PLAY.html**, select **Deploy fleet** and press **Space**. Your captain can act while you watch. Pause to give orders, right-click a contact to attack, or use **F** to inspect your selection.
 
-## Correctness
+- **The Duel** introduces one ship, its captain and the opening exchange.
+- **The Crossing** asks you to deliver Pilgrim’s physical cargo vault before the deadline.
+- **The Broken Line** starts with damaged drives and a missing gun.
+- **The First Hunger** puts your formation in the path of a regenerating hunter.
+- **Iron Choir** gives you 3,600 fitted points, counting Resolute. Pick from five escorts.
 
-- Reject malformed release channels, null/array mission payloads, invalid targets/coordinates and invalid grant flags before command mutation. Canonical accepted input is detached and includes only supported fields.
-- Construct fragments from an explicit lifecycle allowlist, rather than copying mutable parent captain state. Real parts transfer ownership; root morphology remains intentionally shared.
-- Enforce capacitor discharge per physical source. An empty high-rate bank cannot lend throughput to a charged low-rate neighbor. Neural eligibility uses the same source allowance.
-- Make each regenerative phase budget consumable only once; invalid time cannot create healing or reserve work.
-- Re-evaluate live neural eligibility in allied maintenance instead of caching it behind a health-only revision.
-- Keep invalid public tick counts and malformed scenario inputs from mutating the simulation.
+## Between battles
 
-## Extensibility and handoff
+Choose a main battery and captain. The yard replaces missing systems and patches armor to at least 40% per plate. Two kits are available for the entire tour. Each restores all armor for a sortie, and only a win commits the expenditure. Starting mission damage still applies. The debrief shows observed changes, the outcome and a same-seed retry. **Mission** opens the fitting screen again during a sortie. Deploying there restarts the fight.
 
-- Typed map keys and operation-derived scenario IDs; build-time range/reference/fleet validation across the current catalog.
-- Optional committed-state audits and canonical same-build/runtime witnesses.
-- Bounded recorded natural/fault-injected soaks with completion flags and repeat checks.
-- Clean staged builds, stale emitted-module removal, and preserved published output after compilation/validation/input-drift failure.
-- Source-only reproduction and a disposable new-operation authoring proof.
-- Executable launch/hook archive metadata; hook installation repairs lost executable flags and is exercised through actual Git invocation.
-- Package-derived version metadata in browser, diagnostics, bridge and MCP.
-- Shared report filtering for normal and after-action exports: no hidden live global counters or opposing order payloads; scoped report histories do not leak parent/sibling command payloads.
-- Consolidated AGENTS, implementation map, extension cookbook, playtest plan and ready-to-use next-agent handoff. Prior instructions/design/reports retained as labeled history.
+Progress saves locally between missions when browser storage is available. Keep using the same browser and file location, and use one tab per tour. Reloading begins at a briefing. There is no mid-battle save or account sync. The final record lets you start again.
 
-## Compatibility and limits
+## Sandbox and steering
 
-Existing valid blueprint/command shapes and scenario IDs remain supported. Malformed values previously coerced, ignored or admitted can now reject. Unknown extra transport fields are dropped, not granted meaning. Fragment children begin autonomous reassessment rather than sharing parent state; existing root/fragment scope rules remain.
+Choose **Sandbox** for all 35 standalone scenarios, Flight Academy, the Foundry and Systems Lab. The campaign uses the existing simulation. Escorts now take responsibility for spacing around their anchor while both vessels still brake for actual traffic. See [playtest findings](docs/playtests/2026-12-11-first-command.md) for the convoy comparison and remaining limits.
 
-Per-source discharge correction can affect already depleted or damaged ships. No class-based compensating buffs were added. Content is typed source, not an untrusted runtime mod loader. Diagnostics are not a complete replay or save format. Normal file/localhost browser launch, competitive balance, cross-browser/hardware support, actual model-client sessions and sustained large-battle 10× are not certified by this managed-runner package.
-
-Read `docs/VERIFICATION.md` for exact current results and identities. Do not reuse historical counts from older releases.
+Desktop Chromium is the tested target. The three refits and five escorts are curated combinations of existing parts. The tour has fixed seeds, no strategic economy and no new hull classes. Large battles and fast-forward remain hardware dependent.
