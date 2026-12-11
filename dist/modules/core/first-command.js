@@ -39,7 +39,7 @@ exports.missions = [
         title: 'Iron Choir', seed: 42, budget: 3600,
         objective: 'Break the opposing fleet’s offensive capability.',
         briefing: 'A Gnath trails a three-ship vanguard. Fit a fleet around Resolute. Each escort is available once and the flagship counts toward the budget.',
-        hint: 'You have room for a torpedo boat. Give it a clear lane while your other ships engage the vanguard.'
+        hint: 'Focus fire on the vanguard before the hunter reaches your formation. Leave a clear lane for your own ships.'
     }
 ];
 function flagship() {

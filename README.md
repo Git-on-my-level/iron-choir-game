@@ -6,7 +6,7 @@ Order a fleet, take the helm or let your captains fight. Every ship is made of d
 
 ## Your first tour
 
-Choose **Deploy fleet** and press **Space** to start. Pause at any time. Select a ship and right-click to move or attack. Press **B** to revisit the briefing and change your deployment.
+Choose **Deploy fleet** and press **Space** to start. Pause at any time. Select a ship and right-click to move or attack. Press **B** to preview a different deployment. Restart to apply changes or close to resume.
 
 Take Resolute through **The Duel**, **The Crossing**, **The Broken Line**, **The First Hunger** and **Iron Choir**. Between battles, choose a fitting and captain, decide when to spend two repair kits, then assemble your final fleet under a 3,600-point limit. Wins save the next briefing locally when browser storage is available. Keep the same file location and browser.
 

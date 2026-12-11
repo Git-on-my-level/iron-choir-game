@@ -87,11 +87,28 @@ def run(page, errors):
     briefing(0)
     shot("01-briefing")
     seed = launch()
+    check(js('''() => {
+        const box = s => document.querySelector(s).getBoundingClientRect();
+        return box('.scoreline').bottom < box('#operation-brief').top &&
+               box('#operation-brief').bottom <= box('.panel-switches').top;
+    }'''), "Fleet count overlaps the objective or panel controls")
     check(seed == 42, f"Unexpected opening seed {seed}")
     check(find("#visibility-mode").is_disabled(), "Visibility override available during tour")
     click("#btn-foundry")
     briefing(0)
     check(not find("#design-hull").is_visible(), "Sandbox fitting leaked into tour")
+    saved = js("localStorage.getItem('iron-choir.first-command.v1')")
+    find("#fc-fit").select_option(value="2", force=True)
+    check(js("localStorage.getItem('iron-choir.first-command.v1')") == saved, "Preview changed checkpoint")
+    click("#modal-close")
+    click("#btn-foundry")
+    check(find("#fc-fit").input_value() == "0", "Closing a preview kept an undeployed fit")
+    find("#fc-fit").select_option(value="2", force=True)
+    launch()
+    check(js("ironChoir.app.tour.active.start.fit === 2 && JSON.parse(localStorage.getItem('iron-choir.first-command.v1')).fit === 2"),
+          "Restart did not commit the proposed fit")
+    click("#btn-foundry")
+    find("#fc-fit").select_option(value="0", force=True)
     launch()
     click('[data-order="hold"]')
     check(js("""ironChoir.app.selected().some(s =>
@@ -123,7 +140,10 @@ def run(page, errors):
     clock.run_for(64)
     check(find("#fc-result").is_visible(), "Natural victory did not open a debrief")
     shot("03-debrief")
-    click("#fc-next")
+    launch("#fc-retry")
+    synthetic(1)
+    check(find("#fc-resume").is_visible(), "A lost replay removed the prior victory")
+    click("#fc-resume")
     briefing(1)
     fit = find("#fc-fit")
     check(fit.locator("option").count() == 3, "Expected three refits")

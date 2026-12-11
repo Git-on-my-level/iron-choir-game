@@ -1,8 +1,8 @@
 {
   "build": {
     "version": "0.15.0",
-    "sourceHash": "ecf99e5cf5a6f750bffc282e4192c6ea9bdb3b1f912de4b6544f179c596008e8",
-    "artifactHash": "94becbaece33cf0ac7f7193d5b1c52daa8d901c6635885639976d90b68826fb0"
+    "sourceHash": "9c19bfa50bf7503e68dff276d64da6cda48b41ccf05377e29da3d1d19a52db64",
+    "artifactHash": "747731ccaa69b7ce960aa53c0c9328d2aa77d7c3b2dc47f7c5c59989badb2ab0"
   },
   "runtime": "v24.12.0",
   "studyHash": "1c4f91ba92c5c0883ddb16346e0bb54232b74b92b03aaff9fdacab51e7676017",
@@ -57,7 +57,7 @@
         "tacticalSwitches": 5,
         "underShieldHits": 20
       },
-      "elapsedMs": 198
+      "elapsedMs": 189
     },
     {
       "mission": "The Broken Line",
@@ -82,7 +82,7 @@
         "tacticalSwitches": 24,
         "underShieldHits": 13
       },
-      "elapsedMs": 176
+      "elapsedMs": 182
     },
     {
       "mission": "The First Hunger",
@@ -118,7 +118,7 @@
         "rockDamage": 95.27766610456979,
         "meleeShieldDamage": 273
       },
-      "elapsedMs": 468
+      "elapsedMs": 477
     },
     {
       "mission": "Iron Choir",
@@ -162,7 +162,7 @@
         "friendlyFragmentCollisionDamage": 9.204715977326952,
         "screenAbsorbed": 88.20305103545104
       },
-      "elapsedMs": 717
+      "elapsedMs": 716
     },
     {
       "mission": "Iron Choir",
@@ -206,7 +206,7 @@
         "friendlyFragmentCollisionDamage": 202.15562504675236,
         "screenAbsorbed": 80.2450067832943
       },
-      "elapsedMs": 1215
+      "elapsedMs": 1297
     }
   ],
   "completed": true

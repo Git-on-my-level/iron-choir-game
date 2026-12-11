@@ -46,11 +46,14 @@ export class CommandTour {
     state = newExpedition();
     active?:Sortie;
     private persistent=true;
+    // A replay after a win must never overwrite the unlocked next mission with a defeat.
+    private unlocked?:Expedition;
     constructor(private app:GameApp) {
         try { this.state=restoreExpedition(localStorage.getItem(storageKey)); }
         catch { this.persistent=false; }
     }
     private save() {
+        if(this.unlocked && this.state.index<this.unlocked.index)return;
         try { localStorage.setItem(storageKey,JSON.stringify(this.state)); }
         catch { this.persistent=false; }
     }
@@ -69,27 +72,35 @@ export class CommandTour {
     private footer(actions:string) {
         return `<footer class="fc-footer"><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
     }
-    private change() {
+    private change(s:Expedition) {
         const focus=(document.activeElement as HTMLElement)?.id;
         const scroll=$('modal').scrollTop;
-        this.save();this.brief();
+        if(s===this.state)this.save();
+        this.brief(s);
         if(focus)document.getElementById(focus)?.focus({preventScroll:true});
         $('modal').scrollTop=scroll;
     }
-    brief() {
-        const s=this.state, m=missions[s.index];
+    brief(draft?:Expedition) {
+        // During a sortie, the panel is a preview. Closing it resumes the original deployment.
+        const planning=this.active && !this.active.report;
+        const s=draft ?? (planning ? structuredClone(this.state) : this.state);
+        const m=missions[s.index];
         if(!m){this.completed();return;}
         const final=s.index===finalStage, total=fleetCost(s), over=final&&total>m.budget;
         const canRepair=s.kits>0 && s.plates.some(n=>n<1);
         const select=(id:string,label:string,opts:string)=>`<label>${label}<select id="fc-${id}">${opts}</select></label>`;
         const fit=select('fit','Main battery',fits.map((f,i)=>`<option value="${i}" ${s.fit===i?'selected':''}>${f.name}</option>`).join(''));
         const doctrine=select('doctrine','Captain',captains.map(d=>`<option value="${d}" ${s.doctrine===d?'selected':''}>${DOCTRINES[d].name}</option>`).join(''));
+        const kits=s.kits-Number(s.repair);
+        const torpedo=escortOptions.findIndex(e=>e.weapon==='torpedo');
+        const hint=final && torpedo>=0 && !s.escorts.includes(torpedo) && total+cost(escortOptions[torpedo])<=m.budget
+            ? 'You have room for a torpedo boat. Give it a clear lane while your other ships engage the vanguard.' : m.hint;
         this.show(`${this.route(s.index)}
         <div class="fc-columns">
           <section class="fc-brief"><div class="eyebrow">MISSION ${number(s.index)} &nbsp; / &nbsp; BRIEFING</div>
             <h2>${esc(m.title)}</h2><p class="fc-goal">${esc(m.objective)}</p>
             <p>${esc(m.briefing)}</p>
-            <div class="fc-hint"><b>Orders</b>${esc(m.hint)}</div>
+            <div class="fc-hint"><b>Orders</b>${esc(hint)}</div>
             ${s.index===0?'<p class="fc-small"><kbd>Space</kbd> Start or pause · Right-click to move or attack · <kbd>F</kbd> Focus</p>':''}
             ${s.previous?`<p class="fc-small">Last attempt &nbsp; ${s.previous.outcome} · ${time(s.previous.time)}</p>`:''}
           </section>
@@ -97,7 +108,7 @@ export class CommandTour {
             ${final?'':schematic(s)}
             <div class="fc-pair">${fit}${doctrine}</div>
             <p class="fc-small">${fits[s.fit].help}</p>
-            ${s.index?`<div class="fc-service"><span>Armor ${s.repair?'100':readiness(s)}% · ${s.kits-Number(s.repair)} kits left</span>
+            ${s.index?`<div class="fc-service"><span>Armor ${s.repair?'100':readiness(s)}% · ${kits} kit${kits===1?'':'s'} left</span>
             <button class="secondary" id="fc-repair" aria-pressed="${s.repair}" ${canRepair?'':'disabled'}>${s.repair?'Undo repair':'Use repair kit'}</button></div>
             <p class="fc-small">Systems rebuilt. Worn plates carry over at 40% strength or better. One kit restores all armor.</p>`:''}
           </section>
@@ -105,15 +116,15 @@ export class CommandTour {
         ${final?`<section class="fc-fleet"><div class="fc-id"><b>CHOOSE ESCORTS</b><strong id="fc-cost" class="${over?'fc-over':''}" aria-live="polite">${total} / ${m.budget}</strong></div>
           <div class="fc-options">${escortOptions.map((e,i)=>`<button data-escort="${i}" id="fc-e${i}" aria-pressed="${s.escorts.includes(i)}">
           <b>${s.escorts.includes(i)?'✓':'+'} ${esc(e.name)}</b><span>${cost(e)} pt</span><small>${esc(e.hull)} · ${esc(e.weapon)} · ${esc(e.defense)}</small></button>`).join('')}</div></section>`:''}
-        ${this.footer(`<span class="fc-small">${over?'Remove an escort to deploy.':this.persistent?'Progress saves between missions · Start paused':'Session only · Keep this tab open'}</span><button class="primary" id="fc-deploy" ${over?'disabled':''}>${this.active && !this.active.report?'Restart with fleet':'Deploy fleet'} &nbsp; ↗</button>`)}`);
-        $('fc-fit').onchange=()=>{s.fit=Number($<HTMLSelectElement>('fc-fit').value);this.change();};
-        $('fc-doctrine').onchange=()=>{s.doctrine=captains[$<HTMLSelectElement>('fc-doctrine').selectedIndex];this.change();};
-        if(s.index)$('fc-repair').onclick=()=>{if(canRepair){s.repair=!s.repair;this.change();}};
+        ${this.footer(`<span class="fc-small">${over?'Remove an escort to deploy.':planning?'Restart to apply changes · Close to discard':this.persistent?'Progress saves between missions · Start paused':'Session only · Keep this tab open'}</span><button class="primary" id="fc-deploy" ${over?'disabled':''}>${planning?'Restart with fleet':'Deploy fleet'} &nbsp; ↗</button>`)}`);
+        $('fc-fit').onchange=()=>{s.fit=Number($<HTMLSelectElement>('fc-fit').value);this.change(s);};
+        $('fc-doctrine').onchange=()=>{s.doctrine=captains[$<HTMLSelectElement>('fc-doctrine').selectedIndex];this.change(s);};
+        if(s.index)$('fc-repair').onclick=()=>{if(canRepair){s.repair=!s.repair;this.change(s);}};
         if(final)escortOptions.forEach((_,i)=>$('fc-e'+i).onclick=()=>{
             s.escorts=s.escorts.includes(i)?s.escorts.filter(n=>n!==i):[...s.escorts,i].sort((a,b)=>a-b);
-            this.change();
+            this.change(s);
         });
-        $('fc-deploy').onclick=()=>this.launch();
+        $('fc-deploy').onclick=()=>{this.state=s;this.save();this.launch();};
     }
     launch() {
         const w=deploy(this.state),ship=findFlagship(w)!;
@@ -145,6 +156,7 @@ export class CommandTour {
         a.world.paused=true;
         a.report=a.review.finish(a.world);
         this.state=a.world.winner===0 ? advance(a.start,a.world,a.root) : {...a.start,previous:outcome(a.world)};
+        if(a.world.winner===0)this.unlocked=structuredClone(this.state);
         this.save();
         this.results();
     }
@@ -153,18 +165,22 @@ export class CommandTour {
         if(!a?.report)return;
         const w=a.world,r=a.report,won=w.winner===0,done=won&&a.start.index===finalStage;
         const prev=a.start.previous;
+        const resume=!won && this.unlocked && this.unlocked.index>a.start.index;
+        const spare=missions[finalStage].budget-fleetCost(a.start);
+        const addEscort=a.start.index===finalStage && !won && escortOptions.some((e,i)=>!a.start.escorts.includes(i)&&cost(e)<=spare);
         this.show(`${this.route(a.start.index)}
         <section id="fc-result" class="fc-columns">
           <div class="fc-brief"><div class="eyebrow">${esc(missions[a.start.index].title.toUpperCase())} &nbsp; / &nbsp; ${outcome(w).outcome.toUpperCase()}</div>
           <h2 ${done?'id="fc-end"':''}>${done?'Tour complete':esc(r.headline)}</h2><p class="fc-goal">${esc(r.summary)}</p>
-          <p>${time(w.time)} elapsed · ${r.surviving} of ${r.deployed} starting ships active</p>
+          <p>${time(w.time)} elapsed · ${r.surviving} of ${r.deployed} starting ship${r.deployed===1?'':'s'} active</p>
           ${prev?`<p class="fc-small">Previous attempt · ${prev.outcome} in ${time(prev.time)}</p>`:''}
-          <div class="fc-hint"><b>Captain’s note</b>${esc(a.start.index===finalStage && !won && fleetCost(a.start)<missions[finalStage].budget-400 ? 'You left '+(missions[finalStage].budget-fleetCost(a.start))+' points unspent. Try adding another escort before the next sortie.' : r.tip)}</div></div>
+          <div class="fc-hint"><b>Captain’s note</b>${esc(addEscort ? 'You left '+spare+' points unspent. Try adding another escort before the next sortie.' : r.tip)}</div></div>
           <div class="fc-dock"><div class="fc-id"><b>FLIGHT RECORD</b><span>SEED ${w.seed}</span></div>
           ${r.moments.map(t=>`<div class="fc-event"><time>${clock(t.time)}</time><span>${esc(t.text)}</span></div>`).join('')}
           <button id="fc-analysis" class="secondary">Full telemetry</button></div>
         </section>
-        ${this.footer(`<button id="fc-retry" class="secondary">Retry same seed</button>${won?`<button class="primary" id="fc-next">${done?'Tour record':'Next mission'} &nbsp; →</button>`:'<button class="primary" id="fc-plan">Refit &amp; retry &nbsp; →</button>'}`)}`);
+        ${this.footer(`${resume?'<button class="secondary" id="fc-resume">Continue from last win</button>':''}<button id="fc-retry" class="secondary">Retry same seed</button>${won?`<button class="primary" id="fc-next">${done?'Tour record':'Next mission'} &nbsp; →</button>`:'<button class="primary" id="fc-plan">Refit &amp; retry &nbsp; →</button>'}`)}`);
+        if(resume)$('fc-resume').onclick=()=>{this.state=structuredClone(this.unlocked!);this.brief();};
         $('fc-retry').onclick=()=>{this.state={...a.start,previous:outcome(w)};this.launch();};
         $(won?'fc-next':'fc-plan').onclick=()=>this.brief();
         $('fc-analysis').onclick=()=>this.app.panels.analysis();
@@ -176,6 +192,6 @@ export class CommandTour {
           <p class="fc-goal">${time(this.state.times.reduce((a,b)=>a+b,0))} across five victories</p></section>
           <section class="fc-dock">${missions.map((m,i)=>`<div class="fc-event"><time>${time(this.state.times[i])}</time>${esc(m.title)}</div>`).join('')}</section></div>
           ${this.footer('<button class="primary" id="fc-new">Start new tour</button>')}`);
-        $('fc-new').onclick=()=>{this.state=newExpedition();this.save();this.brief();};
+        $('fc-new').onclick=()=>{this.unlocked=undefined;this.state=newExpedition();this.active=undefined;this.app.loadScenario({mode:'skirmish',seed:42},false);this.save();this.brief();};
     }
 }

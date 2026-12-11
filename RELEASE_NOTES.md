@@ -10,7 +10,7 @@ Take Resolute through five connected battles, from a corvette duel to a fleet yo
 
 ## Between battles
 
-Choose a main battery and captain. The yard replaces missing systems and patches armor to at least 40% per plate. Two kits are available for the entire tour. Each restores all armor for a sortie, and only a win commits the expenditure. Starting mission damage still applies. The debrief shows observed changes, the outcome and a same-seed retry. **Mission** opens the fitting screen again during a sortie. Deploying there restarts the fight.
+Choose a main battery and captain. The yard replaces missing systems and patches armor to at least 40% per plate. Two kits are available for the entire tour. Each restores all armor for a sortie, and only a win commits the expenditure. Starting mission damage still applies. The debrief shows observed changes, the outcome and a same-seed retry. **Mission** opens the fitting screen again during a sortie. Choose **Restart with fleet** to commit changes. Closing the panel discards the preview.
 
 Progress saves locally between missions when browser storage is available. Keep using the same browser and file location, and use one tab per tour. Reloading begins at a briefing. There is no mid-battle save or account sync. The final record lets you start again.
 

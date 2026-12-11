@@ -120,6 +120,7 @@ class GameApp {
         this.captains.clear();
         this.world = w;
         const touring = !!this.tour.active;
+        document.body.classList.toggle('tour-active', touring);
         (0, dom_1.$)('btn-foundry').innerHTML = touring ? 'Mission <kbd>B</kbd>' : 'Foundry <kbd>B</kbd>';
         for (const id of ['visibility-mode', 'toggle-fog', 'inspect-damage']) {
             const control = document.getElementById(id);

@@ -1,8 +1,8 @@
 {
   "build": {
     "version": "0.15.0",
-    "sourceHash": "ecf99e5cf5a6f750bffc282e4192c6ea9bdb3b1f912de4b6544f179c596008e8",
-    "artifactHash": "94becbaece33cf0ac7f7193d5b1c52daa8d901c6635885639976d90b68826fb0"
+    "sourceHash": "9c19bfa50bf7503e68dff276d64da6cda48b41ccf05377e29da3d1d19a52db64",
+    "artifactHash": "747731ccaa69b7ce960aa53c0c9328d2aa77d7c3b2dc47f7c5c59989badb2ab0"
   },
   "runtime": "v24.12.0",
   "harness": "3be5fdfa4c650f95cdd5fc20b880c9911a4d649a0b18291a2a39022e984916cb",
