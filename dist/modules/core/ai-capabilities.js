@@ -9,11 +9,13 @@ const fire_control_1 = require("./fire-control");
 function assessShip(s) {
     const parts = s.parts.filter(p => p.hp > 0), modules = s.staticParts?.modules || parts;
     const installed = parts.filter(p => (0, content_1.isWeapon)(p.kind)), usable = installed.filter(p => (0, components_1.systemEnabled)(p) && p.connected);
+    const primary = usable.filter(p => p.primary);
+    const contactBattery = primary.length > 0 && primary.every(p => (0, content_1.weaponDelivery)(p.kind) === 'contact');
     const work = parts.reduce((n, p) => n + ((0, components_1.systemEnabled)(p) ? p.maxHp - p.hp : 0), 0);
     const stock = modules.filter(p => p.kind === 'hangar').reduce((n, p) => n + (p.deck?.stock || 0), 0);
     const living = new Map(parts.map(p => [p.anatomySlot, p]));
     const frontier = s.morphology?.slots.filter(q => !q.part.controlSource && !living.has(q.part.id) && q.neighbors.some(id => { const p = living.get(id); return p && (0, components_1.systemEnabled)(p); })) || [];
-    return { installedWeapons: installed.length, usableWeapons: usable.length, melee: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) === 'contact').length, ranged: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) !== 'contact').length,
+    return { contactBattery, installedWeapons: installed.length, usableWeapons: usable.length, melee: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) === 'contact').length, ranged: usable.filter(p => (0, content_1.weaponDelivery)(p.kind) !== 'contact').length,
         mobile: !s.cap.anchored && modules.some(p => p.kind === 'engine' && p.output > 0 && p.connected && (0, components_1.systemEnabled)(p)),
         shielding: s.cap.shieldMax.reduce((a, b) => a + b, 0), shieldReserve: s.shields.reduce((a, b) => a + b, 0), decks: modules.filter(p => p.kind === 'hangar').length, stock,
         repairWork: work, missing: s.cap.missingTissue || 0, repairRate: s.cap.repairRate, biomass: s.cap.repairStock,
@@ -21,7 +23,7 @@ function assessShip(s) {
 }
 /** A representative fitted range, rather than one anomalously long gun dictating every role. */
 function usefulWeaponRange(s, primaryOnly = false) {
-    const mounts = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.connected && (0, content_1.isWeapon)(p.kind) && (!primaryOnly || p.primary));
+    const mounts = (s.staticParts?.modules || s.parts).filter(p => (0, components_1.systemEnabled)(p) && p.connected && (0, content_1.isWeapon)(p.kind) && (!primaryOnly || p.primary));
     if (!mounts.length)
         return 0;
     const ranges = mounts.map(p => ({ range: (0, fire_control_1.mountStats)(p).range, weight: (0, fire_control_1.mountStats)(p).damage / (0, fire_control_1.mountStats)(p).cooldown })).sort((a, b) => a.range - b.range);

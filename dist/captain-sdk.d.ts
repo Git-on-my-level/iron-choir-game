@@ -51,18 +51,18 @@ export interface FlightStatus {
 
 export type Channel = 'movement' | 'targeting' | 'power' | 'doctrine';
 
-export type PartKind = 'lance' | 'sabot' | 'flechette' | 'siphon' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'armor' | 'structure' | 'reactor' | 'capacitor' | 'bus' | 'engine' | 'thruster' | 'railgun' | 'beam' | 'missile' | 'pd' | 'shield' | 'sensor' | 'comms' | 'jammer' | 'plasma' | 'torpedo' | 'flak' | 'repair' | 'scanner' | 'cargo' | 'anchor' | 'bomb' | 'ion' | 'shard' | 'hangar' | 'resonator' | 'grapple' | 'brain' | 'claw' | 'spore';
+export type PartKind = 'choir' | 'bell' | 'staticfan' | 'lance' | 'sabot' | 'flechette' | 'siphon' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'armor' | 'structure' | 'reactor' | 'capacitor' | 'bus' | 'engine' | 'thruster' | 'railgun' | 'beam' | 'missile' | 'pd' | 'shield' | 'sensor' | 'comms' | 'jammer' | 'plasma' | 'torpedo' | 'flak' | 'repair' | 'scanner' | 'cargo' | 'anchor' | 'bomb' | 'ion' | 'shard' | 'hangar' | 'resonator' | 'grapple' | 'brain' | 'claw' | 'spore';
 
-export type HullId = 'saros' | 'moraine' | 'hospice' | 'bellwether' | 'censer' | 'veilfin' | 'needle' | 'cormorant' | 'bastion' | 'leviathan' | 'lancer' | 'bulwark' | 'tender' | 'atlas' | 'regent' | 'dominion' | 'sovereign' | 'wayfarer' | 'district' | 'orison' | 'crescent' | 'talon' | 'lyra' | 'seraph' | 'aureole' | 'eidolon' | 'umbra' | 'mule' | 'gnath' | 'vesper' | 'myriarch' | 'bastionleaf';
+export type HullId = 'petrel' | 'sundog' | 'cairn' | 'chime' | 'fulmar' | 'mooring' | 'saros' | 'moraine' | 'hospice' | 'bellwether' | 'censer' | 'veilfin' | 'needle' | 'cormorant' | 'bastion' | 'leviathan' | 'lancer' | 'bulwark' | 'tender' | 'atlas' | 'regent' | 'dominion' | 'sovereign' | 'wayfarer' | 'district' | 'orison' | 'crescent' | 'talon' | 'lyra' | 'seraph' | 'aureole' | 'eidolon' | 'umbra' | 'mule' | 'gnath' | 'vesper' | 'myriarch' | 'bastionleaf';
 
 export interface Vec {
     x: number;
     y: number;
 }
 
-export type WeaponKind = 'lance' | 'sabot' | 'flechette' | 'siphon' | 'railgun' | 'beam' | 'missile' | 'plasma' | 'torpedo' | 'flak' | 'bomb' | 'ion' | 'shard' | 'claw' | 'spore';
+export type WeaponKind = 'choir' | 'bell' | 'staticfan' | 'lance' | 'sabot' | 'flechette' | 'siphon' | 'railgun' | 'beam' | 'missile' | 'plasma' | 'torpedo' | 'flak' | 'bomb' | 'ion' | 'shard' | 'claw' | 'spore';
 
-export type UtilityKind = 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'standard' | 'repair' | 'scanner' | 'cargo' | 'carrier' | 'resonator' | 'grapple';
+export type UtilityKind = 'lookout' | 'sentinel' | 'ballast' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'standard' | 'repair' | 'scanner' | 'cargo' | 'carrier' | 'resonator' | 'grapple';
 
 export type ReactorType = 'stable' | 'fusion' | 'volatile' | 'pulse';
 
@@ -401,6 +401,13 @@ export interface SiegeStatus {
     targetRoot: string;
 }
 
+export interface OperationBounds {
+    radius: number;
+    center: Vec;
+    band: number;
+    stormRadius?: number;
+}
+
 export interface OwnShipView {
     regeneration?: RegenerationStatus;
     tactical?: TacticalPlan;
@@ -443,6 +450,7 @@ export interface OwnShipView {
 }
 
 export interface Observation {
+    bounds?: OperationBounds;
     siege?: SiegeStatus;
     visibility?: VisibilityMode;
     chart?: NavigationChart;

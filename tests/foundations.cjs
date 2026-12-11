@@ -5,7 +5,7 @@ const {test,done}=require('./harness.cjs')(process.env.IC_EXHAUSTIVE_CONTENT==='
 const {sourceHash,sha256}=require('../scripts/fingerprint.cjs');
 const {createWorld,step,traceShot,cutShip,disableSubsystem,planCaptain}=require('../dist/modules/core/simulation');
 const {makeShip,resolvePower,repairSurvivors,damagePart}=require('../dist/modules/core/ships');
-const {blueprint,HULLS,WEAPONS,UTILITIES,FITTINGS,isWeapon}=require('../dist/modules/core/content');
+const {blueprint,HULLS,WEAPONS,UTILITIES,FITTINGS,isWeapon,MODULE_PACKAGES}=require('../dist/modules/core/content');
 const {observe,refreshSensors}=require('../dist/modules/core/observation');
 const {validateBlueprint,validateScenario}=require('../dist/modules/core/validation');
 const {issue}=require('../dist/modules/core/permissions');
@@ -26,7 +26,7 @@ test(`Fitting matrix (${matrix.mode}, ${matrix.rows.length} cases): validates ph
  const fixture=pair(); // Read-only world shell; do not construct two unrelated ships per fitting.
  for(const {hull,weapon,utility} of matrix.rows){
   const bp=validateBlueprint(blueprint(hull,{weapon,utility})),s=makeShip(bp,'fixture',0,0,0);
-  assert(s.parts.some(p=>p.kind===weapon));if(utility!=='standard')assert(s.parts.some(p=>p.kind===(utility==='carrier'?'hangar':utility)));
+  assert(s.parts.some(p=>p.kind===weapon));if(utility!=='standard')for(const kind of MODULE_PACKAGES[utility]?.modules??[utility==='carrier'?'hangar':utility])assert(s.parts.some(p=>p.kind===kind));
   assert((HULLS[hull].station?s.cap.acceleration===0:s.cap.acceleration>0)&&s.cap.firepower>0);
   assert.equal(new Set(s.parts.map(p=>p.id)).size,s.parts.length);assertFinite({...fixture,ships:[s]});
  }

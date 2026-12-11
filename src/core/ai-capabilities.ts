@@ -6,18 +6,20 @@ import {isWeapon,weaponDelivery} from './content';
 import {systemEnabled} from './components';
 import {mountStats} from './fire-control';
 export interface Affordances {
- installedWeapons:number;usableWeapons:number;melee:number;ranged:number;
+ installedWeapons:number;usableWeapons:number;melee:number;ranged:number;contactBattery:boolean;
  mobile:boolean;shielding:number;shieldReserve:number;decks:number;stock:number;
  repairWork:number;missing:number;repairRate:number;biomass:number;canRegrow:boolean;
 }
 export function assessShip(s:Ship):Affordances {
  const parts=s.parts.filter(p=>p.hp>0),modules=s.staticParts?.modules||parts;
  const installed=parts.filter(p=>isWeapon(p.kind)),usable=installed.filter(p=>systemEnabled(p)&&p.connected);
+ const primary=usable.filter(p=>p.primary);
+ const contactBattery=primary.length>0&&primary.every(p=>weaponDelivery(p.kind)==='contact');
  const work=parts.reduce((n,p)=>n+(systemEnabled(p)?p.maxHp-p.hp:0),0);
  const stock=modules.filter(p=>p.kind==='hangar').reduce((n,p)=>n+(p.deck?.stock||0),0);
  const living=new Map(parts.map(p=>[p.anatomySlot,p]));
  const frontier=s.morphology?.slots.filter(q=>!q.part.controlSource&&!living.has(q.part.id)&&q.neighbors.some(id=>{const p=living.get(id);return p&&systemEnabled(p);}))||[];
- return{installedWeapons:installed.length,usableWeapons:usable.length,melee:usable.filter(p=>weaponDelivery(p.kind)==='contact').length,ranged:usable.filter(p=>weaponDelivery(p.kind)!=='contact').length,
+ return{contactBattery,installedWeapons:installed.length,usableWeapons:usable.length,melee:usable.filter(p=>weaponDelivery(p.kind)==='contact').length,ranged:usable.filter(p=>weaponDelivery(p.kind)!=='contact').length,
  mobile:!s.cap.anchored&&modules.some(p=>p.kind==='engine'&&p.output>0&&p.connected&&systemEnabled(p)),
  shielding:s.cap.shieldMax.reduce((a,b)=>a+b,0),shieldReserve:s.shields.reduce((a,b)=>a+b,0),decks:modules.filter(p=>p.kind==='hangar').length,stock,
  repairWork:work,missing:s.cap.missingTissue||0,repairRate:s.cap.repairRate,biomass:s.cap.repairStock,
@@ -25,7 +27,7 @@ export function assessShip(s:Ship):Affordances {
 }
 /** A representative fitted range, rather than one anomalously long gun dictating every role. */
 export function usefulWeaponRange(s:Ship,primaryOnly=false):number {
- const mounts=(s.staticParts?.modules||s.parts).filter(p=>p.hp>0&&p.connected&&isWeapon(p.kind)&&(!primaryOnly||p.primary));
+ const mounts=(s.staticParts?.modules||s.parts).filter(p=>systemEnabled(p)&&p.connected&&isWeapon(p.kind)&&(!primaryOnly||p.primary));
  if(!mounts.length)return 0;
  const ranges=mounts.map(p=>({range:mountStats(p).range,weight:mountStats(p).damage/mountStats(p).cooldown})).sort((a,b)=>a.range-b.range);
  const total=ranges.reduce((n,v)=>n+v.weight,0);let n=0;

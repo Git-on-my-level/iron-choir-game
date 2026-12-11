@@ -1,3 +1,5 @@
+import {rockPolygon,liveRock} from '../core/asteroids';
+import {overviewScale,stormWarning} from './outskirts';
 import {combatTarget,drawPausePlan,drawCampaignStatus} from './tactical-hud';
 import { CommandTour } from './command-tour';
 import {reportFacts} from '../core/reporting';
@@ -500,13 +502,25 @@ bind() {
                     this.issueMission(kind, hit?.id);
                 return;
             }
+            const rock=!hit && this.world.terrain.find(t=>t.kind==='asteroid' && (t.hp??1)>0 &&
+                dist(point,t)<=t.radius && segmentPolygon(point,point,rockPolygon(t))!==undefined);
             if (s.button === 2) {
-                if (hit && hit.team === 1 && !hit.neutral)
+                if (hit && hit.team === 1 && !hit.neutral) {
+                    const switching=this.selected().filter(ship=>liveRock(this.world,getWinningIntent(this.world,ship,'targeting')?.target));
+                    if(switching.length)this.order({type:'target',ships:switching.map(ship=>ship.id),target:hit.id});
                     this.issueMission('engage', hit.id);
+                }
+                else if(rock) {
+                    const ships=this.selected().map(ship=>ship.id);
+                    if(!ships.length){toast('Select ships to fire on this rock.');return;}
+                    if(this.order({type:'target',ships,target:rock.id,note:'Break asteroid'}).ok)
+                        toast('Break rock · Fire when in range and in arc. Movement unchanged.');
+                }
                 else
                     this.issueMission('move', undefined, point);
                 return;
             }
+            if(rock){toast('Asteroid · '+Math.ceil(100*(rock.hp??1)/(rock.maxHp??1))+'% intact · Right-click to fire');return;}
             if(hit?.neutral){this.view.x=hit.x;this.view.y=hit.y;toast(`${hit.name} · neutral infrastructure · no command authority`);}
             else if (hit?.team === 0) {
                 const ids = s.shift ? new Set(this.view.selected) : new Set<string>();
@@ -533,7 +547,7 @@ bind() {
             this.select([s.id]);
             this.focus();
         } });
-        $('minimap').addEventListener('pointerdown', e => { const c = $<HTMLCanvasElement>('minimap'), r = c.getBoundingClientRect(); const scale = Math.min(c.width / this.world.width, c.height / this.world.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
+        $('minimap').addEventListener('pointerdown', e => { const c = $<HTMLCanvasElement>('minimap'), r = c.getBoundingClientRect(); const scale = overviewScale(this.world,c.width,c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
     }
 pick(x:number,y:number):Ship|Contact|undefined {
         const p=this.renderer.toWorld(x,y);
@@ -892,6 +906,9 @@ renderUI(force = false) {
         document.body.classList.toggle('planning',w.paused&&!finished);
         $('aftermath').classList.toggle('hidden',!finished||this.modalOpen);
         if(!finished)$('outcome-marker').classList.add('hidden');
+        const warning=stormWarning(w,this.view.selected);
+        $('storm-warning').textContent=warning;
+        $('storm-warning').classList.toggle('hidden',!warning||this.modalOpen||finished);
         drawCampaignStatus(this);
         drawPausePlan(this);
         $<HTMLInputElement>('break-away').disabled = !this.selected().length;

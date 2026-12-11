@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.orderPreviews = orderPreviews;
 exports.drawOrderPreviews = drawOrderPreviews;
+const asteroids_1 = require("../core/asteroids");
 const permissions_1 = require("../core/permissions");
 const contact_model_1 = require("./contact-model");
 /** Project leases directly. The captain's aim, desired point and trace can all predate a paused edit. */
@@ -13,6 +14,7 @@ function orderPreviews(w) {
             continue;
         const helm = (0, permissions_1.winningIntent)(w, ship, 'movement');
         const targeting = (0, permissions_1.winningIntent)(w, ship, 'targeting');
+        const rock = targeting?.target && (0, asteroids_1.liveRock)(w, targeting.target);
         const m = helm?.actor === 'player' ? helm.mission : undefined;
         const addTrack = (plan, id) => {
             const ally = id && fleet.get(id);
@@ -49,11 +51,14 @@ function orderPreviews(w) {
                 if (m.kind === 'push')
                     plan.goal = m.point;
                 // Escort and salvage references remain independent of the guns' target lock.
-                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : targeting?.target ?? m.target;
+                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : (rock ? m.target : targeting?.target ?? m.target);
                 addTrack(plan, usedTarget);
             }
         }
-        if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
+        if (rock && targeting?.actor === 'player') {
+            plans.push({ ship, kind: 'target', label: 'BREAK ROCK', point: { x: rock.x, y: rock.y }, radius: rock.radius });
+        }
+        else if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
             addTrack({ ship, kind: 'target', label: 'TARGET' }, targeting.target);
     }
     return plans;

@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
 const assault_navigation_1 = require("../core/assault-navigation");
@@ -454,9 +455,9 @@ class Renderer {
                 }
             }
             else {
-                c.save();
                 if ((t.hp ?? 1) <= 0)
                     continue;
+                c.save();
                 // Cull offscreen rocks before creating gradients. Dense outskirts need not tax close combat.
                 const screen = { x: (t.x - this.view.x) * z + this.width / 2, y: (t.y - this.view.y) * z + this.height / 2 };
                 if (screen.x + t.radius * z < 0 || screen.x - t.radius * z > this.width || screen.y + t.radius * z < 0 || screen.y - t.radius * z > this.height) {
@@ -489,10 +490,12 @@ class Renderer {
                     c.ellipse(px, py, r, r * .7, .2, 0, math_1.TAU);
                     c.fill();
                 }
+                (0, outskirts_1.drawFissures)(c, t, z);
                 c.restore();
             }
         }
         this.sensorFog(w, time);
+        (0, outskirts_1.drawDrift)(c, w, z, left, top, right, bottom);
         if (w.chart) {
             c.save();
             for (const st of w.chart.structures) {
@@ -652,7 +655,7 @@ class Renderer {
                 if (part.hp > 0 && part.fireWarmup && w.time - part.fireWarmup.lastValid < .09) {
                     const p = (0, math_1.rotate)(part.x, part.y, s.angle), fraction = (0, math_1.clamp)(part.fireWarmup.progress / ((0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].windup || 1 : 1), 0, 1);
                     c.save();
-                    c.strokeStyle = '#c6f1ff';
+                    c.strokeStyle = (0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].color : '#c6f1ff';
                     c.lineWidth = 1.5 / z;
                     c.beginPath();
                     c.arc(s.x + p.x, s.y + p.y, Math.max(4 / z, (s.cellSize || 7) * .7), -Math.PI / 2, -Math.PI / 2 + math_1.TAU * fraction);
@@ -668,7 +671,7 @@ class Renderer {
             if (!(0, observation_2.fullView)(w) && p.team !== 0 && !w.ships.some(s => (s.team === 0 && !s.neutral || w.visibility === 'civic' && s.neutral && s.cap.comms > 100) && (0, math_1.dist)(s, p) < s.cap.sensors * (0, observation_2.sensorFactor)(w, s) * (0, observation_2.sensorFactor)(w, p) && !(0, observation_2.obscured)(w, s, p)))
                 continue;
             if ((0, content_1.isGuided)(p.kind)) {
-                c.strokeStyle = p.team === 0 ? '#e2c38a70' : '#e68b6c70';
+                c.strokeStyle = p.team === 0 ? (content_1.WEAPONS[p.kind].pattern ? content_1.WEAPONS[p.kind].color : '#e2c38a70') : '#e68b6c90';
                 c.lineWidth = 1.4 / z;
                 c.beginPath();
                 p.trail.forEach((t, i) => {
@@ -683,6 +686,40 @@ class Renderer {
                 c.beginPath();
                 c.arc(p.x, p.y, (p.kind === 'torpedo' ? 3.5 : 2) / z, 0, math_1.TAU);
                 c.fill();
+            }
+            else if (content_1.WEAPONS[p.kind].splashShare) {
+                const r = (2.8 + Math.min(2, Math.sqrt(p.caliber || 1))) / z;
+                c.save();
+                c.translate(p.x, p.y);
+                c.rotate(Math.atan2(p.vy, p.vx));
+                c.fillStyle = content_1.WEAPONS[p.kind].color;
+                c.beginPath();
+                c.moveTo(-r * 5, 0);
+                c.lineTo(0, -r * .72);
+                c.lineTo(r, 0);
+                c.lineTo(0, r * .72);
+                c.fill();
+                c.fillStyle = '#fff5d6';
+                c.fillRect(-r * .6, -r * .35, r, r * .7);
+                c.restore();
+            }
+            else if (content_1.WEAPONS[p.kind].pattern && content_1.WEAPONS[p.kind].shieldDisruption) {
+                // A short fork of light makes suppression fire legible beside long kinetic tracers.
+                c.save();
+                c.translate(p.x, p.y);
+                c.rotate(Math.atan2(p.vy, p.vx));
+                c.scale(1 / z, 1 / z);
+                c.strokeStyle = content_1.WEAPONS[p.kind].color;
+                c.lineWidth = 1.6;
+                c.beginPath();
+                c.moveTo(-14, 0);
+                c.lineTo(-8, -2);
+                c.lineTo(-6, 1.5);
+                c.lineTo(0, 0);
+                c.stroke();
+                c.fillStyle = '#eef5ff';
+                c.fillRect(-1, -1, 2, 2);
+                c.restore();
             }
             else if (p.kind === 'bomb') {
                 const r = (2.3 + Math.min(2, Math.sqrt(p.caliber || 1)) * .5) / z;
@@ -1292,7 +1329,24 @@ class Renderer {
         const c = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
         c.fillStyle = '#0c1723';
         c.fillRect(0, 0, W, H);
-        const sc = Math.min(W / w.width, H / w.height);
+        const sc = (0, outskirts_1.overviewScale)(w, W, H);
+        const b = w.bounds;
+        if (b?.stormRadius) {
+            const r = b.stormRadius * sc;
+            c.save();
+            c.translate(W / 2 + b.center.x * sc, H / 2 + b.center.y * sc);
+            c.beginPath();
+            c.rect(-W, -H, W * 2, H * 2);
+            c.arc(0, 0, r, 0, math_1.TAU, true);
+            c.fillStyle = '#9c508944';
+            c.fill('evenodd');
+            c.beginPath();
+            c.arc(0, 0, r, 0, math_1.TAU);
+            c.strokeStyle = '#df95db99';
+            c.lineWidth = 1;
+            c.stroke();
+            c.restore();
+        }
         c.strokeStyle = '#20343f';
         c.lineWidth = .5;
         for (let x = 0; x < W; x += 26) {

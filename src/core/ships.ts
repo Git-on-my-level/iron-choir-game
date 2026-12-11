@@ -9,7 +9,7 @@ import {resolveControl,systemEnabled} from './components';
 import {queryBodies} from './spatial';
 import {rockBody,saveRock} from './asteroids';
 import {shapeContains,routeMaterialPower} from './alien-hulls';
-import {deckSpecification,WINGS,wingBlueprint,carrierBayCount} from './content';
+import {deckSpecification,WINGS,wingBlueprint,carrierBayCount,isModulePackage,MODULE_PACKAGES} from './content';
 import {populateGrid, mergeMundane, tileWidth, tileHeight} from './tiles';
 import { rebuildHull } from "./geometry";
 import { key, CELL, clamp, rotate } from "./math";
@@ -216,6 +216,12 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
  else if(bp.utility==='nanoforge'){for(const side of [-1,1])surface('nanoforge',hx*.05,side*hy*.98,side*Math.PI/2);}
  else if(bp.utility==='grapple'){for(const sign of [-1,1]){const p=surface('grapple',hx*.96,sign*hy*.65,0);p.output=PARTS.grapple.output*Math.pow(scale,1.5);}}
  else if(bp.utility==='resonator'){for(let i=0;i<Math.max(2,Math.min(4,h.bays));i++){const a=(i+.5)/Math.max(2,Math.min(4,h.bays))*Math.PI*2;place('resonator',Math.cos(a)*hx*.83,Math.sin(a)*hy*.83);}}
+ else if(bp.utility&&isModulePackage(bp.utility)){
+  // Opposite sockets make each member independently vulnerable. Use ordinary
+  // placement so stores, mass, power links and neural eligibility follow the part.
+  const [port,starboard]=MODULE_PACKAGES[bp.utility].modules;
+  place(port,-hx*.27,-hy*.48);place(starboard,-hx*.27,hy*.48);
+ }
  else if(bp.utility&&bp.utility!=='standard')for(let i=0;i<(bp.utility==='cargo'?1:Math.max(1,Math.ceil(h.bays/2)));i++)place(bp.utility,-hx*.27+i*3,hy*.48);
  place('sensor',hx*.25,-hy*.35);place('comms',-hx*.18,-hy*.5);
  if(scale>1){place('sensor',-hx*.5,hy*.35);place('comms',hx*.4,hy*.4);}

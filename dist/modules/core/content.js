@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WINGS = exports.BATTERY_LAYOUTS = exports.CONTACT_TTL = exports.TILE_STYLES = exports.ARMOR_LAYOUTS = exports.ARMORS = exports.REACTORS = exports.FITTINGS = exports.UTILITIES = exports.WEAPONS = exports.PARTS = exports.DOCTRINES = exports.DEFAULT_POWER = exports.HULLS = void 0;
+exports.DRIFT_FITTINGS = exports.WINGS = exports.BATTERY_LAYOUTS = exports.CONTACT_TTL = exports.TILE_STYLES = exports.ARMOR_LAYOUTS = exports.ARMORS = exports.REACTORS = exports.FITTINGS = exports.UTILITIES = exports.WEAPONS = exports.PARTS = exports.DRIFT_WEAPONS = exports.DOCTRINES = exports.DEFAULT_POWER = exports.HULLS = exports.isModulePackage = exports.MODULE_PACKAGES = exports.DRIFT_HULLS = void 0;
 exports.isWeapon = isWeapon;
 exports.weaponDelivery = weaponDelivery;
 exports.isGuided = isGuided;
@@ -10,6 +10,11 @@ exports.cost = cost;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
 exports.deckSpecification = deckSpecification;
+const drift_pack_1 = require("./drift-pack");
+var drift_pack_2 = require("./drift-pack");
+Object.defineProperty(exports, "DRIFT_HULLS", { enumerable: true, get: function () { return drift_pack_2.DRIFT_HULLS; } });
+Object.defineProperty(exports, "MODULE_PACKAGES", { enumerable: true, get: function () { return drift_pack_2.MODULE_PACKAGES; } });
+Object.defineProperty(exports, "isModulePackage", { enumerable: true, get: function () { return drift_pack_2.isModulePackage; } });
 exports.HULLS = {
     saros: { name: 'Saros', nx: 43, ny: 19, bays: 4, engine: 6, cost: 16000, tag: 'LANCE DESTROYER', cell: 14, guns: 4, shape: 'fork', drive: { thrust: 1.8, turn: 2.2, demand: 1.45, mass: 1.3 }, description: 'A slender twin-spar gunship. Wind up focused lances, hold a real firing solution, then displace. Fragile spars punish careless charges.', defaults: { weapon: 'lance', utility: 'firecontrol', doctrine: 'siege', batteryLayout: 'axial', reactorType: 'fusion', engine: 1.4 } },
     moraine: { name: 'Moraine', nx: 53, ny: 29, bays: 5, engine: 7, cost: 46000, tag: 'SIEGE ARSENAL', cell: 21, guns: 6, shape: 'diamond', drive: { thrust: 2, turn: 2, demand: 1.6, mass: 1.4 }, description: 'A hollow siege frame with deep-penetrating sabot accelerators. Slow heavy rounds punish large targets; fighters can exploit the reload.', defaults: { weapon: 'sabot', utility: 'firecontrol', doctrine: 'siege', batteryLayout: 'axial', reactorType: 'fusion', armorLayers: 2, engine: 1.5 } },
@@ -42,7 +47,8 @@ exports.HULLS = {
     sovereign: { name: 'Sovereign', nx: 91, ny: 39, bays: 10, engine: 12, cost: 780000, tag: 'DREADNOUGHT', cell: 84, guns: 20 },
     wayfarer: { name: 'Wayfarer', nx: 61, ny: 49, bays: 8, engine: 0, cost: 380000, tag: 'SMALL STATION', cell: 126, guns: 24, station: true },
     orison: { name: 'Orison Basilica', nx: 121, ny: 91, bays: 12, engine: 0, cost: 2600000, tag: 'HABITAT FORTRESS', cell: 280, guns: 40, station: true },
-    district: { name: 'Arcology district', nx: 45, ny: 29, bays: 6, engine: 0, cost: 190000, tag: 'STATION SECTOR', cell: 140, guns: 12, station: true }
+    district: { name: 'Arcology district', nx: 45, ny: 29, bays: 6, engine: 0, cost: 190000, tag: 'STATION SECTOR', cell: 140, guns: 12, station: true },
+    ...drift_pack_1.DRIFT_HULLS
 };
 exports.DEFAULT_POWER = { engines: .34, weapons: .4, shields: .26 };
 exports.DOCTRINES = {
@@ -64,6 +70,10 @@ exports.DOCTRINES = {
     pusher: { id: 'pusher', name: 'Wreck marshal', range: .65, aggression: .3, retreat: .2, orbit: 0, leash: 22000, focus: 'center', approach: { engines: .55, weapons: .25, shields: .2 }, attack: { engines: .65, weapons: .20, shields: .15 }, withdraw: { engines: .65, weapons: .15, shields: .2 } },
     sentry: { id: 'sentry', name: 'Hold the line', range: .85, aggression: 0, retreat: 0, orbit: 0, leash: 0, focus: 'center', approach: { engines: .15, weapons: .5, shields: .35 }, attack: { engines: .08, weapons: .57, shields: .35 }, withdraw: { engines: .1, weapons: .55, shields: .35 } }
 };
+function batteryColumn(key) {
+    return Object.fromEntries(Object.entries(drift_pack_1.DRIFT_BATTERIES).map(([id, entry]) => [id, entry[key]]));
+}
+exports.DRIFT_WEAPONS = batteryColumn('profile');
 exports.PARTS = {
     lance: { label: 'Focused lance', hp: 52, mass: 10, demand: 105, output: 0, color: '#bceaff' },
     sabot: { label: 'Siege accelerator', hp: 72, mass: 15, demand: 76, output: 0, color: '#ffca9b' },
@@ -103,7 +113,8 @@ exports.PARTS = {
     scanner: { label: 'Deep-scan array', hp: 32, mass: 5, demand: 24, output: 0, color: '#9ed2ff' },
     cargo: { label: 'Mission cargo vault', hp: 200, mass: 28, demand: 0, output: 0, color: '#d6b877' },
     bomb: { label: 'Breach-bomb bay', hp: 40, mass: 11, demand: 28, output: 0, color: '#ffbc85' },
-    anchor: { label: 'Structural anchor', hp: 1200, mass: 120, demand: 0, output: 0, color: '#7ba99e' }
+    anchor: { label: 'Structural anchor', hp: 1200, mass: 120, demand: 0, output: 0, color: '#7ba99e' },
+    ...batteryColumn('part')
 };
 exports.WEAPONS = {
     lance: { label: 'Focused lance', description: 'Long, narrow, penetrating beam. Requires continuous powered tracking to wind up; losing the solution cancels charge. Slow reload and fragile hardware.', range: 1050, speed: 0, damage: 155, cooldown: 6.2, arc: .72, penetration: 4, shieldFactor: .8, armorFactor: .95, splash: 0, turnRate: 0, color: '#bceaff', delivery: 'beam', damageType: 'energy', windup: 1.1, premium: .22 },
@@ -120,7 +131,8 @@ exports.WEAPONS = {
     missile: { guided: true, interceptable: true, premium: .05, label: 'Guided missiles', description: 'Mobile long-range attack. Tracking needs fresh shared contacts; vulnerable to point defense.', range: 950, speed: 210, damage: 110, cooldown: 4.5, arc: 3.14, penetration: 0, shieldFactor: 1, armorFactor: .72, splash: 25.6, turnRate: 2.2, color: '#ffe5ac' },
     plasma: { damageType: 'energy', premium: .12, label: 'Plasma accelerator', description: '2.2× shield drain, weak against armor. Slow unguided bolts; high power demand.', range: 640, speed: 310, damage: 65, cooldown: 2.1, arc: 1.6, penetration: 0, shieldFactor: 2.2, armorFactor: .38, splash: 0, turnRate: 0, color: '#d29cff' },
     torpedo: { guided: true, interceptable: true, premium: .15, label: 'Siege torpedoes', description: 'Heavy local blast. Slow reload and turn; dodge or intercept them before impact.', range: 1150, speed: 135, damage: 230, cooldown: 9, arc: 1.35, penetration: 0, shieldFactor: .85, armorFactor: .92, splash: 39, turnRate: .58, color: '#ffb875' },
-    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' }
+    flak: { label: 'Flak battery', description: 'Area interception first, short-range hull fire second. Low penetration; slow sustained interception.', range: 420, speed: 640, damage: 24, cooldown: .85, arc: 3.14, penetration: 0, shieldFactor: .7, armorFactor: .4, splash: 10, turnRate: 0, color: '#ffe1a2' },
+    ...exports.DRIFT_WEAPONS
 };
 function isWeapon(kind) { return Object.prototype.hasOwnProperty.call(exports.WEAPONS, kind); }
 function weaponDelivery(kind) { return isWeapon(kind) ? exports.WEAPONS[kind].delivery || 'projectile' : 'projectile'; }
@@ -137,7 +149,8 @@ exports.UTILITIES = {
     standard: { label: 'Standard systems', description: 'No additional utility mass or power demand.', cost: 0 },
     repair: { label: 'Repair fabricators', description: 'Finite material repairs surviving damaged parts on this hull. Cannot replace a destroyed part. Draws shared utility power.', cost: 150 },
     scanner: { label: 'Deep-scan arrays', description: 'Powered long-range observation. Fragile, heavier, and competing for utility power; does not bypass occlusion.', cost: 120 },
-    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 }
+    cargo: { label: 'Cargo vault', description: 'A heavy physical payload. Used by extraction objectives; no direct combat bonus.', cost: 100 },
+    ...drift_pack_1.MODULE_PACKAGES
 };
 exports.FITTINGS = [];
 function blueprint(hull, patch = {}) { return { wing: 'interceptor', flightMode: 'auto', hull, name: exports.HULLS[hull].name, batteryLayout: exports.HULLS[hull].station ? 'distributed' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : 'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull === 'eidolon' || hull === 'umbra' ? 'carrier' : 'standard', reactorType: 'stable', armorLayout: 'uniform', armorMaterial: 'steel', armorLayers: 1, tileStyle: 'plates', shieldRadius: 1.08, targetPolicy: 'threat', redundancy: true, doctrine: exports.HULLS[hull].station ? 'sentry' : (patch.utility === 'carrier' || hull === 'eidolon') ? 'carrier' : patch.weapon === 'bomb' ? 'bomber' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...exports.HULLS[hull].defaults, ...patch, ...(exports.HULLS[hull].anatomy ? { defense: 'none' } : {}) }; }
@@ -197,3 +210,8 @@ for (const hull of ['gnath', 'vesper', 'bastionleaf', 'myriarch'])
 for (const hull of ['saros', 'moraine', 'hospice', 'bellwether', 'censer', 'veilfin']) {
     exports.FITTINGS.push({ name: exports.HULLS[hull].name + ' / Counterpoint', hint: exports.HULLS[hull].description, blueprint: blueprint(hull) });
 }
+exports.DRIFT_FITTINGS = Object.keys(drift_pack_1.DRIFT_HULLS).map(id => {
+    const h = drift_pack_1.DRIFT_HULLS[id];
+    return { name: h.name + ' / ' + h.tag, hint: h.description, blueprint: blueprint(id) };
+});
+exports.FITTINGS.push(...exports.DRIFT_FITTINGS);

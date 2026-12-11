@@ -31,6 +31,15 @@ function specialistStation(w, s, ally, target, service) {
     return following(s, point, ally, target ? Math.atan2(target.y - s.y, target.x - s.x) : ally.angle, `${service ? 'Triage service station' : 'Electronic / interception picket'} · ${ally.name}`);
 }
 function specialistMotion(w, s, target) {
+    // An autonomous muster point travels with the deck. Matching its velocity
+    // leaves the exit clear for the next wave as the carrier moves ahead.
+    if (s.sortie && s.currentMission.kind === 'move' && s.currentMission.point) {
+        const home = w.ships.find(a => a.id === s.sortie.home && a.team === s.team && a.root === s.sortie.carrierRoot);
+        if (home) {
+            const point = s.currentMission.point;
+            return following(s, point, home, Math.atan2(point.y - s.y, point.x - s.x), 'Wing · matching carrier station');
+        }
+    }
     const role = s.tactical?.role;
     if (role === 'triage' || role === 'picket') {
         const ally = w.ships.find(a => a.team === s.team && a.id === s.tactical?.ally);

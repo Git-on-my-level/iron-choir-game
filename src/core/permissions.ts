@@ -1,3 +1,4 @@
+import {liveRock} from './asteroids';
 import {validateOrder,validateActorGrant,COMMAND_CHANNELS} from './commands';
 import { Actor, Channel, Intent, OrderRequest, Receipt, Ship, World } from './types';
 import { clamp, deepClone, finite } from './math';
@@ -72,7 +73,9 @@ export function issue(w: World, actorId: string, raw: OrderRequest, record = tru
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
         const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => inScope(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
-        if (!friendly && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
+        // Terrain is public. Rocks can receive fire orders but confer no movement or observation rights.
+        const rock = raw.type==='target' && liveRock(w,requestedTarget);
+        if (!friendly && !rock && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
             return reject('Target not in authorized observations');
         if (friendly && a.observe === 'scope' && !inScope(a, friendly))
             return reject('Friendly reference outside observation scope');

@@ -526,6 +526,13 @@ function makeShip(input, id, team, x, y, angle = 0) {
             place('resonator', Math.cos(a) * hx * .83, Math.sin(a) * hy * .83);
         }
     }
+    else if (bp.utility && (0, content_1.isModulePackage)(bp.utility)) {
+        // Opposite sockets make each member independently vulnerable. Use ordinary
+        // placement so stores, mass, power links and neural eligibility follow the part.
+        const [port, starboard] = content_1.MODULE_PACKAGES[bp.utility].modules;
+        place(port, -hx * .27, -hy * .48);
+        place(starboard, -hx * .27, hy * .48);
+    }
     else if (bp.utility && bp.utility !== 'standard')
         for (let i = 0; i < (bp.utility === 'cargo' ? 1 : Math.max(1, Math.ceil(h.bays / 2))); i++)
             place(bp.utility, -hx * .27 + i * 3, hy * .48);

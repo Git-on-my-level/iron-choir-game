@@ -6,6 +6,7 @@ exports.createActor = createActor;
 exports.revokeActor = revokeActor;
 exports.winningIntent = winningIntent;
 exports.issue = issue;
+const asteroids_1 = require("./asteroids");
 const commands_1 = require("./commands");
 const math_1 = require("./math");
 const content_1 = require("./content");
@@ -93,7 +94,9 @@ function issue(w, actorId, raw, record = true) {
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
         const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => (0, ships_1.inScope)(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
-        if (!friendly && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
+        // Terrain is public. Rocks can receive fire orders but confer no movement or observation rights.
+        const rock = raw.type === 'target' && (0, asteroids_1.liveRock)(w, requestedTarget);
+        if (!friendly && !rock && !contacts.some(t => t.id === requestedTarget && w.time - t.seen < 40))
             return reject('Target not in authorized observations');
         if (friendly && a.observe === 'scope' && !(0, ships_1.inScope)(a, friendly))
             return reject('Friendly reference outside observation scope');

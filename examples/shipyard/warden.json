@@ -1,0 +1,10 @@
+{
+  "hull": "cormorant",
+  "name": "Warden",
+  "armor": 1.4,
+  "armorLayers": 2,
+  "armorLayout": "prow",
+  "reactorType": "fusion",
+  "utility": "repair",
+  "weapon": "railgun"
+}

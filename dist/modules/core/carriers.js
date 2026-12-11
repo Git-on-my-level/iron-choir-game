@@ -20,7 +20,7 @@ const content_1 = require("./content");
 const geometry_1 = require("./geometry");
 const math_1 = require("./math");
 const fire_control_1 = require("./fire-control");
-const tiles_1 = require("./tiles");
+const asteroids_1 = require("./asteroids");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
 function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
@@ -54,9 +54,22 @@ function clearLaunch(w, mother, p, craft) {
         let from = { x: craft.x, y: craft.y };
         for (const end of points) {
             const v = (0, math_1.normalize)(end.x - from.x, end.y - from.y), r = craft.radius + 12;
-            for (const side of [-1, 0, 1])
-                if ((0, tiles_1.raycastTile)(mother, { x: from.x - v.y * r * side, y: from.y + v.x * r * side }, { x: end.x - v.y * r * side, y: end.y + v.x * r * side }))
+            const corner = (point, side) => ({ x: point.x - v.y * r * side, y: point.y + v.x * r * side });
+            const lane = [corner(from, -1), corner(end, -1), corner(end, 1), corner(from, 1)];
+            if (w.terrain.some(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.pointSegment)(t, from, end) < t.radius + r && (0, geometry_1.polygonContact)(lane, (0, asteroids_1.rockPolygon)(t))))
+                return false;
+            for (const hull of w.ships) {
+                // Deck traffic knows friendly material. Hidden hostiles cannot veto a
+                // distant route. Physical overlap at the spawn was checked above.
+                if (hull.team !== mother.team || hull.neutral || !hull.parts.length || (0, math_1.pointSegment)(hull, from, end) > hull.radius + r)
+                    continue;
+                // Adjacent ports can feed the same gallery in sequence. The lead
+                // pilot is already under way, with ordinary traffic separation.
+                if ((0, traffic_1.inLaunchLane)(w, mother, hull) && hull.wingLaunchedAt === w.time)
+                    continue;
+                if ((0, geometry_1.materialPolygonContact)(hull, lane))
                     return false;
+            }
             from = end;
         }
         craft.angle = Math.atan2(points[0].y - craft.y, points[0].x - craft.x);
@@ -145,8 +158,9 @@ function updateCarriers(w, dt) {
             craft.name = `${s.initial.name} / ${content_1.WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
             craft.initial.name = craft.name;
             craft.sortie = { carrierRoot: s.root, bayId: p.id, serial, home: s.id };
-            craft.vx = s.vx + Math.cos(craft.angle) * 12;
-            craft.vy = s.vy + Math.sin(craft.angle) * 12;
+            craft.vx = s.vx - s.omega * (craft.y - s.y) + Math.cos(craft.angle) * 12;
+            craft.vy = s.vy + s.omega * (craft.x - s.x) + Math.sin(craft.angle) * 12;
+            craft.desiredVelocity = { x: craft.vx, y: craft.vy };
             craft.wingLaunchedAt = w.time;
             craft.home = { x: s.x, y: s.y };
             craft.desired = { x: craft.x, y: craft.y };
@@ -231,7 +245,7 @@ function carrierStation(w, s, target) {
             point = { x: w.bounds.center.x + n.x * safe, y: w.bounds.center.y + n.y * safe };
         }
     }
-    return { point, heading: w.ships.some(c => c.departure?.carrierRoot === s.root && c.cap.acceleration > .1) ? s.angle : target && target.radius > s.radius * .3 ? Math.atan2(target.y - s.y, target.x - s.x) - Math.PI / 2 : s.desiredAngle };
+    return { point, heading: w.ships.some(c => (0, traffic_1.inLaunchLane)(w, s, c)) ? s.angle : target && target.radius > s.radius * .3 ? Math.atan2(target.y - s.y, target.x - s.x) - Math.PI / 2 : s.desiredAngle };
 }
 /** Individual muster points occupy a broad exterior arc, not a pile of fighters at one coordinate. */
 function rallyPoint(w, home, craft, target) {
@@ -302,18 +316,24 @@ function departureMotion(w, s, home) {
     if (!d)
         return;
     const bay = home.parts.find(p => p.id === d.bayId && p.hp > 0 && p.deck);
-    if (!bay || d.cursor >= d.points.length) {
+    if (!bay?.deck?.launchOffset || d.cursor >= d.points.length) {
         s.departure = undefined;
         return;
     }
     const local = d.points[d.cursor], q = (0, math_1.rotate)(bay.x + local.x, bay.y + local.y, home.angle), point = { x: home.x + q.x, y: home.y + q.y };
     if ((0, math_1.dist)(s, point) < Math.max(80, s.radius * 1.5)) {
         d.cursor++;
-        if (d.cursor >= d.points.length) {
-            s.departure = undefined;
-            return;
-        }
+        return departureMotion(w, s, home);
     }
-    const v = (0, navigation_1.arrivalVelocity)(s, point);
-    return { point, velocity: (0, navigation_1.limited)({ x: v.x + home.vx - home.omega * q.y, y: v.y + home.vy + home.omega * q.x }, Math.min(s.cap.maxSpeed, 150)), heading: Math.atan2(point.y - s.y, point.x - s.x) };
+    // Limit speed relative to the deck. Its translation and the local tangent
+    // at the pilot (not the distant exit) are already part of the motion.
+    const start = d.cursor ? d.points[d.cursor - 1] : bay.deck.launchOffset;
+    const leg = (0, math_1.rotate)(local.x - start.x, local.y - start.y, home.angle), axis = (0, math_1.normalize)(leg.x, leg.y);
+    const dx = point.x - s.x, dy = point.y - s.y;
+    const cross = -axis.y * dx + axis.x * dy;
+    // Correct sideways drift along the entire leg, not just at its far end.
+    const approach = (0, navigation_1.arrivalVelocity)(s, point), along = axis.x * approach.x + axis.y * approach.y;
+    const v = (0, navigation_1.limited)({ x: along * axis.x - cross * axis.y, y: along * axis.y + cross * axis.x }, 150);
+    const velocity = (0, navigation_1.limited)({ x: v.x + home.vx - home.omega * (s.y - home.y), y: v.y + home.vy + home.omega * (s.x - home.x) }, s.cap.maxSpeed);
+    return { point, velocity, heading: Math.atan2(point.y - s.y, point.x - s.x) };
 }

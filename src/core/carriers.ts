@@ -1,4 +1,4 @@
-import {trafficSlot,signedLane} from './traffic';
+import {trafficSlot,signedLane,inLaunchLane} from './traffic';
 /** Finite material stock, real spawned ships, and bounded per-deck/per-side deployment.
  * No client, agent, renderer or class name can mint a replacement fighter. Recall is regrouping,
  * not docking: damage, ammunition, and lost ships are not reset or refunded.
@@ -8,10 +8,10 @@ import {makeShip,event,inScope,resolvePower} from './ships';
 import {contactsForShip} from './observation';
 import {winningIntent} from './permissions';
 import {wingBlueprint,WINGS} from './content';
-import {bodyContact,rebuildHull} from './geometry';
-import {dist,rotate,normalize,clamp} from './math';
+import {bodyContact,rebuildHull,materialPolygonContact,polygonContact} from './geometry';
+import {dist,rotate,normalize,clamp,pointSegment} from './math';
 import {targetSurface} from './fire-control';
-import {raycastTile} from './tiles';
+import {rockPolygon} from './asteroids';
 import {arrivalVelocity,limited} from './navigation';
 export const ACTIVE_WING_LIMIT_PER_TEAM=36;
 export function usefulSortie(s:Ship):boolean{return !!s.sortie&&s.parts.length>0&&s.cap.armed>0&&(s.cap.generation>1||s.cap.stored>1);}
@@ -34,7 +34,18 @@ function clearLaunch(w:World,mother:Ship,p:Part,craft:Ship):boolean {
   // A gallery can bend around containment armor; it does not phase through that armor.
   let from={x:craft.x,y:craft.y};
   for(const end of points){const v=normalize(end.x-from.x,end.y-from.y),r=craft.radius+12;
-   for(const side of [-1,0,1])if(raycastTile(mother,{x:from.x-v.y*r*side,y:from.y+v.x*r*side},{x:end.x-v.y*r*side,y:end.y+v.x*r*side}))return false;
+   const corner=(point:Vec,side:number)=>({x:point.x-v.y*r*side,y:point.y+v.x*r*side});
+   const lane=[corner(from,-1),corner(end,-1),corner(end,1),corner(from,1)];
+   if(w.terrain.some(t=>t.kind==='asteroid'&&(t.hp??1)>0&&pointSegment(t,from,end)<t.radius+r&&polygonContact(lane,rockPolygon(t))))return false;
+   for(const hull of w.ships){
+    // Deck traffic knows friendly material. Hidden hostiles cannot veto a
+    // distant route. Physical overlap at the spawn was checked above.
+    if(hull.team!==mother.team||hull.neutral||!hull.parts.length||pointSegment(hull,from,end)>hull.radius+r)continue;
+    // Adjacent ports can feed the same gallery in sequence. The lead
+    // pilot is already under way, with ordinary traffic separation.
+    if(inLaunchLane(w,mother,hull)&&hull.wingLaunchedAt===w.time)continue;
+    if(materialPolygonContact(hull,lane))return false;
+   }
    from=end;
   }
   craft.angle=Math.atan2(points[0].y-craft.y,points[0].x-craft.x);
@@ -81,7 +92,9 @@ export function updateCarriers(w:World,dt:number):void {
    p.mass=Math.max(deck.dryMass,p.mass-deck.craftMass);s.originalMass=Math.max(1,s.originalMass-deck.craftMass);s.revision++;s.staticParts=undefined;rebuildHull(s);
    craft.name=`${s.initial.name} / ${WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
    craft.initial.name=craft.name;craft.sortie={carrierRoot:s.root,bayId:p.id,serial,home:s.id};
-   craft.vx=s.vx+Math.cos(craft.angle)*12;craft.vy=s.vy+Math.sin(craft.angle)*12;
+   craft.vx=s.vx-s.omega*(craft.y-s.y)+Math.cos(craft.angle)*12;
+   craft.vy=s.vy+s.omega*(craft.x-s.x)+Math.sin(craft.angle)*12;
+   craft.desiredVelocity={x:craft.vx,y:craft.vy};
    craft.wingLaunchedAt=w.time;craft.home={x:s.x,y:s.y};craft.desired={x:craft.x,y:craft.y};craft.desiredAngle=craft.angle;
    w.ships.push(craft);active.push(craft);teamActive[s.team]++;
    // A scope on a parent hull explicitly includes its spawned material descendants, just as splits.
@@ -130,7 +143,7 @@ export function carrierStation(w:World,s:Ship,target?:Contact):{point:Vec;headin
   point={x:home.x+toward.x*advance,y:home.y+toward.y*advance};
  }
  if(w.bounds){const safe=Math.max(400,w.bounds.radius-s.radius-Math.max(550,s.radius*.25)),d=dist(point,w.bounds.center);if(d>safe){const n=normalize(point.x-w.bounds.center.x,point.y-w.bounds.center.y);point={x:w.bounds.center.x+n.x*safe,y:w.bounds.center.y+n.y*safe};}}
- return {point,heading:w.ships.some(c=>c.departure?.carrierRoot===s.root&&c.cap.acceleration>.1)?s.angle:target&&target.radius>s.radius*.3?Math.atan2(target.y-s.y,target.x-s.x)-Math.PI/2:s.desiredAngle};
+ return {point,heading:w.ships.some(c=>inLaunchLane(w,s,c))?s.angle:target&&target.radius>s.radius*.3?Math.atan2(target.y-s.y,target.x-s.x)-Math.PI/2:s.desiredAngle};
 }
 /** Individual muster points occupy a broad exterior arc, not a pile of fighters at one coordinate. */
 export function rallyPoint(w:World,home:Ship,craft:Ship,target?:Contact):Vec {
@@ -181,8 +194,18 @@ export function wingMission(w:World,s:Ship,home:Ship):Mission {
 export function departureMotion(w:World,s:Ship,home:Ship):{point:Vec;velocity:Vec;heading:number}|undefined {
  const d=s.departure;if(!d)return;
  const bay=home.parts.find(p=>p.id===d.bayId&&p.hp>0&&p.deck);
- if(!bay||d.cursor>=d.points.length){s.departure=undefined;return;}
+ if(!bay?.deck?.launchOffset||d.cursor>=d.points.length){s.departure=undefined;return;}
  const local=d.points[d.cursor],q=rotate(bay.x+local.x,bay.y+local.y,home.angle),point={x:home.x+q.x,y:home.y+q.y};
- if(dist(s,point)<Math.max(80,s.radius*1.5)){d.cursor++;if(d.cursor>=d.points.length){s.departure=undefined;return;}}
- const v=arrivalVelocity(s,point);return{point,velocity:limited({x:v.x+home.vx-home.omega*q.y,y:v.y+home.vy+home.omega*q.x},Math.min(s.cap.maxSpeed,150)),heading:Math.atan2(point.y-s.y,point.x-s.x)};
+ if(dist(s,point)<Math.max(80,s.radius*1.5)){d.cursor++;return departureMotion(w,s,home);}
+ // Limit speed relative to the deck. Its translation and the local tangent
+ // at the pilot (not the distant exit) are already part of the motion.
+ const start=d.cursor?d.points[d.cursor-1]:bay.deck.launchOffset;
+ const leg=rotate(local.x-start.x,local.y-start.y,home.angle),axis=normalize(leg.x,leg.y);
+ const dx=point.x-s.x,dy=point.y-s.y;
+ const cross=-axis.y*dx+axis.x*dy;
+ // Correct sideways drift along the entire leg, not just at its far end.
+ const approach=arrivalVelocity(s,point),along=axis.x*approach.x+axis.y*approach.y;
+ const v=limited({x:along*axis.x-cross*axis.y,y:along*axis.y+cross*axis.x},150);
+ const velocity=limited({x:v.x+home.vx-home.omega*(s.y-home.y),y:v.y+home.vy+home.omega*(s.x-home.x)},s.cap.maxSpeed);
+ return{point,velocity,heading:Math.atan2(point.y-s.y,point.x-s.x)};
 }

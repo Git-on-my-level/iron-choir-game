@@ -72,7 +72,7 @@ export class CommandTour {
     }
     private show(content:string) {
         this.app.panels.open('command',`<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The First Command</strong>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The First Command</strong>
             <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
         $('bw-open').onclick=()=>this.campaign.brief();

@@ -10,6 +10,7 @@ const content_1 = require("./content");
 const operation_packs_1 = require("./operation-packs");
 const scenarios_1 = require("./scenarios");
 const validation_1 = require("./validation");
+const drift_pack_1 = require("./drift-pack");
 exports.CONTENT_CATALOG = { hulls: content_1.HULLS, parts: content_1.PARTS, weapons: content_1.WEAPONS, doctrines: content_1.DOCTRINES, utilities: content_1.UTILITIES, maps: operation_packs_1.MAPS, packs: operation_packs_1.OPERATION_PACKS, scenarios: scenarios_1.SCENARIOS, fittings: content_1.FITTINGS };
 const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 function inspectCatalog(c = exports.CONTENT_CATALOG) {
@@ -86,6 +87,11 @@ function inspectCatalog(c = exports.CONTENT_CATALOG) {
         const delivery = p.delivery ?? 'projectile';
         if (!['projectile', 'beam', 'contact'].includes(String(delivery)))
             fail(path + '.delivery', 'Unknown delivery');
+        if (p.splashShare !== undefined) {
+            num(p.splashShare, path + '.splashShare', Number.MIN_VALUE, 1);
+            if (delivery !== 'projectile' || !(Number(p.splash) > 0) || p.penetration !== 0)
+                fail(path + '.splashShare', 'Shared splash requires a positive-radius, nonpenetrating projectile');
+        }
         if (delivery === 'projectile' && !(Number(p.speed) > 0))
             fail(path + '.speed', 'Projectiles need positive speed');
         if (p.guided && (delivery !== 'projectile' || !(Number(p.turnRate) > 0)))
@@ -196,9 +202,24 @@ function inspectCatalog(c = exports.CONTENT_CATALOG) {
     }
     for (const [id, v] of Object.entries(c.utilities)) {
         const path = 'utilities.' + id, p = obj(v, path);
-        if (p) {
-            text(p.label, path + '.label');
-            num(p.cost, path + '.cost');
+        if (!p)
+            continue;
+        text(p.label, path + '.label');
+        text(p.description, path + '.description');
+        num(p.cost, path + '.cost');
+        if (p.modules !== undefined && !own(drift_pack_1.MODULE_PACKAGES, id))
+            fail(path + '.modules', 'Register paired hardware in MODULE_PACKAGES');
+        if (own(drift_pack_1.MODULE_PACKAGES, id)) {
+            const modules = p.modules;
+            if (!Array.isArray(modules) || modules.length !== 2 || modules[0] === modules[1])
+                fail(path + '.modules', 'Choose two distinct hardware sockets');
+            else
+                for (const [i, kind] of modules.entries()) {
+                    const slot = path + '.modules[' + i + ']';
+                    ref(c.parts, kind, slot);
+                    if (!drift_pack_1.PACKAGE_PARTS.some(allowed => allowed === kind))
+                        fail(slot, 'Module needs a specialized placement rule');
+                }
         }
     }
     for (const [id, v] of Object.entries(c.maps)) {

@@ -48,7 +48,10 @@ export function selectTactic(w:World,s:Ship,reports:Contact[],d:Doctrine,target?
  add('crossfire',66,a.mobile&&!disarmed&&d.behavior==='crossfire'&&!!enemy,'Commit an oblique bearing from observed geometry, not an endless orbit');
  add('siege',66,!disarmed&&d.behavior==='siege'&&!!enemy,'Acquire a battery station, track a volley, then make a bounded displacement');
  add('engage',40,!disarmed,'Use surviving fitted weapons');
- add('melee',64,a.melee>0&&d.behavior==='melee','Commit an actual mandible to observed material');
+ // Ordinary line captains fitted for contact must close even with long-range
+ // secondaries. Specialist stations and explicit movement keep their own policies.
+ const fittedContact=a.contactBattery&&!d.behavior&&s.currentMission.kind==='engage';
+ add('melee',64,a.melee>0&&(d.behavior==='melee'||fittedContact),'Commit an actual mandible to observed material');
  add('guard',60,!disarmed&&d.behavior==='guard','Maintain a useful exterior guard station');
  add('launch-support',76,a.decks>0&&a.stock>0&&!supporting,'Protect the flight lane and coordinate finite sorties');
  add('fire-support',67,supporting,a.stock===0?'Deck empty: advance to a real supporting battery envelope':'Wing committed: advance in support while retaining finite replacements');

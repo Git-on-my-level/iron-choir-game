@@ -27,9 +27,10 @@ try {
   const file=path.join(temp,'src/core/operation-packs.ts'),before=fs.readFileSync(file,'utf8');
   const entry=`handoff_probe:{map:'ebbReach',visibility:'open',meta:{number:'99',title:'EXTENSION PROBE',description:'Authoring smoke test.',detail:'Two hunters meet one corvette through unchanged core systems.',count:'TEST / THREE SHIPS',tactic:'Inspect actual supplied anatomy and ordinary contact movement.'},blue:[fit('gnath',2)],red:[fit('cormorant',1)]},`;
   fs.writeFileSync(file,before.replace('export const OPERATION_PACKS={','export const OPERATION_PACKS={\n'+entry));
+  const expected=require('../dist/catalog.json').scenarios+1;
   const probe=path.join(temp,'src/core/extension-probe.ts');fs.writeFileSync(probe,"import {ScenarioConfig} from './types'; export const config:ScenarioConfig={mode:'handoff_probe',seed:0};\n");
   runBuild(true);
-  const r=spawnSync(process.execPath,['-e',"const a=require('node:assert/strict'),{createWorld,step}=require('./dist/modules/core/simulation'),{assertWorld}=require('./dist/modules/core/invariants'),{config}=require('./dist/modules/core/extension-probe');const w=createWorld(config);a.equal(w.ships.length,3);step(w,30);assertWorld(w);a.equal(w.mode,'handoff_probe');a.equal(w.tick,30);a.equal(require('./dist/catalog.json').scenarios,36);"],{cwd:temp,encoding:'utf8',timeout:30000});assert.equal(r.status,0,r.stderr);
+  const r=spawnSync(process.execPath,['-e',"const a=require('node:assert/strict'),{createWorld,step}=require('./dist/modules/core/simulation'),{assertWorld}=require('./dist/modules/core/invariants'),{config}=require('./dist/modules/core/extension-probe');const w=createWorld(config);a.equal(w.ships.length,3);step(w,30);assertWorld(w);a.equal(w.mode,'handoff_probe');a.equal(w.tick,30);a.equal(require('./dist/catalog.json').scenarios,"+expected+");"],{cwd:temp,encoding:'utf8',timeout:30000});assert.equal(r.status,0,r.stderr);
   fs.writeFileSync(file,before);fs.rmSync(probe);runBuild(true);assert.deepEqual(published(temp),report.outputs);
  });
  check('Failed builds clean staging directories and a subsequent correct build reproduces exactly',()=>{assert(!fs.readdirSync(temp).some(n=>n.startsWith('.build-')));runBuild(true);assert.deepEqual(published(temp),report.outputs);});

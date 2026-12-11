@@ -118,9 +118,13 @@ export function collideHulls(w:World):void {
     const rocks=w.terrain.filter(t=>t.kind==='asteroid'&&(t.hp??1)>0).sort((a,b)=>a.x-a.radius-(b.x-b.radius));
     for(let i=0;i<rocks.length;i++)for(let j=i+1;j<rocks.length;j++){
         const a=rocks[i],b=rocks[j];if(b.x-b.radius>a.x+a.radius)break;
-        if(Math.abs(a.y-b.y)>a.radius+b.radius||dist(a,b)>a.radius+b.radius)continue;
+        // A previous pair in this same sweep may have consumed either body.
+        if(a.hp!<=0)break;
+        if(b.hp!<=0||Math.abs(a.y-b.y)>a.radius+b.radius||dist(a,b)>a.radius+b.radius)continue;
         const m=polygonContact(rockPolygon(a),rockPolygon(b));if(!m)continue;
-        const A=rockBody(w,a),B=rockBody(w,b);resolveImpact(w,A,B,m,()=>A.parts[0].hp>0&&B.parts[0].hp>0?polygonContact(rockPolygon(a),rockPolygon(b)):undefined);saveRock(a,A);saveRock(b,B);
+        const A=rockBody(w,a),B=rockBody(w,b),before=a.hp!+b.hp!;
+        resolveImpact(w,A,B,m,()=>A.parts[0].hp>0&&B.parts[0].hp>0?polygonContact(rockPolygon(a),rockPolygon(b)):undefined);saveRock(a,A);saveRock(b,B);
+        w.metrics.rockDamage=(w.metrics.rockDamage||0)+Math.max(0,before-(a.hp!+b.hp!));
     }
     if(w.tick%300===0)for(const [key,time]of w.impactPairs)if(w.time-time>10)w.impactPairs.delete(key);
 }
