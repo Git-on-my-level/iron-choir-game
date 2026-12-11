@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const command_tour_1 = require("./command-tour");
 const reporting_1 = require("../core/reporting");
 const components_1 = require("../core/components");
 const tiles_1 = require("../core/tiles");
@@ -73,6 +74,7 @@ class GameApp {
         this.runtimeErrors = [];
         this.renderer = new renderer_1.Renderer((0, dom_1.$)('space'), this.view);
         this.panels = new panels_1.Panels(this);
+        this.tour = new command_tour_1.CommandTour(this);
         this.bridge = new bridge_1.Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -82,7 +84,7 @@ class GameApp {
             this.loadScenario({ mode: scenario, seed: params.has('seed') && /^\d+$/.test(params.get('seed')) && Number(params.get('seed')) <= 4294967295 ? Number(params.get('seed')) : 42 }, params.get('autoplay') === '1');
         }
         else
-            this.panels.scenarios(true);
+            this.tour.brief();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -91,7 +93,7 @@ class GameApp {
         (0, dom_1.$)('btn-report').onclick = () => this.exportDiagnostics();
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
-        window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => (0, permissions_2.issue)(this.world, actor, order), scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { (0, simulation_1.step)(this.world, n); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+        window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => (0, permissions_2.issue)(this.world, actor, order), scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
@@ -108,10 +110,25 @@ class GameApp {
         this.renderUI(true);
     }
     loadScenario(config, play = true) {
+        const w = (0, simulation_1.createWorld)(config);
+        this.tour.active = undefined;
+        this.loadWorld(w, play);
+    }
+    loadWorld(w, play) {
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
-        this.world = (0, simulation_1.createWorld)(config);
+        this.world = w;
+        const touring = !!this.tour.active;
+        (0, dom_1.$)('btn-foundry').innerHTML = touring ? 'Mission <kbd>B</kbd>' : 'Foundry <kbd>B</kbd>';
+        for (const id of ['visibility-mode', 'toggle-fog', 'inspect-damage']) {
+            const control = document.getElementById(id);
+            if (control) {
+                control.disabled = touring;
+                control.title = touring ? 'Available in the sandbox' : '';
+            }
+        }
+        this.lastFleetTick = -1;
         this.world.paused = !play;
         this.view.hero = undefined;
         this.view.pending = undefined;
@@ -133,7 +150,7 @@ class GameApp {
         this.lastImpactAudio = -10;
         this.lastDamageAlert = -1;
         this.observed.clear();
-        this.tutorialActive = config.mode === 'tutorial';
+        this.tutorialActive = w.mode === 'tutorial';
         this.tutorialStep = 0;
         const first = this.world.ships.filter(s => s.team === 0 && !s.neutral).sort((a, b) => b.cap.mass - a.cap.mass)[0];
         if (first)
@@ -209,7 +226,8 @@ class GameApp {
         }
         this.notice('REVERSING ORBIT · THRUST AND TURN LIMITS APPLY');
     }
-    setVision(mode) { (0, observation_1.setVisibility)(this.world, mode); this.renderer.reset(); this.renderUI(true); (0, ships_1.event)(this.world, 'system', `Sandbox visibility changed to ${mode}; applies equally to both sides`, 0); (0, dom_1.toast)(mode === 'open' ? 'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.' : mode === 'civic' ? 'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.' : 'Sensor-limited play restored. Omniscient contact memory cleared.'); }
+    setVision(mode) { if (this.tour.active)
+        return; (0, observation_1.setVisibility)(this.world, mode); this.renderer.reset(); this.renderUI(true); (0, ships_1.event)(this.world, 'system', `Sandbox visibility changed to ${mode}; applies equally to both sides`, 0); (0, dom_1.toast)(mode === 'open' ? 'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.' : mode === 'civic' ? 'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.' : 'Sensor-limited play restored. Omniscient contact memory cleared.'); }
     frameMap() {
         const w = this.world, points = [...w.ships.filter(s => s.team === 0 && !s.neutral).map(s => ({ x: s.x, y: s.y, r: s.radius })), ...Array.from(w.contacts[0].values()).map(c => ({ x: c.x, y: c.y, r: c.radius })), ...(w.chart?.structures || []).map(c => ({ x: c.x, y: c.y, r: c.radius }))];
         if (!points.length)
@@ -222,7 +240,10 @@ class GameApp {
     broadside(side) { for (const s of this.selected())
         this.order({ type: 'mission', ships: [s.id], mission: { kind: 'broadside', target: s.aim, side }, note: side === -1 ? 'Present port battery' : side === 1 ? 'Present starboard battery' : 'Select strongest usable broadside' }); }
     notice(text) { clearTimeout(this.noticeTimer); const e = (0, dom_1.$)('notice'); e.textContent = text; e.classList.add('visible'); this.noticeTimer = window.setTimeout(() => e.classList.remove('visible'), 2200); }
-    togglePause() { this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
+    togglePause() { if (this.tour.active && this.world.ended) {
+        this.tour.results();
+        return;
+    } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
     hero() {
         if (this.view.hero) {
             const s = this.world.ships.find(s => s.id === this.view.hero);
@@ -273,10 +294,13 @@ class GameApp {
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
         (0, dom_1.$)('brand').onclick = (0, dom_1.$)('scenario-button').onclick = () => this.panels.scenarios();
-        (0, dom_1.$)('restart').onclick = () => { this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
+        (0, dom_1.$)('restart').onclick = () => { if (this.tour.active)
+            this.tour.restart();
+        else
+            this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
         (0, dom_1.$)('btn-foundry').onclick = () => this.panels.foundry();
         (0, dom_1.$)('btn-agents').onclick = () => this.panels.agents();
-        (0, dom_1.$)('btn-analysis').onclick = () => this.panels.analysis();
+        (0, dom_1.$)('btn-analysis').onclick = () => this.tour.active?.report ? this.tour.results() : this.panels.analysis();
         (0, dom_1.$)('btn-help').onclick = () => this.panels.help();
         (0, dom_1.$)('hero-button').onclick = () => this.hero();
         (0, dom_1.$)('select-all').onclick = () => this.select(this.world.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length > 0).map(s => s.id));
@@ -772,7 +796,7 @@ class GameApp {
             viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
             renderer: { width: this.renderer.width, height: this.renderer.height, status: this.renderer.status,
                 frames: this.renderer.renderedFrames, drawnShips: this.renderer.drawnShips },
-            scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+            firstCommand: this.tour.active?.start, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
             camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
             performance: { fps: this.fps, meanStepMs: this.stepMs, requestedSpeed: this.world.speed, effectiveSpeed: this.effectiveSpeed },
             ...facts, errors: this.runtimeErrors.slice(),
@@ -829,7 +853,12 @@ class GameApp {
             while (this.accumulator >= math_1.DT && count < 36) {
                 const before = performance.now();
                 this.runLocalAgents();
-                (0, simulation_1.step)(this.world);
+                this.tour.step(1);
+                if (this.world.ended && this.tour.active) {
+                    this.accumulator = 0;
+                    this.renderUI(true);
+                    break;
+                }
                 this.runCaptains();
                 this.stepMs = this.stepMs * .9 + (performance.now() - before) * .1;
                 this.accumulator -= math_1.DT;
@@ -909,14 +938,17 @@ class GameApp {
         o.stop(ctx.currentTime + .11);
     }
     renderUI(force = false) {
-        const w = this.world, meta = panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+        this.tour.finishIfNeeded();
+        const w = this.world, mission = this.tour.mission;
+        const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
+            number: '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
         (0, dom_1.$)('battle-subtitle').textContent = meta.description;
         const objective = w.objective;
         (0, dom_1.$)('operation-tip').textContent = meta.tactic;
-        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s remaining` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
+        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s remaining` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
         (0, dom_1.$)('objective-status').classList.toggle('objective-done', !!objective?.outcome);
         (0, dom_1.$)('operation').textContent = meta.number;
         (0, dom_1.$)('clock').textContent = (0, dom_1.clock)(w.time);

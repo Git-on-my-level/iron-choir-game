@@ -22,7 +22,14 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Exercise tour controls and capture playtest screens
+        run: python tests/first_command_browser.py
       - run: npm run check
+        if: success() || failure()
+      - name: Audit the complete tour and source-only reproduction
+        run: |
+          node scripts/first-command-study.cjs > test-results/first-command-study.json
+          npm run verify:rebuild
       - name: Check that the committed offline build matches source
         run: |
           cmp PLAY.html dist/index.html

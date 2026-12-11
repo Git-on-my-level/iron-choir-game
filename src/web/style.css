@@ -39,3 +39,71 @@
 /* Visible rechargeable living reserve; no shield bubble is implied. */
 #regen-bar{display:block;width:100%;height:9px;margin:8px 0 12px;accent-color:#afc995;}
 #regen-section .note{margin:8px 0;line-height:1.5;}
+
+/* First Command · briefing, drydock and after-action report */
+.modal:has(.fc){width:min(1000px,100%);background:#0b1520;border-color:#384957}
+.fc{--fc-edge:1px solid #30414f;background:radial-gradient(ellipse at 86% 43%,#15314480,transparent 48%);line-height:1.5}
+.fc-mast,.fc-footer,.fc-id,.fc-service,.fc-pair,.fc-options button{display:flex;align-items:center;gap:12px}
+.fc-mast{padding:20px 65px 16px 32px;gap:22px}
+.fc-mast strong{font-size:16px;font-weight:500;letter-spacing:.4px}
+.fc-mast .eyebrow{border-right:var(--fc-edge);padding-right:20px}
+#fc-route{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;margin:0;padding:0 30px;border-block:var(--fc-edge);background:#070f1770}
+#fc-route li{display:flex;align-items:center;gap:10px;padding:15px 5px;font-size:13px;color:#849aaa;border-bottom:2px solid transparent}
+#fc-route li span,.fc-id,.fc-event time{font:11px var(--mono);letter-spacing:1px}
+#fc-route li.here{color:#f7d599;border-bottom-color:var(--gold)}
+#fc-route .done{color:#80d5dc}
+.fc-columns{display:grid;grid-template-columns:1.12fr 1fr;gap:36px;padding:28px 32px;align-items:center}
+.fc .fc-brief h2{font-size:clamp(32px,4.5vw,54px);line-height:1.08;font-weight:500;letter-spacing:-1.6px;margin:14px 0 18px;text-wrap:balance}
+.fc p{margin:12px 0;color:#b1c4d1;font-size:15px;line-height:1.5;max-width:52ch}
+.fc p.fc-goal{font-size:18px;line-height:1.4;color:#e6eff4}
+.fc .fc-small,.fc-small{font-size:12px;color:#9eb4c4;line-height:1.45}
+.fc-hint{padding:2px 10px 2px 14px;border-left:2px solid #568f9a;color:#c9d6df;font-size:14px;margin:20px 0}
+.fc-hint b{display:block;margin-bottom:5px;color:var(--cyan);font:11px var(--mono);letter-spacing:1.5px;text-transform:uppercase}
+.fc-dock{border:var(--fc-edge);background:#0a151f99;padding:18px 20px;border-radius:5px;min-width:0}
+.fc-id,.fc-service{justify-content:space-between;flex-wrap:wrap}
+.fc-id b{color:var(--cyan);font-weight:500;letter-spacing:1.7px}
+.fc-id span{font-size:10px;color:#a0b6c6}
+.fc-ship{width:100%;height:clamp(132px,23vh,217px);display:block;background:radial-gradient(ellipse,#20465c60,transparent 72%)}
+.fc-pair{align-items:flex-start;margin-top:14px}
+.fc-pair label{flex:1;color:#a8bdcb;min-width:0;font-size:12px}
+.fc-pair select{display:block;width:100%;margin-top:6px;padding:9px;color:#edf4f9;font-size:13px;background:#132536;border-color:#344a5c;cursor:pointer}
+.fc-dock p:last-child{margin-bottom:0}
+.fc-service{border-top:var(--fc-edge);padding-top:12px;margin-top:12px;font-size:12px}
+.fc-service button{font-size:12px;padding:7px 10px}
+.fc-fleet{padding:0 32px 22px}
+.fc-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:12px}
+.fc-options button{border:var(--fc-edge);padding:12px;flex-wrap:wrap;gap:8px;text-align:left;justify-content:space-between}
+.fc-options button b{font-weight:500}
+.fc-options span{font:11px var(--mono);color:var(--gold)}
+.fc-options small{color:#a9becc;text-transform:capitalize;flex-basis:100%;font-size:11px}
+.fc button[aria-pressed=true]{border-color:#6cb4c6;background:#17425570;color:var(--cyan)}
+.fc-over{color:#ff9c88}
+.fc-footer{padding:18px 32px;border-top:var(--fc-edge);background:#08111bab;flex-wrap:wrap}
+.fc-footer #fc-sandbox{margin-right:auto}
+.fc-footer .primary{min-width:154px;padding:13px 20px;font-size:14px}
+.fc-footer .fc-small{margin-right:10px}
+.fc-event{display:flex;gap:16px;align-items:baseline;padding:14px 0;border-bottom:var(--fc-edge);font-size:14px}
+.fc-event time{color:var(--gold);flex-shrink:0}
+#fc-analysis{margin-top:16px}
+@media(max-width:840px){
+ .fc-columns{gap:16px;padding:20px;grid-template-columns:1fr 1fr}
+ #fc-route li{font-size:11px;gap:6px}
+ .fc-dock{padding:14px}.fc-pair{flex-wrap:wrap}.fc-pair label{min-width:115px}
+ .fc-options{grid-template-columns:repeat(3,1fr)}
+ .fc-mast,.fc-fleet,.fc-footer,#fc-route{padding-left:20px;padding-right:20px}
+ .fc-mast{padding-right:50px}
+}
+@media(max-width:650px){
+ .fc-columns{grid-template-columns:1fr}
+ .fc-mast{gap:10px;flex-wrap:wrap}.fc-mast .eyebrow{font-size:9px;letter-spacing:1px;padding-right:10px}
+ #fc-route{grid-template-columns:auto auto auto auto auto}
+ #fc-route li:not(.here){font-size:0;gap:0}
+ .fc-options{grid-template-columns:repeat(2,1fr)}
+ .fc-footer .fc-small{order:3;flex-basis:100%}
+ .fc .fc-brief h2{margin:8px 0}
+ .fc-footer{padding:12px}
+}
+@media(max-height:750px) and (min-width:850px){
+ .fc-columns{padding-block:18px}.fc-ship{height:130px}.fc-mast{padding-block:13px}
+ .fc-hint{margin:12px 0}.fc-footer{padding-block:12px}
+}
