@@ -7,19 +7,23 @@ import { escortOptions, findFlagship, missions } from '../core/first-command';
 import { advance, captains, deploy, Expedition, finalStage, fits, fitted, fleetCost,
     newExpedition, outcome, readiness, restoreExpedition } from '../core/expedition';
 import { step } from '../core/simulation';
-import type { World } from '../core/types';
+import type { World, Vec } from '../core/types';
+import { buildBlackwake, BlackwakePlan } from '../core/blackwake';
+import { blackwake, Campaign } from './campaign';
+import { Aftermath, vaultPosition } from './aftermath';
 
 const storageKey='iron-choir.first-command.v1';
 const number=(i:number)=>String(i+1).padStart(2,'0');
 const time=(seconds:number)=>seconds.toFixed(1)+' s';
 type Report=ReturnType<ActionReview['finish']>;
-interface Sortie {
+type Sortie = {
     world:World;
     review:ActionReview;
     root:string;
-    start:Expedition;
+    vault?:Vec;
+    aftermath?:Aftermath;
     report?:Report;
-}
+} & ({start:Expedition,plan?:undefined}|{plan:BlackwakePlan,start?:undefined});
 
 // Draw the actual fitting, including worn plating, using only friendly construction data.
 function schematic(s:Expedition) {
@@ -43,12 +47,14 @@ function schematic(s:Expedition) {
 }
 
 export class CommandTour {
+    campaign:Campaign;
     state = newExpedition();
     active?:Sortie;
     private persistent=true;
     // A replay after a win must never overwrite the unlocked next mission with a defeat.
     private unlocked?:Expedition;
     constructor(private app:GameApp) {
+        this.campaign=new Campaign(app);
         try { this.state=restoreExpedition(localStorage.getItem(storageKey)); }
         catch { this.persistent=false; }
     }
@@ -57,7 +63,8 @@ export class CommandTour {
         try { localStorage.setItem(storageKey,JSON.stringify(this.state)); }
         catch { this.persistent=false; }
     }
-    get mission() { return this.active && missions[this.active.start.index]; }
+    get mission() { return this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
+    replan() { if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
     private route(index:number) {
         return `<ol id="fc-route" data-index="${index}">${missions.map((m,i)=>
             `<li class="${i<index?'done':i===index?'here':''}" ${i===index?'aria-current="step"':''}>
@@ -65,8 +72,10 @@ export class CommandTour {
     }
     private show(content:string) {
         this.app.panels.open('command',`<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.15</span><strong>The First Command</strong></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The First Command</strong>
+            <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        $('bw-open').onclick=()=>this.campaign.brief();
         $('fc-sandbox').onclick=()=>this.app.panels.scenarios();
     }
     private footer(actions:string) {
@@ -82,7 +91,7 @@ export class CommandTour {
     }
     brief(draft?:Expedition) {
         // During a sortie, the panel is a preview. Closing it resumes the original deployment.
-        const planning=this.active && !this.active.report;
+        const planning=this.active && !this.active.plan && !this.active.report;
         const s=draft ?? (planning ? structuredClone(this.state) : this.state);
         const m=missions[s.index];
         if(!m){this.completed();return;}
@@ -126,18 +135,20 @@ export class CommandTour {
         });
         $('fc-deploy').onclick=()=>{this.state=s;this.save();this.launch();};
     }
-    launch() {
-        const w=deploy(this.state),ship=findFlagship(w)!;
+    launch(plan?:BlackwakePlan) {
+        const w=plan?buildBlackwake(plan):deploy(this.state),ship=findFlagship(w)!;
         this.app.panels.close(false);
-        this.active={world:w,root:ship.root,review:new ActionReview(w,ship),start:structuredClone(this.state)};
+        const battle={world:w,root:ship.root,review:new ActionReview(w,ship),vault:vaultPosition(w)};
+        this.active=plan?{...battle,plan}:{...battle,start:structuredClone(this.state)};
         this.app.loadWorld(w,false);
         this.app.view.selected=new Set([ship.id]);
         document.body.classList.remove('clean-view');
         this.app.renderUI(true);
-        this.app.notice('SPACE TO BEGIN  ·  ORDERS AVAILABLE WHILE PAUSED');
+        if(plan)this.app.frameRelay();
     }
     restart() {
         if(!this.active)return;
+        if(this.active.plan){this.launch(this.active.plan);return;}
         this.state=structuredClone(this.active.start);
         this.launch();
     }
@@ -145,8 +156,17 @@ export class CommandTour {
         const a=this.active;
         if(!a || !Number.isSafeInteger(n) || n<0) {step(this.app.world,n);return;}
         for(let i=0;i<n&&!a.world.ended;i++){
+            if(a.world.objective?.kind==='extract')a.vault=vaultPosition(a.world)??a.vault;
+            const before=a.world.objective?.kind;
             step(a.world);
             a.review.sample(a.world);
+            if(before==='control' && a.world.objective?.kind==='rendezvous'){
+                a.world.paused=true;
+                this.app.view.hero=undefined;
+                this.app.view.pending=undefined;
+                this.app.frameRelay();
+                break;
+            }
         }
         if(a.world.ended)a.world.paused=true;
     }
@@ -155,14 +175,16 @@ export class CommandTour {
         if (!a || a.report || !a.world.ended) return;
         a.world.paused=true;
         a.report=a.review.finish(a.world);
+        a.aftermath=new Aftermath(this.app,a.world,a.report.headline,a.vault);
+        if(a.plan){this.campaign.record(a.world,a.plan);return;}
         this.state=a.world.winner===0 ? advance(a.start,a.world,a.root) : {...a.start,previous:outcome(a.world)};
         if(a.world.winner===0)this.unlocked=structuredClone(this.state);
         this.save();
-        this.results();
     }
     results() {
         const a=this.active;
         if(!a?.report)return;
+        if(a.plan){this.campaign.results(a.world,a.plan,a.report);return;}
         const w=a.world,r=a.report,won=w.winner===0,done=won&&a.start.index===finalStage;
         const prev=a.start.previous;
         const resume=!won && this.unlocked && this.unlocked.index>a.start.index;
@@ -188,7 +210,7 @@ export class CommandTour {
     private completed() {
         this.show(`${this.route(missions.length)}<div class="fc-columns">
           <section class="fc-brief"><div class="eyebrow">ALL FIVE MISSIONS COMPLETE</div><h2>The fleet holds.</h2>
-          <p>Resolute’s tour is over. Take a new fitting through the same battles or build a fleet in the sandbox.</p>
+          <p>Resolute is ready for Blackwake. Open the campaign above to command the evacuation, or fly the tour again.</p>
           <p class="fc-goal">${time(this.state.times.reduce((a,b)=>a+b,0))} across five victories</p></section>
           <section class="fc-dock">${missions.map((m,i)=>`<div class="fc-event"><time>${time(this.state.times[i])}</time>${esc(m.title)}</div>`).join('')}</section></div>
           ${this.footer('<button class="primary" id="fc-new">Start new tour</button>')}`);

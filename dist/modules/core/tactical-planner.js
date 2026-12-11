@@ -93,6 +93,12 @@ function tacticalPower(s, d, mission, nav, distance, range) {
         return { engines: .76, weapons: .14, shields: .10 };
     if (mission.kind === 'ram')
         return { engines: .94, weapons: 0, shields: .06 };
+    // Circling needs sustained lateral thrust. A broadside can return that
+    // power to the battery once beam-on. Explicit power leases still win.
+    if (s.aim && nav?.mission?.kind === 'orbit')
+        return { engines: .48, weapons: .34, shields: .18 };
+    if (s.aim && nav?.mission?.kind === 'broadside' && Math.abs((0, math_1.normAngle)(s.desiredAngle - s.angle)) > .15)
+        return { engines: .60, weapons: .22, shields: .18 };
     if (s.tactical?.role === 'screen')
         return { engines: .22, weapons: 0, shields: .78 };
     if (s.tactical?.role === 'triage')

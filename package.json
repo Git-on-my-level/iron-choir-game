@@ -1,6 +1,6 @@
 {
   "name": "iron-choir",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "description": "AI-native fleet command: a playable, web-first engineering prototype",
   "scripts": {

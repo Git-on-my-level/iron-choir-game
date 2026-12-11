@@ -373,7 +373,9 @@ export interface Terrain {
 }
 
 export interface Objective {
-    kind: 'extract' | 'control' | 'reactor' | 'survival';
+    arrived?: number;
+    required?: number;
+    kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival';
     title: string;
     point: Vec;
     radius: number;

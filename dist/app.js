@@ -126,6 +126,9 @@ function result(w) {
             if (o.progress[1] >= o.duration - 1e-8)
                 return ['Relay lost', 'The opposition completed its control window.'];
             return ['Relay timed out', 'Neither fleet secured the relay before the deadline.'];
+        case 'rendezvous':
+            return won ? ['Escort assembled', 'The relay is secure and the convoy has its escort.']
+                : ['Rendezvous missed', `The relay was secured, but only ${o.arrived} of ${o.required} ships were in position at the deadline.`];
         case 'reactor':
             return won ? ['Core breached', 'The target reactor was destroyed.']
                 : ['Strike window closed', 'The target reactor survived the attack.'];
@@ -158,6 +161,8 @@ class ActionReview {
             this.highlights.set(key, { time: w.time, priority, text });
     }
     sample(w) {
+        if (w.objective?.kind === 'rendezvous')
+            this.record(w, 'relay', 7, 'Relay secured. The rendezvous window opened.');
         if (!w.ended && w.tick < this.nextTick)
             return;
         this.nextTick = w.tick + 15;
@@ -219,6 +224,7 @@ class ActionReview {
     tip(w) {
         switch (w.objective?.kind) {
             case 'extract': return 'Send the vault straight to extraction. Use escorts to draw fire off its route.';
+            case 'rendezvous': return 'Send powered ships to the rendezvous together. Fragments of the same ship count once.';
             case 'control': return 'Keep a powered ship with sensors or weapons inside the ring. Push rivals outside to score.';
             case 'reactor': return 'Focus on the marked reactor. Damage elsewhere won’t finish the strike.';
             case 'survival': return 'Keep a mobile reserve near the core to intercept ships that slip through.';
@@ -854,6 +860,87 @@ function behaviorMotion(w, s, d, target) {
     if (d.behavior === 'melee' && target)
         return (0, engagement_motion_1.meleeMotion)(w, s, target);
     return;
+}
+
+},
+"core/blackwake":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.blackwakeRules = void 0;
+exports.blackwakePositions = blackwakePositions;
+exports.flagshipOperational = flagshipOperational;
+exports.buildBlackwake = buildBlackwake;
+const ai_capabilities_1 = require("./ai-capabilities");
+const content_1 = require("./content");
+const observation_1 = require("./observation");
+const permissions_1 = require("./permissions");
+const simulation_1 = require("./simulation");
+exports.blackwakeRules = {
+    seed: 73, duration: 30, deadline: 120, radius: 330,
+    rendezvous: { point: { x: -1200, y: 0 }, radius: 350, required: 2, seconds: 45 }
+};
+function blackwakePositions(plan) {
+    if (plan !== 'line' && plan !== 'flank')
+        throw Error('Unknown Blackwake deployment.');
+    return [
+        { name: 'Resolute', x: -870, y: -125 },
+        { name: 'Ember', ...(plan === 'line' ? { x: -870, y: 125 } : { x: -280, y: 865 }) },
+        { name: 'Kestrel', x: -1130, y: -310 },
+        { name: 'Wisp', ...(plan === 'line' ? { x: -730, y: 340 } : { x: 80, y: 730 }) }
+    ];
+}
+// The same hull must retain both systems. Separate fragments cannot combine their capabilities.
+function flagshipOperational(w) {
+    const lead = w.ships.find(s => s.team === 0 && s.id === s.root && s.name === 'Resolute');
+    if (!lead)
+        return false;
+    const { mobile, usableWeapons } = (0, ai_capabilities_1.assessShip)(lead);
+    return mobile && usableWeapons > 0;
+}
+function buildBlackwake(plan) {
+    const positions = blackwakePositions(plan);
+    const blue = [
+        (0, content_1.blueprint)('cormorant', { name: positions[0].name }),
+        (0, content_1.blueprint)('cormorant', { name: positions[1].name, weapon: 'plasma' }),
+        (0, content_1.blueprint)('lancer', { name: positions[2].name, weapon: 'torpedo', doctrine: 'artillery' }),
+        (0, content_1.blueprint)('needle', { name: positions[3].name, weapon: 'beam', engine: 1.6 })
+    ];
+    const red = [
+        (0, content_1.blueprint)('cormorant', { name: 'Gallows', weapon: 'plasma' }),
+        (0, content_1.blueprint)('needle', { name: 'Rook', weapon: 'beam' }),
+        (0, content_1.blueprint)('cormorant', { name: 'Scour', weapon: 'railgun' }),
+        (0, content_1.blueprint)('lancer', { name: 'Vigil', weapon: 'torpedo', doctrine: 'artillery' })
+    ];
+    const single = (blueprint) => ({ blueprint, count: 1 });
+    const { seed, duration, deadline, radius } = exports.blackwakeRules;
+    const w = (0, simulation_1.createWorld)({ mode: 'custom', seed, blue: blue.map(single), red: red.map(single) });
+    w.objective = { kind: 'control', title: 'BLACKWAKE RELAY', point: { x: 0, y: 0 },
+        radius, duration, deadline, progress: [0, 0], contested: false };
+    const rally = exports.blackwakeRules.rendezvous;
+    w.afterControl = { ...rally, point: { ...rally.point } };
+    w.terrain.push({ id: 'blackwake-north', kind: 'asteroid', x: 10, y: -530, radius: 105, seed: 12 }, { id: 'blackwake-spur', kind: 'asteroid', x: -545, y: 535, radius: 95, seed: 18 });
+    const eastern = [{ x: 560, y: -115 }, { x: 490, y: 145 }, { x: 920, y: 350 }, { x: 1090, y: -325 }];
+    const fleet = [...blue, ...red];
+    for (const [i, s] of w.ships.entries()) {
+        const { x, y } = positions[i] ?? eastern[i - blue.length];
+        s.name = s.initial.name = fleet[i].name;
+        s.x = x;
+        s.y = y;
+        s.home = { x, y };
+        s.desired = { x, y };
+        s.angle = s.desiredAngle = Math.atan2(-y, -x);
+    }
+    // Discard all observations earned at the underlying custom scenario's temporary spawn points.
+    (0, observation_1.setVisibility)(w, 'sensors');
+    const stations = [{ x: 125, y: -120 }, { x: 125, y: 120 }, { x: 245, y: 0 }];
+    const attackers = w.ships.filter(s => s.team === 1);
+    for (const [i, point] of stations.entries()) {
+        const receipt = (0, permissions_1.issue)(w, 'opponent', { type: 'mission', ships: [attackers[i].id],
+            mission: { kind: 'move', point } });
+        if (!receipt.ok)
+            throw Error(receipt.message);
+    }
+    return w;
 }
 
 },
@@ -3413,7 +3500,10 @@ function combatVelocity(s, target, range, orbit, side) {
     const braking = Math.sqrt(2 * Math.max(.01, s.cap.acceleration) * .14 * Math.abs(outside));
     const radial = (0, math_1.clamp)(outside * .42, -Math.min(s.cap.maxSpeed * .7, braking), Math.min(s.cap.maxSpeed, braking));
     // True orbit = bounded tangential velocity, NOT a waypoint that constantly moves sideways.
-    const tangential = Math.min(s.cap.maxSpeed * .62, Math.sqrt(Math.max(0, s.cap.acceleration * .22 * range))) * orbit * side;
+    // Reserve thrust for radial corrections and braking. Ordinary doctrine
+    // strafing keeps its lower turn demand.
+    const fraction = s.currentMission.kind === 'orbit' ? .38 : .22;
+    const tangential = Math.min(s.cap.maxSpeed * .62, Math.sqrt(Math.max(0, s.cap.acceleration * fraction * range))) * orbit * side;
     // Matching the target's velocity removes incidental relative tangential drift for range keeping.
     // Match relative motion only after acquiring our firing envelope. Copying a rushing
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
@@ -5081,10 +5171,28 @@ function finish(w, winner, message) {
         w.objective.outcome = winner === 0 ? 'success' : 'failure';
     (0, ships_1.event)(w, 'system', message, 0);
 }
+function checkRendezvous(w) {
+    const o = w.objective;
+    // Check simultaneous presence afresh. Sisters from one split hull count once.
+    const roots = new Set();
+    for (const s of w.ships) {
+        if (s.team !== 0 || s.neutral || s.sortie || !s.parts.length)
+            continue;
+        if ((s.cap.generation > 1 || s.cap.stored > 1) && (0, math_1.dist)(s, o.point) < o.radius)
+            roots.add(s.root);
+    }
+    o.arrived = roots.size;
+    if (o.arrived >= o.required)
+        finish(w, 0, 'Rendezvous complete. The escort group is in position.');
+    else if (w.time >= o.deadline)
+        finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
+}
 function updateObjective(w) {
     const o = w.objective;
     if (!o || w.ended)
         return;
+    if (o.kind === 'rendezvous')
+        return checkRendezvous(w);
     if (o.kind === 'survival') {
         const body = w.ships.find(s => s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
         o.progress[0] = w.time;
@@ -5138,6 +5246,17 @@ function updateObjective(w) {
                 o.progress[1 - team] = Math.max(0, o.progress[1 - team] - math_1.DT * .5);
             }
             if (o.progress[team] >= o.duration - 1e-8) {
+                if (team === 0 && w.afterControl) {
+                    const rally = w.afterControl;
+                    o.kind = 'rendezvous';
+                    o.title = 'ESCORT RENDEZVOUS';
+                    o.point = { ...rally.point };
+                    o.radius = rally.radius;
+                    o.required = rally.required;
+                    o.deadline = (w.tick + Math.round(rally.seconds / math_1.DT)) * math_1.DT;
+                    (0, ships_1.event)(w, 'system', `Relay secured. Assemble ${rally.required} powered ships at the rendezvous within ${rally.seconds} seconds.`, 0);
+                    return checkRendezvous(w);
+                }
                 finish(w, team, team === 0 ? 'Relay secured: required uncontested control time reached.' : 'Relay lost: the opposing fleet completed its control window.');
                 return;
             }
@@ -6420,7 +6539,13 @@ function planCaptain(w, s) {
     s.aim = target?.id;
     const d = target ? (0, math_1.dist)(s, target) : Infinity;
     const surface = target ? (0, fire_control_4.targetSurface)(s, target) : undefined;
-    let range = (mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : weaponRange(s)) * doctrine.range * .88) + (target && surface ? Math.max(0, (0, math_1.dist)(s, target) - (0, math_1.dist)(s, surface)) + s.radius * .45 : 0);
+    const reach = mission.range ?? (s.doctrine === 'carrier' && (s.cap.launchReady || 0) > 0 ? 4000 : weaponRange(s)) * doctrine.range * .88;
+    const offset = target && surface ? Math.max(0, d - (0, math_1.dist)(s, surface)) + s.radius * .45 : 0;
+    let range = reach + offset;
+    // A close pass sweeps the bearing faster. Leave turning room around the
+    // reported hull, and keep an operator's explicit range in the usual units.
+    if (target && nav?.mission?.kind === 'orbit' && mission.range === undefined)
+        range = Math.max(reach * .58 + offset, target.radius + s.radius + 80);
     const bank = target && mission.kind === 'broadside' ? (0, fire_control_4.broadsideBearing)(s, target, mission.side) : undefined;
     if (target && bank && mission.range === undefined)
         range = (0, fire_control_3.batteryEnvelope)(s, target, bank.heading, doctrine.range * .96).range;
@@ -6562,12 +6687,16 @@ function planCaptain(w, s) {
             s.desiredVelocity = (0, navigation_2.limited)({ x: v.x + target.vx, y: v.y + target.vy }, s.cap.maxSpeed);
         }
         face = Math.atan2(target.y - s.y, target.x - s.x);
-        if (mission.kind === 'broadside') {
-            const bearing = bank || (0, fire_control_4.broadsideBearing)(s, target, mission.side);
-            s.broadside = { target: target.id, side: bearing.side };
-            if (d < range * 1.4 || s.cap.anchored)
-                face = bearing.heading;
-            // Turning into a line is a maneuver, not a new gun buff or artificial orbit.
+        let beam;
+        if (bank) {
+            s.broadside = { target: target.id, side: bank.side };
+            if (nav?.mission || d < range * 1.4 || s.cap.anchored) {
+                face = bank.heading;
+                const turning = Math.abs((0, math_1.normAngle)(face - s.angle)) > .15;
+                beam = `${turning ? 'Turning to' : 'Holding'} ${bank.side === -1 ? 'port' : 'starboard'} broadside`;
+            }
+            else
+                beam = 'Closing for broadside';
         }
         if (mission.point && mission.leash) {
             const le = (0, math_1.dist)(desired, mission.point);
@@ -6578,7 +6707,7 @@ function planCaptain(w, s) {
             }
         }
         const closing = (s.vx - target.vx) * toward.x + (s.vy - target.vy) * toward.y;
-        s.trace = `${mission.kind === 'broadside' ? `Presenting ${s.broadside?.side === -1 ? 'port' : 'starboard'} battery` : mission.kind === 'flank' ? 'Taking assigned attack bearing' : orbit ? 'Controlled orbit' : d > range * 1.1 ? 'Closing to firing envelope' : d < range * .9 ? 'Opening range' : 'Matching velocity / holding range'} · ${Math.round(range)} m`;
+        s.trace = `${beam || (mission.kind === 'flank' ? 'Taking assigned attack bearing' : orbit ? 'Controlled orbit' : d > range * 1.1 ? 'Closing to firing envelope' : d < range * .9 ? 'Opening range' : 'Matching velocity / holding range')} · ${Math.round(range)} m`;
         s.navigation = { phase: s.trace.split(' · ')[0], range: d, desiredRange: range, closingSpeed: closing, brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
     }
     else {
@@ -7646,6 +7775,12 @@ function tacticalPower(s, d, mission, nav, distance, range) {
         return { engines: .76, weapons: .14, shields: .10 };
     if (mission.kind === 'ram')
         return { engines: .94, weapons: 0, shields: .06 };
+    // Circling needs sustained lateral thrust. A broadside can return that
+    // power to the battery once beam-on. Explicit power leases still win.
+    if (s.aim && nav?.mission?.kind === 'orbit')
+        return { engines: .48, weapons: .34, shields: .18 };
+    if (s.aim && nav?.mission?.kind === 'broadside' && Math.abs((0, math_1.normAngle)(s.desiredAngle - s.angle)) > .15)
+        return { engines: .60, weapons: .22, shields: .18 };
     if (s.tactical?.role === 'screen')
         return { engines: .22, weapons: 0, shields: .78 };
     if (s.tactical?.role === 'triage')
@@ -7980,6 +8115,77 @@ function chargeReady(p, target, time, dt) {
 }
 
 },
+"web/aftermath":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Aftermath = void 0;
+exports.vaultPosition = vaultPosition;
+const math_1 = require("../core/math");
+const dom_1 = require("./dom");
+// Capture the last known location on friendly hardware. A lost payload need not destroy its carrier.
+function vaultPosition(w) {
+    const o = w.objective;
+    if (o?.kind !== 'extract')
+        return;
+    for (const ship of w.ships) {
+        if (ship.team !== 0 || ship.root !== o.targetRoot)
+            continue;
+        const vault = ship.parts.find(p => p.id === o.payloadId && p.hp > 0);
+        if (!vault)
+            continue;
+        const offset = (0, math_1.rotate)(vault.x, vault.y, ship.angle);
+        return { x: ship.x + offset.x, y: ship.y + offset.y };
+    }
+}
+// Keep the committed World intact. Only copies of the effects have a post-battle clock.
+class Aftermath {
+    constructor(app, w, headline, lastVault) {
+        this.app = app;
+        this.first = true;
+        this.scene = { ...w, effects: w.effects.map(e => ({ ...e })) };
+        if (w.objective?.kind === 'extract' && lastVault && !vaultPosition(w)) {
+            this.marker = lastVault;
+            const p = app.renderer.toScreen(lastVault.x, lastVault.y);
+            if (p.x < 100 || p.x > app.renderer.width - 100 || p.y < 80 || p.y > app.renderer.height - 140) {
+                app.view.x = lastVault.x;
+                app.view.y = lastVault.y;
+            }
+        }
+        app.view.hero = undefined;
+        app.view.pending = undefined;
+        (0, dom_1.$)('outcome-title').textContent = headline;
+        (0, dom_1.$)('outcome-time').textContent = `${w.time.toFixed(1)} s · ${w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw'}`;
+        (0, dom_1.$)('aftermath').classList.toggle('won', w.winner === 0);
+        this.position();
+    }
+    position() {
+        const el = (0, dom_1.$)('outcome-marker');
+        el.classList.toggle('hidden', !this.marker);
+        if (this.marker) {
+            const p = this.app.renderer.toScreen(this.marker.x, this.marker.y);
+            el.style.left = p.x + 'px';
+            el.style.top = p.y + 'px';
+        }
+    }
+    frame(dt) {
+        this.position();
+        if (!this.first && !this.app.modalOpen && !document.hidden && this.scene.effects.length) {
+            // Ease short-lived impacts through the final frames even after a 10× battle.
+            const delta = Math.min(.06, Math.max(0, dt)) * .38;
+            for (const e of this.scene.effects) {
+                e.life -= delta;
+                e.x += e.vx * delta;
+                e.y += e.vy * delta;
+            }
+            this.scene.effects = this.scene.effects.filter(e => e.life > 0);
+        }
+        this.first = false;
+        return this.scene;
+    }
+}
+exports.Aftermath = Aftermath;
+
+},
 "web/bridge":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -8086,6 +8292,126 @@ class Bridge {
 exports.Bridge = Bridge;
 
 },
+"web/campaign":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Campaign = exports.blackwake = void 0;
+const blackwake_1 = require("../core/blackwake");
+const dom_1 = require("./dom");
+exports.blackwake = {
+    title: 'Blackwake', objective: `Hold the relay for ${blackwake_1.blackwakeRules.duration} uncontested seconds.`,
+    hint: 'Only powered ships with sensors or weapons count. Both fleets inside stop the clock. Each second held alone erases half a second of rival progress.'
+};
+const planName = (p) => p === 'line' ? 'Western line' : 'Split approach';
+const recordKey = 'iron-choir.blackwake.v1';
+function readRecord() {
+    try {
+        const r = JSON.parse(localStorage.getItem(recordKey) || 'null');
+        if (r && ['line', 'flank'].includes(r.plan) && Number.isFinite(r.time) && r.time > 0 &&
+            r.time <= blackwake_1.blackwakeRules.deadline + 1 && typeof r.intact === 'boolean')
+            return r;
+    }
+    catch { /* Storage is optional when playing a local file. */ }
+}
+// The briefing plots only friendly launch positions and the public relay.
+function chart(plan) {
+    const scale = .158, x0 = 267, y0 = 111;
+    const ships = (0, blackwake_1.blackwakePositions)(plan).map(({ name, x, y }) => {
+        const a = Math.atan2(-y, -x) * 180 / Math.PI;
+        return `<g transform="translate(${x0 + x * scale} ${y0 + y * scale})">
+            <path d="M-7-5 9 0 -7 5 -4 0Z" fill="#85eced" transform="rotate(${a})"/>
+            <text x="-13" y="4" text-anchor="end" fill="#c8f4ef">${(0, dom_1.esc)(name)}</text></g>`;
+    }).join('');
+    return `<svg class="bw-map" viewBox="0 0 430 285" role="img" aria-label="${planName(plan)} deployment at Blackwake relay">
+      <defs><pattern id="bw-grid" width="31.6" height="31.6" patternUnits="userSpaceOnUse" x="${x0}" y="${y0}">
+      <path d="M31.6 0H0V31.6" fill="none" stroke="#76bdd8" stroke-opacity=".16"/></pattern>
+      <radialGradient id="bw-glow"><stop stop-color="#ffc273" stop-opacity=".23"/><stop offset="1" stop-color="#ffc273" stop-opacity="0"/></radialGradient></defs>
+      <rect width="430" height="285" fill="url(#bw-grid)"/>
+      <g transform="translate(${x0} ${y0})" stroke="#ebc584" fill="none">
+        <circle r="98" stroke="none" fill="url(#bw-glow)"/><circle r="${scale * blackwake_1.blackwakeRules.radius}" stroke-width="1.5"/>
+        <circle r="${scale * blackwake_1.blackwakeRules.radius + 6}" opacity=".45" stroke-dasharray="2 5"/>
+        <path d="M0-15V15M-15 0H15" opacity=".5"/><path d="M0-7 7 0 0 7 -7 0Z" fill="#ebc584"/>
+        <text y="30" fill="#ffdfaa" stroke="none" text-anchor="middle" letter-spacing="2">RELAY</text>
+      </g>
+      <path d="M419 82h-44l8-5m-8 5 8 5m36 24h-44l8-5m-8 5 8 5m36 24h-44l8-5m-8 5 8 5" stroke="#e58e74" stroke-width="1.4" fill="none"/>
+      <text x="416" y="164" text-anchor="end" fill="#f4ab90">PICKETS</text>
+      <path d="M18 252v5h79v-5" stroke="#86a4b7" fill="none"/><text x="18" y="272" fill="#86a4b7">500 m</text>${ships}</svg>`;
+}
+class Campaign {
+    constructor(app) {
+        this.app = app;
+        this.best = readRecord();
+        this.plan = 'line';
+    }
+    panel(content) {
+        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The Evacuation</strong></div>${content}</div>`);
+    }
+    brief(plan = this.plan) {
+        const best = this.best;
+        const restarting = this.app.tour.active && !this.app.tour.active.report;
+        this.panel(`<div class="fc-columns" id="bw-brief">
+         <section class="fc-brief"><div class="eyebrow">CAMPAIGN &nbsp; / &nbsp; 01</div>
+          <h2>Blackwake</h2>
+          <p class="fc-goal">Open a corridor for the last civilian convoy.</p>
+          <p>The eastern pickets are closing on the relay. Get a powered ship inside the gold ring and hold it for ${blackwake_1.blackwakeRules.duration} uncontested seconds. Beat the enemy to full control within ${blackwake_1.blackwakeRules.deadline} seconds.</p><p>Then bring two powered ships to the western beacon together. You have ${blackwake_1.blackwakeRules.rendezvous.seconds} seconds once the relay opens.</p>
+          <div class="fc-hint"><b>Secondary objective</b>Keep Resolute mobile and armed for the return trip.</div>
+          <p class="fc-small">${best ? `Best victory · ${planName(best.plan)} · ${best.time.toFixed(1)} s · ${best.intact ? 'Both objectives' : 'Relay only'}` : 'Resolute and Ember carry the heavy guns. Kestrel delivers torpedoes. Wisp scouts with a beam battery.'}</p>
+         </section>
+         <section class="fc-dock"><div class="fc-id"><b>DEPLOYMENT</b><span>4 SHIPS &nbsp; / &nbsp; SEED ${blackwake_1.blackwakeRules.seed}</span></div>
+          <div id="bw-chart"></div>
+          <div class="bw-plans">${['line', 'flank'].map(p => `<button id="bw-${p}" class="secondary">${planName(p)}</button>`).join('')}</div>
+          <p class="fc-small" id="bw-choice" aria-live="polite"></p></section>
+          </div><footer class="fc-footer"><button id="bw-back" class="secondary">← First Command</button>
+          <span class="fc-small">${restarting ? 'Deploying replaces the current battle.' : 'Starts paused · Right-click to move or attack'}</span>
+          <button class="primary" id="bw-deploy">${restarting ? 'Redeploy' : 'Deploy fleet'} &nbsp; ↗</button></footer>`);
+        const choose = (p) => {
+            plan = p;
+            (0, dom_1.$)('bw-line').setAttribute('aria-pressed', String(p === 'line'));
+            (0, dom_1.$)('bw-flank').setAttribute('aria-pressed', String(p === 'flank'));
+            (0, dom_1.$)('bw-chart').innerHTML = chart(p);
+            (0, dom_1.$)('bw-choice').textContent = p === 'line' ? 'Keep all four ships together for mutual support. The enemy has a shorter run to the relay.' :
+                'Bring Ember and Wisp in from the south. They can contest early, beyond the cover of your main line.';
+        };
+        choose(plan);
+        (0, dom_1.$)('bw-line').onclick = () => choose('line');
+        (0, dom_1.$)('bw-flank').onclick = () => choose('flank');
+        (0, dom_1.$)('bw-back').onclick = () => this.app.tour.brief();
+        (0, dom_1.$)('bw-deploy').onclick = () => { this.plan = plan; this.app.tour.launch(plan); };
+    }
+    record(w, plan) {
+        if (w.winner !== 0)
+            return;
+        const intact = (0, blackwake_1.flagshipOperational)(w), best = this.best;
+        if (best && (best.intact && !intact || best.intact === intact && best.time <= w.time))
+            return;
+        this.best = { plan, time: w.time, intact };
+        try {
+            localStorage.setItem(recordKey, JSON.stringify(this.best));
+        }
+        catch { /* session only */ }
+    }
+    results(w, plan, r) {
+        const won = w.winner === 0, o = w.objective, intact = (0, blackwake_1.flagshipOperational)(w);
+        this.panel(`<div class="fc-columns" id="bw-result"><section class="fc-brief">
+        <div class="eyebrow">BLACKWAKE &nbsp; / &nbsp; ${won ? 'VICTORY' : 'DEFEAT'}</div>
+        <h2>${won ? 'Convoy escorted' : o.kind === 'rendezvous' ? 'Convoy stranded' : o.progress[1] >= o.duration - 1e-8 ? 'Relay lost' : 'Time ran out'}</h2>
+        <p class="fc-goal">${won ? 'The convoy has a clear route through Blackwake.' : 'The civilians are stranded beyond the relay.'}</p>
+        <p>${planName(plan)} · ${w.time.toFixed(1)} s elapsed<br>${o.kind === 'rendezvous' ? 'At the convoy · ' + o.arrived + ' of ' + o.required + ' required<br>' : ''}Relay control &nbsp; ${o.progress[0].toFixed(1)} s friendly / ${o.progress[1].toFixed(1)} s enemy</p>
+        <div class="fc-hint"><b>${intact ? 'Resolute ready' : 'Resolute disabled'}</b>${intact ? 'The flagship can still maneuver and fire.' : 'The flagship needs both drive and weapon capability on the same hull.'}</div>
+        <p class="fc-small">${r.surviving} of ${r.deployed} starting ships active · ${won && intact ? 'Both objectives met' : won ? 'Primary objective met' : 'Primary objective failed'}</p></section>
+        <section class="fc-dock"><div class="fc-id"><b>FLIGHT RECORD</b><span>SEED ${w.seed}</span></div>
+        ${r.moments.map(m => `<div class="fc-event"><time>${(0, dom_1.clock)(m.time)}</time>${(0, dom_1.esc)(m.text)}</div>`).join('')}
+        <p class="fc-small">${won ? (0, dom_1.esc)(r.summary) : o.kind === 'rendezvous' ? 'Bring two powered ships to the western beacon at the same time. Leave a reserve near the escape route.' : o.progress[0] === 0 ? 'Move a ship into the ring. Orbiting a contact can carry you outside the boundary.' : 'A contested relay stops scoring. Use a second ship to draw defenders off the ring.'}</p>
+        <button id="bw-analysis" class="secondary">Full telemetry</button></section></div>
+        <footer class="fc-footer"><button id="bw-home" class="secondary">First Command</button><button id="bw-retry" class="primary">Plan another attempt →</button></footer>`);
+        (0, dom_1.$)('bw-retry').onclick = () => this.brief(plan);
+        (0, dom_1.$)('bw-home').onclick = () => this.app.tour.brief();
+        (0, dom_1.$)('bw-analysis').onclick = () => this.app.panels.analysis();
+    }
+}
+exports.Campaign = Campaign;
+
+},
 "web/command-tour":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -8097,6 +8423,9 @@ const action_review_1 = require("../core/action-review");
 const first_command_1 = require("../core/first-command");
 const expedition_1 = require("../core/expedition");
 const simulation_1 = require("../core/simulation");
+const blackwake_1 = require("../core/blackwake");
+const campaign_1 = require("./campaign");
+const aftermath_1 = require("./aftermath");
 const storageKey = 'iron-choir.first-command.v1';
 const number = (i) => String(i + 1).padStart(2, '0');
 const time = (seconds) => seconds.toFixed(1) + ' s';
@@ -8125,6 +8454,7 @@ class CommandTour {
         this.app = app;
         this.state = (0, expedition_1.newExpedition)();
         this.persistent = true;
+        this.campaign = new campaign_1.Campaign(app);
         try {
             this.state = (0, expedition_1.restoreExpedition)(localStorage.getItem(storageKey));
         }
@@ -8142,15 +8472,21 @@ class CommandTour {
             this.persistent = false;
         }
     }
-    get mission() { return this.active && first_command_1.missions[this.active.start.index]; }
+    get mission() { return this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
+    replan() { if (this.active?.plan)
+        this.campaign.brief(this.active.plan);
+    else
+        this.brief(); }
     route(index) {
         return `<ol id="fc-route" data-index="${index}">${first_command_1.missions.map((m, i) => `<li class="${i < index ? 'done' : i === index ? 'here' : ''}" ${i === index ? 'aria-current="step"' : ''}>
             <span>${i < index ? '✓' : number(i)}</span>${(0, dom_1.esc)(m.title)}</li>`).join('')}</ol>`;
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.15</span><strong>The First Command</strong></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.16</span><strong>The First Command</strong>
+            <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
         (0, dom_1.$)('fc-sandbox').onclick = () => this.app.panels.scenarios();
     }
     footer(actions) {
@@ -8168,7 +8504,7 @@ class CommandTour {
     }
     brief(draft) {
         // During a sortie, the panel is a preview. Closing it resumes the original deployment.
-        const planning = this.active && !this.active.report;
+        const planning = this.active && !this.active.plan && !this.active.report;
         const s = draft ?? (planning ? structuredClone(this.state) : this.state);
         const m = first_command_1.missions[s.index];
         if (!m) {
@@ -8220,19 +8556,25 @@ class CommandTour {
             });
         (0, dom_1.$)('fc-deploy').onclick = () => { this.state = s; this.save(); this.launch(); };
     }
-    launch() {
-        const w = (0, expedition_1.deploy)(this.state), ship = (0, first_command_1.findFlagship)(w);
+    launch(plan) {
+        const w = plan ? (0, blackwake_1.buildBlackwake)(plan) : (0, expedition_1.deploy)(this.state), ship = (0, first_command_1.findFlagship)(w);
         this.app.panels.close(false);
-        this.active = { world: w, root: ship.root, review: new action_review_1.ActionReview(w, ship), start: structuredClone(this.state) };
+        const battle = { world: w, root: ship.root, review: new action_review_1.ActionReview(w, ship), vault: (0, aftermath_1.vaultPosition)(w) };
+        this.active = plan ? { ...battle, plan } : { ...battle, start: structuredClone(this.state) };
         this.app.loadWorld(w, false);
         this.app.view.selected = new Set([ship.id]);
         document.body.classList.remove('clean-view');
         this.app.renderUI(true);
-        this.app.notice('SPACE TO BEGIN  ·  ORDERS AVAILABLE WHILE PAUSED');
+        if (plan)
+            this.app.frameRelay();
     }
     restart() {
         if (!this.active)
             return;
+        if (this.active.plan) {
+            this.launch(this.active.plan);
+            return;
+        }
         this.state = structuredClone(this.active.start);
         this.launch();
     }
@@ -8243,8 +8585,18 @@ class CommandTour {
             return;
         }
         for (let i = 0; i < n && !a.world.ended; i++) {
+            if (a.world.objective?.kind === 'extract')
+                a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
+            const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
             a.review.sample(a.world);
+            if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
+                a.world.paused = true;
+                this.app.view.hero = undefined;
+                this.app.view.pending = undefined;
+                this.app.frameRelay();
+                break;
+            }
         }
         if (a.world.ended)
             a.world.paused = true;
@@ -8255,16 +8607,24 @@ class CommandTour {
             return;
         a.world.paused = true;
         a.report = a.review.finish(a.world);
+        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, a.report.headline, a.vault);
+        if (a.plan) {
+            this.campaign.record(a.world, a.plan);
+            return;
+        }
         this.state = a.world.winner === 0 ? (0, expedition_1.advance)(a.start, a.world, a.root) : { ...a.start, previous: (0, expedition_1.outcome)(a.world) };
         if (a.world.winner === 0)
             this.unlocked = structuredClone(this.state);
         this.save();
-        this.results();
     }
     results() {
         const a = this.active;
         if (!a?.report)
             return;
+        if (a.plan) {
+            this.campaign.results(a.world, a.plan, a.report);
+            return;
+        }
         const w = a.world, r = a.report, won = w.winner === 0, done = won && a.start.index === expedition_1.finalStage;
         const prev = a.start.previous;
         const resume = !won && this.unlocked && this.unlocked.index > a.start.index;
@@ -8291,7 +8651,7 @@ class CommandTour {
     completed() {
         this.show(`${this.route(first_command_1.missions.length)}<div class="fc-columns">
           <section class="fc-brief"><div class="eyebrow">ALL FIVE MISSIONS COMPLETE</div><h2>The fleet holds.</h2>
-          <p>Resolute’s tour is over. Take a new fitting through the same battles or build a fleet in the sandbox.</p>
+          <p>Resolute is ready for Blackwake. Open the campaign above to command the evacuation, or fly the tour again.</p>
           <p class="fc-goal">${time(this.state.times.reduce((a, b) => a + b, 0))} across five victories</p></section>
           <section class="fc-dock">${first_command_1.missions.map((m, i) => `<div class="fc-event"><time>${time(this.state.times[i])}</time>${(0, dom_1.esc)(m.title)}</div>`).join('')}</section></div>
           ${this.footer('<button class="primary" id="fc-new">Start new tour</button>')}`);
@@ -8351,6 +8711,7 @@ function toast(message) { const el = document.createElement('div'); el.className
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const tactical_hud_1 = require("./tactical-hud");
 const command_tour_1 = require("./command-tour");
 const reporting_1 = require("../core/reporting");
 const components_1 = require("../core/components");
@@ -8443,7 +8804,8 @@ class GameApp {
         (0, dom_1.$)('btn-report').onclick = () => this.exportDiagnostics();
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
-        window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => (0, permissions_2.issue)(this.world, actor, order), scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+        window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => { const receipt = (0, permissions_2.issue)(this.world, actor, order); if (this.world.paused && receipt.ok)
+                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
@@ -8483,6 +8845,7 @@ class GameApp {
         this.world.paused = !play;
         this.view.hero = undefined;
         this.view.pending = undefined;
+        this.pushTarget = undefined;
         this.view.selected.clear();
         this.renderer.recover();
         this.fault = undefined;
@@ -8511,6 +8874,8 @@ class GameApp {
         this.bridge.pendingReceipts = [];
     }
     order(order, actor = 'player') {
+        if (this.tour.active?.report)
+            return { ok: false, applied: [], rejected: [], status: 'rejected', tick: this.world.tick, message: 'Battle complete' };
         const result = (0, permissions_2.issue)(this.world, actor, order);
         if (!result.ok)
             (0, dom_1.toast)(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
@@ -8527,23 +8892,35 @@ class GameApp {
             (0, dom_1.toast)('Select at least one friendly ship.');
             return;
         }
+        if (this.tour.active?.report)
+            return;
         const mission = { kind, target, point };
         this.pushTarget = undefined;
         if (kind === 'flank')
             mission.side = -1;
         if (kind === 'escort' && target)
             mission.leash = 600;
-        if (kind === 'move' && point && ships.length > 1) {
+        let count = 0;
+        if (!target && (kind === 'orbit' || kind === 'broadside' || kind === 'flank' || kind === 'strike')) {
+            for (const ship of ships) {
+                const contact = (0, tactical_hud_1.combatTarget)(this.world, ship);
+                count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }).applied.length;
+            }
+        }
+        else if (kind === 'move' && point && ships.length > 1) {
             const cols = Math.ceil(Math.sqrt(ships.length)), rows = Math.ceil(ships.length / cols);
             // Use one spacing for the entire group. Per-ship scaling made mixed-size slots overlap.
             // Bounding diameter leaves turning clearance, not only static hull clearance.
             const spacing = Math.max(85, ...ships.map(s => s.radius * 2 + 32));
-            ships.forEach((s, i) => { this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }); });
+            ships.forEach((s, i) => { count += this.order({ type: 'mission', ships: [s.id], mission: { kind, point: { x: point.x + (i % cols - (cols - 1) / 2) * spacing, y: point.y + (Math.floor(i / cols) - (rows - 1) / 2) * spacing } } }).applied.length; });
         }
         else
-            this.order({ type: 'mission', ships: ships.map(s => s.id), mission });
+            count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }).applied.length;
         this.view.pending = undefined;
-        this.notice(`${kind.toUpperCase()} · ${ships.length} ${ships.length === 1 ? 'VESSEL' : 'VESSELS'}`);
+        if (this.world.paused)
+            (0, tactical_hud_1.drawPausePlan)(this);
+        if (count && !this.world.paused)
+            this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
     }
     breakAway() {
         if (!this.selected().length) {
@@ -8564,21 +8941,34 @@ class GameApp {
     }
     setCombatRange(factor) {
         for (const ship of this.selected()) {
-            const previous = ship.currentMission;
+            const previous = (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission ?? { kind: 'engage' };
             const kind = previous.kind === 'orbit' || previous.kind === 'flank' || previous.kind === 'broadside' ? previous.kind : 'engage';
-            this.order({ type: 'mission', ships: [ship.id], mission: { kind, target: ship.aim, range: Math.round((0, simulation_1.weaponRange)(ship) * factor), side: previous.side }, note: 'Change preferred combat range' });
+            this.order({ type: 'mission', ships: [ship.id], mission: { kind, target: (0, tactical_hud_1.combatTarget)(this.world, ship), range: Math.round((0, simulation_1.weaponRange)(ship) * factor), side: previous.side }, note: 'Change preferred combat range' });
         }
         this.notice(factor < .7 ? 'CLOSE ENGAGEMENT RANGE' : 'STAND-OFF ENGAGEMENT RANGE');
     }
     reverseOrbit() {
         for (const ship of this.selected()) {
-            const side = ship.currentMission.side ?? (ship.id.charCodeAt(ship.id.length - 1) % 2 ? 1 : -1);
-            this.order({ type: 'mission', ships: [ship.id], mission: { kind: 'orbit', target: ship.aim, range: ship.navigation.desiredRange, side: -side }, note: 'Reverse orbit direction' });
+            const previous = (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission;
+            const side = (previous?.kind === 'orbit' ? previous.side : undefined) ?? (ship.id.charCodeAt(ship.id.length - 1) % 2 ? 1 : -1);
+            this.order({ type: 'mission', ships: [ship.id], mission: { kind: 'orbit', target: (0, tactical_hud_1.combatTarget)(this.world, ship), range: previous?.range, side: -side }, note: 'Reverse orbit direction' });
         }
         this.notice('REVERSING ORBIT · THRUST AND TURN LIMITS APPLY');
     }
     setVision(mode) { if (this.tour.active)
         return; (0, observation_1.setVisibility)(this.world, mode); this.renderer.reset(); this.renderUI(true); (0, ships_1.event)(this.world, 'system', `Sandbox visibility changed to ${mode}; applies equally to both sides`, 0); (0, dom_1.toast)(mode === 'open' ? 'Full live contact reporting for BOTH fleets and their agents. Physical cover and weapon tracking remain active.' : mode === 'civic' ? 'Civic vision: powered neutral arrays broadcast contacts. Their destruction removes coverage.' : 'Sensor-limited play restored. Omniscient contact memory cleared.'); }
+    frameRelay() {
+        const o = this.world.objective;
+        if (!o)
+            return;
+        // A fixed chart extent avoids deriving the camera from unseen enemy positions.
+        const exit = o.kind === 'rendezvous';
+        this.view.x = exit ? o.point.x * .55 : 0;
+        this.view.y = this.tour.active?.plan === 'flank' ? 180 : 0;
+        const width = this.renderer.width || innerWidth, height = this.renderer.height || innerHeight - 58;
+        const free = width - (width >= 1450 ? 595 : 75);
+        this.view.zoom = Math.max(.05, Math.min(free / 2800, Math.max(140, height - 350) / 2000));
+    }
     frameMap() {
         const w = this.world, points = [...w.ships.filter(s => s.team === 0 && !s.neutral).map(s => ({ x: s.x, y: s.y, r: s.radius })), ...Array.from(w.contacts[0].values()).map(c => ({ x: c.x, y: c.y, r: c.radius })), ...(w.chart?.structures || []).map(c => ({ x: c.x, y: c.y, r: c.radius }))];
         if (!points.length)
@@ -8588,14 +8978,16 @@ class GameApp {
         this.view.y = (minY + maxY) / 2;
         this.view.zoom = (0, math_1.clamp)(Math.min(this.renderer.width * .8 / Math.max(1, maxX - minX), this.renderer.height * .74 / Math.max(1, maxY - minY)), .002, 1.3);
     }
-    broadside(side) { for (const s of this.selected())
-        this.order({ type: 'mission', ships: [s.id], mission: { kind: 'broadside', target: s.aim, side }, note: side === -1 ? 'Present port battery' : side === 1 ? 'Present starboard battery' : 'Select strongest usable broadside' }); }
+    broadside(side, target) { for (const s of this.selected())
+        this.order({ type: 'mission', ships: [s.id], mission: { kind: 'broadside', target: target ?? (0, tactical_hud_1.combatTarget)(this.world, s), side, range: (0, permissions_1.winningIntent)(this.world, s, 'movement')?.mission?.range }, note: side === -1 ? 'Present port battery' : side === 1 ? 'Present starboard battery' : 'Select strongest usable broadside' }); }
     notice(text) { clearTimeout(this.noticeTimer); const e = (0, dom_1.$)('notice'); e.textContent = text; e.classList.add('visible'); this.noticeTimer = window.setTimeout(() => e.classList.remove('visible'), 2200); }
     togglePause() { if (this.tour.active && this.world.ended) {
         this.tour.results();
         return;
     } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
     hero() {
+        if (this.tour.active?.report)
+            return;
         if (this.view.hero) {
             const s = this.world.ships.find(s => s.id === this.view.hero);
             if (s)
@@ -8644,6 +9036,16 @@ class GameApp {
         (0, dom_1.$)('strip-inspect').onclick = () => { body.classList.remove('hide-inspector', 'clean-view'); };
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
+        (0, dom_1.$)('see-debrief').onclick = () => this.tour.results();
+        (0, dom_1.$)('clear-plan').onclick = () => {
+            this.view.pending = undefined;
+            this.order({ type: 'release', ships: this.selected().map(s => s.id), channels: ['movement'] });
+        };
+        (0, dom_1.$)('bw-contest').onclick = () => {
+            const o = this.world.objective;
+            if (o && this.tour.active?.plan && !this.world.ended)
+                this.issueMission('move', undefined, { ...o.point });
+        };
         (0, dom_1.$)('brand').onclick = (0, dom_1.$)('scenario-button').onclick = () => this.panels.scenarios();
         (0, dom_1.$)('restart').onclick = () => { if (this.tour.active)
             this.tour.restart();
@@ -8930,7 +9332,8 @@ class GameApp {
             return;
         }
         if (text === 'resume' || text === 'play') {
-            this.world.paused = false;
+            if (this.world.paused)
+                this.togglePause();
             return;
         }
         if (text === 'help') {
@@ -9000,7 +9403,7 @@ class GameApp {
             return;
         }
         if (/\bbroadside\b/.test(text)) {
-            this.broadside(/port/.test(text) ? -1 : /starboard/.test(text) ? 1 : undefined);
+            this.broadside(/port/.test(text) ? -1 : /starboard/.test(text) ? 1 : undefined, target);
             return;
         }
         if (/\b(strike|bomb run)\b/.test(text)) {
@@ -9147,7 +9550,7 @@ class GameApp {
             viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
             renderer: { width: this.renderer.width, height: this.renderer.height, status: this.renderer.status,
                 frames: this.renderer.renderedFrames, drawnShips: this.renderer.drawnShips },
-            firstCommand: this.tour.active?.start, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+            firstCommand: this.tour.active?.start, blackwake: this.tour.active?.plan, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
             camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
             performance: { fps: this.fps, meanStepMs: this.stepMs, requestedSpeed: this.world.speed, effectiveSpeed: this.effectiveSpeed },
             ...facts, errors: this.runtimeErrors.slice(),
@@ -9205,7 +9608,7 @@ class GameApp {
                 const before = performance.now();
                 this.runLocalAgents();
                 this.tour.step(1);
-                if (this.world.ended && this.tour.active) {
+                if (this.tour.active && (this.world.ended || this.world.paused)) {
                     this.accumulator = 0;
                     this.renderUI(true);
                     break;
@@ -9220,7 +9623,7 @@ class GameApp {
         }
         this.effectiveSpeed = this.effectiveSpeed * .92 + .08 * (this.world.paused ? 0 : (0, math_1.clamp)((this.world.time - this.lastSimTime) / Math.max(.001, dt), 0, this.world.speed));
         this.lastSimTime = this.world.time;
-        this.renderer.render(this.world, t / 1000);
+        this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
         if (t - this.lastUI > 350) {
             this.renderUI();
             this.lastUI = t;
@@ -9239,7 +9642,7 @@ class GameApp {
                 this.impactSound(e.strength || .3);
             }
         }
-        if (this.world.ended && !this.lastWon) {
+        if (this.world.ended && !this.tour.active && !this.lastWon) {
             this.lastWon = true;
             this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
         }
@@ -9292,7 +9695,7 @@ class GameApp {
         this.tour.finishIfNeeded();
         const w = this.world, mission = this.tour.mission;
         const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
-            number: '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+            number: this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
@@ -9317,7 +9720,15 @@ class GameApp {
         (0, dom_1.$)('sensor-legend').classList.toggle('hidden', false);
         const live = Array.from(w.contacts[0].values()).filter(c => w.time - c.seen <= .5).length;
         (0, dom_1.$)('intel-summary').textContent = `${live} LIVE / ${w.contacts[0].size - live} LAST KNOWN`;
-        (0, dom_1.$)('pause-state').classList.toggle('hidden', !w.paused || this.modalOpen);
+        const finished = !!this.tour.active?.report;
+        document.body.classList.toggle('mission-over', finished);
+        document.body.classList.toggle('campaign-battle', !!this.tour.active?.plan);
+        document.body.classList.toggle('planning', w.paused && !finished);
+        (0, dom_1.$)('aftermath').classList.toggle('hidden', !finished || this.modalOpen);
+        if (!finished)
+            (0, dom_1.$)('outcome-marker').classList.add('hidden');
+        (0, tactical_hud_1.drawCampaignStatus)(this);
+        (0, tactical_hud_1.drawPausePlan)(this);
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
         (0, dom_1.$)('toggle-fog').textContent = w.visibility === 'open' ? 'Full visibility: on' : 'Reveal all';
         (0, dom_1.$)('toggle-fog').classList.toggle('active', w.visibility === 'open');
@@ -9462,13 +9873,17 @@ class GameApp {
                 input.value = String(Math.round(s.power[k] * 100));
             (0, dom_1.$)(`power-${k}-value`).textContent = Math.round(s.power[k] * 100) + '%';
         }
-        (0, dom_1.$)('intent-text').textContent = s.trace;
+        const helm = (0, permissions_1.winningIntent)(this.world, s, 'movement');
+        const pending = this.world.paused && !this.world.ended;
+        (0, dom_1.$)('intent-text').textContent = pending ? (helm?.mission ?
+            `On resume · ${helm.mission.kind.toUpperCase()}${helm.mission.target ? ' → ' + helm.mission.target : ''}` :
+            helm?.manual ? 'Manual control' : 'Captain chooses maneuver') : s.trace;
         const tactic = s.tactical, growth = s.growth;
         (0, dom_1.$)('tactical-status').textContent = tactic ? `${tactic.role.toUpperCase()} · ${tactic.reason}${tactic.progress?.stalled ? ' · Progress stalled: re-solving approach' : ''}` : 'Captain follows the assigned wing or stationary doctrine.';
         (0, dom_1.$)('tactical-options').innerHTML = (tactic?.alternatives || []).map(o => `<span class="wide" title="${(0, dom_1.esc)(o.reason)}">${(0, dom_1.esc)(o.role)} <b>${o.eligible ? o.score.toFixed(0) + ' utility' : 'not feasible'}</b></span>`).join('');
         (0, dom_1.$)('growth-status').textContent = s.morphology ? `${(growth?.phase || 'idle').toUpperCase()} · ${growth?.reason || 'Anatomy intact'} · ${growth?.regrown || 0} sections regrown${growth?.needed ? ' · bud ' + Math.round(growth.work / growth.needed * 100) + '%' : ''}. Destroyed brains never regrow; detached limbs remain separate bodies.` : '';
         (0, dom_1.$)('service-status').textContent = s.support ? `${s.support.phase.toUpperCase()} · ${s.support.reason}. ${Math.round(s.support.restored)} HP restored · ${Math.round(s.support.stock)} maintenance charges left.` : (s.cap.serviceRate || 0) > 0 ? `NANOFORGE · ${Math.round(s.cap.serviceRate || 0)} HP/s maximum supplied work · ${Math.round(s.cap.serviceStock || 0)} charges. Waiting for a useful allied casualty.` : '';
-        (0, dom_1.$)('intent-by').textContent = `NAV ${s.activeBy.movement} · POWER ${s.activeBy.power}`;
+        (0, dom_1.$)('intent-by').textContent = `NAV ${pending ? helm?.actor || 'captain' : s.activeBy.movement} · POWER ${pending ? (0, permissions_1.winningIntent)(this.world, s, 'power')?.actor || 'captain' : s.activeBy.power}`;
         const n = s.navigation, speed = Math.hypot(s.vx, s.vy);
         (0, dom_1.$)('helm-readout').innerHTML = `<span>SPEED <b>${Math.round(speed)} m/s</b></span><span>STOPPING <b>${n.brakingDistance !== null && Number.isFinite(n.brakingDistance) ? Math.round(n.brakingDistance) + ' m' : 'NO BRAKING'}</b></span>${n.range !== undefined ? `<span>OBS. RANGE <b>~${Math.round(n.range)} / ${Math.round(n.desiredRange || 0)} m</b></span><span>CLOSURE <b>${Math.round(n.closingSpeed || 0)} m/s</b></span>` : ''}${n.avoiding ? `<span class="wide">AVOIDING <b>${(0, dom_1.esc)(n.avoiding)}</b></span>` : ''}`;
         const decks = total(s => s.cap.hangars || 0);
@@ -9554,6 +9969,175 @@ catch (error) {
     if (retry)
         retry.onclick = () => location.reload();
     console.error('[IRON CHOIR] startup', error);
+}
+
+},
+"web/order-preview":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.orderPreviews = orderPreviews;
+exports.drawOrderPreviews = drawOrderPreviews;
+const permissions_1 = require("../core/permissions");
+const contact_model_1 = require("./contact-model");
+/** Project leases directly. The captain's aim, desired point and trace can all predate a paused edit. */
+function orderPreviews(w) {
+    const plans = [];
+    const fleet = new Map(w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length).map(s => [s.id, s]));
+    for (const ship of fleet.values()) {
+        if (!ship.intents.length)
+            continue;
+        const helm = (0, permissions_1.winningIntent)(w, ship, 'movement');
+        const targeting = (0, permissions_1.winningIntent)(w, ship, 'targeting');
+        const m = helm?.actor === 'player' ? helm.mission : undefined;
+        const addTrack = (plan, id) => {
+            const ally = id && fleet.get(id);
+            const report = id && w.contacts[0].get(id);
+            const track = ally || (report && w.time - report.seen < contact_model_1.CONTACT_TTL ? report : undefined);
+            if (track) {
+                plan.point = { x: track.x, y: track.y };
+                plan.radius = track.radius;
+                if (!ally && report && w.time - report.seen > .5)
+                    plan.label += ' · LAST SEEN';
+            }
+            else if (id)
+                plan.label += ' · LOST';
+            else
+                plan.label += ' · AUTO';
+            plans.push(plan);
+        };
+        let usedTarget;
+        if (m) {
+            const plan = { ship, kind: m.kind, label: m.kind.toUpperCase(), side: m.side };
+            if (m.kind === 'move' || m.kind === 'hold' || m.kind === 'retreat') {
+                plan.point = m.point;
+                plans.push(plan);
+            }
+            else {
+                if (m.kind === 'orbit') {
+                    plan.side = m.side ?? (ship.id.charCodeAt(ship.id.length - 1) % 2 ? 1 : -1);
+                    plan.label += plan.side === 1 ? ' CCW' : ' CW';
+                }
+                if (m.kind === 'broadside' && m.side)
+                    plan.label += m.side === 1 ? ' STBD' : ' PORT';
+                if (m.range !== undefined)
+                    plan.label += ' · ' + Math.round(m.range) + ' m';
+                if (m.kind === 'push')
+                    plan.goal = m.point;
+                // Escort and salvage references remain independent of the guns' target lock.
+                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : targeting?.target ?? m.target;
+                addTrack(plan, usedTarget);
+            }
+        }
+        if (targeting?.actor === 'player' && targeting.target && targeting.target !== usedTarget)
+            addTrack({ ship, kind: 'target', label: 'TARGET' }, targeting.target);
+    }
+    return plans;
+}
+/** Draw in CSS pixels. Arrows indicate orders, not predicted trajectories or computed firing ranges. */
+function drawOrderPreviews(c, plans, selected, screen, zoom, width, height) {
+    const labels = [];
+    const tips = [];
+    const marks = new Set();
+    const arrow = (p, angle) => {
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(angle);
+        c.beginPath();
+        c.moveTo(-8, -4);
+        c.lineTo(0, 0);
+        c.lineTo(-8, 4);
+        c.stroke();
+        c.restore();
+    };
+    const leg = (a, b, start, end) => {
+        const angle = Math.atan2(b.y - a.y, b.x - a.x);
+        if (Math.hypot(b.x - a.x, b.y - a.y) < start + end + 9)
+            return;
+        const tip = { x: b.x - Math.cos(angle) * end, y: b.y - Math.sin(angle) * end };
+        c.setLineDash([8, 5]);
+        c.beginPath();
+        c.moveTo(a.x + Math.cos(angle) * start, a.y + Math.sin(angle) * start);
+        c.lineTo(tip.x, tip.y);
+        c.stroke();
+        c.setLineDash([]);
+        if (!tips.some(p => Math.hypot(p.x - tip.x, p.y - tip.y) < 12)) {
+            arrow(tip, angle);
+            tips.push(tip);
+        }
+    };
+    c.save();
+    c.font = 'bold 10px ui-monospace, monospace';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.lineJoin = c.lineCap = 'round';
+    // Reserve label space for selected vessels first, including when the fleet converges.
+    for (const plan of [...plans].sort((a, b) => Number(selected.has(b.ship.id)) - Number(selected.has(a.ship.id)))) {
+        const { ship, kind, point, radius, side, label, goal } = plan;
+        const active = !selected.size || selected.has(ship.id);
+        const from = screen(ship.x, ship.y);
+        const r = ship.radius * zoom + 11;
+        const color = kind === 'orbit' ? '#92e6ef' : kind === 'broadside' ? '#d0baff'
+            : kind === 'target' ? '#ffad93' : '#ffda93';
+        c.globalAlpha = active ? 1 : .62;
+        c.strokeStyle = color;
+        c.lineWidth = active ? 1.8 : 1.2;
+        if (point) {
+            const to = screen(point.x, point.y);
+            const ring = radius === undefined ? 7 : Math.max(18, radius * zoom + 10);
+            leg(from, to, r, ring + 3);
+            if (goal)
+                leg(to, screen(goal.x, goal.y), ring, 4);
+            const key = [to.x, to.y, kind, side].join('/');
+            if (!marks.has(key)) {
+                marks.add(key);
+                if (kind === 'orbit') {
+                    const start = Math.atan2(from.y - to.y, from.x - to.x);
+                    const end = start - (side || 1) * Math.PI * 1.4;
+                    c.beginPath();
+                    c.arc(to.x, to.y, ring, start, end, side === 1);
+                    c.stroke();
+                    arrow({ x: to.x + ring * Math.cos(end), y: to.y + ring * Math.sin(end) }, end - (side || 1) * Math.PI / 2);
+                }
+                else if (kind === 'broadside') {
+                    c.save();
+                    c.translate(to.x, to.y);
+                    c.rotate(Math.atan2(from.y - to.y, from.x - to.x));
+                    c.beginPath();
+                    for (const offset of [0, 5]) {
+                        c.moveTo(ring + offset, -11);
+                        c.lineTo(ring + offset, 11);
+                    }
+                    c.stroke();
+                    c.restore();
+                }
+                else {
+                    c.beginPath();
+                    c.arc(to.x, to.y, kind === 'hold' ? r + 4 : ring, 0, 2 * Math.PI);
+                    c.stroke();
+                }
+            }
+        }
+        const half = Math.ceil(c.measureText(label).width / 2) + 7;
+        if (from.x < 0 || from.x > width || from.y < 0 || from.y > height)
+            continue;
+        const x = Math.max(half + 5, Math.min(width - half - 5, Math.round(from.x)));
+        for (const y of [Math.round(from.y - r - 14), Math.round(from.y + r + 32)]) {
+            if (y < 12 || y > height - 12 || labels.some(l => Math.abs(l.x - x) < half + l.half + 4 && Math.abs(l.y - y) < 21))
+                continue;
+            labels.push({ x, y, half, color, label, alpha: c.globalAlpha });
+            break;
+        }
+    }
+    // Paint text last so that later routes never run across the lettering.
+    for (const { x, y, half, color, label, alpha } of labels) {
+        c.globalAlpha = alpha;
+        c.fillStyle = '#091821f5';
+        c.fillRect(x - half, y - 9, half * 2, 18);
+        c.fillStyle = color;
+        c.fillRect(x - half, y - 8, 2, 16);
+        c.fillText(label, x, y + 1);
+    }
+    c.restore();
 }
 
 },
@@ -9784,7 +10368,7 @@ class Panels {
     }
     scenarios() {
         const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'ebbandrend' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'ebbandrend' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.15</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Choose a standalone battle. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.16</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Choose a standalone battle. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
         (0, dom_1.$)('fc-home').onclick = () => this.app.tour.brief();
         document.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario; const seed = Number((0, dom_1.$)('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed, visibility: (0, dom_1.$)('scenario-visibility').value === 'default' ? undefined : (0, dom_1.$)('scenario-visibility').value }, true); });
         (0, dom_1.$)('import-scenario').onclick = () => (0, dom_1.$)('scenario-file').click();
@@ -9806,7 +10390,7 @@ class Panels {
     }
     foundry(preset) {
         if (this.app.tour.active) {
-            this.app.tour.brief();
+            this.app.tour.replan();
             return;
         }
         this.app.observed.add('foundry');
@@ -10106,6 +10690,7 @@ exports.Panels = Panels;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
 const assault_navigation_1 = require("../core/assault-navigation");
 const observation_1 = require("../core/observation");
@@ -10646,7 +11231,7 @@ class Renderer {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);
@@ -10655,7 +11240,8 @@ class Renderer {
             c.stroke();
             c.restore();
         }
-        if (this.view.traces || this.view.selected.size) {
+        // Desired motion still belongs to the previous tick until the captain replans.
+        if (!w.paused && (this.view.traces || this.view.selected.size)) {
             for (const s of w.ships) {
                 if (s.team !== 0 || !this.view.selected.has(s.id) && !this.view.traces)
                     continue;
@@ -10999,8 +11585,13 @@ class Renderer {
             c.restore();
         }
         c.restore();
+        if (w.paused && !w.ended) {
+            const plans = (0, order_preview_1.orderPreviews)(w);
+            if (plans.length)
+                (0, order_preview_1.drawOrderPreviews)(c, plans, this.view.selected, (x, y) => this.toScreen(x, y), z, this.width, this.height);
+        }
         const hero = this.view.hero && w.ships.find(s => s.id === this.view.hero);
-        const impacted = w.ships.find(s => this.view.selected.has(s.id) && s.lastImpact && w.time - s.lastImpact.time < .6);
+        const impacted = !w.ended && w.ships.find(s => this.view.selected.has(s.id) && s.lastImpact && w.time - s.lastImpact.time < .6);
         if (impacted && this.view.reducedMotion !== true) {
             const age = w.time - impacted.lastImpact.time;
             c.strokeStyle = `rgba(241,151,92,${(1 - age / .6) * .42})`;
@@ -11441,5 +12032,84 @@ class Renderer {
     }
 }
 exports.Renderer = Renderer;
+
+},
+"web/tactical-hud":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.combatTarget = combatTarget;
+exports.drawPausePlan = drawPausePlan;
+exports.drawCampaignStatus = drawCampaignStatus;
+const permissions_1 = require("../core/permissions");
+const fire_control_1 = require("../core/fire-control");
+const observation_1 = require("../core/observation");
+const blackwake_1 = require("../core/blackwake");
+const order_preview_1 = require("./order-preview");
+const dom_1 = require("./dom");
+// Explicit targets must come from the ship's reports. Never consult an enemy body.
+function combatTarget(w, ship) {
+    const aim = (0, permissions_1.winningIntent)(w, ship, 'targeting');
+    const previous = (0, permissions_1.winningIntent)(w, ship, 'movement')?.mission;
+    const target = previous?.kind === 'escort' || previous?.kind === 'push' ? undefined : previous?.target;
+    const reports = (0, observation_1.contactsForShip)(w, ship).filter(c => !c.neutral && w.time - c.seen < 3);
+    return (0, fire_control_1.chooseTarget)(ship, reports, aim?.targetPolicy || ship.initial.targetPolicy || 'threat', aim?.target || target || ship.aim)?.id;
+}
+const cues = {
+    orbit: 'Close in and circle, bow toward contact',
+    broadside: 'Turn side-on and hold battery range',
+    engage: 'Face the contact and hold range',
+    hold: 'Brake at the marked position',
+    move: 'Fly to the marked position',
+    flank: 'Approach from the side'
+};
+function drawPausePlan(app) {
+    const w = app.world, selected = app.view.selected;
+    const show = w.paused && !app.modalOpen && !app.tour.active?.report;
+    (0, dom_1.$)('pause-state').classList.toggle('hidden', !show);
+    if (!show)
+        return;
+    const plans = (0, order_preview_1.orderPreviews)(w);
+    const helm = plans.filter(p => selected.has(p.ship.id) && p.kind !== 'target');
+    const label = app.view.pending === 'move' ? 'Choose a waypoint' : app.view.pending === 'escort' ? 'Choose a ship to protect' :
+        app.view.pending === 'push' ? (app.pushTarget ? 'Choose a destination' : 'Choose a wreck') : undefined;
+    const p = helm[0], common = p && helm.every(o => o.kind === p.kind);
+    const caption = common ? `${p.kind[0].toUpperCase() + p.kind.slice(1)} · ${helm.length} of ${selected.size} selected` :
+        p ? `Mixed orders · ${helm.length} of ${selected.size} selected` :
+            plans.length ? `${plans.length} fleet order${plans.length === 1 ? '' : 's'} plotted` : 'Select ships and issue orders before resuming';
+    const rally = app.tour.active?.plan && w.objective?.kind === 'rendezvous';
+    (0, dom_1.$)('pause-plan').textContent = label || (rally ? 'Relay secured · Rally two ships west' : caption);
+    (0, dom_1.$)('pause-detail').textContent = !label && rally ? caption : !label && common ? cues[p.kind] || '' : '';
+    (0, dom_1.$)('clear-plan').classList.toggle('hidden', !p || !!label);
+    for (const button of Array.from(document.querySelectorAll('[data-order]'))) {
+        const active = app.view.pending || (common ? p.kind : '');
+        button.classList.toggle('planned', active === button.dataset.order);
+    }
+}
+function drawCampaignStatus(app) {
+    const w = app.world, o = w.objective;
+    const active = !!app.tour.active?.plan;
+    (0, dom_1.$)('bw-status').classList.toggle('hidden', !active || app.modalOpen || w.ended);
+    if (!active || !o || w.ended)
+        return;
+    const rendezvous = o.kind === 'rendezvous';
+    (0, dom_1.$)('bw-clock').textContent = `${rendezvous ? '02 · ESCORT' : o.contested ? '01 · CONTESTED' : '01 · RELAY'}  /  ${(0, dom_1.clock)(Math.max(0, Math.ceil(o.deadline - w.time)))}`;
+    (0, dom_1.$)('bw-lead').textContent = (0, blackwake_1.flagshipOperational)(w) ? 'Resolute ready' : 'Resolute disabled';
+    const go = (0, dom_1.$)('bw-contest');
+    go.textContent = rendezvous ? 'Join convoy ↗' : 'Move to relay ↗';
+    go.title = rendezvous ? 'Move selected ships to the convoy beacon' : 'Move selected ships to the relay';
+    go.disabled = !app.selected().length;
+    const max = rendezvous ? o.required : o.duration;
+    const friendly = rendezvous ? o.arrived : o.progress[0], hostile = rendezvous ? 0 : o.progress[1];
+    for (const [id, value] of [['bw-blue', friendly], ['bw-red', hostile]]) {
+        const bar = (0, dom_1.$)(id);
+        bar.max = max;
+        bar.value = value;
+    }
+    (0, dom_1.$)('bw-red').classList.toggle('hidden', rendezvous);
+    (0, dom_1.$)('objective-status').textContent = rendezvous ? `CONVOY · ${friendly}/${max} SHIPS IN RING` :
+        `CONTROL · YOU ${friendly.toFixed(1)}s / RIVAL ${hostile.toFixed(1)}s · GOAL ${max}s`;
+    if (rendezvous)
+        (0, dom_1.$)('operation-tip').textContent = 'Rally two powered ships at the western beacon together. The convoy leaves when the timer expires.';
+}
 
 }};const C={};function load(id){if(C[id])return C[id].exports;if(!M[id])throw Error('Missing module '+id);const m=C[id]={exports:{}};M[id](m,m.exports,(p)=>{const base=id.split('/').slice(0,-1);for(const bit of p.split('/')){if(bit==='..')base.pop();else if(bit!=='.')base.push(bit);}return load(base.join('/').replace(/\.js$/,''));});return m.exports;}load('web/main');})();

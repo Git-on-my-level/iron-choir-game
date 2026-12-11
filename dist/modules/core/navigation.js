@@ -30,7 +30,10 @@ function combatVelocity(s, target, range, orbit, side) {
     const braking = Math.sqrt(2 * Math.max(.01, s.cap.acceleration) * .14 * Math.abs(outside));
     const radial = (0, math_1.clamp)(outside * .42, -Math.min(s.cap.maxSpeed * .7, braking), Math.min(s.cap.maxSpeed, braking));
     // True orbit = bounded tangential velocity, NOT a waypoint that constantly moves sideways.
-    const tangential = Math.min(s.cap.maxSpeed * .62, Math.sqrt(Math.max(0, s.cap.acceleration * .22 * range))) * orbit * side;
+    // Reserve thrust for radial corrections and braking. Ordinary doctrine
+    // strafing keeps its lower turn demand.
+    const fraction = s.currentMission.kind === 'orbit' ? .38 : .22;
+    const tangential = Math.min(s.cap.maxSpeed * .62, Math.sqrt(Math.max(0, s.cap.acceleration * fraction * range))) * orbit * side;
     // Matching the target's velocity removes incidental relative tangential drift for range keeping.
     // Match relative motion only after acquiring our firing envelope. Copying a rushing
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
