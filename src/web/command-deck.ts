@@ -1,5 +1,5 @@
 import type {GameApp} from './main';
-import type {MissionKind,Vec,World} from '../core/types';
+import type {Intent,MissionKind,Vec,World} from '../core/types';
 import {$,toast} from './dom';
 import {winningIntent} from '../core/permissions';
 
@@ -20,7 +20,9 @@ export const orders:Record<Action,Entry>={
     push:{name:'Push wreck',extra:true,hint:'Select a wreck, then its destination. Requires a powered grapple.'},
     release:{name:'Captain',hint:'Return movement to the captain. Keep targeting and power orders.'}
 };
-export const commandName=(k:MissionKind)=>orders[k].name;
+function actionOf(i:Intent|undefined):Action|undefined {
+    return i?.mission?.kind==='retreat' && i.note?.startsWith('Break contact')?'break':i?.mission?.kind;
+}
 export class CommandDeck {
     expanded=false;
     private homes=new Map<string,Vec>();
@@ -44,7 +46,6 @@ export class CommandDeck {
             b.addEventListener('click',()=>{this.hint('');this.hide();});
             bar.insertBefore(b,this.toggle);
         }
-        this.toggle.onclick=()=>{this.tray.classList.contains('hidden')?this.show():this.hide();};
         $('layout-switch').onclick=()=>this.layout(!this.expanded);
         $('resume-captain').onclick=()=>this.release();
         document.addEventListener('pointerdown',e=>{
@@ -95,8 +96,8 @@ export class CommandDeck {
         const armed=a.view.pending==='ram';
         const picked=a.selected(), helm=picked.map(s=>winningIntent(w,s,'movement'));
         const assigned=helm.filter(i=>i?.actor==='player'&&i.mission);
-        const kind=assigned[0]?.mission?.kind;
-        const current=assigned.length===picked.length&&assigned.every(i=>i?.mission?.kind===kind)?kind:undefined;
+        const kind=actionOf(assigned[0]);
+        const current=assigned.length===picked.length&&assigned.every(i=>actionOf(i)===kind)?kind:undefined;
         for(const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-action]'))){
             const action=b.dataset.action as Action;
             const live=(a.view.pending||current)===action;

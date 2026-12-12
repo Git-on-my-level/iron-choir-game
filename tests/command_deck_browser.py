@@ -34,6 +34,12 @@ def run(page, errors):
     click("[data-trial=ram]")
     assert js("ironChoir.world.commandLog.at(-1).order.mission.kind==='ram'")
     shot("02-ram")
+    click("#break-away")
+    assert find("#break-away").get_attribute("aria-pressed")=="true"
+    click("#tactic-toggle")
+    click("[data-order=retreat]")
+    assert find("#break-away").get_attribute("aria-pressed")=="false"
+    assert find("[data-order=retreat]").get_attribute("aria-pressed")=="true"
     click("#resume-captain")
     click("[data-order=ram]")
     assert find("#ram-prompt").is_visible()
@@ -119,6 +125,10 @@ def run(page, errors):
             advance(96)
             click("#fc-trials")
             click("#trial-passage")
+            assert find("#passage-broadside").is_visible()
+            click("#passage-new")
+            click("#passage-beam")
+            click("#passage-resume")
             assert find("#passage-broadside").is_visible()
     shot("07-record")
     assert find("#passage-new").is_visible()

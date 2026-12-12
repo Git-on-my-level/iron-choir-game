@@ -1,4 +1,12 @@
-# Implementation map — v0.17
+# Implementation map — v0.18 preview
+
+## Command Deck preview
+
+The launcher in `web/trials.ts` loads ordinary worlds. Its five-second pause applies to order comparisons. `web/command-deck.ts` moves the same controls between the toolbar and Tactics. The captain uses a specific fresh observation for a Ram intercept. Contact loss brakes the ship. Targeting and power remain independent.
+
+`web/pilot.ts` requests a heading every simulation tick. `core/abilities.ts` validates drive, mount and deck capabilities for both the HUD and the order pipeline. Special projectiles travel through normal collision resolution. Burst and Scramble alter the normal drive and carrier updates for a bounded number of ticks.
+
+`core/passage.ts` builds stock deployments from draft picks and carries plate damage by location. `web/passage.ts` presents ports and persists victories under a separate key. The tour owns mission stepping, endings and the debrief transition.
 
 The runtime remains a strict TypeScript core, a Canvas/DOM host, isolated captain workers, and an optional loopback MCP/HTTP bridge. No engine replacement, ECS migration, runtime plugin loader, or new service was introduced.
 

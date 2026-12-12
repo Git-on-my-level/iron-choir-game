@@ -9139,7 +9139,7 @@ exports.Campaign = Campaign;
 "web/command-deck":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CommandDeck = exports.commandName = exports.orders = void 0;
+exports.CommandDeck = exports.orders = void 0;
 const dom_1 = require("./dom");
 const permissions_1 = require("../core/permissions");
 exports.orders = {
@@ -9157,8 +9157,9 @@ exports.orders = {
     push: { name: 'Push wreck', extra: true, hint: 'Select a wreck, then its destination. Requires a powered grapple.' },
     release: { name: 'Captain', hint: 'Return movement to the captain. Keep targeting and power orders.' }
 };
-const commandName = (k) => exports.orders[k].name;
-exports.commandName = commandName;
+function actionOf(i) {
+    return i?.mission?.kind === 'retreat' && i.note?.startsWith('Break contact') ? 'break' : i?.mission?.kind;
+}
 class CommandDeck {
     constructor(app) {
         this.app = app;
@@ -9186,7 +9187,6 @@ class CommandDeck {
             b.addEventListener('click', () => { this.hint(''); this.hide(); });
             bar.insertBefore(b, this.toggle);
         }
-        this.toggle.onclick = () => { this.tray.classList.contains('hidden') ? this.show() : this.hide(); };
         (0, dom_1.$)('layout-switch').onclick = () => this.layout(!this.expanded);
         (0, dom_1.$)('resume-captain').onclick = () => this.release();
         document.addEventListener('pointerdown', e => {
@@ -9260,8 +9260,8 @@ class CommandDeck {
         const armed = a.view.pending === 'ram';
         const picked = a.selected(), helm = picked.map(s => (0, permissions_1.winningIntent)(w, s, 'movement'));
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
-        const kind = assigned[0]?.mission?.kind;
-        const current = assigned.length === picked.length && assigned.every(i => i?.mission?.kind === kind) ? kind : undefined;
+        const kind = actionOf(assigned[0]);
+        const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
         for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
@@ -12048,6 +12048,7 @@ class Passage {
         }
         const m = passage_1.legs[s.index], opening = s.index === 0;
         const choice = selected ?? (opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
+        const fresh = opening && this.state.index > 0;
         const active = this.app.tour.active;
         const restarting = active?.passage && !active.world.ended;
         const draft = { ...s, choice };
@@ -12058,14 +12059,19 @@ class Passage {
             <div class="eyebrow">ENGAGEMENT ${number(s.index)} / 03</div>
             <h2>${m.title}</h2><p class="fc-goal">${m.objective}</p><p>${m.story}</p>
             <div class="fc-hint" aria-live="polite"><b>${[...s.choices, choice].map(c => options[c][0]).join(' + ')}</b>${interaction(draft)}</div>
-            <p class="fc-small">${opening ? 'Start paused · Space to run · Captains fight on their own.' : 'Fleet &nbsp; ' + roster.join(' · ') + '<br>Tern &nbsp; ' + primary + ' primary mounts · ' + (0, passage_1.readiness)(s) + '% armor recovered'}</p>
+            <p class="fc-small">${fresh ? 'Your first win replaces the saved checkpoint.' : opening ? 'Start paused · Space to run · Captains fight on their own.' : 'Fleet &nbsp; ' + roster.join(' · ') + '<br>Tern &nbsp; ' + primary + ' primary mounts · ' + (0, passage_1.readiness)(s) + '% armor recovered'}</p>
         </section><section class="fc-dock">
             <div class="fc-id"><b>${opening ? 'FIT TERN' : 'PICK ONE UPGRADE'}</b><span aria-live="polite">${opening ? 'CORMORANT · CORVETTE' : 'PORT ' + s.index + ' / 2'}</span></div>
             <div class="passage-options">${(0, passage_1.available)(s).map(c => `<button id="passage-${c}" data-passage-choice="${c}" aria-pressed="${choice === c}" >
                 <b>${options[c][0]}</b><span>${c === choice ? '✓' : ''}</span><small>${options[c][1]}</small></button>`).join('')}</div>
             <p class="fc-small">${opening ? 'Keep your battery. Win to pick a new upgrade at each of two ports.' :
             'Your picks stack. The yard replaces systems and escorts, patching each of Tern’s plates to at least 40%.'}</p>
-        </section>`, `<button class="primary" id="passage-deploy">${restarting ? 'Restart' : 'Deploy'} fleet &nbsp; ↗</button>`);
+        </section>`, `${!opening ? '<button id="passage-new" class="secondary">New run</button>' : fresh ? '<button id="passage-resume" class="secondary">Back to checkpoint</button>' : ''}
+            <button class="primary" id="passage-deploy">${fresh ? 'Start new run' : restarting ? 'Restart fleet' : 'Deploy fleet'} &nbsp; ↗</button>`);
+        if (!opening)
+            (0, dom_1.$)('passage-new').onclick = () => this.brief((0, passage_1.freshPassage)());
+        if (fresh)
+            (0, dom_1.$)('passage-resume').onclick = () => this.brief();
         for (const c of (0, passage_1.available)(s))
             (0, dom_1.$)('passage-' + c).onclick = () => {
                 const scroll = (0, dom_1.$)('modal').scrollTop;
@@ -12078,7 +12084,7 @@ class Passage {
     launch(start) {
         const { world, lead } = (0, passage_1.sail)(start);
         this.app.panels.close(false);
-        if (this.state.index === passage_1.legs.length && start.index === 0)
+        if (this.state.index > 0 && start.index === 0)
             this.state = (0, passage_1.freshPassage)();
         this.start = start;
         this.app.tour.active = { world, root: lead.root, review: new action_review_1.ActionReview(world, lead), vault: (0, aftermath_1.vaultPosition)(world), passage: true, start: this.app.tour.state };
@@ -13999,7 +14005,6 @@ class Trials {
         const a = this.app;
         a.panels.close(false);
         a.loadScenario(trialConfig(id), false);
-        this.current = id;
         document.body.classList.remove('clean-view');
         document.body.classList.add('testing-course');
         const s = a.world.ships.find(x => x.team === 0 && (id !== 'carrier' || x.cap.hangars));
@@ -14013,6 +14018,8 @@ class Trials {
         const actions = isCommand(id) ? moves : pilots;
         this.strip.innerHTML = '<span id="trial-reading"></span>' + actions.map(x => '<button data-compare="' + x + '" aria-pressed="' + (id === x) + '" title="Restart as ' + courses[x] + '">' + courses[x] + '</button>').join('');
         this.strip.querySelectorAll('[data-compare]').forEach(b => b.onclick = () => this.start(b.dataset.compare));
+        // Issuing the opening order also renders the HUD. Publish only a mounted course.
+        this.current = id;
         this.strip.classList.remove('hidden');
         a.renderUI(true);
     }

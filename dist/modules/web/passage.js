@@ -65,6 +65,7 @@ class Passage {
         }
         const m = passage_1.legs[s.index], opening = s.index === 0;
         const choice = selected ?? (opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
+        const fresh = opening && this.state.index > 0;
         const active = this.app.tour.active;
         const restarting = active?.passage && !active.world.ended;
         const draft = { ...s, choice };
@@ -75,14 +76,19 @@ class Passage {
             <div class="eyebrow">ENGAGEMENT ${number(s.index)} / 03</div>
             <h2>${m.title}</h2><p class="fc-goal">${m.objective}</p><p>${m.story}</p>
             <div class="fc-hint" aria-live="polite"><b>${[...s.choices, choice].map(c => options[c][0]).join(' + ')}</b>${interaction(draft)}</div>
-            <p class="fc-small">${opening ? 'Start paused · Space to run · Captains fight on their own.' : 'Fleet &nbsp; ' + roster.join(' · ') + '<br>Tern &nbsp; ' + primary + ' primary mounts · ' + (0, passage_1.readiness)(s) + '% armor recovered'}</p>
+            <p class="fc-small">${fresh ? 'Your first win replaces the saved checkpoint.' : opening ? 'Start paused · Space to run · Captains fight on their own.' : 'Fleet &nbsp; ' + roster.join(' · ') + '<br>Tern &nbsp; ' + primary + ' primary mounts · ' + (0, passage_1.readiness)(s) + '% armor recovered'}</p>
         </section><section class="fc-dock">
             <div class="fc-id"><b>${opening ? 'FIT TERN' : 'PICK ONE UPGRADE'}</b><span aria-live="polite">${opening ? 'CORMORANT · CORVETTE' : 'PORT ' + s.index + ' / 2'}</span></div>
             <div class="passage-options">${(0, passage_1.available)(s).map(c => `<button id="passage-${c}" data-passage-choice="${c}" aria-pressed="${choice === c}" >
                 <b>${options[c][0]}</b><span>${c === choice ? '✓' : ''}</span><small>${options[c][1]}</small></button>`).join('')}</div>
             <p class="fc-small">${opening ? 'Keep your battery. Win to pick a new upgrade at each of two ports.' :
             'Your picks stack. The yard replaces systems and escorts, patching each of Tern’s plates to at least 40%.'}</p>
-        </section>`, `<button class="primary" id="passage-deploy">${restarting ? 'Restart' : 'Deploy'} fleet &nbsp; ↗</button>`);
+        </section>`, `${!opening ? '<button id="passage-new" class="secondary">New run</button>' : fresh ? '<button id="passage-resume" class="secondary">Back to checkpoint</button>' : ''}
+            <button class="primary" id="passage-deploy">${fresh ? 'Start new run' : restarting ? 'Restart fleet' : 'Deploy fleet'} &nbsp; ↗</button>`);
+        if (!opening)
+            (0, dom_1.$)('passage-new').onclick = () => this.brief((0, passage_1.freshPassage)());
+        if (fresh)
+            (0, dom_1.$)('passage-resume').onclick = () => this.brief();
         for (const c of (0, passage_1.available)(s))
             (0, dom_1.$)('passage-' + c).onclick = () => {
                 const scroll = (0, dom_1.$)('modal').scrollTop;
@@ -95,7 +101,7 @@ class Passage {
     launch(start) {
         const { world, lead } = (0, passage_1.sail)(start);
         this.app.panels.close(false);
-        if (this.state.index === passage_1.legs.length && start.index === 0)
+        if (this.state.index > 0 && start.index === 0)
             this.state = (0, passage_1.freshPassage)();
         this.start = start;
         this.app.tour.active = { world, root: lead.root, review: new action_review_1.ActionReview(world, lead), vault: (0, aftermath_1.vaultPosition)(world), passage: true, start: this.app.tour.state };

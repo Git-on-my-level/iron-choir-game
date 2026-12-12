@@ -38,3 +38,13 @@ The five-mission checkpoint already encodes completion, fitting costs and wear. 
 - Reserve moving deck exits until the launch route clears. Check for obstructions before consuming stock. Keep ordinary collisions and manual helm authority.
 - The player requested a visible environmental hazard beyond a destructible belt. This supersedes the historical assumption of indefinite safety outside the rocks. Keep the old chart edge free of wall forces and damage. Anchor the gas beyond the initial belt. Apply wear to exposed material using the normal damage, breach and fracture phases. Targeting terrain never spends movement authority.
 - Offer a single-ship and a fleet test of the same new content. Extend the typed catalogs and projectile profiles, keep utility pairs physically separable, and support agent fitting through validated JSON. Use the same creation and simulation paths in the browser and Shipyard.
+
+## 2026-12-11 · Test the command and campaign loop before scaling
+
+David chose a compact command bar, automatic crew actions with one or two player-timed skills, and unusual combinations drafted during a run. Keep the wider buildout open until these are played.
+
+1. Give Ram a specific hostile lock and a visible cancel path. Use the existing collision model. Keep specialists one click away and offer the full row for comparison.
+2. Test assisted steering alongside classic controls. Aim the second skill along the bow or accelerate real deck launches. Cooldowns run on simulation ticks. A destroyed or unpowered subsystem can remove the action.
+3. Try one three-battle draft with composition, drive and mount changes. Preserve earlier campaigns and isolate the Passage checkpoint. Keep feedback on the player's device until they export it.
+
+See [comparison data and remaining questions](playtests/2026-12-11-command-deck.md). These are preview choices. The permanent command set, skill roster and long-run progression remain open.

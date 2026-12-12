@@ -1,0 +1,138 @@
+{
+  "build": {
+    "version": "0.18.0-preview.1",
+    "sourceHash": "c944959e73964d576699e71e542f9227e5e2fb7732d9cef9dcd7f290a1b90a39",
+    "artifactHash": "b0586677f4d733c58450017c0a0d0adbb8070c1a04742431b0fd50695e39c6c2"
+  },
+  "runtime": "v24.12.0",
+  "studyHash": "f868c1e81a17e4fee29b6a89ff0cd7fcce6aad01f2378446693689edb91f1b97",
+  "method": "Seed 42, unchanged trial fixtures. Orders measured after 5 s. Hold D at the helm, activate once at tick zero. Follow carrier deployments for 4 s.",
+  "orders": [
+    {
+      "kind": "ram",
+      "tick": 150,
+      "contactTick": 134,
+      "range": 62,
+      "angleToTarget": 14,
+      "speed": 340,
+      "shots": 0,
+      "integrity": [
+        58,
+        59
+      ]
+    },
+    {
+      "kind": "engage",
+      "tick": 150,
+      "contactTick": null,
+      "range": 693,
+      "angleToTarget": 0,
+      "speed": 7,
+      "shots": 4,
+      "integrity": [
+        99,
+        99
+      ]
+    },
+    {
+      "kind": "orbit",
+      "tick": 150,
+      "contactTick": null,
+      "range": 596,
+      "angleToTarget": 3,
+      "speed": 127,
+      "shots": 6,
+      "integrity": [
+        99,
+        100
+      ]
+    },
+    {
+      "kind": "broadside",
+      "tick": 150,
+      "contactTick": null,
+      "range": 672,
+      "angleToTarget": 86,
+      "speed": 8,
+      "shots": 4,
+      "integrity": [
+        99,
+        100
+      ]
+    }
+  ],
+  "helm": [
+    {
+      "hull": "fighter",
+      "ability": "none",
+      "tick": 30,
+      "speedAtOneSecond": 133,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "fighter",
+      "ability": "boost",
+      "tick": 30,
+      "speedAtOneSecond": 664,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "fighter",
+      "ability": "salvo",
+      "tick": 30,
+      "speedAtOneSecond": 133,
+      "salvoRounds": 2,
+      "launches": 0
+    },
+    {
+      "hull": "heavy",
+      "ability": "none",
+      "tick": 30,
+      "speedAtOneSecond": 63,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "heavy",
+      "ability": "boost",
+      "tick": 30,
+      "speedAtOneSecond": 315,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "heavy",
+      "ability": "salvo",
+      "tick": 30,
+      "speedAtOneSecond": 63,
+      "salvoRounds": 6,
+      "launches": 0
+    },
+    {
+      "hull": "carrier",
+      "ability": "none",
+      "tick": 120,
+      "speedAtOneSecond": 9,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "carrier",
+      "ability": "boost",
+      "tick": 120,
+      "speedAtOneSecond": 46,
+      "salvoRounds": 0,
+      "launches": 0
+    },
+    {
+      "hull": "carrier",
+      "ability": "scramble",
+      "tick": 120,
+      "speedAtOneSecond": 9,
+      "salvoRounds": 0,
+      "launches": 3
+    }
+  ]
+}

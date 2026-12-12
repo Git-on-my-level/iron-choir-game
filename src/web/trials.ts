@@ -65,7 +65,6 @@ export class Trials {
         const a=this.app;
         a.panels.close(false);
         a.loadScenario(trialConfig(id),false);
-        this.current=id;
         document.body.classList.remove('clean-view');
         document.body.classList.add('testing-course');
         const s=a.world.ships.find(x=>x.team===0&&(id!=='carrier'||x.cap.hangars))!;
@@ -77,6 +76,8 @@ export class Trials {
         const actions=isCommand(id)?moves:pilots;
         this.strip.innerHTML='<span id="trial-reading"></span>'+actions.map(x=>'<button data-compare="'+x+'" aria-pressed="'+(id===x)+'" title="Restart as '+courses[x]+'">'+courses[x]+'</button>').join('');
         this.strip.querySelectorAll<HTMLButtonElement>('[data-compare]').forEach(b=>b.onclick=()=>this.start(b.dataset.compare as Course));
+        // Issuing the opening order also renders the HUD. Publish only a mounted course.
+        this.current=id;
         this.strip.classList.remove('hidden');
         a.renderUI(true);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0-preview.1 · Command Deck · 2026-12-11
+
+Added targeted Ram, compact fleet controls, a specialist tray and matched order comparisons. Assisted piloting adds two fitting-dependent actions, motion instruments and a Classic option. The Passage carries a draft and armor condition through three battles. Playtest notes stay local. See [trial evidence and decisions still open](docs/playtests/2026-12-11-command-deck.md).
+
 ## 0.17.0 · Drift · 2026-12-11
 
 Improved close pursuit, handling of damaged firing arcs, moving carrier launches and obstacle clearance. Added selectable, breakable rocks throughout the arena and a corrosive nebula beyond the belt. Added Breakwater, The Narrows, six editable hulls, three batteries, three paired utility suites, Foundry comparisons and [Shipyard](docs/SHIPYARD.md). See [paired trials and limitations](docs/playtests/2026-12-11-drift.md).

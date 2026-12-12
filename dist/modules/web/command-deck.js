@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.CommandDeck = exports.commandName = exports.orders = void 0;
+exports.CommandDeck = exports.orders = void 0;
 const dom_1 = require("./dom");
 const permissions_1 = require("../core/permissions");
 exports.orders = {
@@ -18,8 +18,9 @@ exports.orders = {
     push: { name: 'Push wreck', extra: true, hint: 'Select a wreck, then its destination. Requires a powered grapple.' },
     release: { name: 'Captain', hint: 'Return movement to the captain. Keep targeting and power orders.' }
 };
-const commandName = (k) => exports.orders[k].name;
-exports.commandName = commandName;
+function actionOf(i) {
+    return i?.mission?.kind === 'retreat' && i.note?.startsWith('Break contact') ? 'break' : i?.mission?.kind;
+}
 class CommandDeck {
     constructor(app) {
         this.app = app;
@@ -47,7 +48,6 @@ class CommandDeck {
             b.addEventListener('click', () => { this.hint(''); this.hide(); });
             bar.insertBefore(b, this.toggle);
         }
-        this.toggle.onclick = () => { this.tray.classList.contains('hidden') ? this.show() : this.hide(); };
         (0, dom_1.$)('layout-switch').onclick = () => this.layout(!this.expanded);
         (0, dom_1.$)('resume-captain').onclick = () => this.release();
         document.addEventListener('pointerdown', e => {
@@ -121,8 +121,8 @@ class CommandDeck {
         const armed = a.view.pending === 'ram';
         const picked = a.selected(), helm = picked.map(s => (0, permissions_1.winningIntent)(w, s, 'movement'));
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
-        const kind = assigned[0]?.mission?.kind;
-        const current = assigned.length === picked.length && assigned.every(i => i?.mission?.kind === kind) ? kind : undefined;
+        const kind = actionOf(assigned[0]);
+        const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
         for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
