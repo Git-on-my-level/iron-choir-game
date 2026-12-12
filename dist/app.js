@@ -4093,7 +4093,12 @@ function avoidTraffic(w, s, desired, candidates) {
         // Apply the same conservative size-only rule to observed tiny intruders.
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
-        if (o.body && s.cap.mass > o.body.cap.mass * 8 || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
+        // A drifting section of a different ship cannot obey right of way.
+        // Yield only for a real incoming trajectory. Our own fragments and
+        // harmless material drifting clear must not pin the parent in place.
+        const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
+            o.vx * n.x + o.vy * n.y < 0 && actual.x * n.x + actual.y * n.y > 1 && miss < safe;
+        if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
             if (Math.hypot(desired.x, desired.y) > 5) {
@@ -13975,7 +13980,12 @@ class Pilot {
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
         this.instruments(s, speed, course, track);
-        set('target', track ? `T · ${target ? track.id : 'Near'} · ${Math.round((0, math_1.dist)(s, track))} m · ${bearing(Math.atan2(track.y - s.y, track.x - s.x))}` : target ? 'T · Reacquire' : 'No fresh track');
+        if (this.app.tour.active?.voyage)
+            this.app.voyage.hud.batteries(s);
+        const range = track ? Math.round((0, math_1.dist)(s, track)) + ' m · ' + bearing(Math.atan2(track.y - s.y, track.x - s.x)) : '';
+        const caption = track && this.app.tour.active?.voyage ?
+            `T · ${target ? track.name : 'Nearest'}\n${range}` : track ? `T · ${target ? track.id : 'Near'} · ${range}` : '';
+        set('target', track ? caption : target ? 'T · Reacquire' : 'No fresh track');
     }
 }
 exports.Pilot = Pilot;
@@ -16079,6 +16089,85 @@ function chart(r, selected) {
 }
 
 },
+"web/voyage-battery":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.readBatteries = readBatteries;
+exports.paintBatteries = paintBatteries;
+const components_1 = require("../core/components");
+const content_1 = require("../core/content");
+const fire_control_1 = require("../core/fire-control");
+const math_1 = require("../core/math");
+// Show the condition of the player's actual guns. Loaded means ready for a
+// firing solution. The gunners still check the target, arc and intervening hull.
+function readBatteries(ship, time) {
+    const banks = new Map();
+    for (const p of ship.staticParts?.modules ?? ship.parts) {
+        if (!p.primary || p.hp <= 0 || !(0, content_1.isWeapon)(p.kind))
+            continue;
+        const stats = (0, fire_control_1.mountStats)(p), meters = Math.round(stats.range);
+        const key = p.kind + ':' + meters;
+        let bank = banks.get(key);
+        if (!bank) {
+            bank = { name: stats.label, meters, state: '', lamps: [] };
+            banks.set(key, bank);
+        }
+        if (!(0, components_1.systemEnabled)(p) || !p.connected || p.supplied < .03 || p.defenseCooling) {
+            bank.lamps.push({ state: 'offline', fill: 0 });
+        }
+        else if (p.cooldown > 0) {
+            const elapsed = Math.max(0, time - (p.lastShot ?? 0));
+            bank.lamps.push({ state: 'loading', fill: elapsed / (p.cooldown + elapsed) });
+        }
+        else if (stats.windup && p.fireWarmup && time - p.fireWarmup.lastValid <= math_1.DT * 1.6) {
+            bank.lamps.push({ state: 'charging', fill: (0, math_1.clamp)(p.fireWarmup.progress / stats.windup, 0, 1) });
+        }
+        else
+            bank.lamps.push({ state: 'loaded', fill: 1 });
+    }
+    const result = Array.from(banks.values());
+    for (const b of result) {
+        const loaded = b.lamps.filter(l => l.state === 'loaded').length;
+        const warm = Math.max(0, ...b.lamps.map(l => l.state === 'charging' ? l.fill : 0));
+        b.state = warm ? 'Charge ' + Math.floor(warm * 100) + '%' : loaded ? loaded + ' loaded' :
+            b.lamps.some(l => l.state === 'loading') ? 'Reloading' : 'Offline';
+    }
+    return result;
+}
+/** One lamp per primary mount. Only rebuild the rows when a bank changes. */
+function paintBatteries(node, banks) {
+    while (node.children.length > banks.length)
+        node.lastElementChild.remove();
+    banks.forEach((b, i) => {
+        let row = node.children[i];
+        if (!row) {
+            row = document.createElement('div');
+            row.innerHTML = '<div><span></span><strong></strong></div><div><i></i><small></small></div>';
+            node.append(row);
+        }
+        const name = row.querySelector('span'), reach = row.querySelector('strong'), status = row.querySelector('small');
+        if (name.textContent !== b.name)
+            name.textContent = b.name;
+        const label = b.meters + ' m';
+        if (reach.textContent !== label)
+            reach.textContent = label;
+        if (status.textContent !== b.state)
+            status.textContent = b.state;
+        const lamps = row.querySelector('i');
+        while (lamps.children.length > b.lamps.length)
+            lamps.lastElementChild.remove();
+        b.lamps.forEach((l, j) => {
+            const bulb = lamps.children[j] ?? lamps.appendChild(document.createElement('em'));
+            if (bulb.className !== l.state)
+                bulb.className = l.state;
+            const fill = Math.round(l.fill * 100) + '%';
+            if (bulb.style.getPropertyValue('--fill') !== fill)
+                bulb.style.setProperty('--fill', fill);
+        });
+    });
+}
+
+},
 "web/voyage-diagrams":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -16285,6 +16374,7 @@ const voyage_encounters_1 = require("../core/voyage-encounters");
 const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
+const voyage_battery_1 = require("./voyage-battery");
 function write(node, value) {
     if (node.textContent !== value)
         node.textContent = value;
@@ -16375,6 +16465,7 @@ class VoyageHud {
               <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
               <div class="v-gauge"><i id="voyage-shield"></i></div>
               <small id="voyage-capability"></small>
+              <section id="voyage-banks" aria-label="Automatic batteries"></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -16414,6 +16505,7 @@ class VoyageHud {
         if (!this.brief)
             return;
         this.brief = undefined;
+        this.guns = undefined;
         this.following = this.aim = undefined;
         this.sampled = -1;
         this.rows.clear();
@@ -16624,6 +16716,18 @@ class VoyageHud {
         const status = (0, dom_1.$)('voyage-capability');
         write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
         status.title = ship.flight?.reason ?? '';
+        this.batteries(ship);
+    }
+    // The normal roster refresh is slower than a short windup. Sample with
+    // the helm, including a player salvo fired while the clock is paused.
+    batteries(ship) {
+        if (!this.brief || this.app.modalOpen)
+            return;
+        const { tick, time } = this.app.world, salvo = ship.abilityReady?.salvo;
+        if (this.guns?.ship === ship && this.guns.tick === tick && this.guns.salvo === salvo)
+            return;
+        this.guns = { ship, tick, salvo };
+        (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
     }
     roster(fleet) {
         this.cameraState();
@@ -16680,6 +16784,7 @@ exports.act = act;
 const go = (key, label, extra = '') => (0, exports.act)(key, label + exports.arrow, 'ic-main', extra);
 const muted = (label) => `<small>${label}</small>`;
 const active = (yes) => `aria-pressed="${yes}"`;
+const spareLock = (r) => r.scrap < voyage_1.spareCost ? `disabled title="Requires ${voyage_1.spareCost} scrap"` : '';
 const links = (names) => names.map(dom_1.esc).join(' &middot; ');
 const artAt = (depth) => ['wake', 'glass', 'throat'][Math.min(2, Math.floor(depth / 3))];
 exports.artAt = artAt;
@@ -16793,7 +16898,7 @@ function plans(r, index, yard) {
     const condition = u?.recruit ? 100 : r.armor[compare ? 0 : index];
     const heading = compare ? 'Compare fittings' : r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans';
     const back = yard ? 'Second pick' : compare ? 'Salvage' : 'Chart';
-    const submit = u ? go((yard ? 'buy:' : 'take:') + u.id, (yard ? 'Buy ' : 'Take ') + (0, dom_1.esc)(u.name) + (yard ? ' · ' + voyage_1.spareCost + ' scrap' : '')) :
+    const submit = u ? go((yard ? 'buy:' : 'take:') + u.id, (yard ? 'Buy ' : 'Take ') + (0, dom_1.esc)(u.name) + (yard ? ' · ' + voyage_1.spareCost + ' scrap' : ''), yard ? spareLock(r) : '') :
         !compare && index ? go('lead:' + index, 'Promote ' + (0, dom_1.esc)(b.name)) : '';
     return `<div class="ic-wrap ic-hangar ic-plans">
         <div class="ic-spread"><h2>${heading}</h2>${resources(r)}</div>
@@ -16866,7 +16971,7 @@ function route(r, fork, shape) {
       <div class="ic-ready">
         <div class="ic-mast">${note(r.mode === 'pilot' ? 'Your ship' : 'Your fleet')}
          ${r.mode === 'admiral' ? `<div class="ic-formation">${Object.keys(voyage_1.formations).map(f => (0, exports.act)('formation:' + f, f, 'ic-chip', active(f === shape) + ` title="${voyage_1.formations[f]}"`)).join('')}</div>` : ''}
-         ${r.spares.length ? (0, exports.act)('yard', (0, voyage_art_1.icon)('scrap') + 'Second pick · ' + voyage_1.spareCost + ' scrap', 'ic-chip ic-yard', r.scrap < voyage_1.spareCost ? 'disabled title="Earn more scrap to take a second item on a future jump."' : 'title="Pick another item before leaving this wreck."') : ''}
+         ${r.spares.length ? (0, exports.act)('yard', (0, voyage_art_1.icon)('scrap') + 'Second pick · ' + voyage_1.spareCost + ' scrap', 'ic-chip ic-yard', spareLock(r) || 'title="Pick another item before leaving this wreck."') : ''}
          ${(0, exports.act)('plans', r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans', 'ic-plain')}
          ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'Controls', 'ic-plain')}</div>
          ${berth(r)}
@@ -16882,7 +16987,7 @@ function changes(r, u) {
     return `<span class="ic-change">${delta.map(k => `<span>${k[0].toUpperCase() + k.slice(1)} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
 }
 function rewardCards(r, visible, buy) {
-    return `<div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="${buy ? 'buy' : 'take'}:${u.id}" ${buy && r.scrap < voyage_1.spareCost ? 'disabled' : ''}>
+    return `<div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="${buy ? 'buy' : 'take'}:${u.id}" ${buy ? spareLock(r) : ''}>
         <span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)} ${note((u.rare ? 'Alien &nbsp; / &nbsp; ' : '') + u.group)}</span>
         <strong>${(0, dom_1.esc)(u.name)}</strong>
         <span class="ic-sub">${(0, dom_1.esc)(u.summary)}</span>
@@ -17685,7 +17790,7 @@ function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Coast when you release thrust. Line up the bow with the lead circle for a heavy salvo. Check for rocks in the way.</p>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Check reach on the right. Each bar shows one gun reloading or charging. Line up the bow with the lead circle for a heavy salvo. Release thrust to coast.</p>
         <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>

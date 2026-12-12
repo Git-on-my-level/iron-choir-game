@@ -165,6 +165,33 @@ jobs:
         with:
           name: specialists-${{ matrix.pilot }}
           path: specialists/
+  batteries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [kite, flint, votive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fly the earned ships by the range and charge shown on their instruments
+        env:
+          PILOT: ${{ matrix.pilot }}
+        run: |
+          mkdir -p batteries
+          node scripts/voyage-helm-study.cjs --archive --battery --starter "$PILOT" --seeds 13,128 --strategy mix > "batteries/keys-$PILOT-mix.json"
+          for route in safe brave
+          do
+            node scripts/voyage-helm-study.cjs --archive --battery --starter "$PILOT" --seeds 42,7104,4488 --strategy "$route" > "batteries/keys-$PILOT-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: batteries-${{ matrix.pilot }}
+          path: batteries/
   replay:
     runs-on: ubuntu-24.04
     needs: study

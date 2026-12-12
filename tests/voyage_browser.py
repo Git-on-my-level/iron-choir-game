@@ -192,6 +192,12 @@ def run(page, log):
     resized_capture("05b-embed-pilot", 960, 540)
     resized_capture("05c-window-pilot", 1246, 975)
     check(find("#helm-lead").is_visible(), "Missing first-salvo lead indicator")
+    check(find("#voyage-banks em").count() == 4 and "770 m" in find("#voyage-banks").inner_text()
+          and find("#voyage-banks .loaded").count() ==
+          js("ironChoir.world.ships[0].parts.filter(p=>p.primary&&!p.cooldown).length"),
+          "Tern did not report the reach and readiness of all four rails")
+    key("t")
+    check("Rustjack" in find("#helm-target").inner_text(), "Selected contact has no name")
     key("p")
     check(js("ironChoir.app.view.hero") == "b1" and not find("#helm-return").is_visible(),
           "Pilot escaped to fleet command")
@@ -206,6 +212,7 @@ def run(page, log):
         return w.tick===0 && s.abilityReady.boost>0 && s.abilityReady.salvo>0 &&
             w.projectiles.some(p=>p.source===s.id && p.salvo);
     }"""), "Tern failed to activate both skills at pause")
+    check(find("#voyage-banks .loading").count() == 4, "Auxiliary recoil not reflected in ordinary reloads")
     page.keyboard.down("w")
     key("Space")
     advance(160)
@@ -339,6 +346,29 @@ def run(page, log):
     action("retry")
     check(find(".ic-route").is_visible() and not profile()["runs"]["admiral"]["orders"],
           "Retry did not create a fresh route")
+    # The high-risk opening pays two scrap. Seed one damaged escort in this
+    # assisted UI fixture so a repair can use up the budget in the yard.
+    click('#ic .ic-fork[data-fork="1"]')
+    action("launch")
+    js("""() => {
+        const d=ironChoir.app.tour.active.voyage;
+        const escort=d.world.ships.find(s=>s.root===d.roots[1]);
+        for (const part of escort.parts) if (part.kind==='armor') part.hp*=.7;
+    }""")
+    assisted_result(0)
+    action(find(".ic-card").first.get_attribute("data-action"))
+    action("yard")
+    check(find(".ic-card").first.is_enabled(), "Affordable second pick missing")
+    action("repair:1")
+    after_repair = profile()
+    check(find(".ic-card").first.is_disabled(), "Repair left a paid pick enabled")
+    action("plans")
+    capture("16b-assisted-yard-repair")
+    check(find(".ic-plans .ic-main").is_disabled(), "Comparison can buy with insufficient scrap")
+    key("Enter")
+    key("Escape")
+    key("Escape")
+    check(profile() == after_repair and find(".ic-yard").is_disabled(), "Preview overspent scrap")
     action("home")
     action("archive")
     action("tab:log")

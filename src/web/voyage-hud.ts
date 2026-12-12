@@ -6,6 +6,7 @@ import {trackForRoot} from '../core/observation';
 import type {GameApp} from './main';
 import {$, clock, esc} from './dom';
 import {pilotTracks} from './pilot';
+import {readBatteries,paintBatteries} from './voyage-battery';
 
 interface Brief extends Encounter {
     mode:'pilot'|'admiral';
@@ -55,6 +56,7 @@ export class VoyageHud {
     private following?:Camera;
     private aim?:Camera;
     private sampled=-1;
+    private guns?:{ship:Ship;tick:number;salvo?:number};
 
     constructor(private app:GameApp,private onMenu:()=>void) {}
 
@@ -103,6 +105,7 @@ export class VoyageHud {
               <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
               <div class="v-gauge"><i id="voyage-shield"></i></div>
               <small id="voyage-capability"></small>
+              <section id="voyage-banks" aria-label="Automatic batteries"></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -136,6 +139,7 @@ export class VoyageHud {
     end() {
         if(!this.brief)return;
         this.brief=undefined;
+        this.guns=undefined;
         this.following=this.aim=undefined;this.sampled=-1;
         this.rows.clear();
         document.getElementById('voyage-hud')?.remove();
@@ -326,6 +330,17 @@ export class VoyageHud {
         const status=$('voyage-capability');
         write(status,flightLine(ship)??(capability(ship)+(cap.armed?' · Auto fire':'')));
         status.title=ship.flight?.reason??'';
+        this.batteries(ship);
+    }
+
+    // The normal roster refresh is slower than a short windup. Sample with
+    // the helm, including a player salvo fired while the clock is paused.
+    batteries(ship:Ship) {
+        if(!this.brief||this.app.modalOpen)return;
+        const {tick,time}=this.app.world,salvo=ship.abilityReady?.salvo;
+        if(this.guns?.ship===ship&&this.guns.tick===tick&&this.guns.salvo===salvo)return;
+        this.guns={ship,tick,salvo};
+        paintBatteries($('voyage-banks'),readBatteries(ship,time));
     }
 
     private roster(fleet:Ship[]) {

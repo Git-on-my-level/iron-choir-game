@@ -90,6 +90,20 @@ test('A clear lane preserves pursuit while real plating, held escorts and moment
     s.vx=130;
     assert(approach()<60);
 });
+test('An escort dodges an overtaking loose plate that cannot yield, then resumes its course',()=>{
+    const {s,w}=pair('crescent');
+    const fragment=makeShip(blueprint('needle'),'b2',0,-380,0);
+    s.vx=150;
+    fragment.cap.mass=4;fragment.cap.acceleration=0;fragment.vx=236;
+    const steer=()=>avoidTraffic(w,s,{x:150,y:0},[fragment]).velocity;
+    assert(Math.abs(steer().y)>1);
+    fragment.cap.acceleration=80;
+    assert.deepEqual(steer(),{x:150,y:0});
+    fragment.cap.acceleration=0;fragment.vx=100;
+    assert.deepEqual(steer(),{x:150,y:0});
+    fragment.vx=236;fragment.root=s.root;
+    assert.deepEqual(steer(),{x:150,y:0});
+});
 test('Small reported debris cannot pin a contact attack, while a large wreck still blocks',()=>{
     const {w,s}=pair('myriarch');
     const report=contactsForShip(w,s)[0];

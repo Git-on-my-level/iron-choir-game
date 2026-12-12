@@ -34,6 +34,8 @@ The two independent Chromium contexts for each seat must agree on the battle mea
 
 For a balance pass, keep losses and incomplete trials. Compare identical seeds and policies across builds. `--strategy safe`, `brave` and `mix` change the route, the signal policy and the yard. `--archive` supplies a complete collection as a starting fixture. `--direct` adds deliberate group orders to Admiral. `--skirmish` in the held-key study crosses the line of fire and preserves the original battery and deck. The control scripts use the same player commands as the game. Post-battle diagnostics include readings that never feed the controls. Report combat time separately from elapsed human play time.
 
+The additional `--battery` trials repeat those eight routes per earned Pilot ship. They use the shorter bank's reach, the salvo lead and the gun charge shown in the cockpit. They keep the original battery and utility and avoid swapping a fusion plant for a pulse bank. These policies change several choices together. They test viable ways to play a ship and cannot isolate the effect of a single fitting.
+
 See [the measured release runs](playtests/2026-12-11-returning-call.md) and [publishing instructions](PUBLISHING.md).
 
 ## Command Deck

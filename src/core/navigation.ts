@@ -159,7 +159,12 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         // Apply the same conservative size-only rule to observed tiny intruders.
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
-        if(o.body&&s.cap.mass>o.body.cap.mass*8||o.observedRadius!==undefined&&s.radius>o.observedRadius*6){
+        // A drifting section of a different ship cannot obey right of way.
+        // Yield only for a real incoming trajectory. Our own fragments and
+        // harmless material drifting clear must not pin the parent in place.
+        const incomingWreck=o.body&&o.body.root!==s.root&&o.body.cap.acceleration<.1&&
+            o.vx*n.x+o.vy*n.y<0&&actual.x*n.x+actual.y*n.y>1&&miss<safe;
+        if(rightOfWay&&!incomingWreck||o.observedRadius!==undefined&&s.radius>o.observedRadius*6){
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
             if(Math.hypot(desired.x,desired.y)>5){const toward=velocity.x*n.x+velocity.y*n.y;if(toward>0){velocity.x-=n.x*toward*threat;velocity.y-=n.y*toward*threat;}}

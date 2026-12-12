@@ -15,6 +15,7 @@ export const act=(key:string,label:string,style='',extra='')=>`<button type="but
 const go=(key:string,label:string,extra='')=>act(key,label+arrow,'ic-main',extra);
 const muted=(label:string)=>`<small>${label}</small>`;
 const active=(yes:boolean)=>`aria-pressed="${yes}"`;
+const spareLock=(r:Run)=>r.scrap<spareCost?`disabled title="Requires ${spareCost} scrap"`:'';
 const links=(names:string[])=>names.map(esc).join(' &middot; ');
 export const artAt=(depth:number)=>['wake','glass','throat'][Math.min(2,Math.floor(depth/3))];
 const actions=(sound:boolean)=>`<div class="ic-utilities">
@@ -135,7 +136,7 @@ export function plans(r:Run,index:number,yard:boolean){
     const condition=u?.recruit?100:r.armor[compare?0:index];
     const heading=compare?'Compare fittings':r.mode==='pilot'?'Ship plans':'Fleet plans';
     const back=yard?'Second pick':compare?'Salvage':'Chart';
-    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':'Take ')+esc(u.name)+(yard?' · '+spareCost+' scrap':'')):
+    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':'Take ')+esc(u.name)+(yard?' · '+spareCost+' scrap':''),yard?spareLock(r):''):
         !compare&&index?go('lead:'+index,'Promote '+esc(b.name)):'';
     return `<div class="ic-wrap ic-hangar ic-plans">
         <div class="ic-spread"><h2>${heading}</h2>${resources(r)}</div>
@@ -211,7 +212,7 @@ export function route(r:Run,fork:number,shape:Formation){
         <div class="ic-mast">${note(r.mode==='pilot'?'Your ship':'Your fleet')}
          ${r.mode==='admiral'?`<div class="ic-formation">${(Object.keys(formations) as Formation[]).map(f=>act('formation:'+f,f,'ic-chip',active(f===shape)+` title="${formations[f]}"`)).join('')}</div>`:''}
          ${r.spares.length?act('yard',icon('scrap')+'Second pick · '+spareCost+' scrap','ic-chip ic-yard',
-            r.scrap<spareCost?'disabled title="Earn more scrap to take a second item on a future jump."':'title="Pick another item before leaving this wreck."'):''}
+            spareLock(r)||'title="Pick another item before leaving this wreck."'):''}
          ${act('plans',r.mode==='pilot'?'Ship plans':'Fleet plans','ic-plain')}
          ${act('guide',icon('help')+'Controls','ic-plain')}</div>
          ${berth(r)}
@@ -228,7 +229,7 @@ function changes(r:Run,u:Upgrade){
 }
 
 function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
-    return `<div class="ic-cards">${visible.map(u=>`<button class="ic-card ${u.rare?'ic-rare':''}" data-action="${buy?'buy':'take'}:${u.id}" ${buy&&r.scrap<spareCost?'disabled':''}>
+    return `<div class="ic-cards">${visible.map(u=>`<button class="ic-card ${u.rare?'ic-rare':''}" data-action="${buy?'buy':'take'}:${u.id}" ${buy?spareLock(r):''}>
         <span class="ic-card-cap">${icon(u.group)} ${note((u.rare?'Alien &nbsp; / &nbsp; ':'')+u.group)}</span>
         <strong>${esc(u.name)}</strong>
         <span class="ic-sub">${esc(u.summary)}</span>

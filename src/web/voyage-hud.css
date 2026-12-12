@@ -206,3 +206,20 @@ body.voyage-battle {
     .voyage-battle .bottom-dock {flex-wrap:wrap;justify-content:center}
     .voyage-battle.piloting .bottom-dock {flex-wrap:nowrap}
 }
+
+/* Keep the ordinary gunners visible while the two active skills recharge. */
+.voyage-battle.piloting #helm-target {white-space:pre-line;line-height:1.3;text-align:right}
+#voyage-banks>div {margin-top:10px;border-top:1px solid var(--v-rule);padding-top:7px}
+#voyage-banks>div>div {display:flex;justify-content:space-between;align-items:center;gap:10px}
+#voyage-banks>div>div+div {margin-top:4px}
+#voyage-banks span {font-size:13px;color:#dbe3e6}
+#voyage-banks strong {font:12px var(--mono);color:#e5cc9a;white-space:nowrap}
+#voyage-banks i {display:flex;flex:1;gap:3px}
+#voyage-banks em {flex:1;height:4px;background:linear-gradient(to right,var(--pulse) var(--fill),#405369 var(--fill));--pulse:#89e1db}
+#voyage-banks .offline {background:#9a5550}
+#voyage-banks .loading {--pulse:#acc7dc}
+#voyage-banks .charging {--pulse:#ffd28a}
+@media(max-height:620px){
+    #voyage-banks>div {padding-top:4px;margin-top:6px}
+    #voyage-banks>div>div+div {margin-top:2px}
+}

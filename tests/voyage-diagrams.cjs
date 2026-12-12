@@ -72,4 +72,27 @@ test('A preview shows the exact ship the selected pick will build and never chan
         }
     }
 });
+test('Repairing in the yard locks spending in both the cards and their comparison views',()=>{
+    const {plans,yard,route}=require('../dist/modules/web/voyage-pages');
+    const {freshProfile,startRun,readRun,command,offers,spares}=require('../dist/modules/core/voyage');
+    let p=startRun(freshProfile(),'watch',42);
+    const run=()=>readRun(p,'admiral');
+    const act=order=>{p=command(p,'admiral',order);};
+    act({type:'launch',fork:1,formation:'spear'});
+    act({type:'result',ticks:100,plates:[100,70,100],cause:'clear'});
+    act({type:'draft',id:offers(run())[0].id});
+    assert.equal(run().scrap,3);
+    assert.doesNotMatch(plans(run(),1,true),/data-action="buy:[^"]+"[^>]*disabled/);
+    act({type:'repair',index:1});
+    const r=run();
+    assert.equal(r.scrap,1);
+    assert.match(route(r,0,'line'),/data-action="yard"[^>]*disabled/);
+    const spare=spares(r);
+    assert(spare.length>0);
+    assert.equal(yard(r).match(/data-action="buy:[^"]+"[^>]*disabled/g).length,spare.length);
+    for(const [i,u] of spare.entries()){
+        assert.match(plans(r,i+1,true),/data-action="buy:[^"]+"[^>]*disabled/);
+        assert.throws(()=>act({type:'buy',id:u.id}));
+    }
+});
 done();

@@ -96,3 +96,9 @@ A short description can hide the cost of changing a reactor, losing a shield or 
 ## 2026-12-11 · Give forked bows a reserve firing line
 
 The [specialist trial](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48924645372) exposed ships losing every gun while still able to steer. On an axial fork the shipyard placed two adjacent mounts on each exposed tip. Move the second pair to the rear of the open channel. The spars now shield this pair and limit its angle of fire. The same placement applies to both teams and custom ships. A regression severs both tip batteries and fires the surviving pair, then checks that a spar blocks oblique fire. Report the loss of the last working weapon separately in the voyage log. A captain ordered to ram can still pose a threat.
+
+## 2026-12-11 · Show the effective reach of a mixed ship
+
+Votive has a long-range pair of siege guns and a much shorter pair of beams. Fighting at one advertised range left the other pair idle. Show the installed banks on the helm, with individual lamps for loading, winding up and power loss. A loaded gun still needs an open firing lane. The display only reads the ship's own systems and the pilot's current report.
+
+The fork change also altered the fight in [Twelve Little Suns](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48925753491). At tick 496 a loose section of Knife 1 overtook Knife 3 from behind. The escort expected the lighter craft to yield, even after it lost propulsion. Reuse the predicted avoidance maneuver for incoming disabled hulls of a different ship. Keep the existing response for mobile escorts and pieces of the captain's own hull. The original zero-damage regression and collision model stay in place.

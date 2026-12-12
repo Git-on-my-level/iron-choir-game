@@ -322,7 +322,12 @@ class Pilot {
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
         this.instruments(s, speed, course, track);
-        set('target', track ? `T · ${target ? track.id : 'Near'} · ${Math.round((0, math_1.dist)(s, track))} m · ${bearing(Math.atan2(track.y - s.y, track.x - s.x))}` : target ? 'T · Reacquire' : 'No fresh track');
+        if (this.app.tour.active?.voyage)
+            this.app.voyage.hud.batteries(s);
+        const range = track ? Math.round((0, math_1.dist)(s, track)) + ' m · ' + bearing(Math.atan2(track.y - s.y, track.x - s.x)) : '';
+        const caption = track && this.app.tour.active?.voyage ?
+            `T · ${target ? track.name : 'Nearest'}\n${range}` : track ? `T · ${target ? track.id : 'Near'} · ${range}` : '';
+        set('target', track ? caption : target ? 'T · Reacquire' : 'No fresh track');
     }
 }
 exports.Pilot = Pilot;

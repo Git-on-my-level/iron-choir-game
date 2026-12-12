@@ -6,6 +6,7 @@ const voyage_encounters_1 = require("../core/voyage-encounters");
 const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
+const voyage_battery_1 = require("./voyage-battery");
 function write(node, value) {
     if (node.textContent !== value)
         node.textContent = value;
@@ -96,6 +97,7 @@ class VoyageHud {
               <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
               <div class="v-gauge"><i id="voyage-shield"></i></div>
               <small id="voyage-capability"></small>
+              <section id="voyage-banks" aria-label="Automatic batteries"></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -135,6 +137,7 @@ class VoyageHud {
         if (!this.brief)
             return;
         this.brief = undefined;
+        this.guns = undefined;
         this.following = this.aim = undefined;
         this.sampled = -1;
         this.rows.clear();
@@ -345,6 +348,18 @@ class VoyageHud {
         const status = (0, dom_1.$)('voyage-capability');
         write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
         status.title = ship.flight?.reason ?? '';
+        this.batteries(ship);
+    }
+    // The normal roster refresh is slower than a short windup. Sample with
+    // the helm, including a player salvo fired while the clock is paused.
+    batteries(ship) {
+        if (!this.brief || this.app.modalOpen)
+            return;
+        const { tick, time } = this.app.world, salvo = ship.abilityReady?.salvo;
+        if (this.guns?.ship === ship && this.guns.tick === tick && this.guns.salvo === salvo)
+            return;
+        this.guns = { ship, tick, salvo };
+        (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
     }
     roster(fleet) {
         this.cameraState();
