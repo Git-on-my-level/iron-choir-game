@@ -8,6 +8,7 @@ exports.readRun = readRun;
 exports.command = command;
 exports.parseProfile = parseProfile;
 exports.sail = sail;
+exports.commandSection = commandSection;
 exports.endTick = endTick;
 exports.receipt = receipt;
 /** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
@@ -360,30 +361,47 @@ function sail(r) {
     (0, observation_1.refreshSensors)(world);
     return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
 }
-function viable(world, root) {
-    return world.ships.find(s => s.root === root && !s.neutral && s.team === 0 &&
-        (s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0) &&
-        (s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0));
+// A ship can split along the bus with the reactor in the smaller section.
+// Keep one command and one repair bill per original ship. Stay aboard the
+// main body until it goes dark, then follow the largest working section.
+function commandSection(world, root) {
+    let survivor;
+    for (const s of world.ships) {
+        if (s.root !== root || s.neutral || s.team !== 0 || s.sortie || !s.parts.length)
+            continue;
+        if (!(s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0))
+            continue;
+        if (!(s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0))
+            continue;
+        if (s.id === root)
+            return s;
+        if (!survivor || s.cap.mass > survivor.cap.mass)
+            survivor = s;
+    }
+    return survivor;
 }
 function endTick(d) {
     const w = d.world;
     (0, voyage_encounters_1.finishEncounter)(w, d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
-    if (!d.roots.some(id => viable(w, id))) {
-        if (!w.ended || w.winner === 0)
-            (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
-        w.ended = true;
-        w.winner = 1;
-        if (w.objective)
-            w.objective.outcome = 'failure';
+    for (const id of d.roots) {
+        const survivor = commandSection(w, id);
+        if (survivor)
+            return survivor;
     }
+    if (!w.ended || w.winner === 0)
+        (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
+    w.ended = true;
+    w.winner = 1;
+    if (w.objective)
+        w.objective.outcome = 'failure';
 }
 function receipt(d) {
     const w = d.world;
     if (!w.ended || !w.tick)
         throw Error('Battle in progress.');
     const plates = d.roots.map((id, i) => {
-        if (!viable(w, id))
+        if (!commandSection(w, id))
             return 0;
         if (!d.plates[i])
             return 100;

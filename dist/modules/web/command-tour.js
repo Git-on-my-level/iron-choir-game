@@ -193,8 +193,11 @@ class CommandTour {
                 a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
             const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
-            if (a.voyage)
-                (0, voyage_1.endTick)(a.voyage);
+            if (a.voyage) {
+                const ship = (0, voyage_1.endTick)(a.voyage);
+                if (ship && !a.world.ended && a.voyage.mode === 'pilot' && this.app.view.hero && this.app.view.hero !== ship.id)
+                    this.app.pilot.transfer(ship);
+            }
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;

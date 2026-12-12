@@ -169,7 +169,11 @@ export class CommandTour {
             if(a.world.objective?.kind==='extract')a.vault=vaultPosition(a.world)??a.vault;
             const before=a.world.objective?.kind;
             step(a.world);
-            if(a.voyage)endTick(a.voyage);
+            if(a.voyage){
+                const ship=endTick(a.voyage);
+                if(ship&&!a.world.ended&&a.voyage.mode==='pilot'&&this.app.view.hero&&this.app.view.hero!==ship.id)
+                    this.app.pilot.transfer(ship);
+            }
             a.review.sample(a.world);
             if(before==='control' && a.world.objective?.kind==='rendezvous'){
                 a.world.paused=true;

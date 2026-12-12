@@ -1,4 +1,4 @@
-import type {Deployment} from '../core/voyage';
+import {commandSection,type Deployment} from '../core/voyage';
 import type {Ship, Vec} from '../core/types';
 import {clamp, dist} from '../core/math';
 import {Encounter,guardianIntegrity,patrolDisabled} from '../core/voyage-encounters';
@@ -57,6 +57,7 @@ export class VoyageHud {
     private aim?:Camera;
     private sampled=-1;
     private guns?:{ship:Ship;tick:number;salvo?:number};
+    private opening?:{width:number;height:number};
 
     constructor(private app:GameApp,private onMenu:()=>void) {}
 
@@ -140,6 +141,7 @@ export class VoyageHud {
         if(!this.brief)return;
         this.brief=undefined;
         this.guns=undefined;
+        this.opening=undefined;
         this.following=this.aim=undefined;this.sampled=-1;
         this.rows.clear();
         document.getElementById('voyage-hud')?.remove();
@@ -151,10 +153,8 @@ export class VoyageHud {
     // geometry and fresh sensor tracks are the only nonfriendly positions here.
     private extent(d:Deployment):Camera|undefined {
         const {renderer}=this.app,w=d.world;
-        const points=w.ships.filter(s=>s.team===0&&!s.neutral&&s.parts.length&&
-            (d.roots.includes(s.id)||s.id===w.objective?.targetRoot)&&
-            (s.cap.acceleration||s.cap.armed||s.cap.hangars||s.id===w.objective?.targetRoot))
-            .map(s=>({x:s.x,y:s.y,r:s.radius}));
+        const points=[...d.roots.map(id=>commandSection(w,id)),this.payload()]
+            .filter((s):s is Ship=>!!s).map(s=>({x:s.x,y:s.y,r:s.radius}));
         const mark=d.site.target&&trackForRoot(w.contacts[0].values(),'r1',w.time);
         for(const t of w.contacts[0].values())if(!t.neutral&&t.team===1&&w.time-t.seen<=.5&&
             (t.assessment!=='unarmed'||t===mark))
@@ -176,6 +176,8 @@ export class VoyageHud {
         Object.assign(this.app.view,target);
         this.following=d.mode==='admiral'&&!this.app.view.reducedMotion?target:undefined;
         this.aim=target;this.sampled=d.world.tick;
+        const {width,height}=this.app.renderer;
+        this.opening=d.mode==='admiral'&&d.world.tick===0?{width,height}:undefined;
         this.cameraState();
     }
 
@@ -191,6 +193,12 @@ export class VoyageHud {
     track(dt:number){
         const old=this.following,a=this.app,d=a.tour.active?.voyage;
         const {view:v,world:w}=a;
+        if(d&&this.opening&&this.aim){
+            if(w.tick||v.drag||v.zoom!==this.aim.zoom||v.x!==this.aim.x||v.y!==this.aim.y)this.opening=undefined;
+            else if(this.opening.width!==a.renderer.width||this.opening.height!==a.renderer.height){
+                this.frame(d);return;
+            }
+        }
         if(!old||!d||v.hero||w.ended||a.modalOpen)return;
         if(v.reducedMotion||old.x!==v.x||old.y!==v.y||old.zoom!==v.zoom){
             this.following=undefined;this.cameraState();return;
@@ -209,9 +217,8 @@ export class VoyageHud {
     }
 
     private fleet() {
-        // The main body keeps its id after a split. Never grant a sister fragment
-        // or an allied mission transport a second slot on the command roster.
-        return this.app.world.ships.filter(s=>s.team===0&&!s.neutral&&s.parts.length&&s.id===s.root&&this.rows.has(s.root));
+        return Array.from(this.rows.keys(),id=>commandSection(this.app.world,id))
+            .filter((s):s is Ship=>!!s);
     }
 
     private payload() {

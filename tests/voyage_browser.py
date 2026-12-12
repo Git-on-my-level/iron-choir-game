@@ -77,6 +77,16 @@ def run(page, log):
         before = page.viewport_size
         page.set_viewport_size({"width":width, "height":height})
         capture(name)
+        if "pilot" in name or "admiral" in name:
+            framed = js("""() => {
+                const {app,world:w}=ironChoir, r=app.renderer;
+                const ships=w.ships.filter(s=>s.team===0||s.id==='r1');
+                return ships.every(s=>{
+                    const p=r.toScreen(s.x,s.y);
+                    return p.x>0&&p.x<r.width&&p.y>0&&p.y<r.height;
+                });
+            }""")
+            check(framed, "Opening resize hid a ship or target in " + name)
         page.set_viewport_size(before)
         advance(48)
 
@@ -234,6 +244,28 @@ def run(page, log):
     action("resume")
     advance(96)
     check(js("ironChoir.world.tick") > tick, "Resume did not restore running time")
+    # Controlled damage before abandoning this copy of the battle. The ordinary
+    # structure pass handles the split. Neither this nor the yard fixture below
+    # contributes to natural outcomes in the separate replay and live tests.
+    key("Space")
+    log["splitHelm"] = js("""() => {
+        const {app,world:w}=ironChoir, main=w.ships[0];
+        const cd=main.abilityReady.salvo;
+        for(const part of main.parts)if(part.x===0)part.hp=0;
+        main.dirty=true;
+        ironChoir.step(1);
+        const first=app.view.hero;
+        for(const part of main.parts)if(part.kind==='engine')part.hp=0;
+        main.dirty=true;
+        ironChoir.step(2);
+        const ship=w.ships.find(s=>s.id===app.view.hero);
+        return {first,hero:ship?.id,root:ship?.root,retained:ship?.abilityReady?.salvo===cd,
+                direct:ship?.intents.some(i=>i.actor==='player'&&i.manual)};
+    }""")
+    split = log["splitHelm"]
+    check(split["first"] == split["root"] == "b1" and split["hero"] != "b1"
+          and split["direct"] and split["retained"], f"Lost helm after split {split}")
+    capture("06b-assisted-split")
     reload_menu()
     action("continue:pilot")
     check(deployment() == first, "Continue changed the deployed encounter")

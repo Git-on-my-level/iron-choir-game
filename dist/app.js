@@ -3900,6 +3900,7 @@ exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
 const traffic_1 = require("./traffic");
+const collisions_1 = require("./collisions");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -4094,10 +4095,11 @@ function avoidTraffic(w, s, desired, candidates) {
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
-        // Yield only for a real incoming trajectory. Our own fragments and
-        // harmless material drifting clear must not pin the parent in place.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Leave ordinary forward clearance and our own fragments alone.
         const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
-            o.vx * n.x + o.vy * n.y < 0 && actual.x * n.x + actual.y * n.y > 1 && miss < safe;
+            s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
+            actual.x * n.x + actual.y * n.y > collisions_1.IMPACT.harmlessSpeed && miss < extent;
         if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
@@ -9513,6 +9515,7 @@ exports.readRun = readRun;
 exports.command = command;
 exports.parseProfile = parseProfile;
 exports.sail = sail;
+exports.commandSection = commandSection;
 exports.endTick = endTick;
 exports.receipt = receipt;
 /** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
@@ -9865,30 +9868,47 @@ function sail(r) {
     (0, observation_1.refreshSensors)(world);
     return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
 }
-function viable(world, root) {
-    return world.ships.find(s => s.root === root && !s.neutral && s.team === 0 &&
-        (s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0) &&
-        (s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0));
+// A ship can split along the bus with the reactor in the smaller section.
+// Keep one command and one repair bill per original ship. Stay aboard the
+// main body until it goes dark, then follow the largest working section.
+function commandSection(world, root) {
+    let survivor;
+    for (const s of world.ships) {
+        if (s.root !== root || s.neutral || s.team !== 0 || s.sortie || !s.parts.length)
+            continue;
+        if (!(s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0))
+            continue;
+        if (!(s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0))
+            continue;
+        if (s.id === root)
+            return s;
+        if (!survivor || s.cap.mass > survivor.cap.mass)
+            survivor = s;
+    }
+    return survivor;
 }
 function endTick(d) {
     const w = d.world;
     (0, voyage_encounters_1.finishEncounter)(w, d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
-    if (!d.roots.some(id => viable(w, id))) {
-        if (!w.ended || w.winner === 0)
-            (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
-        w.ended = true;
-        w.winner = 1;
-        if (w.objective)
-            w.objective.outcome = 'failure';
+    for (const id of d.roots) {
+        const survivor = commandSection(w, id);
+        if (survivor)
+            return survivor;
     }
+    if (!w.ended || w.winner === 0)
+        (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
+    w.ended = true;
+    w.winner = 1;
+    if (w.objective)
+        w.objective.outcome = 'failure';
 }
 function receipt(d) {
     const w = d.world;
     if (!w.ended || !w.tick)
         throw Error('Battle in progress.');
     const plates = d.roots.map((id, i) => {
-        if (!viable(w, id))
+        if (!commandSection(w, id))
             return 0;
         if (!d.plates[i])
             return 100;
@@ -10644,8 +10664,11 @@ class CommandTour {
                 a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
             const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
-            if (a.voyage)
-                (0, voyage_1.endTick)(a.voyage);
+            if (a.voyage) {
+                const ship = (0, voyage_1.endTick)(a.voyage);
+                if (ship && !a.world.ended && a.voyage.mode === 'pilot' && this.app.view.hero && this.app.view.hero !== ship.id)
+                    this.app.pilot.transfer(ship);
+            }
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;
@@ -13736,6 +13759,8 @@ class Pilot {
         view.x = s.x;
         view.y = s.y;
         view.zoom = pilotZoom(this.app.world, s, renderer.width, renderer.height);
+        this.opening = this.app.tour.active?.voyage && this.app.world.tick === 0 ?
+            { width: renderer.width, height: renderer.height, zoom: view.zoom } : undefined;
         keys.clear();
         document.body.classList.add('piloting');
         const hud = (0, dom_1.$)('hero-indicator');
@@ -13786,6 +13811,21 @@ class Pilot {
     }
     ship() {
         return this.app.world.ships.find(s => s.id === this.app.view.hero);
+    }
+    transfer(s) {
+        const previous = this.ship(), { view } = this.app;
+        if (previous)
+            releaseHelm(previous);
+        // Retain held keys, steering style, wheel zoom and the surviving
+        // hardware's cooldowns. Do not send new orders to the abandoned body.
+        view.hero = s.id;
+        view.selected = new Set([s.id]);
+        view.x = s.x;
+        view.y = s.y;
+        this.lead = { x: 0, y: 0 };
+        this.heading = s.angle;
+        (0, dom_1.$)('helm-name').textContent = s.name;
+        (0, dom_1.toast)('Helm transferred to the surviving section');
     }
     switchStyle(next = this.style === 'inertial' ? 'assisted' : 'inertial') {
         this.style = next;
@@ -13919,6 +13959,7 @@ class Pilot {
         }
     }
     zoom(factor) {
+        this.opening = undefined;
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
     }
     // Refresh the short movement lease at simulation cadence, including fast-forward.
@@ -13941,6 +13982,16 @@ class Pilot {
             if (!w.ended)
                 (0, dom_1.toast)('Helm lost · back in fleet command');
             return;
+        }
+        const opening = this.opening;
+        if (opening) {
+            if (w.tick || view.zoom !== opening.zoom)
+                this.opening = undefined;
+            else if (renderer.width !== opening.width || renderer.height !== opening.height) {
+                const { width, height } = renderer;
+                view.zoom = pilotZoom(w, s, width, height);
+                this.opening = { width, height, zoom: view.zoom };
+            }
         }
         if (this.zoomGoal !== undefined) {
             view.zoom += (this.zoomGoal - view.zoom) * (view.reducedMotion ? 1 : 1 - Math.exp(-dt * 15));
@@ -16369,6 +16420,7 @@ function draw(s) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.VoyageHud = void 0;
+const voyage_1 = require("../core/voyage");
 const math_1 = require("../core/math");
 const voyage_encounters_1 = require("../core/voyage-encounters");
 const observation_1 = require("../core/observation");
@@ -16506,6 +16558,7 @@ class VoyageHud {
             return;
         this.brief = undefined;
         this.guns = undefined;
+        this.opening = undefined;
         this.following = this.aim = undefined;
         this.sampled = -1;
         this.rows.clear();
@@ -16518,10 +16571,8 @@ class VoyageHud {
     // geometry and fresh sensor tracks are the only nonfriendly positions here.
     extent(d) {
         const { renderer } = this.app, w = d.world;
-        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length &&
-            (d.roots.includes(s.id) || s.id === w.objective?.targetRoot) &&
-            (s.cap.acceleration || s.cap.armed || s.cap.hangars || s.id === w.objective?.targetRoot))
-            .map(s => ({ x: s.x, y: s.y, r: s.radius }));
+        const points = [...d.roots.map(id => (0, voyage_1.commandSection)(w, id)), this.payload()]
+            .filter((s) => !!s).map(s => ({ x: s.x, y: s.y, r: s.radius }));
         const mark = d.site.target && (0, observation_1.trackForRoot)(w.contacts[0].values(), 'r1', w.time);
         for (const t of w.contacts[0].values())
             if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
@@ -16547,6 +16598,8 @@ class VoyageHud {
         this.following = d.mode === 'admiral' && !this.app.view.reducedMotion ? target : undefined;
         this.aim = target;
         this.sampled = d.world.tick;
+        const { width, height } = this.app.renderer;
+        this.opening = d.mode === 'admiral' && d.world.tick === 0 ? { width, height } : undefined;
         this.cameraState();
     }
     cameraState() {
@@ -16561,6 +16614,14 @@ class VoyageHud {
     track(dt) {
         const old = this.following, a = this.app, d = a.tour.active?.voyage;
         const { view: v, world: w } = a;
+        if (d && this.opening && this.aim) {
+            if (w.tick || v.drag || v.zoom !== this.aim.zoom || v.x !== this.aim.x || v.y !== this.aim.y)
+                this.opening = undefined;
+            else if (this.opening.width !== a.renderer.width || this.opening.height !== a.renderer.height) {
+                this.frame(d);
+                return;
+            }
+        }
         if (!old || !d || v.hero || w.ended || a.modalOpen)
             return;
         if (v.reducedMotion || old.x !== v.x || old.y !== v.y || old.zoom !== v.zoom) {
@@ -16584,9 +16645,8 @@ class VoyageHud {
         this.following = { x: v.x, y: v.y, zoom: v.zoom };
     }
     fleet() {
-        // The main body keeps its id after a split. Never grant a sister fragment
-        // or an allied mission transport a second slot on the command roster.
-        return this.app.world.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length && s.id === s.root && this.rows.has(s.root));
+        return Array.from(this.rows.keys(), id => (0, voyage_1.commandSection)(this.app.world, id))
+            .filter((s) => !!s);
     }
     payload() {
         const w = this.app.world, o = w.objective;

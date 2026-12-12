@@ -78,6 +78,8 @@ class Pilot {
         view.x = s.x;
         view.y = s.y;
         view.zoom = pilotZoom(this.app.world, s, renderer.width, renderer.height);
+        this.opening = this.app.tour.active?.voyage && this.app.world.tick === 0 ?
+            { width: renderer.width, height: renderer.height, zoom: view.zoom } : undefined;
         keys.clear();
         document.body.classList.add('piloting');
         const hud = (0, dom_1.$)('hero-indicator');
@@ -128,6 +130,21 @@ class Pilot {
     }
     ship() {
         return this.app.world.ships.find(s => s.id === this.app.view.hero);
+    }
+    transfer(s) {
+        const previous = this.ship(), { view } = this.app;
+        if (previous)
+            releaseHelm(previous);
+        // Retain held keys, steering style, wheel zoom and the surviving
+        // hardware's cooldowns. Do not send new orders to the abandoned body.
+        view.hero = s.id;
+        view.selected = new Set([s.id]);
+        view.x = s.x;
+        view.y = s.y;
+        this.lead = { x: 0, y: 0 };
+        this.heading = s.angle;
+        (0, dom_1.$)('helm-name').textContent = s.name;
+        (0, dom_1.toast)('Helm transferred to the surviving section');
     }
     switchStyle(next = this.style === 'inertial' ? 'assisted' : 'inertial') {
         this.style = next;
@@ -261,6 +278,7 @@ class Pilot {
         }
     }
     zoom(factor) {
+        this.opening = undefined;
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
     }
     // Refresh the short movement lease at simulation cadence, including fast-forward.
@@ -283,6 +301,16 @@ class Pilot {
             if (!w.ended)
                 (0, dom_1.toast)('Helm lost · back in fleet command');
             return;
+        }
+        const opening = this.opening;
+        if (opening) {
+            if (w.tick || view.zoom !== opening.zoom)
+                this.opening = undefined;
+            else if (renderer.width !== opening.width || renderer.height !== opening.height) {
+                const { width, height } = renderer;
+                view.zoom = pilotZoom(w, s, width, height);
+                this.opening = { width, height, zoom: view.zoom };
+            }
         }
         if (this.zoomGoal !== undefined) {
             view.zoom += (this.zoomGoal - view.zoom) * (view.reducedMotion ? 1 : 1 - Math.exp(-dt * 15));

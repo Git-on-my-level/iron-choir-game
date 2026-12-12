@@ -1,10 +1,10 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('voyage');
-const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,spares,spareCost,patterns,endingAvailable}=require('../dist/modules/core/voyage');
+const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,spares,spareCost,patterns,endingAvailable,commandSection}=require('../dist/modules/core/voyage');
 const {starters,upgrades}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
-const {step,disableSubsystem}=require('../dist/modules/core/simulation');
+const {step,disableSubsystem,cutShip}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
 const {helm}=require('../dist/modules/web/pilot');
 const {assertWorld}=require('../dist/modules/core/invariants');
@@ -109,6 +109,27 @@ test('A ship under power that loses its last battery gets a disarmament report i
     assert(result.plates[0]>0);
     assert.equal(result.cause,'disarmed');
     assert.equal(order(p,result).records[0].cause,'disarmed');
+});
+test('A severed battery takes the helm only when its original hull can no longer act',()=>{
+    const p=launch(start()),d=sail(run(p)),w=d.world,id=d.roots[0];
+    assert(issue(w,'player',{type:'ability',ability:'salvo',ships:[id]}).ok);
+    const main=commandSection(w,id),cooldown=main.abilityReady.salvo;
+    cutShip(w,id);
+    assert.equal(commandSection(w,id),main);
+    disableSubsystem(w,id,'engine');
+    step(w);
+    const bow=endTick(d);
+    assert(!w.ended);
+    assert.equal(bow.root,id);assert.notEqual(bow.id,id);
+    assert(bow.cap.armed>0);
+    assert.equal(bow.abilityReady.salvo,cooldown);
+    assert(issue(w,'player',{ships:[bow.id],type:'manual',manual:helm('inertial',new Set(),bow.angle)}).ok);
+    const decoy={...bow,id:'sortie',sortie:{carrierRoot:id}};
+    assert.equal(commandSection({...w,ships:[main,decoy]},id),undefined);
+    assert.equal(commandSection({...w,ships:[main,{...bow,parts:[]}]},id),undefined);
+    w.ended=true;w.winner=0;
+    assert.equal(receipt(d).plates.length,1);
+    assert.equal(receipt(d).cause,'clear');
 });
 test('The courier and its escort are different crews. Auxiliary survival cannot rescue a lost player',()=>{
     const p=launch(take(result(launch(start()))));

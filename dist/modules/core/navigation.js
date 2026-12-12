@@ -8,6 +8,7 @@ exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
 const traffic_1 = require("./traffic");
+const collisions_1 = require("./collisions");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -202,10 +203,11 @@ function avoidTraffic(w, s, desired, candidates) {
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
-        // Yield only for a real incoming trajectory. Our own fragments and
-        // harmless material drifting clear must not pin the parent in place.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Leave ordinary forward clearance and our own fragments alone.
         const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
-            o.vx * n.x + o.vy * n.y < 0 && actual.x * n.x + actual.y * n.y > 1 && miss < safe;
+            s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
+            actual.x * n.x + actual.y * n.y > collisions_1.IMPACT.harmlessSpeed && miss < extent;
         if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.

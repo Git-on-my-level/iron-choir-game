@@ -6,7 +6,7 @@ import { hash } from './math';
 import { damagePart, event, resolvePower } from './ships';
 import { refreshSensors } from './observation';
 import { combatPower } from './simulation';
-import type { Blueprint, World } from './types';
+import type { Blueprint, Ship, World } from './types';
 
 export const sectors=['Red Wake','Glass Sea','The Throat'];
 export const tracks:Mode[]=['pilot','admiral'];
@@ -316,26 +316,37 @@ export function sail(r:Run) {
 }
 export type Deployment=ReturnType<typeof sail>;
 
-function viable(world:World,root:string) {
-    return world.ships.find(s=>s.root===root&&!s.neutral&&s.team===0&&
-        (s.morphology?s.cap.brains:s.cap.generation>0||s.cap.stored>0)&&
-        (s.cap.engines||s.cap.armed||combatPower(s)>0));
+// A ship can split along the bus with the reactor in the smaller section.
+// Keep one command and one repair bill per original ship. Stay aboard the
+// main body until it goes dark, then follow the largest working section.
+export function commandSection(world:World,root:string):Ship|undefined {
+    let survivor:Ship|undefined;
+    for(const s of world.ships){
+        if(s.root!==root||s.neutral||s.team!==0||s.sortie||!s.parts.length)continue;
+        if(!(s.morphology?s.cap.brains:s.cap.generation>0||s.cap.stored>0))continue;
+        if(!(s.cap.engines||s.cap.armed||combatPower(s)>0))continue;
+        if(s.id===root)return s;
+        if(!survivor||s.cap.mass>survivor.cap.mass)survivor=s;
+    }
+    return survivor;
 }
 export function endTick(d:Deployment) {
     const w=d.world;
     finishEncounter(w,d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
-    if(!d.roots.some(id=>viable(w,id))){
-        if(!w.ended||w.winner===0)event(w,'system','No command ship remains.',0);
-        w.ended=true;w.winner=1;
-        if(w.objective)w.objective.outcome='failure';
+    for(const id of d.roots){
+        const survivor=commandSection(w,id);
+        if(survivor)return survivor;
     }
+    if(!w.ended||w.winner===0)event(w,'system','No command ship remains.',0);
+    w.ended=true;w.winner=1;
+    if(w.objective)w.objective.outcome='failure';
 }
 export function receipt(d:Deployment):Battle {
     const w=d.world;
     if(!w.ended||!w.tick)throw Error('Battle in progress.');
     const plates=d.roots.map((id,i)=>{
-        if(!viable(w,id))return 0;
+        if(!commandSection(w,id))return 0;
         if(!d.plates[i])return 100;
         let hp=0;
         for(const s of w.ships)if(s.root===id)for(const p of s.parts)if(p.kind==='armor')hp+=Math.max(0,p.hp);

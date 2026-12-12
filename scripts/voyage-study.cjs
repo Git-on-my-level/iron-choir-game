@@ -38,7 +38,7 @@ if(build.sourceHash!==sourceHash())throw Error('Build the current source before 
 const {starters}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
-const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,spares,spareCost,finished,endingAvailable,patterns}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,spares,spareCost,finished,endingAvailable,patterns,commandSection}=require('../dist/modules/core/voyage');
 const {step}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
 const {contactsForActor}=require('../dist/modules/core/observation');
@@ -57,7 +57,7 @@ const contacts=w=>contactsForActor(w,w.actors.find(a=>a.id==='player'))
 // and capabilities the commander can inspect. Don't tie escorts to a dead mark.
 function directFleet(d,order,runners,previous) {
     const {world:w,roots,site}=d;
-    const group=w.ships.filter(s=>s.team===0&&roots.includes(s.id)&&!runners.has(s.id)&&
+    const group=roots.map(id=>commandSection(w,id)).filter(s=>s&&!runners.has(s.root)&&
         s.cap.engines&&(s.cap.armed||s.cap.hangars));
     if(!group.length)return;
     const center=w.objective?.point??group[0];
@@ -72,7 +72,7 @@ function directFleet(d,order,runners,previous) {
         previous.focus=focus;
     }
     // Leave two ships on the capture stations and carriers behind the screen.
-    const team=group.filter(s=>!s.cap.hangars&&(!ring||!roots.slice(0,2).includes(s.id)));
+    const team=group.filter(s=>!s.cap.hangars&&(!ring||!roots.slice(0,2).includes(s.root)));
     const kind=w.time<30?'engage':w.time<60?'flank':'strike';
     if(team.length&&previous.order!==kind+focus){
         const mission={kind,target:focus};
@@ -107,13 +107,13 @@ function play(d) {
             order({type:'mission',ships:[ship.id],mission:{kind:'move',point}});
         }
     }
-    const pilot=w.ships.find(s=>s.id===roots[0]);
     const limit=Math.round(site.deadline/DT),guardian=[];
     let low=1;
     const gate=site.kind==='guardian';
     while(!w.ended&&w.tick<limit){
         if(settings.direct&&w.tick%300===0)directFleet(d,order,runners,previous);
-        if(mode==='pilot'&&w.tick%6===0&&pilot.parts.length){
+        const pilot=mode==='pilot'&&w.tick%6===0&&commandSection(w,roots[0]);
+        if(pilot){
             const skill=pilotSkills(w,pilot)[1];
             if(!skill.blocked&&!skill.remaining){
                 const tracks=contacts(w).filter(c=>c.assessment==='armed');
@@ -142,7 +142,7 @@ function play(d) {
         survivors:contacts(w).filter(c=>c.assessment!=='unarmed').map(c=>({
             name:c.name,guns:c.armedEstimate,x:Math.round(c.x),y:Math.round(c.y)})),
         captains:roots.map(id=>{
-            const ship=w.ships.find(s=>s.id===id);
+            const ship=commandSection(w,id);
             return {id,reason:ship?.trace,guns:ship?.cap.armed,engines:ship?.cap.engines};
         })};
 }

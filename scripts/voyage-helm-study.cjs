@@ -29,7 +29,7 @@ if(args.skirmish&&args.battery||!['safe','brave','mix'].includes(strategy)||
     !Number.isInteger(maxSeconds)||maxSeconds<1||maxSeconds>3600)throw Error(usage);
 const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
-const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile,patterns}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile,patterns,commandSection}=require('../dist/modules/core/voyage');
 const {starters}=require('../dist/modules/core/voyage-fits');
 if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
 const {encounters,guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
@@ -143,12 +143,12 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
 
 function fly(d,entry) {
     const {world:w,site,roots}=d;
-    const flagship=()=>w.ships.find(s=>s.team===0&&s.id===roots[0]&&s.parts.length);
+    const flagship=()=>commandSection(w,roots[0]);
     const flank=Math.sign(flagship().y)||1;
     const stats=entry.controls={decisions:0,manualTicks:0,coastTicks:0,avoidanceDecisions:0,
         keyTicks:{w:0,a:0,s:0,d:0,q:0,e:0,shift:0},changes:0,focus:0,boost:0,salvo:0,scramble:0};
     entry.orders=[];
-    let held=new Set(),last;
+    let held=new Set(),last,aboard=roots[0];
     function order(s,request) {
         const r=issue(w,'player',{...request,ships:[s.id]});
         if(!r.ok||r.rejected.length)throw Error(JSON.stringify({tick:w.tick,request,r}));
@@ -159,6 +159,10 @@ function fly(d,entry) {
         if(performance.now()>=expires)break;
         const s=flagship();
         if(!s)throw Error('Flagship no longer selectable before voyage termination');
+        if(aboard!==s.id){
+            aboard=s.id;last=undefined;
+            (entry.transfers??=[]).push({tick:w.tick,section:aboard});
+        }
         if(w.tick%cadence===0) {
             const tracks=pilotTracks(w,s);
             const escort=w.objective?.targetRoot&&w.ships.find(b=>b.team===0&&b.root===w.objective.targetRoot&&b.parts.length);

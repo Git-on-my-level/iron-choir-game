@@ -1,4 +1,5 @@
 import {inLaunchLane} from './traffic';
+import {IMPACT} from './collisions';
 import {materialCandidates,nearestMaterialPoint} from './material';
 import {queryBodies} from './spatial';
 import {DOCTRINES} from './content';
@@ -160,10 +161,11 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
-        // Yield only for a real incoming trajectory. Our own fragments and
-        // harmless material drifting clear must not pin the parent in place.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Leave ordinary forward clearance and our own fragments alone.
         const incomingWreck=o.body&&o.body.root!==s.root&&o.body.cap.acceleration<.1&&
-            o.vx*n.x+o.vy*n.y<0&&actual.x*n.x+actual.y*n.y>1&&miss<safe;
+            s.vx*n.x+s.vy*n.y < -IMPACT.harmlessSpeed&&
+            actual.x*n.x+actual.y*n.y>IMPACT.harmlessSpeed&&miss<extent;
         if(rightOfWay&&!incomingWreck||o.observedRadius!==undefined&&s.radius>o.observedRadius*6){
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
