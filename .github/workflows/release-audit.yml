@@ -1,0 +1,50 @@
+name: release-audit
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'package.json'
+      - 'scripts/content-matrix.cjs'
+      - 'scripts/test-content-exhaustive.cjs'
+      - 'scripts/soak.cjs'
+      - '.github/workflows/release-audit.yml'
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construct every hull, weapon and utility combination
+        run: npm run test:content:exhaustive
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fitting-sweep
+          path: test-results/content-exhaustive.json
+          if-no-files-found: error
+  damage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Replay the same prescribed damage using different step batches
+        run: npm run test:soak -- --seconds=20 --scenarios=duel,ebbandrend --mutate --repeat --name=damage-repeat
+      - name: Exercise an unmodified open-frame battle for a minute or until the outcome
+        run: npm run test:soak -- --seconds=60 --scenarios=glassandiron --name=glass-and-iron
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: damage-and-natural
+          path: |
+            test-results/damage-repeat.json
+            test-results/glass-and-iron.json
+          if-no-files-found: error

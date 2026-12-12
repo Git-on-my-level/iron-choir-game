@@ -27,6 +27,11 @@
       "sha256": "7c17eb36cf7f225f89eda1947f01e88c9c902521574e627a60e9321373ef9f3c",
       "mode": "0o644"
     },
+    ".github/workflows/release-audit.yml": {
+      "bytes": 1602,
+      "sha256": "27087022583552a00c96df7479cae663ca3408ff0f2dee862ed2515bb316a0a6",
+      "mode": "0o644"
+    },
     ".github/workflows/voyage.yml": {
       "bytes": 8371,
       "sha256": "af069f725909a85b7618d2d4168df7a559bb621e706a5d7c85dfa963ec05698f",
@@ -738,8 +743,8 @@
       "mode": "0o644"
     },
     "docs/VERIFICATION.md": {
-      "bytes": 3906,
-      "sha256": "dc8f7b24acf10194ae2d36baa31047a01f40db525bd6a3991dac00f035a8861c",
+      "bytes": 4327,
+      "sha256": "a533f849bfc27df932de02a67fddb5932cc6a3b5c9e34e5fcd140f95ae0866ea",
       "mode": "0o644"
     },
     "docs/archive/V0_1_VERIFICATION.md": {
@@ -1433,8 +1438,8 @@
       "mode": "0o644"
     },
     "docs/playtests/2026-12-11-returning-call.md": {
-      "bytes": 1572,
-      "sha256": "cd9fbe404a54d482b3a3231bea380a0e845c8f4bf44703a8a6426e8bffbd8f4a",
+      "bytes": 9143,
+      "sha256": "8a3c2f9fa2ed455f867f1573005e8919a22907f9bd46fe3b063bdb78d4c1deef",
       "mode": "0o644"
     },
     "docs/playtests/2026-12-11-v015-orders.json": {
@@ -1498,13 +1503,18 @@
       "mode": "0o644"
     },
     "docs/playtests/returning-call/command.png": {
-      "bytes": 1092479,
-      "sha256": "bd45ae474cf54e792731b249fe445bbf22f104e767948dbc5cb0e31fc21fda7e",
+      "bytes": 1070690,
+      "sha256": "8abfbc595b1e18d127cf61acb76ebefe4037d43ee538a5a5d3d14d57e4a33af7",
       "mode": "0o644"
     },
     "docs/playtests/returning-call/flight.png": {
-      "bytes": 1152521,
-      "sha256": "ae1395210b056775d0c0627b2284beaba13307b679a129748fc2ee1ea4d508ed",
+      "bytes": 1143674,
+      "sha256": "61556c0f20340c73f63c441c5c127c7acb37db8594a4c5ddef3210d12bee399d",
+      "mode": "0o644"
+    },
+    "docs/playtests/returning-call/measurements.json": {
+      "bytes": 12823,
+      "sha256": "0957a97e52ec1e1f15dfbbadf5458cde3f2d8547063b1ea5830e6a806ce95770",
       "mode": "0o644"
     },
     "docs/project-history/CONVERSATIONS.md": {
