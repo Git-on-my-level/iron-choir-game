@@ -3,9 +3,10 @@ const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
 const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
 const {pilotSkills}=require('../dist/modules/core/abilities');
+const {mountStats,mountHasLine}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
 const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
-const {resolvePower}=require('../dist/modules/core/ships');
+const {resolvePower,damagePart}=require('../dist/modules/core/ships');
 const {assertWorld}=require('../dist/modules/core/invariants');
 const {updateCarriers}=require('../dist/modules/core/carriers');
 const measures={};
@@ -98,6 +99,48 @@ test('Forward volley uses real supplied mounts, independent of contacts, and can
     const lost=arena();
     disableSubsystem(lost,'b1','weapons');
     assert(!press(lost,'salvo').ok);
+    assertWorld(w);
+});
+
+test('Recessed fork guns retain a working pair after both tips are lost, with real cover inside the gap',()=>{
+    for(const hull of ['sundog','talon','saros']){
+        const stock=arena(hull,{batteryLayout:'axial'}).ships[0];
+        assert(stock.parts.filter(p=>p.primary).every(p=>p.x>0),'Original axial fitting changed');
+        const carrier=arena(hull,{batteryLayout:'recessed',utility:'carrier'}).ships[0];
+        const guns=carrier.parts.filter(p=>p.primary&&p.kind===carrier.initial.weapon);
+        assert.equal(guns.length,2);
+        assert(guns.every(p=>p.x<0&&mountHasLine(carrier,p,{x:carrier.x+5000,y:carrier.y+p.y})));
+        const w=arena(hull,{batteryLayout:'recessed',reactorType:'fusion'}),s=w.ships[0];
+        const bank=s.parts.filter(p=>p.primary);
+        const inner=bank.filter(p=>p.x<0),outer=bank.filter(p=>p.x>0);
+        assert.equal(inner.length,2);
+        assert.equal(outer.length,2);
+        assert(bank.every(p=>mountHasLine(s,p,{x:s.x+5000,y:s.y+p.y})));
+        assert(inner.some(p=>!mountHasLine(s,p,{x:s.x+5000,y:s.y+p.y+2000})));
+        for(const p of outer)damagePart(w,s,p,p.maxHp*2);
+        step(w);
+        assert(inner.every(p=>p.hp>0&&p.connected&&p.supplied>0));
+        const before=w.projectiles.filter(p=>p.salvo).length;
+        assert(press(w,'salvo').ok);
+        assert.equal(w.projectiles.filter(p=>p.salvo).length-before,2);
+        assertWorld(w);
+    }
+});
+
+test('A rack pools its pattern into one auxiliary round and preserves ordinary reload progress',()=>{
+    const w=arena('sundog',{weapon:'choir',reactorType:'fusion'}),s=w.ships[0];
+    const racks=s.parts.filter(p=>p.kind==='choir');
+    const busy=racks[0];
+    busy.cooldown=5;
+    assert(press(w,'salvo').ok);
+    assert.equal(w.projectiles.length,racks.length);
+    assert.equal(busy.cooldown,5);
+    const rack=racks[1],stats=mountStats(rack);
+    assert(rack.cooldown>0 && rack.cooldown<stats.cooldown);
+    assert.equal(stats.pattern.count,3);
+    const round=w.projectiles.find(p=>p.salvo);
+    assert(round.damage>stats.damage*3 && round.damage<stats.damage*3*stats.pattern.count);
+    assert.equal(skills(w)[1].remaining,10);
     assertWorld(w);
 });
 

@@ -1,3 +1,4 @@
+import { Deployment, endTick } from '../core/voyage';
 import { Passage } from './passage';
 import type { GameApp } from './main';
 import { $, clock, esc } from './dom';
@@ -19,6 +20,7 @@ const time=(seconds:number)=>seconds.toFixed(1)+' s';
 type Report=ReturnType<ActionReview['finish']>;
 type Sortie = {
     passage?:boolean;
+    voyage?:Deployment;
     world:World;
     review:ActionReview;
     root:string;
@@ -67,8 +69,8 @@ export class CommandTour {
         try { localStorage.setItem(storageKey,JSON.stringify(this.state)); }
         catch { this.persistent=false; }
     }
-    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
-    replan() { if(this.active?.passage){this.passage.replan();return;} if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
+    get mission() { return this.active?.voyage ? this.active.voyage.site : this.active?.passage ? this.passage.mission : this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
+    replan() { if(this.active?.voyage){this.app.voyage.pause();return;} if(this.active?.passage){this.passage.replan();return;} if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
     private route(index:number) {
         return `<ol id="fc-route" data-index="${index}">${missions.map((m,i)=>
             `<li class="${i<index?'done':i===index?'here':''}" ${i===index?'aria-current="step"':''}>
@@ -76,15 +78,16 @@ export class CommandTour {
     }
     private show(content:string) {
         this.app.panels.open('command',`<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
-            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; TRAINING</span><strong>The First Command</strong>
+            <button id="fc-trials">Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        $('fc-title').onclick=()=>this.app.voyage.home();
         $('fc-trials').onclick=()=>this.app.trials.open();
         $('bw-open').onclick=()=>this.campaign.brief();
         $('fc-sandbox').onclick=()=>this.app.panels.scenarios();
     }
     private footer(actions:string) {
-        return `<footer class="fc-footer"><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
+        return `<footer class="fc-footer"><button class="secondary" id="fc-title">Main menu</button><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
     }
     private change(s:Expedition) {
         const focus=(document.activeElement as HTMLElement)?.id;
@@ -153,6 +156,7 @@ export class CommandTour {
     }
     restart() {
         if(!this.active)return;
+        if(this.active.voyage){this.app.voyage.pause();return;}
         if(this.active.passage){this.passage.restart();return;}
         if(this.active.plan){this.launch(this.active.plan);return;}
         this.state=structuredClone(this.active.start);
@@ -165,6 +169,11 @@ export class CommandTour {
             if(a.world.objective?.kind==='extract')a.vault=vaultPosition(a.world)??a.vault;
             const before=a.world.objective?.kind;
             step(a.world);
+            if(a.voyage){
+                const ship=endTick(a.voyage);
+                if(ship&&!a.world.ended&&a.voyage.mode==='pilot'&&this.app.view.hero&&this.app.view.hero!==ship.id)
+                    this.app.pilot.transfer(ship);
+            }
             a.review.sample(a.world);
             if(before==='control' && a.world.objective?.kind==='rendezvous'){
                 a.world.paused=true;
@@ -181,7 +190,9 @@ export class CommandTour {
         if (!a || a.report || !a.world.ended) return;
         a.world.paused=true;
         a.report=a.review.finish(a.world);
-        a.aftermath=new Aftermath(this.app,a.world,a.report.headline,a.vault);
+        const headline=a.voyage?this.app.voyage.settle(a.voyage):a.report.headline;
+        a.aftermath=new Aftermath(this.app,a.world,headline,a.vault,a.voyage?.site);
+        if(a.voyage)return;
         if(a.passage){this.passage.finish(a.world);return;}
         if(a.plan){this.campaign.record(a.world,a.plan);return;}
         this.state=a.world.winner===0 ? advance(a.start,a.world,a.root) : {...a.start,previous:outcome(a.world)};
@@ -191,6 +202,7 @@ export class CommandTour {
     results() {
         const a=this.active;
         if(!a?.report)return;
+        if(a.voyage){this.app.voyage.results();return;}
         if(a.passage){this.passage.results();return;}
         if(a.plan){this.campaign.results(a.world,a.plan,a.report);return;}
         const w=a.world,r=a.report,won=w.winner===0,done=won&&a.start.index===finalStage;

@@ -52,3 +52,81 @@ See [comparison data and remaining questions](playtests/2026-12-11-command-deck.
 ## 2026-12-11 · Thrust follows the hull
 
 After piloting the first preview, David chose W/S thrust and reverse, A/D rotation, Q/E strafe, mouse targeting and persistent momentum. Ship mode makes those controls the default. Turn requests are rates bounded by working thrusters. Releasing a key stops applying that input. Shift applies braking thrust and can cut a drive burst without refunding it. The earlier screen steering remains available with C. Existing manual commands that only request headings retain their prior behavior.
+
+## 2026-12-11 · Make the voyage the front door
+
+David confirmed that the revised helm felt right. In the release interview he chose one story roguelite with two seats. Pilot keeps a single ship. Admiral keeps a changing roster with real losses. The same signal links them. Sandbox stays open from the title with all equipment. Keep The First Command, Blackwake and The Passage available as training and preserve their storage keys.
+
+A run aims for 10–15 minutes including decisions. Use three sectors, each with two forked encounters and a guardian. Vary both lanes by seed. Keep the three guardians and the strange transmissions in fixed positions so a player can learn the journey. Signals can be stripped for immediate repairs and scrap or carried forward. Hearing all three reveals a transmitter that one Pilot ship or two simultaneous Admiral ships can reach instead of breaking the final guardian. A carrier wing or two fragments of one hull cannot satisfy a two-ship requirement.
+
+## 2026-12-11 · Give the wreck a second use
+
+The four free departures are usable immediately. Discoveries unlock other hulls, crews and fittings. No permanent multiplier is applied to life, speed or damage. The direct reward for finishing each mode is a carrier with a different tactical problem. New choices in the equipment pool can also appear during the run that earned them.
+
+Spend one scrap for a fresh hand, two to fully repair armor or three to fit another item from the same wreck. Store the two remaining IDs before the first refit. Promotion can change compatibility and never redraws those IDs. Salvaging for cash forfeits the wreck. Ships keep wear on surviving armor, with a 40% floor after each victory. Rebuild the actual hull and systems on each jump. A ship that loses its last viable body leaves the roster. Treat a swap, including a carrier deck, as physical hardware with its own cost in mass, power and weapon slots.
+
+## 2026-12-11 · Resolve through existing simulation rules
+
+Seeded runs exposed cargo blocked by its own escorts, captains pointed at waypoints with little power left for combat, stalled relay contests and cleanup fights with hard-to-catch support ships. Separate approach lanes, use ordinary Hold orders at the ring, settle a timed voyage relay by the same tenths shown on the HUD, and mark the repair tender as the Choir Loft objective. Ordinary control missions still need the full capture window. The different bodies of First Voice withdraw at different visible damage thresholds. No scripted hit, invisible bonus or fabricated destruction is required.
+
+Manual movement of the Admiral camera releases automatic tracking. V frames the action again. The camera may use friendly ships, the public objective and fresh shared contacts. A deck readout distinguishes long launch cycles from lost aircraft and exposes the existing launch reason. A battle result leaves the final view available until the player advances.
+
+## 2026-12-11 · Save locally and ship one artifact
+
+Use a separate, bounded decision log for each seat within a single versioned profile. Resolve commands through the current run, preserve a snapshot of eligible archive choices at departure, and store a deployment checkpoint before combat. Resume replays that deployment. Commit rewards on a terminal tick. Keep a copy in memory if saving fails and provide explicit backup and confirmed restore. No login, cloud dependency or migration of old progress.
+
+Build one standalone HTML with embedded illustrations and a Web Audio score. The offline ZIP contains that file and instructions. The store ZIP exposes the identical bytes as root `index.html`. Keep storefront artwork and copy in a third kit. See the [playtest record](playtests/2026-12-11-returning-call.md) for comparisons and [publishing guide](PUBLISHING.md) for distribution.
+
+## 2026-12-11 · Let a routed patrol go
+
+In the [first matched set](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48921011751), 31 of 48 Admiral scripts ended on a clock. Chasing one small survivor stalled large fleet battles. A patrol of three or more original ships now breaks when only one combat-capable hull remains. Fragments of a ship share its identity. A live gun on a detached section still counts. Duels, pairs and marked targets keep their own objectives. In the [next matched set](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48921692538), clock losses fell to 15 of 48. Retain the encounter-specific score next to the final impact so the player can see why the battle stopped.
+
+The same trial exposed a bomber deck finishing its first cycle one tick after the fight ended. Both sides now prepare the opening wave during a voyage jump. The remaining four seconds of powered work, clear exit, finite stock, active craft cap and later full cycles all use the ordinary flight controller. Sandbox still starts with cold decks.
+
+## 2026-12-11 · Make discoveries usable in combat
+
+In the [wider test](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48923353442), a scripted Pilot finished 10 of 18 runs in the two starting ships and none of 30 in the three unlockable designs. Every standoff attempt in Votive timed out against Old Iron. Its short beams never fired at that range. Test specialist fittings using the same hardware choices available to builders. Preserve silhouettes, weaknesses and the investment required to field a deck.
+
+A heavy salvo previously treated a rack as one pellet and could push a slow gun back to the beginning of its regular reload. Pool the pattern into one forward shot with square-root scaling. Cap the recoil delay at one quarter of the skill cycle at full supply. Keep a longer reload already in progress. The independent skill still requires a connected, supplied, unobstructed mount. A ring hull cannot spend a pick installing an inner belt across an empty aperture.
+
+## 2026-12-11 · Show the proposed ship before taking a reward
+
+A short description can hide the cost of changing a reactor, losing a shield or replacing a carrier bay. Offer a side-by-side list and a full-sized plan of the selected fitting with changed ratings and the previous values. Use the same validated recipe as the purchase. Inspecting another captain never changes who commands. Promotion remains a separate choice. Show the actual patrol count, public relay readings, cargo distance or guardian state alongside the closing battlefield.
+
+## 2026-12-11 · Give forked bows a reserve firing line
+
+The [specialist trial](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48924645372) exposed ships losing every gun while still able to steer. On an axial fork the shipyard placed two adjacent mounts on each exposed tip. Move the second pair to the rear of the open channel. The spars now shield this pair and limit its angle of fire. The same placement applies to both teams and custom ships. A regression severs both tip batteries and fires the surviving pair, then checks that a spar blocks oblique fire. Report the loss of the last working weapon separately in the voyage log. A captain ordered to ram can still pose a threat.
+
+## 2026-12-11 · Show the effective reach of a mixed ship
+
+Votive has a long-range pair of siege guns and a much shorter pair of beams. Fighting at one advertised range left the other pair idle. Show the installed banks on the helm, with individual lamps for loading, winding up and power loss. A loaded gun still needs an open firing lane. The display only reads the ship's own systems and the pilot's current report.
+
+The fork change also altered the fight in [Twelve Little Suns](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48925753491). At tick 496 a loose section of Knife 1 overtook Knife 3 from behind. The escort expected the lighter craft to yield, even after it lost propulsion. Reuse the predicted avoidance maneuver for incoming disabled hulls of a different ship. Keep the existing response for mobile escorts and pieces of the captain's own hull. The original zero-damage regression and collision model stay in place.
+
+## 2026-12-11 · Follow the surviving command section
+
+Both [carrier flight policies](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48926685914) exposed a broken assumption. A battle could continue after the original hull lost its last part because a separated section still had power, yet the pilot was looking for the old body. Use one rule for settlement, the single-ship helm, the fleet roster and the input studies. Keep the original section while it can act, then use the largest powered section of that same ship that still has propulsion or offensive capability. Keep its own cooldowns and the pilot’s held keys. An allied courier or sortie can never substitute. A split still produces a single yard bill.
+
+Testing the carrier steering fix against the old Blackwake plan also showed a cost to dodging slow, glancing wrecks. Use the predicted hull extent and the existing impact speed floor for debris overtaking a ship from behind. Preserve normal clearance when a ship can yield or is only approaching a stationary wreck.
+
+## 2026-12-11 · Three guardians, three different defenses
+
+In the [original shield trial](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48927385509), Votive's eight close-range trials all timed out on Old Iron. In one encounter the fighters dealt 6,570 shield damage while their carrier put just 404 damage through to the hull. A pilot could spend the entire two-minute encounter firing into the same regenerating shield.
+
+Let the first guardian teach the player to attack from a different direction. Use the standard reinforced bow, two armor belts, bulkheads and a single steel belt at the stern. Its four mortars still threaten an attacker on the bow. The [same eight pilots](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578813) all got past it, then lost later in the Glass Sea. The Facet tests shield pressure and First Voice tests sustained fire against regrowth. All three use the same physical damage rules as the player.
+
+## 2026-12-11 · Keep the two forward layouts available
+
+Changing every axial fork replaced the batteries of ships in older scenarios. In [Ebb and Rend](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578751) the altered enemy fleet changed enough of the fighting that The Returning Hunger never reached Glass Cathedral by 49 seconds. Give the protected pair its own `recessed` fitting, available under the same rules in Foundry, Shipyard and voyages. Both sides can choose it. Standard axial ships keep their wider tip arcs.
+
+The pursuit also exposed a right-of-way problem. A drifting, disabled escort can stay in front of a contact attacker indefinitely if the attacker brakes to rest. Let the attacker follow its screen at a low relative speed as the gap closes. Keep the buffer for an active escort to turn away. A [momentum filter](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928123411) missed damaging chips that barely changed the escort's speed, so use the impact-speed test for overtaking debris.
+
+## 2026-12-11 · Keep the offline release routes comparable
+
+The [mixed-runtime replay](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578813) picked Fishhook at 42. At Breaker Yard Chromium finished at tick 1,120 with Hook at full armor while Node finished at 1,923 with 86% armor. A repair click from the Node trace had no equivalent in the browser. The differing outcome is evidence against treating an input trace as a portable save or guaranteeing identical physics across runtimes.
+
+Use two named traces for the release comparison, Tern on 42 with mixed choices and Night Watch on 7104 with the higher-risk choices. Hold both to nine real victories and matched independent replays in Chromium. Keep the wider matrix and its defeats separate. All saved voyages store decisions and resolved receipts, so resuming between fights requires no combat replay.
+
+## 2026-12-11 · Resolve both final objectives before timeout
+
+The transmitter is optional. When the last tick breaks the guardian but nobody reaches the beacon, the ordinary rendezvous timeout used to win the race against the encounter check. Let optional rendezvous report arrival first, then let the enclosing encounter decide any remaining victory and timeout. The mandatory rendezvous in Blackwake still enforces its own deadline. The regression checks both routes to victory, a missed window and a mandatory rendezvous at both scales.

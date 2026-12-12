@@ -8,6 +8,7 @@ exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
 const traffic_1 = require("./traffic");
+const collisions_1 = require("./collisions");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -201,14 +202,30 @@ function avoidTraffic(w, s, desired, candidates) {
         // Apply the same conservative size-only rule to observed tiny intruders.
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
-        if (o.body && s.cap.mass > o.body.cap.mass * 8 || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
+        // A drifting section of a different ship cannot obey right of way.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Even a light, fast chip can damage a local fitting with very little
+        // change in the victim's speed. Use closing speed, not transferred drift.
+        const impactSpeed = actual.x * n.x + actual.y * n.y;
+        const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
+            s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
+            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent;
+        if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
             if (Math.hypot(desired.x, desired.y) > 5) {
-                const toward = velocity.x * n.x + velocity.y * n.y;
-                if (toward > 0) {
-                    velocity.x -= n.x * toward * threat;
-                    velocity.y -= n.y * toward * threat;
+                // A contact attacker must keep pace with a screen drifting
+                // away from it. Braking to zero in world space can pin a
+                // whole pursuit behind one disabled escort. Close the last
+                // gap slowly, then match the screen without pushing it.
+                const follow = closingForContact && rightOfWay && o.body && !o.body.neutral &&
+                    o.body.cap.acceleration < .1 && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
+                const pace = follow ? Math.max(0, o.vx * n.x + o.vy * n.y +
+                    (0, math_1.clamp)((d - extent) / 2, 0, collisions_1.IMPACT.harmlessSpeed * .5)) : 0;
+                const excess = velocity.x * n.x + velocity.y * n.y - pace;
+                if (excess > 0) {
+                    velocity.x -= n.x * excess * threat;
+                    velocity.y -= n.y * excess * threat;
                 }
             }
             continue;

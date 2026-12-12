@@ -1,14 +1,24 @@
-# IRON CHOIR · v0.18.0-preview.2
+# IRON CHOIR 1.0 · The Returning Call
 
-Read [AGENTS.md](AGENTS.md), [decisions](docs/DECISIONS.md), [playtest evidence](docs/playtests/2026-12-11-command-deck.md), [verification](docs/VERIFICATION.md) and the [Drift handoff](docs/archive/v0.17/HANDOFF.md). Keep the Keystone contracts.
+Open **PLAY.html** to play the desktop game offline. For a quick comparison, try seed 42 as Pilot in Tern, then switch to Admiral with Night Watch. Keep a checkpoint for each. [Release files](docs/PUBLISHING.md) and [verification](docs/VERIFICATION.md) describe how to produce and check each edition.
 
-## What to try before expanding the game
+## Direction
 
-David wants to steer while routine actions stay automatic, make one or two consequential plays at each scale, draft unusual combinations within a run and reach specialist orders in one click. This preview tests those choices in the live game. Preserve the stable Drift download for comparison. Collect playtest notes before committing to a wider campaign, new resources or an expanded ability roster.
+After the Command Deck playtest, David approved the ship-relative helm and chose two story roguelite modes with short runs, frequent salvage, little permanent power and a darker mystery. He wants quick restarts and a sandbox that stays freely accessible. The primary loop is the nine-jump voyage. The original training tour, Blackwake, the three-battle Passage and Command Deck comparisons remain available under How to play.
 
-## Implementation
+See [the decision record](docs/DECISIONS.md), [measured runs and remaining taste questions](docs/playtests/2026-12-11-returning-call.md), [the previous preview](docs/archive/v0.18-preview/HANDOFF.md) and [project history](docs/project-history/CONVERSATIONS.md). Keep the [Keystone contracts](AGENTS.md).
 
-- The command bar and trial launcher live in `src/web/command-deck.ts` and `trials.ts`. Ram goes through ordinary observation, command ownership, pursuit and collision. The five-second pause is local to comparisons.
-- `src/web/pilot.ts` produces short movement leases. `src/core/abilities.ts` exposes the same availability and cooldown gates to the HUD and simulation. During direct control 1 and 2 are skills. Fleet number selection returns after P.
-- `src/core/passage.ts` derives normal blueprints from a validated draft and maps wear by socket. `src/web/passage.ts` owns only `iron-choir.passage.v1`. CommandTour handles the common aftermath. Flight results under alternate fits should be compared on the same build and runtime.
-- Run the checks in [testing](docs/TESTING.md) after changes. Regenerate the offline HTML and both playtest JSONs whenever their source hashes change. Keep the historical starter evidence separate.
+## Who owns what
+
+- `src/core/voyage.ts` owns route state, earnings, wear, discovery, choices and the deployment adapter. A short command journal rebuilds each seat. `voyage-fits.ts` authors ordinary blueprints. `voyage-encounters.ts` owns the forks, geography, opening orders, goals and guardian withdrawals.
+- `src/web/voyage.ts` presents the state and connects it to the common battle loop. `voyage-store.ts` alone writes `iron-choir.profile.v1`. Preference sliders use `iron-choir.preferences.v1`. A blocked storage port allows play and export in memory. Do not repair a malformed original by overwriting it.
+- `voyage-pages.ts`, `voyage-art.ts`, `voyage-diagrams.ts` and `voyage.css` render menus, maps and physical previews. `voyage-hud.ts` follows known contacts and the player's command ships. Manual camera movement takes priority. `firmament.ts` and `score.ts` are presentation only.
+- The engine still owns firing, movement, observation, collision, resource accounting, damage and launch checks. The existing tour loop advances encounters on committed ticks. Aftermath animates copied effects until dismissed. The voyage records the terminal result once, before the next page opens.
+
+## Keep saves reproducible
+
+Player saves contain IDs and choices. Changing route order, hand ranking, eligibility, reward order, prices or the leading ship permutation can reinterpret a saved order. Preserve those rules for profile v1 or introduce a new reader with old save fixtures before changing them. Never reuse an ID for a different item. A fresh run gets a snapshot of the archive so an Admiral discovery cannot reroll an open Pilot hand.
+
+## Next playtest
+
+Watch newcomers choose a fork, recognize that the guns fire automatically, identify the purpose of a specialist order and decide whether to spend or listen. Record real time including pauses and menus. Scripted flight and fleet studies cover mechanical completion. They do not measure how long a person reads, plans, experiments or enjoys a build. Check [testing](docs/TESTING.md), [limits](docs/KNOWN_LIMITATIONS.md) and [extension recipes](docs/EXTENDING.md) before making changes.

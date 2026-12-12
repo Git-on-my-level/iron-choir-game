@@ -1,3 +1,5 @@
+import {Voyage} from './voyage';
+import {Score} from './score';
 import {CommandDeck} from './command-deck';
 import {Trials} from './trials';
 import {Pilot, PilotStyle} from './pilot';
@@ -69,8 +71,8 @@ captains = new Map<string, RunningCaptain>();
 tutorialStep = 0;
 tutorialActive = false;
 observed = new Set<string>();
-sound = false;
-audio?: AudioContext;
+readonly score=new Score();
+voyage:Voyage;
 modalOpen = false;
 lastWon = false;
 constructor() {
@@ -94,7 +96,6 @@ constructor() {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
         this.modalOpen = false;
         this.lastWon = false;
         this.runtimeErrors = [];
@@ -103,6 +104,7 @@ constructor() {
         this.deck=new CommandDeck(this);
         this.trials=new Trials(this);
         this.tour = new CommandTour(this);
+        this.voyage = new Voyage(this);
         this.bridge = new Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -112,7 +114,8 @@ constructor() {
             this.loadScenario({ mode: scenario as ScenarioConfig['mode'], seed: params.has('seed') && /^\d+$/.test(params.get('seed')!) && Number(params.get('seed'))<=4294967295 ? Number(params.get('seed')) : 42 }, params.get('autoplay') === '1');
         }
         else if(params.has('trials')||location.hash==='#trials')this.trials.open();
-        else this.tour.brief();
+        else if(location.hash==='#training')this.tour.brief();
+        else this.voyage.home();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -121,10 +124,21 @@ constructor() {
         $('btn-report').onclick = () => this.exportDiagnostics();
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
-        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => { const receipt=issue(this.world,actor,order); if(this.world.paused && receipt.ok)this.renderUI(); return receipt; }, scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
+        (window as unknown as {ironChoir: unknown}).ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility:(mode:VisibilityMode)=>this.setVision(mode), observe: (actor = 'player') => observe(this.world, actor), issue: (actor: string, order: OrderRequest) => { const receipt=issue(this.world,actor,order); if(this.world.paused && receipt.ok)this.renderUI(); return receipt; }, scenario: (mode: ScenarioConfig['mode'], seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => {
+            if(this.tour.active?.voyage&&this.view.hero&&Number.isSafeInteger(n)&&n>0) {
+                for(let i=0;i<n&&!this.world.ended;i++){this.pilot.tick();this.tour.step(1);}
+            } else this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
     }
 selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
-select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
+select(ids:string[]){
+    const voyage=this.tour.active?.voyage;
+    if(voyage){
+        if(voyage.mode==='pilot'||this.view.hero)return;
+        const requested=ids.length;
+        ids=ids.filter(id=>this.world.ships.some(s=>s.id===id&&voyage.roots.includes(s.root)));
+        if(!ids.length&&requested){this.notice('ALLIED SHIP · AUTONOMOUS');return;}
+    }
+    this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
     if(ids.length===1){const ship=this.world.ships.find(s=>s.id===ids[0]);if(ship){this.view.x=ship.x;this.view.y=ship.y;}}
     this.renderUI(true);
 }
@@ -134,6 +148,10 @@ loadScenario(config: ScenarioConfig, play = true) {
         this.loadWorld(w,play);
     }
 loadWorld(w:World, play:boolean) {
+        this.voyage.hud.end();
+        this.renderer.voyageScene(undefined);
+        this.score.scene('battle');
+        this.lastSoundShots=0;
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
@@ -183,6 +201,7 @@ order(order: OrderRequest, actor = 'player', refresh = true) {
     const result = issue(this.world, actor, order); if (!result.ok)
         toast(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
     else {
+        if(actor==='player'&&order.type==='mission')this.score.cue('order');
         if (actor === 'player')
             this.observed.add(order.type === 'mission' ? order.mission!.kind : order.type);
         if(refresh)this.renderUI();
@@ -278,6 +297,7 @@ frameRelay(){
         this.view.zoom=Math.max(.05,Math.min(free/2800,Math.max(140,height-350)/2000));
     }
 frameMap(){
+        if(this.tour.active?.voyage&&!this.view.hero){this.voyage.hud.frame(this.tour.active.voyage);return;}
         const w=this.world,points=[...w.ships.filter(s=>s.team===0&&!s.neutral).map(s=>({x:s.x,y:s.y,r:s.radius})),...Array.from(w.contacts[0].values()).map(c=>({x:c.x,y:c.y,r:c.radius})),...(w.chart?.structures||[]).map(c=>({x:c.x,y:c.y,r:c.radius}))];
         if(!points.length)return;
         const minX=Math.min(...points.map(p=>p.x-p.r)),maxX=Math.max(...points.map(p=>p.x+p.r)),minY=Math.min(...points.map(p=>p.y-p.r)),maxY=Math.max(...points.map(p=>p.y+p.r));
@@ -287,6 +307,7 @@ broadside(side?:number,target?:string){for(const s of this.selected())this.order
 notice(text: string) { clearTimeout(this.noticeTimer);const e = $('notice'); e.textContent = text; e.classList.add('visible'); this.noticeTimer=window.setTimeout(() => e.classList.remove('visible'), 2200); }
 togglePause() { if(this.tour.active && this.world.ended){this.tour.results();return;} this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
 hero(style?:PilotStyle) {
+    if(this.view.hero&&this.tour.active?.voyage?.mode==='pilot'&&!style)return;
     if (this.view.hero) {
         if(style)this.pilot.switchStyle(style);
         else {
@@ -316,6 +337,7 @@ bind() {
         $('clean-hud').onclick=clean;
         $('strip-inspect').onclick=()=>{body.classList.remove('hide-inspector','clean-view');};
         $('strip-focus').onclick=()=>this.focus();
+        $('btn-home').onclick=()=>this.voyage.home();
         $('btn-trials').onclick=()=>this.trials.open();
         $('pause').onclick = () => this.togglePause();
         $('see-debrief').onclick=()=>this.tour.results();
@@ -341,16 +363,13 @@ bind() {
         $('zoom-out').onclick = () => this.renderer.zoomAt(1 / 1.4);
         $('toggle-internals').onclick = () => { this.view.internals = !this.view.internals; this.renderUI(); };
         $('toggle-sensors').onclick = () => { this.view.sensorWash=!this.view.sensorWash;this.renderUI(); };
-        $('toggle-motion').onclick = () => {this.view.reducedMotion=!this.view.reducedMotion;this.renderUI();};
+        $('toggle-motion').onclick = () => {this.voyage.changeMotion();this.renderUI();};
         $('break-away').onclick = () => this.breakAway();
         $('toggle-traces').onclick = () => { this.view.traces = !this.view.traces; this.renderUI(); };
         $('toggle-fog').onclick = () => this.setVision(this.world.visibility==='open'?'sensors':'open');
         $('visibility-mode').onchange=()=>this.setVision($<HTMLSelectElement>('visibility-mode').value as VisibilityMode);
         $('frame-map').onclick=()=>this.frameMap();
-        $('toggle-sound').onclick = () => { this.sound = !this.sound; if (this.sound && !this.audio) {
-            this.audio = new AudioContext();
-        } if (this.sound)
-            void this.audio?.resume(); $('toggle-sound').textContent = `Sound: ${this.sound ? 'on' : 'off'}`; };
+        $('toggle-sound').onclick = () => this.voyage.changeSound();
         document.querySelectorAll<HTMLButtonElement>('.speed').forEach(b => b.onclick = () => { this.world.speed = Number(b.dataset.speed); this.renderUI(); });
         document.querySelectorAll<HTMLButtonElement>('[data-order]').forEach(b => b.onclick = () => { const k = b.dataset.order as Mission['kind']; if (k === 'move' || k === 'escort' || k === 'push'||k==='ram') {
             if (!this.selected().length) {
@@ -374,6 +393,7 @@ bind() {
             this.renderUI();
         } });
         window.addEventListener('keydown', e => {
+            if(this.panels.current==='voyage'){this.voyage.key(e);return;}
             if ((e.target as HTMLElement)?.matches('input,textarea,select'))
                 return;
             if (this.modalOpen) {
@@ -388,6 +408,18 @@ bind() {
                 if(e.key==='1'||e.key==='2'){e.preventDefault();this.pilot.activate(e.key);return;}
                 if(e.key.toLowerCase()==='c'){this.pilot.switchStyle();return;}
                 if(e.key.toLowerCase()==='t'){this.pilot.target();return;}
+            }
+            const voyage=this.tour.active?.voyage;
+            if(voyage){
+                if(e.key==='Escape'||e.key.toLowerCase()==='b'){
+                    e.preventDefault();
+                    if(this.deck.hide())return;
+                    if(this.view.pending){this.view.pending=undefined;this.renderUI();return;}
+                    this.voyage.pause();return;
+                }
+                if(e.code==='Tab')return;
+                if(voyage.mode==='pilot'&&['h','p','r','m','f','v'].includes(e.key.toLowerCase()))return;
+                if(!this.view.hero&&e.key==='1'){e.preventDefault();$('voyage-all').click();return;}
             }
             if(e.code==='Tab'){e.preventDefault();clean();return;}
             if (e.code === 'Space') {
@@ -430,7 +462,10 @@ bind() {
             }
         });
         window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-        window.addEventListener('blur', () => this.keys.clear());
+        window.addEventListener('blur', () => {
+            this.keys.clear();
+            if(this.tour.active?.voyage&&!this.world.ended){this.world.paused=true;this.renderUI();}
+        });
         const canvas = this.renderer.canvas;
         const pos = (e: PointerEvent) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
         let start: {
@@ -484,7 +519,7 @@ bind() {
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
-                else
+                else if(!this.view.hero)
                     this.view.drag = { a: { x: start.x, y: start.y }, b: p };
             }
             else
@@ -827,6 +862,8 @@ frame(t: number) {
 advanceFrame(t: number) {
     const dt = Math.min(.1, (t - (this.last || t)) / 1000);
     this.last = t;
+    this.score.frame(t);
+    if(this.panels.current==='voyage')return;
     this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
     if (!this.view.hero && !this.modalOpen) {
         const pan = 650 * dt / this.view.zoom;
@@ -866,6 +903,7 @@ advanceFrame(t: number) {
     this.effectiveSpeed=this.effectiveSpeed*.92+.08*(this.world.paused?0:clamp((this.world.time-this.lastSimTime)/Math.max(.001,dt),0,this.world.speed));
     this.lastSimTime=this.world.time;
     if(this.view.hero)this.pilot.update(dt);
+    else if(this.tour.active?.voyage)this.voyage.hud.track(dt);
     this.renderer.render(this.tour.active?.aftermath?.frame(dt)??this.world, t / 1000);
     if (t - this.lastUI > 350) {
         this.renderUI();
@@ -874,15 +912,15 @@ advanceFrame(t: number) {
         if (this.tutorialActive)
             this.renderTutorial();
     }
-    if (this.sound && this.audio && this.world.metrics.shots > this.lastSoundShots && t % 1000 < 650) {
-        this.beep();
+    if (this.score.enabled && this.world.visibility==='open' && this.world.metrics.shots > this.lastSoundShots) {
+        this.score.cue('fire');
     }
     this.lastSoundShots = this.world.metrics.shots;
-    if (this.sound && this.audio) {
+    if (this.score.enabled) {
         const e = this.world.effects.find(e => e.kind === 'impact' && this.world.time - e.maxLife + e.life > this.lastImpactAudio && e.life > e.maxLife - .12 && (e.ships || []).some(id => this.world.ships.some(s => s.id === id && s.team === 0)));
         if (e) {
             this.lastImpactAudio = this.world.time;
-            this.impactSound(e.strength || .3);
+            this.score.cue((e.strength||0)>.65?'fracture':'hit');
         }
     }
     if (this.world.ended && !this.tour.active && !this.lastWon) {
@@ -890,21 +928,11 @@ advanceFrame(t: number) {
         this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
     }
 }
-impactSound(strength:number){
-        if(!this.audio)return;const ctx=this.audio,now=ctx.currentTime;
-        const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.setValueAtTime(95,now);o.frequency.exponentialRampToValueAtTime(26,now+.48);
-        g.gain.setValueAtTime(.06+strength*.09,now);g.gain.exponentialRampToValueAtTime(.001,now+.65);o.connect(g);g.connect(ctx.destination);o.start();o.stop(now+.7);
-        const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.22),ctx.sampleRate),data=buffer.getChannelData(0);let seed=37;
-        for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;data[i]=(seed/2147483648)*(1-i/data.length);}
-        const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();noise.buffer=buffer;filter.type='lowpass';filter.frequency.value=950;gain.gain.value=.04+strength*.05;noise.connect(filter);filter.connect(gain);gain.connect(ctx.destination);noise.start();
-    }
-beep() { if (!this.audio)
-        return; const ctx = this.audio, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(130 + this.world.metrics.shots % 9 * 16, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + .09); g.gain.setValueAtTime(.018, ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .1); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + .11); }
 renderUI(force = false) {
         this.tour.finishIfNeeded();
         const w = this.world, mission=this.tour.mission;
         const meta = mission ? {title:mission.title.toUpperCase(),description:mission.objective,tactic:mission.hint,
-            number:this.tour.active?.passage?'0'+(this.tour.passage.start.index+1)+' / 03':this.tour.active?.plan?'01 / BLACKWAKE':'0'+(this.tour.active!.start!.index+1)+' / 05'} : SCENARIOS[w.mode] || SCENARIOS.skirmish;
+            number:this.tour.active?.voyage?'VOYAGE':this.tour.active?.passage?'0'+(this.tour.passage.start.index+1)+' / 03':this.tour.active?.plan?'01 / BLACKWAKE':'0'+(this.tour.active!.start!.index+1)+' / 05'} : SCENARIOS[w.mode] || SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         $('sector-name').textContent = meta.title;
         $('battle-title').textContent = meta.title;
@@ -940,6 +968,7 @@ renderUI(force = false) {
         $('storm-warning').classList.toggle('hidden',!warning||this.modalOpen||finished);
         drawCampaignStatus(this);
         drawPausePlan(this);
+        this.voyage.hud.render();
         this.deck.render();this.trials.render();
         $<HTMLInputElement>('break-away').disabled = !this.selected().length;
         $('toggle-fog').textContent = w.visibility==='open' ? 'Full visibility: on' : 'Reveal all';

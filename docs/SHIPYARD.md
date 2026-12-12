@@ -16,6 +16,14 @@ Open [PLAY.html](../PLAY.html), choose **Sandbox → Import**, and select `duel.
 
 ## Design one change at a time
 
+On Talon, Sundog and Saros, compare the original tip guns with a protected pair at the back of the fork. In Foundry select **Recessed / fork guns**, or run this comparison.
+
+```sh
+echo '{"hull":"talon","name":"Kingfisher","batteryLayout":"recessed"}' | node scripts/shipyard.cjs compare talon -
+```
+
+The two inner guns can survive a broken tip. At an angle the surviving spars can block them. A fork carrying a flight deck puts both remaining forward guns inside. Solid hulls and rings reject this layout. The ordinary axial pattern remains available.
+
 Start with a hull ID. Save a short JSON recipe such as this one, or pipe it to `-` on standard input.
 
 ```json

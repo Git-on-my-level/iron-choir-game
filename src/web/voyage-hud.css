@@ -1,0 +1,225 @@
+/* Voyage owns the edges of the chart. Every readout is click-through except its controls. */
+body.voyage-battle {
+    --v-edge:clamp(16px,1.8vw,32px);
+    --v-ivory:#f7eed9;
+    --v-gold:#edcc92;
+    --v-rule:#9fbace40;
+    --v-ink:#09131ff2;
+}
+.voyage-battle #battlefield {height:100%}
+.voyage-battle :is(.topbar,.battle-status,.fleet-panel,.inspector,.panel-switches,.selection-strip,
+    .sensor-legend,.operation-brief,.event-feed,.command-line,.performance,#restart,#scenario-button,
+    #layout-switch,.bottom-dock .dock-divider:last-of-type,.visibility-control,#toggle-fog),
+.voyage-battle:not(.piloting) .view-controls,
+.voyage-pilot :is(#helm-return,#hero-button),
+.voyage-battle.mission-over :is(#helm-actions,#helm-guide,#helm-reticle,#voyage-hud),
+#voyage-hud[hidden],#voyage-hud [hidden] {display:none!important}
+#helm-lead:not([hidden]) {
+    position:absolute; translate:-50% -50%; pointer-events:none;
+    width:16px; height:16px; border:1.5px solid #c4d4e1ad; border-radius:50%;
+    box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006;
+}
+#helm-lead.aligned:not([hidden]) {border:2px solid #f9c375; background:#f9b96627}
+#voyage-hud {
+    position:absolute; inset:0; pointer-events:none; z-index:3;
+    color:#e1ebf1; font:14px/1.42 var(--sans); font-variant-numeric:tabular-nums;
+    background:linear-gradient(180deg,#03091268,transparent 20%,transparent 82%,#03091162);
+}
+#voyage-hud button {
+    pointer-events:auto; font:500 13px var(--sans); border:1px solid var(--v-rule);
+    background:#0d1b29df; border-radius:4px; color:#d5e5ef; padding:7px 10px;
+}
+#voyage-hud button:hover:enabled {border-color:#acd8dc;color:white;background:#203c4c}
+#voyage-hud .v-brief {
+    position:absolute; left:var(--v-edge); top:var(--v-edge); width:min(30vw,378px);
+    text-shadow:0 1px 4px #000,0 0 13px #010509;
+}
+.v-brief::before,.v-wing::before {
+    content:''; position:absolute; inset:-42px -40px -48px -42px; z-index:-1;
+    background:radial-gradient(ellipse at 20% 30%,#050f1bf2 10%,#060f1cb0 46%,transparent 75%);
+}
+#voyage-hud .v-kicker {
+    display:flex; align-items:center; gap:8px; color:var(--v-gold);
+    font:500 11px/1.35 var(--mono); letter-spacing:.14em; text-transform:uppercase;
+}
+.v-kicker svg {flex:none}
+.v-guardian .v-kicker svg {color:#ffa089}
+.v-brief h2 {
+    margin:7px 0 5px; color:var(--v-ivory); font:400 clamp(24px,2.2vw,35px)/1.08 Georgia,serif;
+    letter-spacing:.025em; text-wrap:balance;
+}
+#voyage-objective {font-size:clamp(14px,1.15vw,17px);line-height:1.38;text-wrap:pretty}
+#voyage-progress,#voyage-bearing {
+    color:#8fe2ec; font:12px/1.45 var(--mono); margin-top:10px;
+}
+#voyage-hud.v-guardian #voyage-progress {color:#ffad91}
+#voyage-hud .v-gauge {
+    display:block; position:relative; height:4px; overflow:hidden; border-radius:1px;
+    background:#91afc12e;
+}
+#voyage-hud .v-gauge i {display:block;height:100%;background:var(--v-gold)}
+#voyage-hud :is(#voyage-fill,#voyage-shield){background:var(--cyan)}
+#voyage-hud #voyage-rival {position:absolute;right:0;top:0}
+#voyage-hud #voyage-rival,#voyage-hud.v-guardian #voyage-fill,#voyage-hud .v-gauge i.v-danger {background:#ff9476}
+#voyage-meter {margin:6px 0;width:min(100%,290px)}
+#voyage-hud #voyage-waypoint {margin-top:6px;color:#abf0f5;border-color:#69ced58c;background:#0f2b37e8}
+#voyage-bearing {display:flex;align-items:center;gap:8px;color:var(--v-gold);margin-top:6px}
+#voyage-hint {
+    margin:12px 0 0; padding-left:11px; border-left:1px solid #d9b87a8c; font-size:13px;
+    line-height:1.45; color:#cad8e2; text-wrap:pretty;
+}
+#voyage-hud .v-wing {
+    position:absolute; right:var(--v-edge); top:var(--v-edge); width:245px;
+}
+.v-wing::before {transform:scaleX(-1)}
+.v-controls {display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#voyage-clock {
+    margin-right:auto; font:500 22px/1.1 var(--mono); color:var(--v-ivory); letter-spacing:.03em;
+    text-shadow:0 1px 6px #000;
+}
+#voyage-clock.v-urgent {color:#ff987f}
+#voyage-hud #voyage-toggle {min-width:115px;padding:8px 7px;height:36px;white-space:nowrap}
+#voyage-hud #voyage-toggle.v-paused {background:var(--v-gold);border-color:#ffe3a8;color:#111925;font-weight:600}
+#voyage-hud #voyage-toggle.v-paused:hover {background:#ffe6b4}
+#voyage-toggle kbd {margin:0 0 0 4px;font:11px var(--mono);padding:2px 4px;color:inherit;border:1px solid currentColor;background:transparent;opacity:.8}
+#voyage-hud #voyage-menu {display:grid;place-items:center;width:36px;height:36px;padding:0}
+#voyage-roster,#voyage-vitals {
+    margin-top:15px; padding:11px 0 0; border-top:1px solid var(--v-rule);
+    text-shadow:0 1px 5px #020810;
+}
+#voyage-hud .v-group {display:flex;align-items:center;gap:6px;margin-bottom:8px}
+#voyage-hud .v-group b {flex:1;font:12px var(--mono);color:#ccdbe8}
+#voyage-hud .v-group button {padding:6px 9px;font-size:12px}
+#voyage-map[aria-pressed=true] {color:#99e4e4;border-color:#68bfbd91;background:#0e2c37e8}
+#voyage-ships {
+    max-height:calc(100vh - 250px); overflow-y:auto; pointer-events:auto;
+    scrollbar-width:thin; scrollbar-color:#537181 #0b1724;
+}
+#voyage-hud #voyage-ships button {
+    display:block; width:100%; margin-bottom:4px; padding:8px 10px; text-align:left;
+    border:1px solid #7993a432; border-left:2px solid #6f889a; background:#071420da;
+}
+#voyage-hud #voyage-ships button[aria-pressed=true] {
+    background:linear-gradient(105deg,#173944f7,#0c1b28eb);
+    border-color:#67bcca70; border-left-color:#8feded;
+}
+#voyage-hud #voyage-ships button:hover:enabled {border-color:#b8e2ed}
+#voyage-ships button>span:first-child,#voyage-vitals>div {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#voyage-ships b {font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+#voyage-ships strong,#voyage-vitals b {color:var(--v-ivory);font:12px var(--mono)}
+#voyage-ships .v-gauge {margin:5px 0;height:3px}
+#voyage-hud small {display:block;font:11px/1.25 var(--mono);color:#afc6d5}
+#voyage-roster>small {margin-top:6px;text-align:right}
+#voyage-vitals {width:216px;margin-left:auto;background:linear-gradient(90deg,transparent,#09172573)}
+#voyage-vitals .v-gauge {margin:5px 0 10px}
+#voyage-vitals b {font-size:14px}
+#voyage-vitals small {font-size:12px}
+#voyage-guide {
+    position:absolute; bottom:82px; left:50%; transform:translateX(-50%); display:flex;
+    align-items:center; gap:13px; width:max-content; max-width:95vw; color:#ccdbe6;
+    text-shadow:0 1px 4px #000,0 0 10px #000; font:13px var(--sans);
+}
+#voyage-guide i {width:3px;height:3px;transform:rotate(45deg);background:var(--v-gold)}
+.voyage-battle #battlefield:has(:is(#deck-hint,#ram-prompt,#tactic-menu):not(.hidden)) #voyage-guide {display:none}
+/* The original pilot and command modules still own all actions and shortcuts. */
+.voyage-battle .bottom-dock {
+    bottom:16px; left:50%; right:auto; transform:translateX(-50%); width:max-content;
+    max-width:calc(100vw - 26px); height:auto; padding:7px; gap:8px; z-index:5;
+    border:1px solid #59738885; border-radius:6px; background:var(--v-ink);
+}
+.voyage-battle .time-controls {flex:none}
+.voyage-battle .time-controls .speed {font-size:12px;padding:7px;color:#b6cad9}
+.voyage-battle .time-controls .speed.active {background:#edcc921f;color:var(--v-gold)}
+.voyage-battle #deck-actions button {font-size:13px;padding:8px 10px}
+.voyage-battle #deck-actions #hero-button {color:var(--v-gold)}
+.voyage-battle #tactic-menu,.voyage-battle #deck-hint,.voyage-battle #ram-prompt {bottom:80px}
+.voyage-battle #tactic-menu {max-height:calc(100% - 106px)}
+.voyage-battle #tactic-menu header {font-size:12px}
+.voyage-battle #pause-state {
+    left:50%; top:var(--v-edge); right:auto; transform:translateX(-50%);
+    padding:10px 15px; width:min(34vw,388px); max-width:none; min-width:0;
+    font-size:11px; color:var(--v-gold); background:#09131fde; z-index:4;
+}
+.voyage-battle #pause-plan {font-size:14px;line-height:1.35}
+.voyage-battle #pause-detail {font-size:12px;line-height:1.35}
+.voyage-battle:not(.piloting) .minimap {display:none}
+.voyage-battle .minimap {left:var(--v-edge);bottom:85px;width:165px;z-index:4;border-color:var(--v-rule)}
+.voyage-battle .minimap canvas {width:100%;height:auto}
+.voyage-battle .minimap>div {padding:4px 7px}
+.voyage-battle .minimap button {width:23px}
+.voyage-battle #notice {top:20px}
+.voyage-battle.piloting #notice {top:152px}
+.voyage-battle #toasts {right:auto;left:50%;transform:translateX(-50%);top:155px}
+.voyage-battle.piloting #hero-indicator {
+    top:var(--v-edge); width:min(440px,calc(100vw - 2 * var(--v-edge) - 60vw - 22px));
+    border-color:#668a9b6e; background:linear-gradient(115deg,#0a1826f0,#0a1724dc);
+    border-radius:5px; box-shadow:none;
+}
+.voyage-battle.piloting #helm-guide {padding:7px 12px}
+.voyage-battle.piloting #helm-actions {bottom:132px}
+.voyage-battle.piloting #helm-actions button {padding:9px 11px}
+.voyage-battle.piloting #helm-actions b {font-size:14px}
+.voyage-battle.piloting #helm-actions small {font-size:12px}
+.voyage-battle.piloting #helm-feedback {z-index:1}
+.voyage-battle.piloting .minimap {bottom:var(--v-edge)}
+.voyage-battle.piloting #helm-actions,.voyage-battle.piloting #helm-guide {z-index:4}
+.voyage-battle.piloting #deck-actions {min-width:0;flex:none}
+.voyage-battle.piloting .view-controls button {font-size:11px}
+@media(max-width:1199px),(max-height:740px) {
+    .voyage-battle #deck-actions button {padding:7px 8px;font-size:12px}
+    .voyage-battle .time-controls {gap:3px}
+    .voyage-battle .time-controls .speed {padding:6px}
+    #voyage-hud .v-kicker {letter-spacing:.08em;font-size:10px}
+    #voyage-hud #voyage-ships button {padding:6px 9px}
+    #voyage-hud #voyage-ships {max-height:calc(100vh - 225px)}
+    .voyage-battle .minimap {width:142px}
+    .voyage-battle.piloting #hero-indicator {padding:7px 9px}
+    .voyage-battle.piloting .helm-instruments {gap:6px}
+    .voyage-battle.piloting .helm-instruments svg {width:36px;height:36px;flex:none}
+    .voyage-battle.piloting #helm-target {min-width:0}
+    .voyage-battle.piloting .helm-instruments :is(b,small) {font-size:11px}
+    .voyage-battle.piloting #helm-actions button {padding:7px 9px}
+    .voyage-battle.piloting #helm-actions {bottom:120px}
+    .voyage-battle.piloting #helm-guide {bottom:73px;font-size:11px;padding:6px 10px}
+    .voyage-battle.piloting #helm-guide kbd {font-size:11px;min-width:18px;padding:3px 4px}
+    .voyage-battle.piloting #storm-warning {bottom:204px}
+}
+@media(max-width:940px) {
+    #voyage-hud .v-wing {width:225px}
+    #voyage-hud #voyage-toggle {min-width:103px}
+    #voyage-clock {font-size:18px}
+    .voyage-battle.piloting #hero-indicator {width:35vw}
+    .voyage-battle.piloting #helm-help {display:none}
+    .voyage-battle.piloting .helm-instruments {flex-wrap:wrap}
+    .voyage-battle .minimap {display:none}
+    .voyage-battle #deck-actions button {padding:7px 5px;font-size:11px}
+    .voyage-battle .bottom-dock {flex-wrap:nowrap;justify-content:flex-start}
+    #voyage-hud .v-group button {padding:6px 7px}
+}
+@media(max-width:760px) {
+    #voyage-hud .v-brief {width:calc(100vw - 270px)}
+    .voyage-battle #pause-state {top:auto;bottom:122px;width:min(360px,95vw)}
+    .voyage-battle.piloting #hero-indicator {top:auto;bottom:195px;width:330px;max-width:94vw}
+    #voyage-hint,#voyage-guide {display:none}
+    .voyage-battle.piloting #helm-guide {bottom:74px}
+    .voyage-battle #voyage-ships {max-height:32vh}
+    .voyage-battle .bottom-dock {flex-wrap:wrap;justify-content:center}
+    .voyage-battle.piloting .bottom-dock {flex-wrap:nowrap}
+}
+
+/* Keep the ordinary gunners visible while the two active skills recharge. */
+.voyage-battle.piloting #helm-target {white-space:pre-line;line-height:1.3;text-align:right}
+#voyage-banks>div {margin-top:10px;border-top:1px solid var(--v-rule);padding-top:7px}
+#voyage-banks>div>div {display:flex;justify-content:space-between;align-items:center;gap:10px}
+#voyage-banks>div>div+div {margin-top:4px}
+#voyage-banks span {font-size:13px;color:#dbe3e6}
+#voyage-banks strong {font:12px var(--mono);color:#e5cc9a;white-space:nowrap}
+#voyage-banks i {display:flex;flex:1;gap:3px}
+#voyage-banks em {flex:1;height:4px;background:linear-gradient(to right,var(--pulse) var(--fill),#405369 var(--fill));--pulse:#89e1db}
+#voyage-banks .offline {background:#9a5550}
+#voyage-banks .loading {--pulse:#acc7dc}
+#voyage-banks .charging {--pulse:#ffd28a}
+@media(max-height:620px){
+    #voyage-banks>div {padding-top:4px;margin-top:6px}
+    #voyage-banks>div>div+div {margin-top:2px}
+}

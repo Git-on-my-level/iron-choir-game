@@ -7,6 +7,7 @@ exports.pilotZoom = pilotZoom;
 exports.driveReadout = driveReadout;
 exports.releaseHelm = releaseHelm;
 exports.skillState = skillState;
+const fire_control_1 = require("../core/fire-control");
 const abilities_1 = require("../core/abilities");
 const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
@@ -77,6 +78,8 @@ class Pilot {
         view.x = s.x;
         view.y = s.y;
         view.zoom = pilotZoom(this.app.world, s, renderer.width, renderer.height);
+        this.opening = this.app.tour.active?.voyage && this.app.world.tick === 0 ?
+            { width: renderer.width, height: renderer.height, zoom: view.zoom } : undefined;
         keys.clear();
         document.body.classList.add('piloting');
         const hud = (0, dom_1.$)('hero-indicator');
@@ -128,6 +131,21 @@ class Pilot {
     ship() {
         return this.app.world.ships.find(s => s.id === this.app.view.hero);
     }
+    transfer(s) {
+        const previous = this.ship(), { view } = this.app;
+        if (previous)
+            releaseHelm(previous);
+        // Retain held keys, steering style, wheel zoom and the surviving
+        // hardware's cooldowns. Do not send new orders to the abandoned body.
+        view.hero = s.id;
+        view.selected = new Set([s.id]);
+        view.x = s.x;
+        view.y = s.y;
+        this.lead = { x: 0, y: 0 };
+        this.heading = s.angle;
+        (0, dom_1.$)('helm-name').textContent = s.name;
+        (0, dom_1.toast)('Helm transferred to the surviving section');
+    }
     switchStyle(next = this.style === 'inertial' ? 'assisted' : 'inertial') {
         this.style = next;
         const s = this.ship();
@@ -153,7 +171,7 @@ class Pilot {
             (0, dom_1.toast)('No fresh hostile track from this ship or its radio network.');
             return;
         }
-        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, note: 'Pilot priority' });
+        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, focus: next.snapshot?.organic ? 'brain' : undefined, note: 'Pilot priority' });
         if (!receipt.ok)
             (0, dom_1.toast)(receipt.message);
         this.update(0);
@@ -173,7 +191,7 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
+        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
         const guide = document.createElement('div');
         guide.id = 'helm-guide';
         const views = document.createElement('button');
@@ -195,6 +213,8 @@ class Pilot {
         const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id });
         const output = (0, dom_1.$)('helm-feedback');
         const ok = result?.ok;
+        if (ok)
+            this.app.score.cue(skill.id === 'boost' ? 'burst' : skill.id);
         output.textContent = blocked || (!ok ? result?.message :
             skill.id === 'boost' ? 'Drive burst · forward thrust' :
                 skill.id === 'salvo' ? 'Heavy salvo · rounds away' : 'Scramble · launching when clear') || 'Unavailable';
@@ -210,7 +230,7 @@ class Pilot {
         }
         this.update(0);
     }
-    instruments(s, speed, course) {
+    instruments(s, speed, course, track) {
         const { renderer, world, view } = this.app;
         const skills = (0, abilities_1.pilotSkills)(world, s);
         for (const skill of skills) {
@@ -242,8 +262,23 @@ class Pilot {
         sight.style.cssText = `transform:rotate(${s.angle}rad) translateX(${r}px);width:${preview ? reach : 0}px`;
         drift.style.cssText = `transform:rotate(${course}rad) translateX(${r + 7}px);width:${(0, math_1.clamp)(speed * view.zoom * .4, 12, 90)}px`;
         drift.classList.toggle('hidden', speed < .1);
+        const pip = (0, dom_1.$)('helm-lead');
+        pip.hidden = true;
+        if (preview && track && salvo?.speed && salvo.range && this.app.tour.active?.voyage) {
+            const aim = (0, fire_control_1.interceptPoint)(s, track, salvo.speed, salvo.range / salvo.speed);
+            if (!aim.possible)
+                return;
+            const dx = aim.x - s.x, dy = aim.y - s.y;
+            const lateral = dy * Math.cos(s.angle) - dx * Math.sin(s.angle);
+            const ahead = dx * Math.cos(s.angle) + dy * Math.sin(s.angle);
+            pip.hidden = false;
+            pip.classList.toggle('aligned', ahead > 0 && Math.abs(lateral) < Math.max(5, track.radius * .48));
+            pip.style.left = r + dx * view.zoom + 'px';
+            pip.style.top = r + dy * view.zoom + 'px';
+        }
     }
     zoom(factor) {
+        this.opening = undefined;
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
     }
     // Refresh the short movement lease at simulation cadence, including fast-forward.
@@ -267,6 +302,16 @@ class Pilot {
                 (0, dom_1.toast)('Helm lost · back in fleet command');
             return;
         }
+        const opening = this.opening;
+        if (opening) {
+            if (w.tick || view.zoom !== opening.zoom)
+                this.opening = undefined;
+            else if (renderer.width !== opening.width || renderer.height !== opening.height) {
+                const { width, height } = renderer;
+                view.zoom = pilotZoom(w, s, width, height);
+                this.opening = { width, height, zoom: view.zoom };
+            }
+        }
         if (this.zoomGoal !== undefined) {
             view.zoom += (this.zoomGoal - view.zoom) * (view.reducedMotion ? 1 : 1 - Math.exp(-dt * 15));
             if (Math.abs(this.zoomGoal - view.zoom) < view.zoom * .001) {
@@ -283,7 +328,6 @@ class Pilot {
         view.x = s.x + (view.reducedMotion ? 0 : this.lead.x / view.zoom);
         view.y = s.y + (view.reducedMotion ? 0 : this.lead.y / view.zoom);
         const course = Math.atan2(s.vy, s.vx);
-        this.instruments(s, speed, course);
         const set = (id, value) => { const node = (0, dom_1.$)('helm-' + id); if (node.textContent !== value)
             node.textContent = value; };
         const thrust = keys.has('w') !== keys.has('s'), lateral = keys.has('q') !== keys.has('e');
@@ -305,7 +349,13 @@ class Pilot {
         const target = (0, permissions_1.winningIntent)(w, s, 'targeting')?.target;
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
-        set('target', track ? `T · ${target ? track.id : 'Near'} · ${Math.round((0, math_1.dist)(s, track))} m · ${bearing(Math.atan2(track.y - s.y, track.x - s.x))}` : target ? 'T · Reacquire' : 'No fresh track');
+        this.instruments(s, speed, course, track);
+        if (this.app.tour.active?.voyage)
+            this.app.voyage.hud.batteries(s);
+        const range = track ? Math.round((0, math_1.dist)(s, track)) + ' m · ' + bearing(Math.atan2(track.y - s.y, track.x - s.x)) : '';
+        const caption = track && this.app.tour.active?.voyage ?
+            `T · ${target ? track.name : 'Nearest'}\n${range}` : track ? `T · ${target ? track.id : 'Near'} · ${range}` : '';
+        set('target', track ? caption : target ? 'T · Reacquire' : 'No fresh track');
     }
 }
 exports.Pilot = Pilot;

@@ -2,7 +2,7 @@
 
 The vendored TypeScript compiler and standard-library declaration files are Microsoft TypeScript 5.8.3, copied from the compiler installed in the build environment. They are redistributed under their included license at `vendor/TYPESCRIPT_LICENSE.txt`; declaration files retain their original headers. The source is the TypeScript project: https://github.com/microsoft/TypeScript.
 
-No npm runtime libraries, external game art, external audio, stock photos, font binaries, model weights, or third-party game source code are included. The UI uses system font stacks; requested font family names do not bundle those fonts. Visuals and audio are procedural.
+The game includes original illustrations made for IRON CHOIR with OpenAI image generation. The renderer draws the ships from their parts. Music and effects use Web Audio synthesis. The UI uses system fonts. No npm runtime libraries, third-party game source, external recordings, stock photos, font binaries or model weights ship with the game.
 
 Playwright and Chromium were used as external verification tools. Their binaries are not included. The optional browser test requires a separately installed compatible browser and Python Playwright package.
 

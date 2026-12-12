@@ -14,6 +14,17 @@ import {targetSurface} from './fire-control';
 import {rockPolygon} from './asteroids';
 import {arrivalVelocity,limited} from './navigation';
 export const ACTIVE_WING_LIMIT_PER_TEAM=36;
+
+/** Deployment option for a crew that staged its first craft in transit.
+ * It grants no stock, supply or clearance. The live flight controller still
+ * owns every launch and resets the deck to an ordinary cycle afterward. */
+export function stageFirstFlight(w:World,remaining:number):void {
+ if(w.tick!==0||!Number.isFinite(remaining)||remaining<0)throw Error('Stage flight decks before departure.');
+ for(const s of w.ships)for(const p of s.staticParts?.modules||s.parts){
+  const deck=p.deck;
+  if(deck&&deck.stock&&deck.serial===0&&p.hp>0)deck.progress=Math.max(0,deck.cycle-remaining);
+ }
+}
 export function usefulSortie(s:Ship):boolean{return !!s.sortie&&s.parts.length>0&&s.cap.armed>0&&(s.cap.generation>1||s.cap.stored>1);}
 export function wingRepresentatives(ships:Ship[]):Ship[]{const roots=new Map<string,Ship>();for(const s of ships)if(usefulSortie(s)){const old=roots.get(s.root);if(!old||s.cap.mass>old.cap.mass)roots.set(s.root,s);}return [...roots.values()];}
 export function flightMode(w:World,s:Ship):FlightMode {return winningIntent(w,s,'targeting')?.flightMode||s.initial.flightMode||'auto';}

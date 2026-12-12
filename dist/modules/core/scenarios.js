@@ -329,8 +329,8 @@ function checkRendezvous(w) {
     }
     o.arrived = roots.size;
     if (o.arrived >= o.required)
-        finish(w, 0, 'Rendezvous complete. The escort group is in position.');
-    else if (w.time >= o.deadline)
+        finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
+    else if (!o.optionalRendezvous && w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
 function updateObjective(w) {
@@ -408,8 +408,17 @@ function updateObjective(w) {
             }
         }
     }
-    if (w.time >= o.deadline)
-        finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    if (w.time >= o.deadline) {
+        // Compare the same tenths displayed on the relay clock. A tie leaves
+        // the passage closed. Fixed-duration control missions keep their rule.
+        if (o.kind === 'control' && o.leadAtDeadline) {
+            const lead = Number(o.progress[0].toFixed(1)) - Number(o.progress[1].toFixed(1));
+            finish(w, lead > 0 ? 0 : 1, lead > 0 ? 'Relay secured on time held.' :
+                lead < 0 ? 'Rival fleet held the relay longer.' : 'Relay tied. The passage closed.');
+        }
+        else
+            finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    }
 }
 /** Finite scenario reinforcement reserve, distinct from material stored in a carrier. */
 function updateReinforcements(w) {

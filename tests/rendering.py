@@ -81,8 +81,8 @@ try:
                 pg.goto(URL if http else ARTIFACT.as_uri(), wait_until='load')
             pg.wait_for_function('!!window.ironChoir')
             pg.evaluate((ROOT/'tests/render-probes.js').read_text())
-            # Enter the sandbox from the new tour landing page, even in the deferred-layout fixture.
-            pg.evaluate("document.getElementById('fc-sandbox').click()")
+            # Exercise the real main-menu route, including the deferred-layout fixture.
+            pg.evaluate("""document.querySelector('[data-action="sandbox"]').click()""")
             return pg
 
         page = load(hidden=True)

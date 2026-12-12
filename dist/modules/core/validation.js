@@ -23,6 +23,8 @@ function validateBlueprint(value) {
     for (const [key, table] of [['reactorType', content_1.REACTORS], ['armorMaterial', content_1.ARMORS], ['armorLayout', content_1.ARMOR_LAYOUTS], ['tileStyle', content_1.TILE_STYLES], ['batteryLayout', content_1.BATTERY_LAYOUTS]])
         if (x[key] !== undefined && !Object.prototype.hasOwnProperty.call(table, x[key]))
             throw Error(`Invalid ${key}`);
+    if (x.batteryLayout === 'recessed' && !(0, content_1.supportsRecessed)(x.hull))
+        throw Error('Recessed guns require a forked hull');
     if (x.armorLayers !== undefined && (!Number.isInteger(x.armorLayers) || x.armorLayers < 1 || x.armorLayers > 4))
         throw Error('Armor layers must be 1–4');
     if (x.shieldRadius !== undefined && (!(0, math_1.finite)(x.shieldRadius) || x.shieldRadius < 1.02 || x.shieldRadius > 1.85))

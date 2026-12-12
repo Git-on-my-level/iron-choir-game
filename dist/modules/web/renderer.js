@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const firmament_1 = require("./firmament");
 const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
@@ -15,6 +16,12 @@ const content_1 = require("../core/content");
 const simulation_1 = require("../core/simulation");
 const BLUE = '#79d9df', RED = '#eb9680', GOLD = '#d6b580';
 class Renderer {
+    voyageScene(depth, guardianRoot) {
+        this.firmament = depth !== undefined && Number.isInteger(depth) && depth >= 0 && depth <= 8
+            ? new firmament_1.Firmament(this.canvas, depth, guardianRoot) : undefined;
+        this.backgroundKey = '';
+        this.cache.clear();
+    }
     constructor(canvas, view) {
         this.renderedFrames = 0;
         this.drawnShips = 0;
@@ -187,7 +194,7 @@ class Renderer {
         c.stroke();
         c.restore();
     }
-    reset() { this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
+    reset() { this.firmament?.invalidate(); this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
     sensorPolygon(w, s) {
         const range = s.cap.sensors * (0, observation_2.sensorFactor)(w, s), angles = [];
         const blockers = w.terrain.filter(t => t.kind === 'asteroid' && (0, math_1.dist)(s, t) <= range + t.radius);
@@ -327,6 +334,8 @@ class Renderer {
             const screen = this.toScreen(x, y), radius = (v.radius + d.uncertainty) * z;
             if (screen.x + radius < 0 || screen.y + radius < 0 || screen.x - radius > this.width || screen.y - radius > this.height)
                 continue;
+            if (t.snapshot && t.quality > .65 && d.age <= .5)
+                this.firmament?.crest(c, t.id, x, y, v.radius, z, acquisition * v.mix * (1 - d.stale));
             c.save();
             c.translate(x, y);
             c.rotate(v.angle);
@@ -407,12 +416,17 @@ class Renderer {
         if (!this.resize())
             return;
         this.drawnShips = 0;
+        if (this.firmament?.guardianRoot)
+            this.firmament.markedId = (0, observation_1.trackForRoot)(w.contacts[0].values(), this.firmament.guardianRoot, w.time)?.id;
         const c = this.ctx;
         c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         c.globalAlpha = 1;
         c.globalCompositeOperation = 'source-over';
         c.setLineDash([]);
-        this.background(time);
+        if (this.firmament)
+            this.firmament.draw(c, this.backgroundCanvas, this.width, this.height, this.view, w.time);
+        else
+            this.background(time);
         const z = this.view.zoom;
         c.save();
         c.translate(this.width / 2, this.height / 2);
@@ -467,7 +481,7 @@ class Renderer {
                 c.translate(t.x, t.y);
                 c.rotate(t.angle || 0);
                 const g = c.createRadialGradient(-t.radius * .4, -t.radius * .5, 0, 0, 0, t.radius);
-                g.addColorStop(0, '#495059');
+                g.addColorStop(0, this.firmament?.sky.stone ?? '#495059');
                 g.addColorStop(1, '#171e29');
                 c.fillStyle = g;
                 c.strokeStyle = '#87918e55';
@@ -545,7 +559,7 @@ class Renderer {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? o.beacon ?? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);
@@ -665,6 +679,35 @@ class Renderer {
         }
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
+        // Use the latest reported ganglion, never the live geometry underneath it.
+        const marked = this.firmament?.markedId;
+        const track = marked && w.contacts[0].get(marked);
+        if (track && track.quality > .65 && w.time - track.seen <= .5) {
+            const brain = track.snapshot?.tiles.find(p => p.kind === 'brain');
+            if (brain) {
+                const p = (0, assault_navigation_1.toObservedWorld)(brain, track);
+                c.save();
+                c.translate(p.x, p.y);
+                c.scale(1 / z, 1 / z);
+                const r = this.view.reducedMotion ? 11 : 10 + Math.sin(time * 4) * 1.8;
+                c.strokeStyle = '#2a0d25';
+                c.lineWidth = 4;
+                c.beginPath();
+                c.moveTo(0, -r);
+                c.lineTo(r, 0);
+                c.lineTo(0, r);
+                c.lineTo(-r, 0);
+                c.closePath();
+                c.stroke();
+                c.strokeStyle = '#ffdaee';
+                c.lineWidth = 1.6;
+                c.stroke();
+                c.fillStyle = '#ff93cd';
+                c.fillRect(-2, -2, 4, 4);
+                c.restore();
+            }
+        }
+        let extraSalvos = 0;
         for (const p of w.projectiles) {
             if (p.x < left || p.x > right || p.y < top || p.y > bottom)
                 continue;
@@ -676,6 +719,16 @@ class Renderer {
                 c.rotate(Math.atan2(p.vy, p.vx));
                 c.scale(1 / z, 1 / z);
                 const length = Math.min(94, 24 + Math.hypot(p.vx, p.vy) * z * .04);
+                if (this.firmament && !this.view.reducedMotion && extraSalvos++ < 12) {
+                    c.strokeStyle = '#ffb05f95';
+                    c.lineWidth = 1;
+                    c.beginPath();
+                    for (const side of [-1, 1]) {
+                        c.moveTo(-3, side * 2);
+                        c.quadraticCurveTo(-13, side * 8, -length * .85, side * 4);
+                    }
+                    c.stroke();
+                }
                 const flare = c.createLinearGradient(-length, 0, 0, 0);
                 flare.addColorStop(0, '#ff904400');
                 flare.addColorStop(.7, '#ff9e42a8');
@@ -777,6 +830,7 @@ class Renderer {
                 c.fillRect(p.x - 1 / z, p.y - 1 / z, 2 / z, 2 / z);
             }
         }
+        let sprays = 0;
         for (const e of w.effects) {
             if (e.x + e.size < left || e.x - e.size > right || e.y + e.size < top || e.y - e.size > bottom)
                 continue;
@@ -932,6 +986,8 @@ class Renderer {
                 c.beginPath();
                 c.arc(e.x, e.y, r * 1.5, 0, math_1.TAU);
                 c.stroke();
+                if (this.firmament && !this.view.reducedMotion && e.size * z >= 10 && sprays++ < 8)
+                    (0, firmament_1.ejecta)(c, e.x, e.y, e.size, a, z);
             }
             else if (e.kind === 'debris') {
                 c.translate(e.x, e.y);
@@ -1004,6 +1060,9 @@ class Renderer {
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic = (0, organic_renderer_1.living)(s);
+        const marked = !internals && s.id === this.firmament?.markedId;
+        const trails = this.firmament && !this.view.reducedMotion && boosting && s.team === 0;
+        let plumes = 0;
         if (s.cap.acceleration > 0) {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
@@ -1019,6 +1078,18 @@ class Renderer {
                 c.lineTo(p.x - len, p.y);
                 c.lineTo(p.x + 1, p.y + (0, tiles_1.tileHeight)(p) * .35);
                 c.fill();
+                if (trails && p.connected && len * z > 7 && plumes++ < 8) {
+                    const jet = Math.min(112 / z, len * 1.5), half = (0, tiles_1.tileHeight)(p) * .18;
+                    c.strokeStyle = '#a2f5ff9c';
+                    c.lineWidth = .85 / z;
+                    c.beginPath();
+                    c.moveTo(p.x, p.y);
+                    c.lineTo(p.x - jet * .32, p.y - half);
+                    c.lineTo(p.x - jet, p.y);
+                    c.lineTo(p.x - jet * .32, p.y + half);
+                    c.closePath();
+                    c.stroke();
+                }
             }
         }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
@@ -1054,7 +1125,7 @@ class Renderer {
             c.closePath();
             c.fill();
         }
-        else if (z > .7 && s.parts.length < 1300) {
+        else if (!marked && z > .7 && s.parts.length < 1300) {
             this.parts(c, s, internals);
         }
         else {
@@ -1067,11 +1138,13 @@ class Renderer {
             const cosmeticDue = cache && cache.revision !== visualRevision && (time - cache.refreshed >= .15 || time < cache.refreshed);
             if (!cache || cache.materialRevision !== materialRevision || cache.control !== control || cosmeticDue) {
                 const r = Math.ceil(s.radius + 5), image = document.createElement('canvas');
-                image.width = image.height = Math.min(768, r * 2);
+                image.width = image.height = Math.min(768, r * (marked ? 6 : 2));
                 const ctx = image.getContext('2d');
                 ctx.translate(image.width / 2, image.height / 2);
                 ctx.scale(image.width / (r * 2), image.height / (r * 2));
                 this.parts(ctx, s, internals);
+                if (marked)
+                    this.firmament?.enamel(ctx, r);
                 cache = { revision: visualRevision, materialRevision, control, refreshed: time, image, radius: r };
                 this.cache.set(cacheKey, cache);
                 if (this.cache.size > 200)
@@ -1109,6 +1182,7 @@ class Renderer {
             c.stroke();
         }
         c.restore();
+        this.firmament?.crest(c, s.id, s.x, s.y, s.radius, z, 1);
         if (selected || this.view.hover === s.id) {
             const r = s.radius + 10 / z;
             c.strokeStyle = selected ? GOLD : color;

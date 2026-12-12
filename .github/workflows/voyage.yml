@@ -1,0 +1,249 @@
+name: voyage-balance
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'src/core/**'
+      - 'scripts/voyage-study.cjs'
+      - 'scripts/voyage-helm-study.cjs'
+      - 'scripts/voyage-summary.py'
+      - 'tests/voyage_replay.py'
+      - 'tests/store_kit.py'
+      - 'scripts/store-kit.py'
+      - 'scripts/store-cover.css'
+      - 'src/web/voyage*.ts'
+      - 'src/web/pilot.ts'
+      - '.github/workflows/voyage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: pilot
+            starter: tern
+          - mode: pilot
+            starter: rook
+          - mode: admiral
+            starter: watch
+          - mode: admiral
+            starter: hook
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate young crews on three routes
+        env:
+          MODE: ${{ matrix.mode }}
+          STARTER: ${{ matrix.starter }}
+        run: |
+          mkdir -p evidence
+          for route in safe brave mix
+          do
+            node scripts/voyage-study.cjs --mode "$MODE" --starter "$STARTER" --seeds 42,7104,4488 --strategy "$route" > "evidence/$STARTER-$route.json"
+          done
+      - name: Fly with held keys and ordinary pilot abilities
+        if: matrix.mode == 'pilot'
+        env:
+          STARTER: ${{ matrix.starter }}
+        run: |
+          for route in safe brave mix
+          do
+            node scripts/voyage-helm-study.cjs --starter "$STARTER" --seeds 42,7104,4488 --strategy "$route" --max-seconds 280 > "evidence/keys-$STARTER-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voyages-${{ matrix.starter }}
+          path: evidence/
+  discovered:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: pilot
+            berths: kite flint votive
+          - mode: admiral
+            berths: procession shoal vigil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Play each earned command with a complete archive fixture
+        env:
+          MODE: ${{ matrix.mode }}
+          BERTHS: ${{ matrix.berths }}
+        run: |
+          mkdir -p discovery
+          for starter in $BERTHS
+          do
+            node scripts/voyage-study.cjs --archive --mode "$MODE" --starter "$starter" --seeds 13,128 --strategy mix > "discovery/$starter.json"
+            if test "$MODE" = pilot
+            then
+              node scripts/voyage-helm-study.cjs --archive --starter "$starter" --seeds 13,128 --strategy mix > "discovery/keys-$starter.json"
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discovered-${{ matrix.mode }}
+          path: discovery/
+  directed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [watch, hook, archive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Command the same Admiral routes with active group orders
+        env:
+          STARTER: ${{ matrix.starter }}
+        run: |
+          mkdir -p directed
+          if test "$STARTER" = archive
+          then
+            for berth in procession shoal vigil
+            do
+              node scripts/voyage-study.cjs --mode admiral --starter "$berth" --archive --direct --seeds 13,128 --strategy mix > "directed/$berth.json"
+            done
+          else
+            for route in safe brave mix
+            do
+              node scripts/voyage-study.cjs --mode admiral --starter "$STARTER" --direct --seeds 42,7104,4488 --strategy "$route" > "directed/$STARTER-$route.json"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directed-${{ matrix.starter }}
+          path: directed/
+  specialists:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pilot: kite
+            admiral: procession
+          - pilot: flint
+            admiral: shoal
+          - pilot: votive
+            admiral: vigil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Try earned commands on a wider set of routes
+        env:
+          PILOT: ${{ matrix.pilot }}
+          ADMIRAL: ${{ matrix.admiral }}
+        run: |
+          mkdir -p specialists
+          node scripts/voyage-helm-study.cjs --archive --skirmish --starter "$PILOT" --seeds 13,128 --strategy mix > "specialists/keys-$PILOT-mix.json"
+          for route in safe brave
+          do
+            node scripts/voyage-helm-study.cjs --archive --skirmish --starter "$PILOT" --seeds 42,7104,4488 --strategy "$route" > "specialists/keys-$PILOT-$route.json"
+            node scripts/voyage-study.cjs --mode admiral --archive --direct --starter "$ADMIRAL" --seeds 42,7104,4488 --strategy "$route" > "specialists/$ADMIRAL-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: specialists-${{ matrix.pilot }}
+          path: specialists/
+  batteries:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [kite, flint, votive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fly the earned ships by the range and charge shown on their instruments
+        env:
+          PILOT: ${{ matrix.pilot }}
+        run: |
+          mkdir -p batteries
+          node scripts/voyage-helm-study.cjs --archive --battery --starter "$PILOT" --seeds 13,128 --strategy mix > "batteries/keys-$PILOT-mix.json"
+          for route in safe brave
+          do
+            node scripts/voyage-helm-study.cjs --archive --battery --starter "$PILOT" --seeds 42,7104,4488 --strategy "$route" > "batteries/keys-$PILOT-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: batteries-${{ matrix.pilot }}
+          path: batteries/
+  measurements:
+    runs-on: ubuntu-24.04
+    needs: [study, discovered, directed, specialists, batteries]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: evidence/
+          pattern: '{voyages,discovered,directed,specialists,batteries}-*'
+      - name: Match the studies to this build and account for every victory and defeat
+        run: python3 scripts/voyage-summary.py evidence/ > measurements.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurements
+          path: measurements.json
+  replay:
+    runs-on: ubuntu-24.04
+    needs: study
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: voyages-*
+          path: evidence/
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.57.0-${{ runner.os }}
+      - name: Replay two full victories using real controls in offline Chromium
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install chromium
+          python tests/voyage_replay.py evidence/ --reference
+      - name: Verify listing images and both game uploads against this replay
+        run: |
+          node scripts/package-game.cjs
+          python tests/store_kit.py test-results/voyage-replay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: release/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-voyage-replays
+          path: test-results/voyage-replay/

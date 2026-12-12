@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ACTIVE_WING_LIMIT_PER_TEAM = void 0;
+exports.stageFirstFlight = stageFirstFlight;
 exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
 exports.flightMode = flightMode;
@@ -23,6 +24,19 @@ const fire_control_1 = require("./fire-control");
 const asteroids_1 = require("./asteroids");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
+/** Deployment option for a crew that staged its first craft in transit.
+ * It grants no stock, supply or clearance. The live flight controller still
+ * owns every launch and resets the deck to an ordinary cycle afterward. */
+function stageFirstFlight(w, remaining) {
+    if (w.tick !== 0 || !Number.isFinite(remaining) || remaining < 0)
+        throw Error('Stage flight decks before departure.');
+    for (const s of w.ships)
+        for (const p of s.staticParts?.modules || s.parts) {
+            const deck = p.deck;
+            if (deck && deck.stock && deck.serial === 0 && p.hp > 0)
+                deck.progress = Math.max(0, deck.cycle - remaining);
+        }
+}
 function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
 function wingRepresentatives(ships) { const roots = new Map(); for (const s of ships)
     if (usefulSortie(s)) {

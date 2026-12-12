@@ -1,4 +1,10 @@
-# Known limitations — v0.18 preview
+# Known limitations · The Returning Call
+
+**Voyage saves.** One active voyage per seat is stored in the current browser and location. Leaving during a battle preserves the deployment, so continuing restarts that encounter. Battle results become durable when the terminal tick resolves. Use one tab and export your archive before changing locations. Storage can be isolated, blocked or cleared. The game checks the last value before writing and reads back the result. Simultaneous tabs can still race. Restore replaces both voyages and the shared archive after confirmation. Older training saves and local preferences are separate.
+
+**Voyage balance and pace.** The [scripted runs](playtests/2026-12-11-returning-call.md) use a few fixed seeds, simple yard preferences and repeatable inputs. They measure simulated combat. Pauses, reading, planning and player skill determine much of the actual session length. The 10–15 minute target needs human playtesting. Expect very short defeats and some fast wins. Some fleet builds can still stall or lose to an objective timer. Independent engine versions can diverge on long collision chains.
+
+**Carrying a build.** Survivors keep their fitting and part of their armor wear. The yard rebuilds other systems, resets consumables and distributes remaining plate condition over the refit. There is no persistent simulation of individual fragments between deployments. The archive expands the pool of choices. It does not confer a permanent damage or health bonus.
 
 **Command Deck is a playtest.** Each Passage uses the same three encounters. Ports rebuild systems and escorts and preserve partial plating wear. The single checkpoint changes on a new victory. Changing file location or browser can hide local progress. Comparisons last for the session. Notes require explicit export to share. The helm uses keyboard controls. Hulls without a supplied forward bank may have only one available skill. Scramble accelerates an eligible launch and can spend its window waiting for a clear lane.
 
@@ -26,7 +32,7 @@ Read [VERIFICATION.md](VERIFICATION.md) for the exact tested artifact and eviden
 
 **Navigation.** Convoy results improved on the three recorded seeds. Some approaches still swing wide or miss the arrival point. No global path planner was added.
 
-**Verification and delivery.** Desktop Chromium is the primary test target. Safari, Firefox, physical mobile hardware and an actual external model session remain unverified. The offline game has no external service dependency. No full campaign economy, multiplayer authority service, native installer or general mod loader is included.
+**Verification and delivery.** Desktop Chromium is the primary target. Launch checks also exercise Playwright Firefox and WebKit on Linux. These checks do not certify Safari on a Mac, physical mobile hardware, gamepads, a third-party storefront or an actual external model session. The game has no runtime service dependency. A multiplayer service, native installer and general mod loader are outside this release.
 
 **New tooling is deliberately bounded.** Content validation covers declared shapes, ranges and references, not every semantic combination. Invariant audits are optional and sample committed boundaries; they cannot prove optimal tactics, collision accuracy in all states, or every cache dependency. Same-build/runtime checkpoint equality is not a portable replay guarantee. Fault-injection scenarios are separate from natural encounters. No restore path for diagnostic state is implemented.
 

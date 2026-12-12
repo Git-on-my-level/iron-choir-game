@@ -168,7 +168,7 @@ def run(page, errors):
         }""", [winner, wear, cargo])
         debrief(cargo=cargo)
 
-    page.goto((ROOT / "PLAY.html").as_uri(), wait_until="load")
+    page.goto((ROOT / "PLAY.html").as_uri()+"#training", wait_until="load")
     clock.run_for(96)
     js((ROOT / "tests/render-probes.js").read_text())
     briefing(0)

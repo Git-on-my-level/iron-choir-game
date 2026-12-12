@@ -1,0 +1,42 @@
+name: store-preview
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'PLAY.html'
+      - 'scripts/store-preview.py'
+      - '.github/workflows/preview.yml'
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.57.0-${{ runner.os }}
+      - name: Record the two featured crews
+        run: |
+          mkdir -p featured
+          node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy brave > featured/keys-tern-brave.json
+          node scripts/voyage-study.cjs --mode admiral --starter watch --seeds 7104 --strategy brave > featured/watch-brave.json
+      - name: Capture the game, render the score and verify the final video
+        run: |
+          python -m pip install -r requirements-test.txt imageio-ffmpeg==0.6.0
+          python -m playwright install chromium
+          python scripts/store-preview.py featured
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-preview
+          path: test-results/preview/

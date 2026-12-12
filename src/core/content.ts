@@ -228,9 +228,11 @@ FITTINGS.push(
 
 export const BATTERY_LAYOUTS = {
  axial:{label:'Axial / chase guns',description:'Forward-facing main battery. Chase or present the armored prow.'},
+ recessed:{label:'Recessed / fork guns',description:'Set a pair of guns back in the fork. They keep firing after a tip breaks, but the spars block crossing shots. Carriers bring their remaining pair inside.'},
  broadside:{label:'Broadside / line battery',description:'50% more physical primary mounts down the flanks, with restricted arcs. More mass and power demand; needs a beam-on bearing.'},
  distributed:{label:'Distributed coverage',description:'Primary mounts cover multiple bearings. Less concentrated fire on one face.'}
 };
+export function supportsRecessed(hull:HullId){return HULLS[hull].shape==='fork';}
 FITTINGS.push(
  {name:'Judgement / broadside battleship',hint:'Heavy fusion, layered citadel, long-range lateral rail batteries. Use Broadside or select a firing side.',blueprint:blueprint('dominion',{name:'Judgement',weapon:'railgun',reactorType:'fusion',armorLayers:3,armorLayout:'citadel',batteryLayout:'broadside',doctrine:'broadside'})},
  {name:'Moth / breach bomber',hint:'Accelerate in, release beneath the shield, withdraw during its 18-second reload.',blueprint:blueprint('lancer',{name:'Moth',weapon:'bomb',engine:1.8,armor:.8,reactorType:'pulse',doctrine:'bomber'})},

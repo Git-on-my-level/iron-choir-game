@@ -175,6 +175,11 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
    if(h.shape&&bp.batteryLayout==='distributed'){const a=i/guns*Math.PI*2,p=surface(bp.weapon,Math.cos(a)*hx*.9,Math.sin(a)*hy*.9,a);p.mountHeading=a;p.mountArc=1.1;}
    else if(h.station){const a=i/guns*Math.PI*2;const p=surface(bp.weapon,Math.cos(a)*hx*.95,Math.sin(a)*hy*.95,a);p.mountHeading=a;p.mountArc=1.1;}
    else if(broadside){const p=surface(bp.weapon,hx*.56-Math.floor(i/2)*hx*1.25/Math.max(1,Math.ceil(guns/2)-1),side*hy*.78,side*Math.PI/2);p.mountHeading=side*Math.PI/2;p.mountArc=.92;}
+   else if(h.shape==='fork'&&bp.batteryLayout==='recessed'&&i>=guns-2){
+    // The last pair gets a shorter, narrower lane down the central
+    // channel. A two-gun carrier has no exposed pair on the tips.
+    surface(bp.weapon,-hx*.15,side*Math.max(1,Math.floor(hy*.18)),0);
+   }
    else{const p=(h.shape||bp.weapon==='claw')?surface(bp.weapon,hx*.99,side*hy*.62,0):place(bp.weapon,hx*.68-Math.floor(i/2)*Math.max(3,hx*.9/Math.max(1,guns/2)),side*Math.max(1,hy*.38));if(bp.batteryLayout==='distributed')p.mountHeading=(i%4)*Math.PI/2;}
   }
   if(bp.defense==='shield'&&h.shape){for(let i=0;i<(scale>1?8:4);i++){const a=i/(scale>1?8:4)*Math.PI*2;const p=place('shield',Math.cos(a)*hx*.92,Math.sin(a)*hy*.92);p.sector=((Math.round(a/(Math.PI/2))%4)+4)%4;}}

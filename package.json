@@ -1,9 +1,11 @@
 {
   "name": "iron-choir",
-  "version": "0.18.0-preview.2",
+  "version": "1.0.0",
   "private": true,
-  "description": "AI-native fleet command: a playable, web-first engineering prototype",
+  "description": "A nine-jump space roguelite for pilots and fleet commanders",
   "scripts": {
+    "package:game": "node scripts/package-game.cjs",
+    "test:voyage": "node tests/voyage.cjs",
     "shipyard": "node scripts/shipyard.cjs",
     "start": "node server/bridge.cjs",
     "build": "node scripts/build.cjs",

@@ -1,0 +1,37 @@
+IRON CHOIR    /    THE RETURNING CALL
+Desktop browser game    •    Single player    •    English
+
+This kit holds page materials. Keep it separate from both game ZIPs.
+
+Browser upload        IRON-CHOIR-web.zip
+Optional download     IRON-CHOIR-offline.zip
+Cover                 cover.png, 1260 × 1000
+Gallery               screenshots/01 through 06, 1600 × 900 each
+Page description      STORE_PAGE.md
+
+SHORT DESCRIPTION
+Pilot a ship or command a fleet through nine jumps to the source of your
+own distress call. Salvage alien hardware. Bring back a different crew.
+
+SUGGESTED TAGS
+Space, Roguelite, Singleplayer, Strategy, Real time with pause, Sci-fi
+
+UPLOAD CHECKLIST
+• Create a draft HTML game. Upload the web ZIP intact for browser play.
+  Its index.html is at the ZIP root. Offer the offline ZIP as a download.
+• Choose a click-to-launch fullscreen experience. Require a desktop keyboard
+  and mouse. Avoid mobile and gamepad support claims.
+• Use the cover and six screenshots. Copy the store text with its headings,
+  credits and save guidance. Check line breaks in the storefront preview.
+• Complete the storefront’s generative AI disclosure. OpenAI image generation
+  produced the illustrations for this game. Codex assisted with the writing,
+  implementation and tests. The in-game audio is synthesized in the browser.
+• In the draft, try both commands. Press Space to start, steer with W and A,
+  right-click for a fleet order, adjust audio, earn a pick and reload.
+  Test the offline edition separately after extracting it. Use Settings to
+  export a save before switching between the download and browser editions.
+• Choose your distribution terms, price and visibility before publishing.
+
+Upload instructions
+https://itch.io/docs/creators/html5
+https://itch.io/docs/creators/quality-guidelines

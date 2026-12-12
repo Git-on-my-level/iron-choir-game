@@ -1,0 +1,11 @@
+/* A dedicated 1260 × 1000 shop card from the title painting and vector lettering. */
+#store-cover {
+    width:1260px; height:1000px; display:block; background:
+        linear-gradient(112deg, #030c1670 4%, #030c1610 65%, transparent 95%),
+        var(--art-cover) 68% center / cover no-repeat;
+    overflow:hidden; position:relative; isolation:isolate;
+}
+#store-cover .ic-word {
+    position:absolute; width:527px; height:auto; left:78px; top:92px; color:#fff1d7;
+    filter:drop-shadow(0 6px 20px #040f1bbb);
+}

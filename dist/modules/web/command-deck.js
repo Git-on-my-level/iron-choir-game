@@ -74,7 +74,7 @@ class CommandDeck {
         for (const key of Object.keys(exports.orders)) {
             if (!exports.orders[key].extra)
                 continue;
-            const b = document.querySelector('[data-action="' + key + '"]');
+            const b = (0, dom_1.$)('app').querySelector('[data-action="' + key + '"]');
             if (full)
                 bar.insertBefore(b, this.toggle);
             else
@@ -123,7 +123,7 @@ class CommandDeck {
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
         const kind = actionOf(assigned[0]);
         const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
-        for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
+        for (const b of Array.from((0, dom_1.$)('app').querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
             b.classList.toggle('planned', live);

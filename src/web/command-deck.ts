@@ -66,7 +66,7 @@ export class CommandDeck {
         const bar=$('deck-actions');
         for(const key of Object.keys(orders) as Action[]){
             if(!orders[key].extra)continue;
-            const b=document.querySelector<HTMLButtonElement>('[data-action="'+key+'"]')!;
+            const b=$('app').querySelector<HTMLButtonElement>('[data-action="'+key+'"]')!;
             if(full)bar.insertBefore(b,this.toggle);else $('tactic-list').append(b);
         }
         this.toggle.textContent=full?'Compact ↙':'Tactics ▴';
@@ -98,7 +98,7 @@ export class CommandDeck {
         const assigned=helm.filter(i=>i?.actor==='player'&&i.mission);
         const kind=actionOf(assigned[0]);
         const current=assigned.length===picked.length&&assigned.every(i=>actionOf(i)===kind)?kind:undefined;
-        for(const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-action]'))){
+        for(const b of Array.from($('app').querySelectorAll<HTMLButtonElement>('[data-action]'))){
             const action=b.dataset.action as Action;
             const live=(a.view.pending||current)===action;
             b.classList.toggle('planned',live);

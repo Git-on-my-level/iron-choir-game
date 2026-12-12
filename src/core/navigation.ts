@@ -1,4 +1,5 @@
 import {inLaunchLane} from './traffic';
+import {IMPACT} from './collisions';
 import {materialCandidates,nearestMaterialPoint} from './material';
 import {queryBodies} from './spatial';
 import {DOCTRINES} from './content';
@@ -159,10 +160,29 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         // Apply the same conservative size-only rule to observed tiny intruders.
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
-        if(o.body&&s.cap.mass>o.body.cap.mass*8||o.observedRadius!==undefined&&s.radius>o.observedRadius*6){
+        // A drifting section of a different ship cannot obey right of way.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Even a light, fast chip can damage a local fitting with very little
+        // change in the victim's speed. Use closing speed, not transferred drift.
+        const impactSpeed=actual.x*n.x+actual.y*n.y;
+        const incomingWreck=o.body&&o.body.root!==s.root&&o.body.cap.acceleration<.1&&
+            s.vx*n.x+s.vy*n.y < -IMPACT.harmlessSpeed&&
+            impactSpeed>IMPACT.harmlessSpeed&&miss<extent;
+        if(rightOfWay&&!incomingWreck||o.observedRadius!==undefined&&s.radius>o.observedRadius*6){
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
-            if(Math.hypot(desired.x,desired.y)>5){const toward=velocity.x*n.x+velocity.y*n.y;if(toward>0){velocity.x-=n.x*toward*threat;velocity.y-=n.y*toward*threat;}}
+            if(Math.hypot(desired.x,desired.y)>5){
+                // A contact attacker must keep pace with a screen drifting
+                // away from it. Braking to zero in world space can pin a
+                // whole pursuit behind one disabled escort. Close the last
+                // gap slowly, then match the screen without pushing it.
+                const follow=closingForContact&&rightOfWay&&o.body&&!o.body.neutral&&
+                    o.body.cap.acceleration<.1&&o.body.currentMission.kind!=='hold'&&o.radius*3<s.radius;
+                const pace=follow?Math.max(0,o.vx*n.x+o.vy*n.y+
+                    clamp((d-extent)/2,0,IMPACT.harmlessSpeed*.5)):0;
+                const excess=velocity.x*n.x+velocity.y*n.y-pace;
+                if(excess>0){velocity.x-=n.x*excess*threat;velocity.y-=n.y*excess*threat;}
+            }
             continue;
         }
         // Deterministic starboard convention: oncoming ships choose opposite WORLD sides.

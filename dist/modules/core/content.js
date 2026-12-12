@@ -7,6 +7,7 @@ exports.isGuided = isGuided;
 exports.isInterceptable = isInterceptable;
 exports.blueprint = blueprint;
 exports.cost = cost;
+exports.supportsRecessed = supportsRecessed;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
 exports.deckSpecification = deckSpecification;
@@ -184,9 +185,11 @@ exports.CONTACT_TTL = 40;
 exports.FITTINGS.push({ name: 'Atlas / armored spear', hint: 'Three forward ceramic belts; fast shield stripping with plasma.', blueprint: blueprint('atlas', { name: 'Armored Spear', armorLayout: 'prow', armorLayers: 3, armorMaterial: 'ceramic', weapon: 'plasma', reactorType: 'fusion', tileStyle: 'bulkheads' }) }, { name: 'Regent / held lightning', hint: 'Charge finite reserves, then burst during a committed firing pass.', blueprint: blueprint('regent', { name: 'Held Lightning', reactorType: 'pulse', armorLayout: 'citadel', armorLayers: 2, weapon: 'railgun' }) }, { name: 'Regent / unquiet heart', hint: 'Exceptional sustained generation with a catastrophic containment risk.', blueprint: blueprint('regent', { name: 'Unquiet Heart', reactorType: 'volatile', armorLayout: 'spaced', armorLayers: 2, weapon: 'plasma' }) }, { name: 'Sovereign / moving fortress', hint: 'Kilometer hull; layered citadel, broad shields, separate batteries and repair stock.', blueprint: blueprint('sovereign', { name: 'Moving Fortress', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 3, shieldRadius: 1.4, tileStyle: 'bulkheads', utility: 'repair' }) }, { name: 'Wayfarer / small station', hint: 'Anchored perimeter defense with a wide shield that attackers can enter.', blueprint: blueprint('wayfarer', { name: 'Wayfarer Gate', reactorType: 'fusion', armorLayout: 'spaced', armorLayers: 3, shieldRadius: 1.65, weapon: 'railgun', doctrine: 'sentry' }) });
 exports.BATTERY_LAYOUTS = {
     axial: { label: 'Axial / chase guns', description: 'Forward-facing main battery. Chase or present the armored prow.' },
+    recessed: { label: 'Recessed / fork guns', description: 'Set a pair of guns back in the fork. They keep firing after a tip breaks, but the spars block crossing shots. Carriers bring their remaining pair inside.' },
     broadside: { label: 'Broadside / line battery', description: '50% more physical primary mounts down the flanks, with restricted arcs. More mass and power demand; needs a beam-on bearing.' },
     distributed: { label: 'Distributed coverage', description: 'Primary mounts cover multiple bearings. Less concentrated fire on one face.' }
 };
+function supportsRecessed(hull) { return exports.HULLS[hull].shape === 'fork'; }
 exports.FITTINGS.push({ name: 'Judgement / broadside battleship', hint: 'Heavy fusion, layered citadel, long-range lateral rail batteries. Use Broadside or select a firing side.', blueprint: blueprint('dominion', { name: 'Judgement', weapon: 'railgun', reactorType: 'fusion', armorLayers: 3, armorLayout: 'citadel', batteryLayout: 'broadside', doctrine: 'broadside' }) }, { name: 'Moth / breach bomber', hint: 'Accelerate in, release beneath the shield, withdraw during its 18-second reload.', blueprint: blueprint('lancer', { name: 'Moth', weapon: 'bomb', engine: 1.8, armor: .8, reactorType: 'pulse', doctrine: 'bomber' }) }, { name: 'Orison / traversable fortress', hint: 'A continuous 34 km C-shaped habitat: a real gate, nave, piers and interior docks. Compound collision respects the empty space.', blueprint: blueprint('orison', { name: 'Orison Basilica', weapon: 'railgun', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 2, defense: 'flak', tileStyle: 'bulkheads', doctrine: 'sentry' }) });
 exports.WINGS = {
     interceptor: { label: 'Mote interceptor', description: 'Twelve stored craft per bay, four active. Prepare coordinated groups; launch replacements over several minutes. Defend screens the carrier; Assault commits grouped strikes.', stock: 12, active: 4, cycle: 12 },

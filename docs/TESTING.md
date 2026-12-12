@@ -1,4 +1,44 @@
-# Testing and evidence — v0.18 preview
+# Testing and evidence · The Returning Call
+
+## Two ways to fly
+
+Build once. Run the following from the repository root with Python, Playwright Chromium and Node 20 or newer. The three browser tests answer different questions.
+
+```sh
+python3 tests/voyage_browser.py
+node tests/packaging.cjs
+node scripts/package-game.cjs
+python3 tests/package_browser.py
+python3 tests/voyage_live.py
+```
+
+- `voyage_browser.py` uses a fixed browser clock. It checks the menus, flight controls, ship plans, fitting comparisons, both checkpoints, archive export and restore, terminal decisions and the escape route back to Sandbox. It **injects terminal flags** to visit hard-to-reach screens. Two other assisted cases cut a ship and fail its original engines to exercise helm transfer, and damage an escort to verify repair costs. It also checks that the training saves and synthetic worn-plate checkpoints produced by the previous preview survive.
+- `package_browser.py` extracts and verifies both ZIPs. It plays the upload in an iframe served by a different local origin and opens the offline download on disk. It exercises real focus transfer and the animation loop. Set `IC_PACKAGE_ENGINE=firefox` or `webkit` to try the other Playwright browsers. All three block external HTTP and socket requests. Chromium and Firefox additionally emulate an offline connection for the disk run.
+- `voyage_live.py` takes the extracted download through the first encounter in each seat at 1×. It uses normal clicks, key events and animation frames. The game decides the result. The test reads the saved decision before opening the debrief, leaves the impact visible for two seconds, then checks that the following chart survives reload. Frame intervals belong to that headless runner only.
+
+The fast voyage suites in `npm run check` also run individually as `node tests/voyage.cjs`, `voyage-store.cjs`, `voyage-encounters.cjs`, `voyage-fits.cjs` and `voyage-diagrams.cjs` under `tests/`. They check the decision log, compatibility and physical handoff at the boundaries of the existing simulation.
+
+## Reproduce two full voyages
+
+These commands generate the featured trailer routes. Save the JSON in a fresh directory. To reproduce the release regression, download the four `voyages-*` study artifacts from the [balance workflow](../.github/workflows/voyage.yml) into a separate folder called `evidence`. Run `python3 tests/voyage_replay.py evidence --reference`. That command requires Tern on the mixed route at 42 and Night Watch on the higher-risk route at 7104. It fails if either trace is missing or loses. Without `--reference`, the harness can select a successful trace per seat from a hand-picked folder.
+
+```sh
+mkdir -p test-results/featured
+node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy brave > test-results/featured/keys-tern-brave.json
+node scripts/voyage-study.cjs --mode admiral --starter watch --seeds 7104 --strategy brave > test-results/featured/watch-brave.json
+python3 tests/voyage_replay.py test-results/featured
+python3 tests/store_kit.py test-results/voyage-replay
+```
+
+The two independent Chromium contexts for each seat must agree on the battle measurements and complete all nine jumps. Check the report for any differences from Node. The harness sends held-key changes, activates skills, issues fleet orders, clicks the chart and chooses salvage. Batching the actual fixed ticks lets browser speed vary without granting a side extra actions. The test also reloads the archive and flies a newly unlocked carrier. It never sets a combat result. These runs give evidence of reachability and repeatability on that browser build.
+
+For a balance pass, keep losses and incomplete trials. Compare identical seeds and policies across builds. `--strategy safe`, `brave` and `mix` change the route, the signal policy and the yard. `--archive` supplies a complete collection as a starting fixture. `--direct` adds deliberate group orders to Admiral. `--skirmish` in the held-key study crosses the line of fire and preserves the original battery and deck. The control scripts use the same player commands as the game. Post-battle diagnostics include readings that never feed the controls. Report combat time separately from elapsed human play time.
+
+The additional `--battery` trials repeat those eight routes per earned Pilot ship. They use the shorter bank's reach, the salvo lead and the gun charge shown in the cockpit. They keep the original battery and utility and avoid swapping a fusion plant for a pulse bank. These policies change several choices together. They test viable ways to play a ship and cannot isolate the effect of a single fitting.
+
+To audit the sample, download the 15 study folders from a single successful run. Preserve the artifact names. Run `python3 scripts/voyage-summary.py evidence/` with their parent directory as the argument. The tool rejects missing or duplicate trials, mismatched builds or study scripts, inconsistent tick totals and incomplete runs. It recomputes the `measurements` artifact, including wins by starter and policy, causes of defeat and exposure to each encounter. Times in that file are minimum, median and maximum winning combat seconds at 1×.
+
+See [the measured release runs](playtests/2026-12-11-returning-call.md) and [publishing instructions](PUBLISHING.md).
 
 ## Command Deck
 

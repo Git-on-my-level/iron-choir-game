@@ -90,6 +90,41 @@ test('A clear lane preserves pursuit while real plating, held escorts and moment
     s.vx=130;
     assert(approach()<60);
 });
+test('A contact attacker follows drifting traffic, slows for a crossing and honors a held position',()=>{
+    const {s,w}=pair('myriarch');
+    const ally=makeShip(blueprint('gnath'),'b2',0,1020,0);
+    ally.currentMission={kind:'engage'};
+    ally.cap.acceleration=0;
+    const approach=()=>avoidTraffic(w,s,{x:60,y:0},[ally]).velocity.x;
+    ally.vx=16;
+    const paced=approach();
+    assert(paced>=ally.vx&&paced<=ally.vx+5,'An unpowered escort can drift away');
+    ally.vx=-16;
+    assert.equal(approach(),0);
+    ally.vx=16;
+    ally.currentMission={kind:'hold'};
+    assert.equal(approach(),0);
+    ally.currentMission={kind:'engage'};
+    ally.cap.acceleration=85;
+    assert.equal(approach(),0,'Leave an active escort room to yield');
+});
+test('An escort dodges an overtaking loose plate that cannot yield, then resumes its course',()=>{
+    const {s,w}=pair('crescent');
+    const fragment=makeShip(blueprint('needle'),'b2',0,-380,0);
+    s.vx=150;
+    fragment.cap.mass=4;fragment.cap.acceleration=0;fragment.vx=236;
+    const steer=()=>avoidTraffic(w,s,{x:150,y:0},[fragment]).velocity;
+    assert(Math.abs(steer().y)>1);
+    fragment.cap.mass=.5;
+    assert(Math.abs(steer().y)>1,'Fast chips still cause local damage');
+    fragment.cap.mass=4;
+    fragment.cap.acceleration=80;
+    assert.deepEqual(steer(),{x:150,y:0});
+    fragment.cap.acceleration=0;fragment.vx=100;
+    assert.deepEqual(steer(),{x:150,y:0});
+    fragment.vx=236;fragment.root=s.root;
+    assert.deepEqual(steer(),{x:150,y:0});
+});
 test('Small reported debris cannot pin a contact attack, while a large wreck still blocks',()=>{
     const {w,s}=pair('myriarch');
     const report=contactsForShip(w,s)[0];

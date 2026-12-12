@@ -172,6 +172,32 @@ test('Narrows entry fits the reported opponent while keeping a readable own hull
     }
 });
 
+test('The cockpit reads mixed battery reach, interrupted charges and actual reloads from own hardware',()=>{
+    const {readBatteries}=require('../dist/modules/web/voyage-battery');
+    const {starters}=require('../dist/modules/core/voyage-fits');
+    const {makeShip}=require('../dist/modules/core/ships');
+    const ship=id=>makeShip(starters.find(s=>s.id===id).fleet[0],'test',0,0,0);
+    const carrier=readBatteries(ship('votive'),0);
+    assert.equal(carrier.length,2);
+    assert(carrier.every(bank=>bank.lamps.length===2));
+    assert.equal(Math.max(...carrier.map(b=>b.meters)),1320);
+    const s=ship('flint'),guns=s.parts.filter(p=>p.primary);
+    for(const p of guns)p.cooldown=0;
+    const read=(time=5)=>readBatteries(s,time)[0];
+    assert.equal(read().state,'4 loaded');
+    guns[0].fireWarmup={target:'r1',lastValid:5,progress:.55};
+    assert.equal(read().state,'Charge 50%');
+    assert.equal(read(6).state,'4 loaded');
+    guns[0].hp=0;
+    guns[1].supplied=0;guns[2].connected=false;
+    guns[3].lastShot=4;guns[3].cooldown=3;
+    assert.equal(read().state,'Reloading');
+    assert.equal(read().lamps.length,3);
+    assert.equal(read().lamps.filter(l=>l.state==='offline').length,2);
+    assert.equal(read().lamps.find(l=>l.state==='loading').fill,.25);
+    guns[3].hp=0;
+    assert.equal(read().state,'Offline');
+});
 test('Skill readouts distinguish active, cooling, blocked and ready states',()=>{
     const skill={active:false,remaining:0,cooldown:8};
     assert.equal(skillState(skill),'Ready');

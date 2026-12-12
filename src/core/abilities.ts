@@ -8,8 +8,10 @@ import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, wingRepresentatives} from './car
 
 export interface PilotSkill {
     id:PilotAbility; name:string; key:'1'|'2'; detail:string;
-    remaining:number; cooldown:number; blocked?:string; active:boolean; range?:number;
+    remaining:number; cooldown:number; blocked?:string; active:boolean; range?:number; speed?:number;
 }
+
+const heavySpeed=(speed:number)=>Math.max(1100,speed*1.4);
 
 function forwardBank(s:Ship){
     const bank=[];
@@ -55,8 +57,8 @@ export function pilotSkills(w:World,s:Ship):[PilotSkill,PilotSkill] {
     }];
     const bank=forwardBank(s);
     return [drive,{id:'salvo',name:'Heavy salvo',key:'2',cooldown:10,remaining:remaining('salvo'),
-        detail:'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
-        active:false,range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
+        detail:'Fire straight ahead from each powered bow gun. Multiple barrels combine into one round. No lock required.',
+        active:false,speed:bank.length?heavySpeed(bank[0].stats.speed):undefined,range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
 }
 
 /** Called by issue() only after canonical validation and channel arbitration. */
@@ -72,17 +74,23 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined
     else {
         const combat=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
         for(const {p,stats,range,origin} of forwardBank(s)){
-            const speed=Math.max(1100,stats.speed*1.4),scale=p.weaponScale||1;
+            const speed=heavySpeed(stats.speed),scale=p.weaponScale||1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
+            // A rack spends its whole pattern on one skill shot. Discount the
+            // extra barrels because the fire is concentrated instead of spread.
+            const charge=Math.sqrt(stats.pattern?.count??1);
             w.projectiles.push({id:++w.nextId,kind:'railgun',salvo:true,team:s.team,source:s.id,...origin,
                 px:origin.x,py:origin.y,vx:Math.cos(s.angle)*speed,vy:Math.sin(s.angle)*speed,
-                damage:stats.damage*3*Math.min(1,p.supplied*2)*p.hp/p.maxHp,life:range/speed,
+                damage:stats.damage*3*charge*Math.min(1,p.supplied*2)*p.hp/p.maxHp,life:range/speed,
                 penetration:stats.penetration,caliber:scale,trail:[]});
             w.effects.push({kind:'muzzle',...origin,vx:s.vx,vy:s.vy,life:.35,maxLife:.35,
                 size:Math.max(22,(s.cellSize||7)*3),team:s.team,angle:s.angle});
             p.lastShot=s.lastFired=combat.lastVolley=w.time;
-            p.cooldown=Math.max(p.cooldown,stats.cooldown/Math.max(.15,p.supplied));
+            // The auxiliary round has its own reload. Recoil can delay a
+            // normal shot, but never restarts a full heavy battery cycle.
+            const recoil=Math.min(stats.cooldown,skill.cooldown/4)/Math.max(.15,p.supplied);
+            p.cooldown=Math.max(p.cooldown,recoil);
             combat.shots++;combat.primaryShots++;w.metrics.shots++;
         }
     }

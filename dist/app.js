@@ -86,6 +86,7 @@ const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
+const heavySpeed = (speed) => Math.max(1100, speed * 1.4);
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
@@ -135,8 +136,8 @@ function pilotSkills(w, s) {
             }];
     const bank = forwardBank(s);
     return [drive, { id: 'salvo', name: 'Heavy salvo', key: '2', cooldown: 10, remaining: remaining('salvo'),
-            detail: 'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
-            active: false, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
+            detail: 'Fire straight ahead from each powered bow gun. Multiple barrels combine into one round. No lock required.',
+            active: false, speed: bank.length ? heavySpeed(bank[0].stats.speed) : undefined, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
 function activateAbility(w, s, id) {
@@ -156,17 +157,23 @@ function activateAbility(w, s, id) {
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         for (const { p, stats, range, origin } of forwardBank(s)) {
-            const speed = Math.max(1100, stats.speed * 1.4), scale = p.weaponScale || 1;
+            const speed = heavySpeed(stats.speed), scale = p.weaponScale || 1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
+            // A rack spends its whole pattern on one skill shot. Discount the
+            // extra barrels because the fire is concentrated instead of spread.
+            const charge = Math.sqrt(stats.pattern?.count ?? 1);
             w.projectiles.push({ id: ++w.nextId, kind: 'railgun', salvo: true, team: s.team, source: s.id, ...origin,
                 px: origin.x, py: origin.y, vx: Math.cos(s.angle) * speed, vy: Math.sin(s.angle) * speed,
-                damage: stats.damage * 3 * Math.min(1, p.supplied * 2) * p.hp / p.maxHp, life: range / speed,
+                damage: stats.damage * 3 * charge * Math.min(1, p.supplied * 2) * p.hp / p.maxHp, life: range / speed,
                 penetration: stats.penetration, caliber: scale, trail: [] });
             w.effects.push({ kind: 'muzzle', ...origin, vx: s.vx, vy: s.vy, life: .35, maxLife: .35,
                 size: Math.max(22, (s.cellSize || 7) * 3), team: s.team, angle: s.angle });
             p.lastShot = s.lastFired = combat.lastVolley = w.time;
-            p.cooldown = Math.max(p.cooldown, stats.cooldown / Math.max(.15, p.supplied));
+            // The auxiliary round has its own reload. Recoil can delay a
+            // normal shot, but never restarts a full heavy battery cycle.
+            const recoil = Math.min(stats.cooldown, skill.cooldown / 4) / Math.max(.15, p.supplied);
+            p.cooldown = Math.max(p.cooldown, recoil);
             combat.shots++;
             combat.primaryShots++;
             w.metrics.shots++;
@@ -221,11 +228,14 @@ function result(w) {
             return ['Extraction missed', 'Time ran out with the vault outside the zone.'];
         case 'control':
             if (won)
-                return ['Relay secured', 'Your fleet completed the control window.'];
+                return ['Relay secured', o.progress[0] < o.duration - 1e-8 ? 'Your fleet held the relay longer.' : 'Your fleet completed the control window.'];
             if (o.progress[1] >= o.duration - 1e-8)
                 return ['Relay lost', 'The opposition completed its control window.'];
             return ['Relay timed out', 'Neither fleet secured the relay before the deadline.'];
         case 'rendezvous':
+            if (o.beacon)
+                return won ? ['Passage secured', (o.arrived || 0) >= (o.required || 1) ? 'Your ships reached the transmitter.' : 'The guardian fell silent.'] :
+                    ['Passage closed', 'The distress call faded before your ships could answer.'];
             return won ? ['Escort assembled', 'The relay is secure and the convoy has its escort.']
                 : ['Rendezvous missed', `The relay was secured, but only ${o.arrived} of ${o.required} ships were in position at the deadline.`];
         case 'reactor':
@@ -1122,6 +1132,7 @@ function buildBlackwake(plan) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ACTIVE_WING_LIMIT_PER_TEAM = void 0;
+exports.stageFirstFlight = stageFirstFlight;
 exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
 exports.flightMode = flightMode;
@@ -1144,6 +1155,19 @@ const fire_control_1 = require("./fire-control");
 const asteroids_1 = require("./asteroids");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
+/** Deployment option for a crew that staged its first craft in transit.
+ * It grants no stock, supply or clearance. The live flight controller still
+ * owns every launch and resets the deck to an ordinary cycle afterward. */
+function stageFirstFlight(w, remaining) {
+    if (w.tick !== 0 || !Number.isFinite(remaining) || remaining < 0)
+        throw Error('Stage flight decks before departure.');
+    for (const s of w.ships)
+        for (const p of s.staticParts?.modules || s.parts) {
+            const deck = p.deck;
+            if (deck && deck.stock && deck.serial === 0 && p.hp > 0)
+                deck.progress = Math.max(0, deck.cycle - remaining);
+        }
+}
 function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
 function wingRepresentatives(ships) { const roots = new Map(); for (const s of ships)
     if (usefulSortie(s)) {
@@ -2245,6 +2269,7 @@ exports.isGuided = isGuided;
 exports.isInterceptable = isInterceptable;
 exports.blueprint = blueprint;
 exports.cost = cost;
+exports.supportsRecessed = supportsRecessed;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
 exports.deckSpecification = deckSpecification;
@@ -2422,9 +2447,11 @@ exports.CONTACT_TTL = 40;
 exports.FITTINGS.push({ name: 'Atlas / armored spear', hint: 'Three forward ceramic belts; fast shield stripping with plasma.', blueprint: blueprint('atlas', { name: 'Armored Spear', armorLayout: 'prow', armorLayers: 3, armorMaterial: 'ceramic', weapon: 'plasma', reactorType: 'fusion', tileStyle: 'bulkheads' }) }, { name: 'Regent / held lightning', hint: 'Charge finite reserves, then burst during a committed firing pass.', blueprint: blueprint('regent', { name: 'Held Lightning', reactorType: 'pulse', armorLayout: 'citadel', armorLayers: 2, weapon: 'railgun' }) }, { name: 'Regent / unquiet heart', hint: 'Exceptional sustained generation with a catastrophic containment risk.', blueprint: blueprint('regent', { name: 'Unquiet Heart', reactorType: 'volatile', armorLayout: 'spaced', armorLayers: 2, weapon: 'plasma' }) }, { name: 'Sovereign / moving fortress', hint: 'Kilometer hull; layered citadel, broad shields, separate batteries and repair stock.', blueprint: blueprint('sovereign', { name: 'Moving Fortress', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 3, shieldRadius: 1.4, tileStyle: 'bulkheads', utility: 'repair' }) }, { name: 'Wayfarer / small station', hint: 'Anchored perimeter defense with a wide shield that attackers can enter.', blueprint: blueprint('wayfarer', { name: 'Wayfarer Gate', reactorType: 'fusion', armorLayout: 'spaced', armorLayers: 3, shieldRadius: 1.65, weapon: 'railgun', doctrine: 'sentry' }) });
 exports.BATTERY_LAYOUTS = {
     axial: { label: 'Axial / chase guns', description: 'Forward-facing main battery. Chase or present the armored prow.' },
+    recessed: { label: 'Recessed / fork guns', description: 'Set a pair of guns back in the fork. They keep firing after a tip breaks, but the spars block crossing shots. Carriers bring their remaining pair inside.' },
     broadside: { label: 'Broadside / line battery', description: '50% more physical primary mounts down the flanks, with restricted arcs. More mass and power demand; needs a beam-on bearing.' },
     distributed: { label: 'Distributed coverage', description: 'Primary mounts cover multiple bearings. Less concentrated fire on one face.' }
 };
+function supportsRecessed(hull) { return exports.HULLS[hull].shape === 'fork'; }
 exports.FITTINGS.push({ name: 'Judgement / broadside battleship', hint: 'Heavy fusion, layered citadel, long-range lateral rail batteries. Use Broadside or select a firing side.', blueprint: blueprint('dominion', { name: 'Judgement', weapon: 'railgun', reactorType: 'fusion', armorLayers: 3, armorLayout: 'citadel', batteryLayout: 'broadside', doctrine: 'broadside' }) }, { name: 'Moth / breach bomber', hint: 'Accelerate in, release beneath the shield, withdraw during its 18-second reload.', blueprint: blueprint('lancer', { name: 'Moth', weapon: 'bomb', engine: 1.8, armor: .8, reactorType: 'pulse', doctrine: 'bomber' }) }, { name: 'Orison / traversable fortress', hint: 'A continuous 34 km C-shaped habitat: a real gate, nave, piers and interior docks. Compound collision respects the empty space.', blueprint: blueprint('orison', { name: 'Orison Basilica', weapon: 'railgun', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 2, defense: 'flak', tileStyle: 'bulkheads', doctrine: 'sentry' }) });
 exports.WINGS = {
     interceptor: { label: 'Mote interceptor', description: 'Twelve stored craft per bay, four active. Prepare coordinated groups; launch replacements over several minutes. Defend screens the carrier; Assault commits grouped strikes.', stock: 12, active: 4, cycle: 12 },
@@ -3876,6 +3903,7 @@ exports.stoppingDistance = stoppingDistance;
 exports.reportedStoppingDistance = reportedStoppingDistance;
 exports.spreadVelocity = spreadVelocity;
 const traffic_1 = require("./traffic");
+const collisions_1 = require("./collisions");
 const material_1 = require("./material");
 const spatial_1 = require("./spatial");
 const content_1 = require("./content");
@@ -4069,14 +4097,30 @@ function avoidTraffic(w, s, desired, candidates) {
         // Apply the same conservative size-only rule to observed tiny intruders.
         // Their pilot must evade; a capital cannot sidestep a fighter in its own court.
         // This affects steering only: actual contacts still exchange momentum and damage.
-        if (o.body && s.cap.mass > o.body.cap.mass * 8 || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
+        // A drifting section of a different ship cannot obey right of way.
+        // When it overtakes us, braking the approach alone cannot help.
+        // Even a light, fast chip can damage a local fitting with very little
+        // change in the victim's speed. Use closing speed, not transferred drift.
+        const impactSpeed = actual.x * n.x + actual.y * n.y;
+        const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
+            s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
+            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent;
+        if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
             if (Math.hypot(desired.x, desired.y) > 5) {
-                const toward = velocity.x * n.x + velocity.y * n.y;
-                if (toward > 0) {
-                    velocity.x -= n.x * toward * threat;
-                    velocity.y -= n.y * toward * threat;
+                // A contact attacker must keep pace with a screen drifting
+                // away from it. Braking to zero in world space can pin a
+                // whole pursuit behind one disabled escort. Close the last
+                // gap slowly, then match the screen without pushing it.
+                const follow = closingForContact && rightOfWay && o.body && !o.body.neutral &&
+                    o.body.cap.acceleration < .1 && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
+                const pace = follow ? Math.max(0, o.vx * n.x + o.vy * n.y +
+                    (0, math_1.clamp)((d - extent) / 2, 0, collisions_1.IMPACT.harmlessSpeed * .5)) : 0;
+                const excess = velocity.x * n.x + velocity.y * n.y - pace;
+                if (excess > 0) {
+                    velocity.x -= n.x * excess * threat;
+                    velocity.y -= n.y * excess * threat;
                 }
             }
             continue;
@@ -4132,6 +4176,7 @@ function spreadVelocity(w, s, desired) {
 "core/observation":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.trackForRoot = trackForRoot;
 exports.obscured = obscured;
 exports.sensorFactor = sensorFactor;
 exports.contactSnapshot = contactSnapshot;
@@ -4148,6 +4193,21 @@ const content_1 = require("./content");
 const tiles_1 = require("./tiles");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
+/** Follow a marked hull after a split using only current reports. Prefer the
+ * original command body unless a detached section is still fighting alone. */
+function trackForRoot(reports, root, now) {
+    let best, score = -1;
+    for (const c of reports) {
+        if (c.neutral || (c.root ?? c.id) !== root || now - c.seen > .5)
+            continue;
+        const rank = (c.assessment === 'armed' ? 4 : c.assessment === 'unknown' ? 2 : 0) + (c.id === root ? 1 : 0);
+        if (rank > score || rank === score && c.radius > (best?.radius ?? 0)) {
+            best = c;
+            score = rank;
+        }
+    }
+    return best;
+}
 function obscured(w, a, b) { return w.terrain.some(t => t.kind === 'asteroid' && t.x + t.radius >= Math.min(a.x, b.x) && t.x - t.radius <= Math.max(a.x, b.x) && t.y + t.radius >= Math.min(a.y, b.y) && t.y - t.radius <= Math.max(a.y, b.y) && (0, math_1.pointSegment)(t, a, b) < t.radius * .93); }
 function sensorFactor(w, p) { return w.terrain.some(t => t.kind === 'nebula' && (0, math_1.dist)(t, p) < t.radius) ? .76 : 1; }
 /** Memory images are produced only at an actual observation, never from unseen world state. */
@@ -5765,8 +5825,8 @@ function checkRendezvous(w) {
     }
     o.arrived = roots.size;
     if (o.arrived >= o.required)
-        finish(w, 0, 'Rendezvous complete. The escort group is in position.');
-    else if (w.time >= o.deadline)
+        finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
+    else if (!o.optionalRendezvous && w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
 function updateObjective(w) {
@@ -5844,8 +5904,17 @@ function updateObjective(w) {
             }
         }
     }
-    if (w.time >= o.deadline)
-        finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    if (w.time >= o.deadline) {
+        // Compare the same tenths displayed on the relay clock. A tie leaves
+        // the passage closed. Fixed-duration control missions keep their rule.
+        if (o.kind === 'control' && o.leadAtDeadline) {
+            const lead = Number(o.progress[0].toFixed(1)) - Number(o.progress[1].toFixed(1));
+            finish(w, lead > 0 ? 0 : 1, lead > 0 ? 'Relay secured on time held.' :
+                lead < 0 ? 'Rival fleet held the relay longer.' : 'Relay tied. The passage closed.');
+        }
+        else
+            finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    }
 }
 /** Finite scenario reinforcement reserve, distinct from material stored in a carrier. */
 function updateReinforcements(w) {
@@ -6306,6 +6375,11 @@ function makeShip(input, id, team, x, y, angle = 0) {
                 const p = surface(bp.weapon, hx * .56 - Math.floor(i / 2) * hx * 1.25 / Math.max(1, Math.ceil(guns / 2) - 1), side * hy * .78, side * Math.PI / 2);
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = .92;
+            }
+            else if (h.shape === 'fork' && bp.batteryLayout === 'recessed' && i >= guns - 2) {
+                // The last pair gets a shorter, narrower lane down the central
+                // channel. A two-gun carrier has no exposed pair on the tips.
+                surface(bp.weapon, -hx * .15, side * Math.max(1, Math.floor(hy * .18)), 0);
             }
             else {
                 const p = (h.shape || bp.weapon === 'claw') ? surface(bp.weapon, hx * .99, side * hy * .62, 0) : place(bp.weapon, hx * .68 - Math.floor(i / 2) * Math.max(3, hx * .9 / Math.max(1, guns / 2)), side * Math.max(1, hy * .38));
@@ -8794,6 +8868,8 @@ function validateBlueprint(value) {
     for (const [key, table] of [['reactorType', content_1.REACTORS], ['armorMaterial', content_1.ARMORS], ['armorLayout', content_1.ARMOR_LAYOUTS], ['tileStyle', content_1.TILE_STYLES], ['batteryLayout', content_1.BATTERY_LAYOUTS]])
         if (x[key] !== undefined && !Object.prototype.hasOwnProperty.call(table, x[key]))
             throw Error(`Invalid ${key}`);
+    if (x.batteryLayout === 'recessed' && !(0, content_1.supportsRecessed)(x.hull))
+        throw Error('Recessed guns require a forked hull');
     if (x.armorLayers !== undefined && (!Number.isInteger(x.armorLayers) || x.armorLayers < 1 || x.armorLayers > 4))
         throw Error('Armor layers must be 1–4');
     if (x.shieldRadius !== undefined && (!(0, math_1.finite)(x.shieldRadius) || x.shieldRadius < 1.02 || x.shieldRadius > 1.85))
@@ -8827,6 +8903,1048 @@ function validateScenario(value) {
         }
     }
     return result;
+}
+
+},
+"core/voyage-encounters":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.encounters = encounters;
+exports.buildEncounter = buildEncounter;
+exports.guardianIntegrity = guardianIntegrity;
+exports.patrolDisabled = patrolDisabled;
+exports.finishEncounter = finishEncounter;
+/** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
+ * previous victories or damage to decide what the opposition gets. */
+const asteroids_1 = require("./asteroids");
+const carriers_1 = require("./carriers");
+const content_1 = require("./content");
+const math_1 = require("./math");
+const observation_1 = require("./observation");
+const permissions_1 = require("./permissions");
+const ships_1 = require("./ships");
+const simulation_1 = require("./simulation");
+const foes = {
+    ember: (0, content_1.blueprint)('crescent', { name: 'Cinder', weapon: 'beam', armor: .7, defense: 'none', engine: 1.35, doctrine: 'balanced' }),
+    buoy: (0, content_1.blueprint)('needle', { name: 'Watchfire', weapon: 'plasma', defense: 'pd', doctrine: 'picket' }),
+    cantor: (0, content_1.blueprint)('crescent', { name: 'Cantor', weapon: 'beam', utility: 'nanoforge', reactorType: 'fusion', engine: 1.3, armor: .7, doctrine: 'triage' }),
+    mote: (0, content_1.blueprint)('needle', { name: 'Glass Moth', weapon: 'missile', defense: 'none', engine: 1.6, armor: .8, doctrine: 'artillery' }),
+    rust: (0, content_1.blueprint)('lancer', { name: 'Rustjack', weapon: 'plasma', armor: .8 }),
+    nail: (0, content_1.blueprint)('needle', { name: 'Nail', weapon: 'beam', engine: 1.35 }),
+    rake: (0, content_1.blueprint)('needle', { name: 'Rake', weapon: 'railgun', defense: 'none', armor: .7 }),
+    skiff: (0, content_1.blueprint)('fulmar', { name: 'Red Skiff' }),
+    hook: (0, content_1.blueprint)('lancer', { name: 'Grapnel', weapon: 'torpedo', armor: .85, doctrine: 'aggressive' }),
+    // Old Iron can be worn down over several passes. The next guardian
+    // tests a different skill, keeping fire on a single shield sector.
+    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', defense: 'none', armorLayout: 'prow',
+        armorLayers: 2, armor: 1.4, tileStyle: 'bulkheads', reactorType: 'fusion' }),
+    kite: (0, content_1.blueprint)('crescent', { name: 'Shard Kite', weapon: 'shard', armor: .7, engine: 1.45, doctrine: 'interceptor' }),
+    glint: (0, content_1.blueprint)('crescent', { name: 'Glint', weapon: 'beam', armor: .75, shieldRadius: 1.4 }),
+    foil: (0, content_1.blueprint)('petrel', { name: 'Foil', defense: 'shield', weapon: 'siphon', doctrine: 'interceptor' }),
+    split: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
+    iris: (0, content_1.blueprint)('chime', { name: 'Iris', defense: 'shield', shieldRadius: 1.6, doctrine: 'balanced' }),
+    facet: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
+    prism: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 2 }),
+    tooth: (0, content_1.blueprint)('gnath', { name: 'Milk Tooth', armor: .65, engine: 1 }),
+    gnath: (0, content_1.blueprint)('gnath', { name: 'Rend' }),
+    echo: (0, content_1.blueprint)('gnath', { name: 'Echo', weapon: 'siphon', armor: .8, doctrine: 'aggressive' }),
+    bell: (0, content_1.blueprint)('crescent', { name: 'Bone Bell', weapon: 'spore', armor: .75, doctrine: 'aggressive' }),
+    voice: (0, content_1.blueprint)('gnath', { name: 'First Voice', armor: 1.35, reactor: 1.7, engine: 1.8, armorLayers: 2 }),
+    chorus: (0, content_1.blueprint)('vesper', { name: 'First Voice', armor: .85, doctrine: 'aggressive' })
+};
+// Each ordinary jump draws a lower-risk and a higher-risk passage separately.
+// Enemy zero is always the marked ship. Other captains can fight on after it breaks.
+const routes = [
+    [
+        { id: 'toll', title: 'The Rust Toll', kind: 'hunt', risk: 1, field: 'cut', pilot: ['rust'], admiral: ['rust', 'nail', 'rake'],
+            story: 'The salvagers want a third of every wreck you tow. Your name is already on their ledger.',
+            hint: 'Keep a clear line down the middle. Rustjack’s plasma eats shields up close.' },
+        { id: 'ledger', title: 'Stolen Frequencies', kind: 'control', risk: 2, field: 'gate', seconds: 12, pilot: ['nail'], admiral: ['skiff', 'nail', 'rake'],
+            story: 'A pirate relay is reading the names of missing crews. One name belongs to your navigator.',
+            hint: 'Brake inside the ring. Both clocks stop when the other side gets in.' },
+        { id: 'claim', title: 'Jump the Claim', kind: 'raid', risk: 2, field: 'wake', pilot: ['skiff', 'rake'], admiral: ['skiff', 'rust', 'rake', 'nail'],
+            story: 'A red skiff marks each drifting ship for salvage, even the ones with warm cabins.',
+            hint: 'Hit Red Skiff first. Its light frame trades armor for speed.' }
+    ],
+    [
+        { id: 'letter', title: 'Dead Letter', kind: 'convoy', risk: 1, field: 'wake', pilot: ['nail', 'rake'], admiral: ['rust', 'skiff', 'hook'],
+            story: 'The mail boat carries a sealed recording. From inside the vault comes a knock, then two more.',
+            hint: 'The courier flies east. Pass above or below it to keep the lane clear.' },
+        { id: 'shunt', title: 'Breaker Yard', kind: 'raid', risk: 2, field: 'teeth', pilot: ['hook', 'rake'], admiral: ['hook', 'rust', 'nail', 'skiff'],
+            story: 'Grapnel has been stripping the bells out of wrecks. Its hold rings in perfect time.',
+            hint: 'Grapnel fires slow torpedoes. Move sideways after launch.' },
+        { id: 'kindle', title: 'One Warm Light', kind: 'survive', risk: 2, field: 'shoal', seconds: 35, pilot: ['hook', 'nail'], admiral: ['hook', 'rust', 'nail', 'rake'],
+            story: 'A repair boat flickers among the scrap. Its crew needs one last burn to get clear.',
+            hint: 'Cover Lastlight from the east. Intercept the torpedo ship first.' }
+    ],
+    [{ id: 'iron', title: 'Old Iron', kind: 'guardian', risk: 3, field: 'gate', pilot: ['iron'], admiral: ['iron', 'rust', 'nail', 'rake'],
+            story: 'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
+            hint: 'No shields. Dodge the mortars, then cross behind the heavy bow. One layer of steel protects the stern.' }],
+    [
+        { id: 'shoals', title: 'Silver Shoals', kind: 'control', risk: 1, field: 'shoal', seconds: 15, pilot: ['kite'], admiral: ['kite', 'glint', 'foil'],
+            story: 'Every shard reflects a different sky. The relay at their center shows the way home.',
+            hint: 'Get inside the ring before the crescent settles there. Brake near the center.' },
+        { id: 'iris', title: 'Through the Eye', kind: 'raid', risk: 2, field: 'spiral', pilot: ['iris', 'foil'], admiral: ['iris', 'foil', 'kite', 'glint'],
+            withdrawal: { pilot: 50, admiral: 50 },
+            story: 'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
+            hint: 'Iris has an open center. Aim for a rim or get inside its shield.' },
+        { id: 'mirrors', title: 'Twin Mirrors', kind: 'hunt', risk: 2, field: 'cut', pilot: ['glint', 'kite'], admiral: ['glint', 'kite', 'split', 'foil'],
+            story: 'Two crescents return your hail in your own voice. They finish the sentence before you do.',
+            hint: 'The crescents guard opposite sides of the gap. Approach one flank at a time.' }
+    ],
+    [
+        { id: 'sleeper', title: 'The Glass Diver', kind: 'survive', risk: 1, field: 'teeth', seconds: 40, pilot: ['split', 'foil'], admiral: ['split', 'foil', 'glint', 'kite'],
+            story: 'Lastlight is hauling a diver out of the mirror sea. Her suit is full of stars.',
+            hint: 'Keep the shield drain off Lastlight. Run down Foil before the others close.' },
+        { id: 'map', title: 'A Map of Sound', kind: 'convoy', risk: 2, field: 'gate', pilot: ['kite', 'glint'], admiral: ['split', 'iris', 'kite', 'foil'],
+            story: 'The courier carries a chart etched in glass. Every line on it bends toward the same dark point.',
+            hint: 'Clear the eastern gate. The courier needs room to brake at the beacon.' },
+        { id: 'prism', title: 'Prism Lock', kind: 'control', risk: 2, field: 'jaw', seconds: 17, pilot: ['glint', 'foil'], admiral: ['iris', 'split', 'glint', 'foil'],
+            story: 'The lock opens to a single sustained note. A second voice cancels the first.',
+            hint: 'Force the other ships outside the circle. Even a working sensor can contest it.' }
+    ],
+    [{ id: 'facet', title: 'The Facet', kind: 'guardian', risk: 3, field: 'spiral', pilot: ['prism', 'foil'], admiral: ['facet', 'iris', 'kite', 'glint'],
+            story: 'A fork of crystal unfolds around the dark point. Between its arms you see the sea pouring into a mouth.',
+            hint: 'The fork has thin joints. Work one side of the shield and shear off a boom.' }],
+    [
+        { id: 'molars', title: 'Between Teeth', kind: 'survive', risk: 1, field: 'jaw', seconds: 44, pilot: ['tooth', 'bell'], admiral: ['gnath', 'tooth', 'bell', 'foil'],
+            story: 'The rocks come in pairs. Lastlight’s engineer says the whole passage is chewing.',
+            hint: 'Draw the claws away from Lastlight. Stay out of reach while the core charges.' },
+        { id: 'brood', title: 'Nursery Drift', kind: 'hunt', risk: 2, field: 'teeth', pilot: ['tooth', 'echo'], admiral: ['gnath', 'tooth', 'echo', 'bell'],
+            story: 'The small shapes peel off the walls to follow you. They have learned the sound of engines.',
+            hint: 'Keep moving. Finish one body before it mends and grows new claws.' },
+        { id: 'borrowed', title: 'Borrowed Mouth', kind: 'raid', risk: 2, field: 'cut', pilot: ['bell', 'tooth'], admiral: ['bell', 'gnath', 'echo', 'glint'],
+            story: 'A glass ship sprouts spore sacs. Its distress call changes to a lullaby when you approach.',
+            hint: 'Break Bone Bell before the claws reach you. The other bodies can be left behind.' }
+    ],
+    [
+        { id: 'pulse', title: 'Second Pulse', kind: 'control', risk: 2, field: 'spiral', seconds: 18, pilot: ['bell', 'echo'], admiral: ['bell', 'echo', 'gnath', 'foil'],
+            story: 'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
+            hint: 'Drive Bone Bell off the post. Keep the ring between you and Echo.' },
+        { id: 'names', title: 'The Names We Carry', kind: 'convoy', risk: 3, field: 'wake', pilot: ['gnath', 'bell'], admiral: ['gnath', 'tooth', 'echo', 'bell', 'kite'],
+            story: 'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
+            hint: 'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.' },
+        { id: 'refrain', title: 'The Last Refrain', kind: 'raid', risk: 3, field: 'shoal', pilot: ['echo', 'tooth', 'foil'], admiral: ['echo', 'tooth', 'gnath', 'bell', 'foil'],
+            story: 'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
+            hint: 'Silence Echo first. Aim for its brain before the tissue closes.' }
+    ],
+    [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
+            withdrawal: { pilot: 45, admiral: 80 },
+            story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
+            hint: 'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.' }]
+];
+// The pillars of the story and the encounters that guard them stay put.
+// Navigation, enemy composition and the kind of objective can all shift.
+const shallows = {
+    0: { id: 'cinder', title: 'The False Light', kind: 'hunt', risk: 1, field: 'belfry',
+        pilot: ['ember'], admiral: ['ember', 'buoy', 'rust'],
+        story: 'Someone tied a rescue lamp to a rock. A little crescent waits in its shadow with every cabin light out.',
+        hint: 'Cinder has no shield. Fire along its approach before the beam mounts come to bear.' },
+    1: { id: 'knocks', title: 'Three Long Knocks', kind: 'control', risk: 1, field: 'gate', seconds: 13,
+        pilot: ['buoy'], admiral: ['buoy', 'nail', 'ember'],
+        story: 'The ships here knock on a buoy to ask permission to leave. An answer is due. The sea has gone very still.',
+        hint: 'Brake just inside the near edge of the ring. Watchfire has point defense but no shield.' },
+    3: { id: 'shadow', title: 'Under the Observatory', kind: 'survive', risk: 1, field: 'fault', seconds: 34,
+        pilot: ['mote', 'foil'], admiral: ['mote', 'foil', 'split', 'glint'],
+        story: 'Lastlight is wedged under a ruined telescope. Her engineer is cutting through a cabin with your name on the door.',
+        hint: 'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.' },
+    4: { id: 'loft', title: 'The Choir Loft', kind: 'raid', risk: 1, field: 'belfry',
+        pilot: ['cantor', 'kite'], admiral: ['cantor', 'kite', 'glint', 'split'],
+        withdrawal: { pilot: 60, admiral: 60 },
+        story: 'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
+        hint: 'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.' },
+    6: { id: 'ferryman', title: 'The Bone Ferry', kind: 'convoy', risk: 1, field: 'fault',
+        pilot: ['tooth', 'bell'], admiral: ['tooth', 'bell', 'echo', 'foil'],
+        story: 'The ferryman is carrying a single tooth. It is still growing. He wants it off his deck before the next molting.',
+        hint: 'Get between Milk Tooth and the courier, then draw the hunter off the eastern approach.' },
+    7: { id: 'breath', title: 'One Last Breath', kind: 'survive', risk: 2, field: 'jaw', seconds: 48,
+        pilot: ['echo', 'mote', 'bell'], admiral: ['gnath', 'echo', 'mote', 'bell', 'tooth'],
+        story: 'Lastlight has a channel open to the thing beyond the reef. The engineer holds down the key. Something inhales.',
+        hint: 'Keep the hunters away from the core. Interceptors can catch incoming spores and missiles.' }
+};
+function choices(seed, depth) {
+    if (!Number.isInteger(depth) || !routes[depth])
+        throw Error('Invalid voyage depth');
+    const row = routes[depth];
+    if (row.length === 1)
+        return row;
+    const alternate = shallows[depth];
+    const low = alternate && (0, math_1.hash)((seed ^ Math.imul(depth + 1, 0x9e3779b1)) >>> 0) < .5 ? alternate : row[0];
+    return [low, row[(0, math_1.hash)(seed + depth * 73) < .5 ? 1 : 2]];
+}
+function describe(mode, depth, site, harmony) {
+    const { id, title, kind, risk, hint, story, seconds } = site;
+    const enemies = site[mode].map(key => foes[key].name);
+    const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
+    const withdrawal = site.withdrawal?.[mode] ?? (kind === 'guardian' ? 60 : undefined);
+    // A patrol of three or more can be routed without chasing its last ship.
+    // Single ships and pairs still require a full defeat.
+    const quota = kind === 'hunt' && enemies.length >= 3 ? enemies.length - 1 : undefined;
+    const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : kind === 'control' ? 75 : 100;
+    const transmitter = harmony && id === 'voice' ? (mode === 'admiral' ? 2 : 1) : undefined;
+    const hintText = transmitter
+        ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
+        : id === 'voice' && mode === 'admiral'
+            ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
+            : hint;
+    const objective = {
+        hunt: quota ? `Break the patrol. Disable ${quota} of ${enemies.length} ships.` : 'Disable all hostile ships.',
+        raid: withdrawal ? `Break ${target} to ${withdrawal}% integrity or disable it.` : `Disable ${target}. Ignore the escorts.`,
+        guardian: transmitter
+            ? `Break ${target} to ${withdrawal}% or ${transmitter === 1 ? 'reach the transmitter' : 'bring two ships to the transmitter together'}.`
+            : `Break ${target} to ${withdrawal}% integrity or disable it.`,
+        convoy: 'Escort the vault to the eastern beacon.',
+        survive: `Protect Lastlight’s core for ${seconds}s.`,
+        control: `Hold the ring uncontested for ${seconds}s or lead when time runs out.`
+    }[kind];
+    return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
+        hint: hintText, story, risk, enemies, target, quota, withdrawal, transmitter, deadline };
+}
+function encounters(mode, seed, depth, harmony = false) {
+    return choices(seed, depth).map(s => describe(mode, depth, s, harmony));
+}
+// A clear axial firing lane, with alternate cover above and below. The entire
+// pattern can mirror across the lane. A seed only jitters rocks within safe limits.
+const fields = {
+    cut: [[-245, -420, 113], [120, -540, 72], [300, 370, 128], [-140, 510, 65]],
+    gate: [[-40, -515, 145], [40, 515, 145], [310, -750, 58], [-310, 750, 58]],
+    teeth: [[-360, -470, 85], [-110, -325, 64], [135, -510, 123], [385, 560, 60], [90, 320, 88], [-205, 480, 95]],
+    wake: [[-550, -760, 78], [-220, -550, 122], [85, -410, 62], [420, -290, 74], [660, 600, 142], [-60, 710, 94]],
+    shoal: [[-25, -760, 123], [-310, -450, 53], [270, -370, 87], [70, 430, 70], [-140, 565, 85], [380, 735, 150]],
+    spiral: [[-520, -650, 66], [-250, -435, 84], [15, -345, 54], [300, -550, 126], [500, 720, 72], [260, 480, 95], [-20, 330, 65], [-320, 490, 139]],
+    belfry: [[-450, -530, 92], [-235, -550, 66], [0, -465, 135], [235, -550, 66], [450, -530, 92], [-300, 410, 65], [25, 365, 90], [330, 405, 66]],
+    fault: [[-675, -660, 141], [-345, -510, 88], [-60, -325, 83], [270, -465, 125], [560, -680, 111], [-390, 700, 80], [-110, 515, 77], [168, 350, 110], [480, 540, 67]],
+    jaw: [[-410, -650, 160], [0, -495, 121], [410, -650, 160], [-410, 650, 160], [0, 495, 121], [410, 650, 160]]
+};
+function position(s, x, y) {
+    s.x = x;
+    s.y = y;
+    s.home = { x, y };
+    s.desired = { x, y };
+    s.angle = s.desiredAngle = y === 0 ? (s.team === 0 ? 0 : Math.PI) : Math.atan2(-y, -x);
+}
+function deploy(fleet, front, formation, mirror) {
+    // Leave room for the largest hull on either flank, even after recruiting.
+    const spacing = Math.max(235, ...fleet.map(s => s.radius * 2 + 54));
+    for (const [i, s] of fleet.entries()) {
+        const rank = Math.ceil(i / 2);
+        const offset = formation === 'line' ? 0 : formation === 'screen' ? (rank ? -180 : 110) : rank * 145;
+        position(s, (s.team === 0 ? -1 : 1) * (front + offset), mirror * (i % 2 ? -1 : 1) * rank * spacing);
+    }
+}
+function command(w, s, mission) {
+    const r = (0, permissions_1.issue)(w, s.team === 0 ? 'player' : 'opponent', { type: 'mission', ships: [s.id], mission, priority: 15, note: 'Opening orders' });
+    if (!r.ok)
+        throw Error(r.message);
+}
+function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', harmony = false) {
+    const site = choices(seed, depth)[choice];
+    if (!site)
+        throw Error('Invalid voyage fork');
+    const e = describe(mode, depth, site, harmony);
+    const blue = fleet.slice(), red = site[mode].map(k => foes[k]);
+    if (site.kind === 'convoy')
+        blue.push((0, content_1.blueprint)('tender', { name: 'Courier', utility: 'cargo', armor: 1.5, engine: 1.8, weapon: 'beam' }));
+    if (site.kind === 'survive')
+        blue.push((0, content_1.blueprint)('tender', { name: 'Lastlight', armor: 1.6, utility: 'repair', weapon: 'beam', doctrine: 'sentry' }));
+    const single = (blueprint) => ({ blueprint, count: 1 });
+    const battleSeed = (seed ^ Math.imul(depth + 1, 0x9e3779b1) ^ Math.imul(choice, 0x85ebca6b)) >>> 0;
+    const world = (0, simulation_1.createWorld)({ mode: 'custom', visibility: 'open', seed: battleSeed, blue: blue.map(single), red: red.map(single) });
+    // Short crossings can end before a cold bomber deck completes its first
+    // cycle. Both crews ready their opening wave during the jump.
+    (0, carriers_1.stageFirstFlight)(world, 4);
+    const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length);
+    const extra = blue.length > fleet.length ? world.ships[fleet.length] : undefined;
+    const manifest = [...blue, ...red];
+    world.ships.forEach((s, i) => s.name = s.initial.name = manifest[i].name);
+    const mirror = (0, math_1.random)(world) < .5 ? 1 : -1;
+    const front = site.kind === 'control' ? 510 : site.kind === 'guardian' ? 665 : 560;
+    deploy(players, front, formation, mirror);
+    deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), site.kind === 'raid' ? 'screen' : 'spear', -mirror);
+    if (site.id === 'voice') {
+        // The last pair emerges from opposite edges of the jaw. The larger
+        // spore bearer exposes its stalk while turning to face the fleet.
+        const lead = hostiles[0];
+        position(lead, mode === 'admiral' ? 455 : 610, -mirror * 330);
+        lead.angle = lead.desiredAngle = mirror * Math.PI / 2;
+        position(hostiles[1], 625, mirror * 330);
+        if (hostiles[2])
+            position(hostiles[2], 1040, -mirror * 205);
+    }
+    if (extra)
+        position(extra, -1120, 0);
+    if (site.kind === 'convoy') {
+        // Keep the autopilot's path clear. An escort directly in front forces the
+        // tender to choose a side before it can see how the attack will develop.
+        for (const [i, s] of players.entries()) {
+            const lane = (i % 2 ? -1 : 1) * mirror;
+            position(s, s.x, lane * (345 + Math.floor(i / 2) * 330));
+            s.angle = s.desiredAngle = Math.atan2(-s.y, hostiles[0].x - s.x);
+        }
+    }
+    for (const [i, [x, y, radius]] of fields[site.field].entries()) {
+        const rock = { id: `${site.id}-${i}`, kind: 'asteroid', radius, seed: Math.floor((0, math_1.random)(world) * 100000),
+            x: x + ((0, math_1.random)(world) - .5) * 62, y: y * mirror + ((0, math_1.random)(world) - .5) * 52 };
+        if (site.kind === 'convoy' && Math.abs(rock.y) - radius < 425)
+            continue;
+        if (world.ships.some(s => (0, math_1.dist)(s, rock) < s.radius + radius + 70) ||
+            world.terrain.some(t => (0, math_1.dist)(t, rock) < t.radius + radius + 18))
+            continue;
+        (0, asteroids_1.prepareRock)(rock);
+        world.terrain.push(rock);
+    }
+    // Drop observations earned during the temporary custom-scenario deployment.
+    (0, observation_1.setVisibility)(world, 'open');
+    // The opening toll collector keeps its firing order even if disarmed.
+    // Later autonomous opponents may switch to a desperate collision course.
+    if (site.id === 'toll' || site.id === 'cinder')
+        command(world, hostiles[0], { kind: 'engage' });
+    // These defenders have a place to protect. A Hold station lets a
+    // ship track contacts while braking instead of pursuing a retreating
+    // target indefinitely. The living hunters still close under their AI.
+    const guard = (s, x, y) => command(world, s, { kind: 'hold', point: { x, y: y * mirror } });
+    if (site.id === 'loft') {
+        guard(hostiles[0], 310, 50);
+        guard(hostiles[1], 135, 120);
+        if (hostiles[2])
+            guard(hostiles[2], 325, -215);
+    }
+    if (site.id === 'mirrors') {
+        guard(hostiles[0], 135, -175);
+        guard(hostiles[1], 135, 175);
+        if (hostiles[2])
+            guard(hostiles[2], 490, -90);
+        if (hostiles[3])
+            guard(hostiles[3], 500, 175);
+    }
+    if (site.id === 'brood') {
+        guard(hostiles[site[mode].indexOf('echo')], 235, 145);
+        if (hostiles[3])
+            guard(hostiles[3], 475, -145);
+    }
+    if (site.id === 'iris' || site.id === 'shunt')
+        guard(hostiles[0], 325, -145);
+    const base = { title: e.title, progress: [0, 0], contested: false, deadline: e.deadline };
+    if (e.transmitter) {
+        // The call reveals another destination. Nothing about the hostile ships
+        // changes. The existing rendezvous counts powered roots, never fighters.
+        world.objective = { ...base, kind: 'rendezvous', point: { x: 1520, y: 0 }, radius: 350, duration: 1,
+            required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER', optionalRendezvous: true };
+    }
+    else if (site.kind === 'control') {
+        world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds, leadAtDeadline: true };
+        // Preserve each approach lane. A Move would keep the bow pointed at
+        // the waypoint and motors prioritized even after the ship had arrived.
+        // One attacker occupies the beacon while its wing covers from outside.
+        guard(players[0], -160, players.length > 1 ? 125 : 0);
+        if (players[1])
+            guard(players[1], -160, -125);
+        guard(hostiles[0], 190, -65);
+        if (hostiles[1])
+            guard(hostiles[1], 430, 175);
+    }
+    else if (extra) {
+        const escort = site.kind === 'convoy';
+        const payload = extra.parts.find(p => p.kind === (escort ? 'cargo' : 'reactor'));
+        const point = escort ? { x: 1070, y: 0 } : { x: extra.x, y: extra.y };
+        world.objective = { ...base, kind: escort ? 'extract' : 'survival', point, radius: escort ? 230 : 145,
+            targetRoot: extra.root, payloadId: payload.id, duration: escort ? 1 : e.deadline };
+        command(world, extra, escort ? { kind: 'move', point: { ...point } } : { kind: 'hold' });
+        // Interception is an ordinary, overridable order on an observed contact.
+        for (const s of hostiles.slice(0, mode === 'admiral' ? 2 : 1))
+            command(world, s, { kind: 'engage', target: extra.id });
+    }
+    // Organic weak points are recognized by the standard fire-control path.
+    // This sets an aim preference only. Tissue in the way still takes the shot.
+    if (site.id === 'voice')
+        (0, permissions_1.issue)(world, 'player', { type: 'target', ships: players.map(s => s.id), focus: 'brain', priority: 15, note: 'Trace the ganglion' });
+    (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective} · ${e.deadline}s`, 0);
+    return { world, roots: players.map(s => s.root) };
+}
+/** Fraction of the original structure still healthy in a single coherent body.
+ * A sister fragment has its own originalMass and cannot reset the boss meter. */
+function guardianIntegrity(w) {
+    const start = w.ships.find(s => s.id === 'r1')?.originalMass;
+    if (!start)
+        return 0;
+    let largest = 0;
+    for (const s of w.ships)
+        if (s.root === 'r1') {
+            const healthy = s.parts.reduce((v, p) => v + p.mass * Math.max(0, p.hp) / p.maxHp, 0);
+            largest = Math.max(largest, healthy);
+        }
+    return Math.min(1, largest / start);
+}
+/** Each original ship counts once. A dangerous fragment keeps that ship in
+ * the fight. Sorties and loose, powerless material cannot inflate the score. */
+function patrolDisabled(w, e) {
+    const active = new Set();
+    for (const s of w.ships)
+        if (s.team === 1 && !s.sortie && (0, simulation_1.combatPower)(s) > 0)
+            active.add(s.root);
+    return Math.max(0, e.enemies.length - active.size);
+}
+/** Call at committed simulation boundaries. No damage, healing or ship removal
+ * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
+function finishEncounter(w, e) {
+    if (w.ended)
+        return;
+    const finish = (won, reason) => {
+        w.ended = true;
+        w.winner = won ? 0 : 1;
+        if (w.objective)
+            w.objective.outcome = won ? 'success' : 'failure';
+        (0, ships_1.event)(w, 'system', reason, 0);
+    };
+    if (e.kind === 'survive') {
+        const o = w.objective;
+        const body = w.ships.find(s => s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+        if (!body)
+            return finish(false, 'Lastlight’s core was destroyed.');
+        o.point = { x: body.x, y: body.y };
+        if (w.time >= e.deadline)
+            return finish(true, 'Lastlight jumped clear.');
+    }
+    if (e.quota && w.tick % 30 === 0 && w.time > 4 && patrolDisabled(w, e) >= e.quota) {
+        const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
+        return finish(alive, alive ? 'The patrol broke formation. The route is clear.' : 'Both commands went silent.');
+    }
+    if (e.kind === 'raid' || e.kind === 'guardian') {
+        const broken = e.withdrawal !== undefined && guardianIntegrity(w) <= e.withdrawal / 100;
+        if (broken || !w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0)) {
+            const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
+            if (alive && e.id === 'voice') {
+                // Visual coda only. The final pulse does no blast damage, and
+                // disconnected bodies, escorts and their stores are left intact.
+                const voice = w.ships.find(s => s.id === 'r1');
+                const { x, y, vx, vy } = voice;
+                const span = Math.max(100, voice.radius);
+                for (const scale of [1, 1.8, 3.1]) {
+                    const life = .65 + scale * .35;
+                    w.effects.push({ kind: 'ion', x, y, vx, vy, life, maxLife: life, size: span * scale, team: 1 });
+                }
+                w.effects.push({ kind: 'blast', x, y, vx, vy, life: .92, maxLife: .92, size: span * .85, team: 1 });
+                return finish(true, 'First Voice falls silent. Across the throat, the echoes die away.');
+            }
+            return finish(alive, alive ? `${e.target} has fallen silent.` : 'Both commands went silent.');
+        }
+    }
+    if (w.time >= e.deadline)
+        finish(false, 'The passage closed before the objective was secured.');
+}
+
+},
+"core/voyage-fits":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.upgrades = exports.starters = void 0;
+exports.canFit = canFit;
+exports.fit = fit;
+exports.fitHint = fitHint;
+/** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
+const content_1 = require("./content");
+const validation_1 = require("./validation");
+function ship(hull, name, changes) {
+    return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
+}
+const tern = () => ship('cormorant', 'Tern', { reactorType: 'fusion', engine: 1.55, utility: 'repair', armorLayout: 'prow' });
+const kite = () => ship('sundog', 'Kite', { batteryLayout: 'recessed', engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
+const flint = () => ship('talon', 'Flint', { batteryLayout: 'recessed', weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
+    defense: 'shield', shieldRadius: 1.02, tileStyle: 'bulkheads', doctrine: 'siege' });
+// The first two entries in each mode are the starting berths.
+exports.starters = [
+    { id: 'tern', mode: 'pilot', name: 'Tern', role: 'Rail corvette',
+        description: 'Keep the thick bow on target. Four rails punch through plates while a fabricator patches surviving parts.',
+        fleet: [tern()] },
+    { id: 'rook', mode: 'pilot', name: 'Rook', role: 'Beam racer',
+        description: 'Slip inside 510 m and stay on a flank. Four beams fire on sight, but the light frame hates a collision.',
+        fleet: [ship('lancer', 'Rook', { weapon: 'beam', engine: 1.9, reactorType: 'fusion', utility: 'firecontrol', armor: 1,
+                armorMaterial: 'ceramic', tileStyle: 'plates', doctrine: 'interceptor' })] },
+    { id: 'kite', mode: 'pilot', name: 'Kite', role: 'Rocket skirmisher',
+        description: 'Four racks throw 12 guided rockets. Strafe during the reload. A reinforced bow leaves the sides of the booms exposed.',
+        fleet: [kite()] },
+    { id: 'flint', mode: 'pilot', name: 'Flint', role: 'Lance sniper',
+        description: 'Hold the forked bow steady for 1.1 s to cut through a distant target. Tight shields protect the lances. A close pass can spoil the shot.',
+        fleet: [flint()] },
+    { id: 'watch', mode: 'admiral', name: 'Night Watch', role: 'Line patrol',
+        description: 'Tern holds the line with four rails. Pip chases stragglers while Lark strips shields at close range.',
+        fleet: [tern(), ship('crescent', 'Pip', { weapon: 'beam', engine: 1.6, reactorType: 'fusion', doctrine: 'interceptor' }),
+            ship('fulmar', 'Lark', {})] },
+    { id: 'hook', mode: 'admiral', name: 'Fishhook', role: 'Flanking pack',
+        description: 'Hook takes a crossing shot with plasma. Moss launches torpedoes from behind a beam picket called Wick.',
+        fleet: [ship('talon', 'Hook', { batteryLayout: 'recessed', weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
+            ship('crescent', 'Moss', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }),
+            ship('needle', 'Wick', { weapon: 'beam', engine: 1.8, reactorType: 'fusion', defense: 'pd', doctrine: 'picket' })] },
+    { id: 'procession', mode: 'admiral', name: 'Procession', role: 'Mortar convoy',
+        description: 'Cairn braces to lob shells. Two light escorts guard the slow monitor against rushing craft and guided fire.',
+        fleet: [ship('cairn', 'Cairn', { engine: 1.35 }),
+            ship('needle', 'Rill', { weapon: 'beam', reactorType: 'fusion', engine: 1.65, doctrine: 'escort' }),
+            ship('needle', 'Toll', { weapon: 'shard', defense: 'pd', reactorType: 'fusion', engine: 1.65, doctrine: 'picket' })] },
+    { id: 'shoal', mode: 'admiral', name: 'Silver Shoal', role: 'Guided salvo',
+        description: 'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
+        fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] },
+    { id: 'votive', mode: 'pilot', name: 'Votive', role: 'Light carrier',
+        description: 'Send fighters ahead and line up two slow siege guns. The first launch takes four seconds. Twelve fighters, no shield.',
+        fleet: [ship('censer', 'Votive', { utility: 'carrier', wing: 'interceptor', weapon: 'sabot', batteryLayout: 'axial',
+                defense: 'pd', reactorType: 'fusion', engine: 1.6, armor: .85, doctrine: 'carrier' })] },
+    { id: 'vigil', mode: 'admiral', name: 'Last Vigil', role: 'Bomber group',
+        description: 'Dusk carries sixteen bombers. The first pair needs four seconds of deck work, then seventeen per wave. Keep the pickets ahead.',
+        fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
+                armor: .7, engine: 1.15, defense: 'pd', doctrine: 'carrier' }),
+            ship('needle', 'Ash', { weapon: 'shard', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' }),
+            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] }
+];
+function refit(group, id, name, summary, detail, patch, rare = false, admiralOnly = false) {
+    return { group, id, name, summary, detail, patch, rare, admiralOnly };
+}
+function recruit(id, vessel, summary, detail, rare = false) {
+    return { id, name: vessel.name, summary, detail, group: 'crew', rare, recruit: vessel, admiralOnly: true };
+}
+exports.upgrades = [
+    refit('drive', 'flywheel', 'Flywheel', 'Pulse plant and size 2 drives', 'Banks store 12× standard charge but generation falls to 0.72× fission. Break contact between burns.', { reactorType: 'pulse', engine: 2 }),
+    refit('drive', 'keel', 'Deep keel', 'Fusion plant and bulkheads', 'Heavy beams brace the hull. Fusion delivers 3.2× fission output, with more mass and a wider breach.', { reactorType: 'fusion', tileStyle: 'bulkheads' }),
+    refit('drive', 'skiff', 'Bare ribs', 'Size 2 drives on a truss frame', 'Strip down the frame to turn faster. Truss links have less than half the health of standard structure.', { engine: 2, tileStyle: 'truss' }),
+    refit('drive', 'furnace', 'Red sun', 'Antimatter plant', 'Get 6× fission output from a fragile core. A breach can split the ship and catch nearby allies.', { reactorType: 'volatile' }, true),
+    refit('battery', 'rail', 'Rivet gun', 'Rail battery · 770 m', 'Fast rounds pierce up to 4 layers. Lead the target and keep the bank facing it.', { weapon: 'railgun' }),
+    refit('battery', 'beam', 'Sunwire', 'Beam emitters · 510 m', 'Instant hits on a 0.68 s base cycle. Close the gap before trying to peel off armor.', { weapon: 'beam' }),
+    refit('battery', 'plasma', 'Blue fire', 'Plasma bolts · 640 m', 'Drain shields at 2.2× damage. The slow bolts are easy to dodge and weak against armor.', { weapon: 'plasma' }),
+    refit('battery', 'torpedo', 'Undertow', 'Guided torpedoes · 1,150 m', 'Large blasts on a 9 s base cycle. Slow turns and interception make a straight approach risky.', { weapon: 'torpedo' }),
+    refit('battery', 'fan', 'Needle rain', 'Flechette fans · 390 m', 'Each mount scatters 7 darts. Catch small craft on a crossing pass. Heavy armor shrugs off the spread.', { weapon: 'flechette' }),
+    refit('battery', 'missile', 'Bloodhound', 'Homing missiles · 950 m', 'Keep a fresh track for tight turns. Point defense can pick off single missiles.', { weapon: 'missile' }),
+    refit('battery', 'choir', 'Roundelay', 'Triple rocket racks · 1,030 m', 'Three rockets spread from each rack and turn back onto the track. Survive the 5.8 s base reload.', { weapon: 'choir' }, true),
+    refit('battery', 'lance', 'Glass needle', 'Focused lances · 1,050 m', 'Hold a narrow line for 1.1 s to fire a penetrating beam. Losing the angle cancels the charge.', { weapon: 'lance' }, true),
+    refit('battery', 'sabot', 'Door knocker', 'Siege sabots · 1,320 m', 'Pierce up to 8 layers with one slug. Poor shield damage and an 8.5 s base reload reward careful aim.', { weapon: 'sabot' }, true),
+    refit('battery', 'bell', 'Death knell', 'Bell mortars · 885 m', 'Track for 0.8 s to lob a shell with a 48 m blast. Point defense can stop it.', { weapon: 'bell' }, true),
+    refit('battery', 'spore', 'Hatchling', 'Guided spore cysts · 730 m', 'Cysts burst in a 22 m splash. Launch often, but expect fast targets to outrun them.', { weapon: 'spore' }, true),
+    refit('battery', 'broadside', 'Cross the T', 'Move the main guns to both flanks', 'Fit 50% more mounts and turn side-on to fire. Only one bank bears at a time. Lose the bow salvo.', { batteryLayout: 'broadside' }, false, true),
+    refit('battery', 'chase', 'Bow chasers', 'Concentrate the battery forward', 'Give up flank mounts for a single bow volley. Keep the nose on target and the stern out of reach.', { batteryLayout: 'axial' }, false, true),
+    refit('armor', 'prow', 'Icebreaker', 'Two belts and a reinforced bow', 'Stack 2 extra layers at the bow. Only one layer guards the engines from behind.', { armorLayout: 'prow', armorLayers: 2 }),
+    refit('armor', 'citadel', 'Black box', 'Internal armored citadel', 'Put a second wall around the core and keep one outer belt. The ends stay exposed.', { armorLayout: 'citadel', armorLayers: 1 }),
+    refit('armor', 'double', 'Double skin', 'Two full belts of armor', 'Wrap the stern as deeply as the bow. Extra mass slows the turn, but either flank can take a hit.', { armorLayout: 'uniform', armorLayers: 2 }),
+    refit('armor', 'ceramic', 'Porcelain', 'Ceramic laminate', 'Kinetic hits deal 0.72× damage to plates. Save mass but lose plate health and take more energy damage.', { armorMaterial: 'ceramic' }),
+    refit('armor', 'ablative', 'Cinder coat', 'Ablative plating', 'Energy hits deal 0.65× damage to plates. The thicker coat weighs more and takes extra kinetic damage.', { armorMaterial: 'ablative' }),
+    refit('tech', 'ballast', 'Second wind', 'Capacitor and field repairs', 'A spare bank feeds bursts. Spend 220 repair stock on surviving parts. A charged bank can explode.', { utility: 'ballast' }),
+    refit('tech', 'repair', 'Stitchers', 'Repair fabricators', 'Each fabricator carries 220 stock. Mend surviving parts under fire, but lost hardware stays lost.', { utility: 'repair' }),
+    refit('tech', 'sentinel', 'Cold snap', 'Point defense and Sentinel suite', 'Fit cooled point defense and fire control. No shields remain to stop beams or rails.', { utility: 'sentinel', defense: 'pd' }),
+    refit('tech', 'flak', 'Fire curtain', 'Flak screen and tracking computers', 'Replace the defensive fit with guns that intercept first and fire on nearby hulls second. No shields.', { defense: 'flak', utility: 'firecontrol' }),
+    refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
+    refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
+    refit('tech', 'scope', 'Split second', 'Fire control computers', 'Powered computers turn turrets faster on the same electrical island. Short-range weapons benefit most on a flyby.', { utility: 'firecontrol' }),
+    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'First launch after 4 s of work, then 12 s each. Up to 4 out per deck. Extra mass and two side beams cost speed and bow guns.', { utility: 'carrier', wing: 'interceptor' }),
+    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'First launch after 4 s of work, then 17 s each. Up to 3 out per deck. Heavy reserves and side beams replace bow guns.', { utility: 'carrier', wing: 'bomber' }, true),
+    recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
+    recruit('opal', ship('fulmar', 'Opal', {}), 'Recruit a shield cutter', 'Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
+    recruit('gull', ship('crescent', 'Gull', { weapon: 'beam', utility: 'nanoforge', engine: 1.65, reactorType: 'fusion', doctrine: 'triage' }), 'Recruit a repair tender', 'Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
+    recruit('yew', ship('crescent', 'Yew', { weapon: 'beam', defense: 'pd', utility: 'sentinel', engine: 1.7, reactorType: 'fusion', doctrine: 'picket' }), 'Recruit an interception picket', 'Yew brings 4 cooled defense posts and a pair of beams. No shield covers the wings.'),
+    recruit('wisp', ship('needle', 'Wisp', { weapon: 'bomb', engine: 1.95, armor: .75, reactorType: 'fusion', doctrine: 'bomber' }), 'Recruit a breach bomber', 'Wisp dives under shields to drop charges. The light hull has to survive an 18 s reload.'),
+    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.', true)
+];
+function canFit(mode, fleet, pick, history) {
+    const lead = fleet[0];
+    if (!lead || history.includes(pick.id) || (pick.admiralOnly && mode !== 'admiral'))
+        return false;
+    if (pick.recruit)
+        return mode === 'admiral' && fleet.length < 6 && !fleet.some(s => s.name === pick.recruit.name);
+    const patch = pick.patch;
+    if (!patch || content_1.HULLS[lead.hull].station || content_1.HULLS[lead.hull].anatomy)
+        return false;
+    // The inner belt would sit in the empty aperture of an open ring.
+    if (patch.armorLayout === 'citadel' && content_1.HULLS[lead.hull].shape === 'ring')
+        return false;
+    if (patch.batteryLayout === 'broadside' && lead.utility === 'carrier')
+        return false;
+    // Bow chasers replace the flank bank. A recessed pair already bears forward.
+    if (patch.batteryLayout === 'axial' && lead.batteryLayout === 'recessed')
+        return false;
+    if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
+        return false;
+    // A different armor-layer count can be meaningful even if the layout is unchanged.
+    return Object.keys(patch).some(key => lead[key] !== patch[key]);
+}
+function fit(mode, fleet, pick) {
+    if (!canFit(mode, fleet, pick, []))
+        throw Error('Incompatible voyage fitting.');
+    const next = fleet.map(bp => ({ ...bp }));
+    if (pick.recruit)
+        next.push((0, validation_1.validateBlueprint)(pick.recruit));
+    else {
+        const lead = next[0];
+        const wasCarrier = lead.utility === 'carrier';
+        Object.assign(lead, pick.patch);
+        if (lead.utility === 'carrier')
+            lead.doctrine = 'carrier';
+        else if (wasCarrier) {
+            lead.wing = 'interceptor';
+            lead.flightMode = 'auto';
+            lead.doctrine = 'balanced';
+        }
+        if (pick.patch?.batteryLayout)
+            lead.doctrine = lead.batteryLayout === 'broadside' ? 'broadside' : 'balanced';
+        next[0] = (0, validation_1.validateBlueprint)(lead);
+    }
+    return next;
+}
+/** Describe what this specific ship gives up, including the change of pilot action. */
+function fitHint(mode, fleet, pick) {
+    if (!canFit(mode, fleet, pick, []))
+        return 'Unavailable for this fleet.';
+    if (pick.recruit)
+        return content_1.HULLS[pick.recruit.hull].name + ' · berth ' + (fleet.length + 1) + ' of 6';
+    const old = fleet[0], next = fit(mode, fleet, pick)[0];
+    const changes = [];
+    if (next.weapon !== old.weapon)
+        changes.push('replaces ' + content_1.WEAPONS[old.weapon].label);
+    if (next.reactorType !== old.reactorType)
+        changes.push('replaces ' + old.reactorType + ' plant');
+    if (next.tileStyle !== old.tileStyle)
+        changes.push('replaces ' + old.tileStyle);
+    if (next.armorMaterial !== old.armorMaterial)
+        changes.push('replaces ' + old.armorMaterial);
+    if (next.armorLayout !== old.armorLayout || next.armorLayers !== old.armorLayers)
+        changes.push('replaces ' + old.armorLayout + ' ×' + old.armorLayers);
+    if (next.defense !== old.defense)
+        changes.push('replaces ' + (old.defense === 'pd' ? 'point defense' : old.defense));
+    if (next.utility !== old.utility && old.utility && old.utility !== 'standard')
+        changes.push('removes ' + content_1.UTILITIES[old.utility].label);
+    if (next.utility !== old.utility && old.utility === 'standard' && pick.group !== 'wing')
+        changes.push('fills utility bay');
+    if (pick.group === 'wing') {
+        changes.push((0, content_1.carrierBayCount)(next) * content_1.WINGS[next.wing].stock + ' craft');
+        if (mode === 'pilot' && old.utility !== 'carrier')
+            changes.push('Scramble replaces Heavy salvo');
+    }
+    if (mode === 'pilot' && old.utility === 'carrier' && next.utility !== 'carrier')
+        changes.push('Heavy salvo returns');
+    if (next.engine !== old.engine)
+        changes.push('drive ' + old.engine + ' → ' + next.engine);
+    if (!changes.length && next.shieldRadius !== old.shieldRadius)
+        changes.push('radius ' + old.shieldRadius + '× → ' + next.shieldRadius + '×');
+    if (next.batteryLayout !== old.batteryLayout)
+        changes.push('replaces ' + (old.batteryLayout === 'broadside' ? 'flank banks' : 'bow guns'));
+    return [old.name, ...changes].join(' · ');
+}
+
+},
+"core/voyage":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.startRun = startRun;
+exports.offers = offers;
+exports.spares = spares;
+exports.readRun = readRun;
+exports.command = command;
+exports.parseProfile = parseProfile;
+exports.sail = sail;
+exports.commandSection = commandSection;
+exports.endTick = endTick;
+exports.receipt = receipt;
+/** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
+ * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
+const voyage_encounters_1 = require("./voyage-encounters");
+const voyage_fits_1 = require("./voyage-fits");
+const math_1 = require("./math");
+const ships_1 = require("./ships");
+const observation_1 = require("./observation");
+const simulation_1 = require("./simulation");
+exports.sectors = ['Red Wake', 'Glass Sea', 'The Throat'];
+exports.tracks = ['pilot', 'admiral'];
+exports.formations = {
+    spear: 'Flagship leads. Keep light ships behind its armor.',
+    line: 'Start abreast. Bring every battery to bear at once.',
+    screen: 'Send the escorts ahead. Shelter a long-range flagship.'
+};
+exports.kindName = {
+    hunt: 'Hunt', control: 'Capture', raid: 'Strike', survive: 'Hold out', convoy: 'Escort', guardian: 'Guardian'
+};
+exports.signals = {
+    2: { name: 'A little black box', story: 'It came out of the wreck still warm. Nine holes along the spine. A child on the other end counts them, slowly, in your voice.',
+        take: 'Put it to your ear', leave: 'Strip it for wire', pattern: 'choir' },
+    4: { name: 'The drowned observatory', story: 'A lens miles wide. No stars behind it, only the floor of a hospital ward. Someone has drawn your ship in the dust.',
+        take: 'Look through the glass', leave: 'Salvage the silver', pattern: 'lance' },
+    7: { name: 'The hollow diver', story: 'The suit swims to your airlock. There is no one inside. Its throat is a tiny copy of the sea you just crossed.',
+        take: 'Let it sing', leave: 'Cut the tether', pattern: 'spore' }
+};
+exports.endings = {
+    warn: { name: 'Nine years early', choice: 'Send the warning', story: 'You wire the distress call into the oldest bone in the room. Nine years away, your younger hands reach for the receiver. This time you include a map.' },
+    sever: { name: 'A quiet sky', choice: 'Sever the line', story: 'The singing stops. Past the last reef something enormous rolls over in its sleep. At home, an empty frequency is given your name.' },
+    open: { name: 'The tenth voice', choice: 'Answer in harmony', story: 'The three notes make a door. Behind it are all the ships that never answered. For the first time in nine years the rescue channel is full of ordinary voices.' }
+};
+exports.patterns = {
+    kite: 'Win your first fight as Pilot.', flint: 'Break the Facet as Pilot.',
+    procession: 'Win your first fight as Admiral.', shoal: 'Break the Facet as Admiral.',
+    votive: 'Finish a Pilot voyage.', vigil: 'Finish an Admiral voyage.',
+    furnace: 'Take the more dangerous fork and win.', choir: 'Listen to the black box.',
+    lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
+    bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
+};
+const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? id;
+exports.patternName = patternName;
+const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
+exports.title = title;
+exports.reason = {
+    clear: 'Passage secured', adrift: 'Your ship went dark', lost: 'The fleet fell silent', clock: 'The passage closed',
+    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark',
+    disarmed: 'No working weapons left', scuttled: 'You broke off the voyage'
+};
+const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, records: [], victories: 0, defeats: 0, cleared: 0 });
+exports.freshProfile = freshProfile;
+const finished = (r) => r.phase === 'won' || r.phase === 'lost';
+exports.finished = finished;
+const chartSites = (r, depth = r.depth) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, depth, (0, exports.endingAvailable)(r, 'open'));
+exports.chartSites = chartSites;
+const encounter = (r) => (0, exports.chartSites)(r)[r.path[r.depth]];
+exports.encounter = encounter;
+const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
+exports.salvage = salvage;
+exports.spareCost = 3;
+const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
+exports.endingAvailable = endingAvailable;
+const check = (ok) => { if (!ok)
+    throw Error('Invalid voyage record.'); };
+const int = (v, high, low = 0) => Number.isInteger(v) && v >= low && v <= high;
+const has = (set, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(set, v);
+const prefix = (xs, max, all) => Array.isArray(xs) && xs.length <= max && new Set(xs).size === xs.length && xs.every(x => typeof x === 'string' && all(x));
+function startRun(p, id, seed) {
+    const starter = voyage_fits_1.starters.find(s => s.id === id);
+    if (!starter || !int(seed, 0xffffffff) || (has(exports.patterns, id) && !p.patterns.includes(id)))
+        throw Error('Unavailable departure.');
+    const mode = starter.mode;
+    const prev = readRun(p, mode);
+    if (prev && !(0, exports.finished)(prev))
+        throw Error('Voyage already underway.');
+    return { ...p, last: mode, runs: { ...p.runs, [mode]: { starter: id, seed, known: [...p.patterns], orders: [] } } };
+}
+function learn(r, id) {
+    if (!r.known.includes(id)) {
+        r.known.push(id);
+        r.unlocks.push(id);
+        if (r.last)
+            r.last.gains.push(id);
+    }
+}
+// One combat option, one systems option, one wild berth. The two modes can
+// discover each other's patterns, but a discovery never changes a pending hand.
+function offers(r) {
+    if (r.phase !== 'draft')
+        return [];
+    const available = voyage_fits_1.upgrades.filter(x => (!x.rare || r.known.includes(x.id)) && (0, voyage_fits_1.canFit)(r.mode, r.fleet, x, r.picks));
+    const salt = (r.seed ^ Math.imul(r.depth, 0x7f4a7c15) ^ Math.imul(r.path[r.depth - 1] + 1, 0x3087e1a3)) >>> 0;
+    const rank = (u) => (0, math_1.hash)(salt + Math.imul(voyage_fits_1.upgrades.indexOf(u) + 1, 0x9e3779b1));
+    const pool = available.sort((a, b) => rank(a) - rank(b));
+    let hand = [];
+    for (let cycle = 0; cycle <= r.rerolls; cycle++) {
+        hand = [];
+        const take = (predicate) => {
+            const at = pool.findIndex(predicate);
+            if (at !== -1)
+                hand.push(...pool.splice(at, 1));
+        };
+        if (!cycle && r.last?.gains.length)
+            take(x => r.last.gains.includes(x.id));
+        if (r.mode === 'admiral' && (r.fleet.length < 3 || (r.depth + cycle) % 2 === 1) && !hand.some(x => x.recruit))
+            take(x => !!x.recruit);
+        if (!hand.some(x => x.group === 'battery'))
+            take(x => x.group === 'battery');
+        if (hand.length < 3)
+            take(x => x.group !== 'battery' && !x.recruit && !hand.some(c => c.group === x.group));
+        if (hand.length < 3)
+            take(x => !hand.some(c => c.group === x.group));
+        while (hand.length < 3 && pool.length)
+            take(() => true);
+    }
+    return hand;
+}
+// The second fitting comes from the same wreck. A change of flagship can
+// make an item fit, but cannot conjure another card or restore a sold berth.
+function spares(r) {
+    if (r.phase !== 'route')
+        return [];
+    return r.spares.flatMap(id => {
+        const u = voyage_fits_1.upgrades.find(item => item.id === id);
+        return u && (0, voyage_fits_1.canFit)(r.mode, r.fleet, u, r.picks) ? [u] : [];
+    });
+}
+function install(r, pick) {
+    r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
+    r.picks.push(pick.id);
+    if (pick.recruit)
+        r.armor.push(100);
+}
+function update(r, a) {
+    check(a && typeof a === 'object' && !(0, exports.finished)(r));
+    const chart = r.phase === 'route', draft = r.phase === 'draft';
+    switch (a.type) {
+        case 'launch': {
+            check(chart && has(exports.formations, a.formation) && (r.mode === 'admiral' || a.formation === 'spear'));
+            check(int(a.fork, (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length - 1));
+            r.spares = [];
+            r.path.push(a.fork);
+            r.formation = a.formation;
+            r.phase = 'deployed';
+            break;
+        }
+        case 'abandon': {
+            check(r.phase !== 'choice');
+            r.phase = 'lost';
+            r.cause = 'scuttled';
+            break;
+        }
+        case 'result': {
+            check(r.phase === 'deployed');
+            const target = (0, exports.encounter)(r);
+            check(int(a.ticks, target.deadline * 30 + 1, 1) && has(exports.reason, a.cause) && a.cause !== 'scuttled');
+            check(Array.isArray(a.plates) && a.plates.length === r.fleet.length && a.plates.every(hp => hp === 0 || int(hp, 100, 40)));
+            const lost = r.fleet.filter((_, i) => !a.plates[i]).map(s => s.name);
+            r.last = { encounter: target, ticks: a.ticks, gains: [], lost, bounty: a.cause === 'clear' ? (0, exports.salvage)(target) : 0 };
+            r.ticks += a.ticks;
+            r.lost.push(...lost);
+            r.cause = a.cause;
+            r.fleet = r.fleet.filter((_, i) => a.plates[i] > 0);
+            r.armor = a.plates.filter(Boolean);
+            if (a.cause !== 'clear') {
+                r.phase = 'lost';
+                break;
+            }
+            check(r.fleet.length > 0);
+            r.depth++;
+            r.scrap += (0, exports.salvage)(target);
+            r.rerolls = 0;
+            if (r.depth === 1)
+                learn(r, r.mode === 'pilot' ? 'kite' : 'procession');
+            if (target.kind === 'control')
+                learn(r, 'sabot');
+            if (target.kind === 'convoy')
+                learn(r, 'bombers');
+            if (r.path[r.depth - 1] === 1)
+                learn(r, 'furnace');
+            if (r.depth === 3)
+                learn(r, 'bell');
+            if (r.depth === 6) {
+                learn(r, r.mode === 'pilot' ? 'flint' : 'shoal');
+                if (r.mode === 'admiral')
+                    learn(r, 'gnath');
+            }
+            r.phase = r.depth === 9 ? 'choice' : exports.signals[r.depth] ? 'signal' : 'draft';
+            break;
+        }
+        case 'repair':
+            check((chart || draft) && int(a.index, r.fleet.length - 1) && r.armor[a.index] < 100 && r.scrap >= 2);
+            r.scrap -= 2;
+            r.armor[a.index] = 100;
+            break;
+        case 'lead': {
+            check((chart || draft) && r.mode === 'admiral' && int(a.index, r.fleet.length - 1, 1));
+            r.fleet.unshift(r.fleet.splice(a.index, 1)[0]);
+            r.armor.unshift(r.armor.splice(a.index, 1)[0]);
+            break;
+        }
+        case 'signal': {
+            check(r.phase === 'signal' && typeof a.listen === 'boolean');
+            r.signals.push(a.listen);
+            if (a.listen)
+                learn(r, exports.signals[r.depth].pattern);
+            else {
+                r.scrap += 2;
+                r.armor = r.armor.map(h => Math.min(100, h + 20));
+            }
+            r.phase = 'draft';
+            break;
+        }
+        case 'reroll':
+            check(draft && r.rerolls < 2 && r.scrap >= 1 && offers({ ...r, rerolls: r.rerolls + 1 }).length >= 2);
+            r.rerolls++;
+            r.scrap--;
+            break;
+        case 'draft': {
+            check(draft);
+            if (a.id === 'scrap')
+                r.scrap += 2;
+            else {
+                const hand = offers(r), pick = hand.find(u => u.id === a.id);
+                if (!pick)
+                    throw Error('That salvage was not recovered.');
+                r.spares = hand.filter(u => u !== pick).map(u => u.id);
+                install(r, pick);
+            }
+            r.phase = 'route';
+            break;
+        }
+        case 'buy': {
+            const pick = spares(r).find(u => u.id === a.id);
+            if (!pick || r.scrap < exports.spareCost)
+                throw Error('Spare fitting unavailable.');
+            install(r, pick);
+            r.scrap -= exports.spareCost;
+            r.spares = [];
+            break;
+        }
+        case 'ending':
+            check(r.phase === 'choice' && has(exports.endings, a.id) && (0, exports.endingAvailable)(r, a.id));
+            learn(r, r.mode === 'pilot' ? 'votive' : 'vigil');
+            r.ending = a.id;
+            r.phase = 'won';
+            break;
+        default: throw Error('Unknown voyage order.');
+    }
+}
+function readRun(p, mode) {
+    const t = p.runs[mode];
+    if (t === undefined)
+        return;
+    const s = voyage_fits_1.starters.find(s => s.mode === mode && s.id === t.starter);
+    if (!s || !int(t.seed, 0xffffffff) || !prefix(t.known, Object.keys(exports.patterns).length, id => p.patterns.includes(id)) ||
+        (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 384)
+        throw Error('Unknown voyage.');
+    const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
+        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
+    for (const a of t.orders)
+        update(r, a);
+    return r;
+}
+function command(p, mode, a) {
+    const r = readRun(p, mode), t = p.runs[mode];
+    if (!r || !t)
+        throw Error('No voyage.');
+    // A change of flagship is a selection, not a new roll. Store only the
+    // net permutations actually needed for that particular pause.
+    let orders = t.orders.concat(a);
+    if (a.type === 'lead') {
+        let base = t.orders.length;
+        while (base && t.orders[base - 1].type === 'lead')
+            base--;
+        const prior = readRun({ ...p, runs: { [mode]: { ...t, orders: t.orders.slice(0, base) } } }, mode);
+        const fleet = prior.fleet;
+        update(r, a);
+        orders = t.orders.slice(0, base);
+        // Ships in the longest already ordered suffix need no promotions.
+        let head = r.fleet.length;
+        for (let i = fleet.length - 1; i >= 0 && head; i--)
+            if (fleet[i].name === r.fleet[head - 1].name)
+                head--;
+        for (const b of r.fleet.slice(0, head).reverse()) {
+            const index = fleet.findIndex(item => item.name === b.name);
+            if (index > 0) {
+                orders.push({ type: 'lead', index });
+                fleet.unshift(fleet.splice(index, 1)[0]);
+            }
+        }
+    }
+    else
+        update(r, a);
+    const next = { ...p, last: mode, runs: { ...p.runs, [mode]: { ...t, orders } },
+        patterns: [...new Set([...p.patterns, ...r.unlocks])] };
+    if (a.type === 'result' && a.cause === 'clear')
+        next.cleared++;
+    if ((0, exports.finished)(r)) {
+        if (r.ending) {
+            next.victories++;
+            next.endings = [...new Set([...p.endings, r.ending])];
+        }
+        else
+            next.defeats++;
+        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ...(r.ending ? { ending: r.ending } : {}), cause: r.cause, build: r.picks, losses: r.lost };
+        next.records = [entry, ...p.records].slice(0, 12);
+    }
+    return next;
+}
+function parseProfile(raw) {
+    check(typeof raw === 'string' && raw.length > 0 && raw.length <= 160000);
+    const p = JSON.parse(raw);
+    check(p && p.version === 1 && p.runs && typeof p.runs === 'object' && !Array.isArray(p.runs) && Object.keys(p.runs).every(k => exports.tracks.includes(k)));
+    check(prefix(p.patterns, Object.keys(exports.patterns).length, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(exports.endings, id)));
+    check([p.victories, p.defeats, p.cleared].every(i => int(i, 99999999)) && (p.last === undefined || (exports.tracks.includes(p.last) && p.runs[p.last])));
+    check(Array.isArray(p.records) && p.records.length <= 12);
+    const names = voyage_fits_1.starters.flatMap(s => s.fleet.map(b => b.name)).concat(voyage_fits_1.upgrades.filter(u => u.recruit).map(u => u.recruit.name));
+    for (const e of p.records) {
+        check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
+        check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
+        check(prefix(e.build, 16, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
+    }
+    for (const m of exports.tracks) {
+        const run = readRun(p, m);
+        if (run)
+            check(run.unlocks.every(id => p.patterns.includes(id)) && (!run.ending || p.endings.includes(run.ending)));
+    }
+    return p;
+}
+// In port the crew salvages the remaining armor and spreads it over the new
+// shape. All other modules are rebuilt. A missing powered core costs the ship.
+function sail(r) {
+    if (r.phase !== 'deployed')
+        throw Error('No deployment.');
+    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation, (0, exports.endingAvailable)(r, 'open'));
+    const plates = roots.map((id, i) => {
+        const ship = world.ships.find(s => s.id === id);
+        const armor = ship.parts.filter(p => p.kind === 'armor');
+        if (r.armor[i] < 100) {
+            const { damageTaken, lastHullDamage, hitFlash } = ship;
+            for (const p of armor)
+                (0, ships_1.damagePart)(world, ship, p, p.maxHp * (1 - r.armor[i] / 100));
+            Object.assign(ship, { damageTaken, lastHullDamage, hitFlash });
+            (0, ships_1.resolvePower)(ship, 0);
+        }
+        return armor.reduce((n, p) => n + p.maxHp, 0);
+    });
+    (0, observation_1.refreshSensors)(world);
+    return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
+}
+// A ship can split along the bus with the reactor in the smaller section.
+// Keep one command and one repair bill per original ship. Stay aboard the
+// main body until it goes dark, then follow the largest working section.
+function commandSection(world, root) {
+    let survivor;
+    for (const s of world.ships) {
+        if (s.root !== root || s.neutral || s.team !== 0 || s.sortie || !s.parts.length)
+            continue;
+        if (!(s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0))
+            continue;
+        if (!(s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0))
+            continue;
+        if (s.id === root)
+            return s;
+        if (!survivor || s.cap.mass > survivor.cap.mass)
+            survivor = s;
+    }
+    return survivor;
+}
+function endTick(d) {
+    const w = d.world;
+    (0, voyage_encounters_1.finishEncounter)(w, d.site);
+    // Auxiliary craft, courier and Lastlight are never replacement flagships.
+    for (const id of d.roots) {
+        const survivor = commandSection(w, id);
+        if (survivor)
+            return survivor;
+    }
+    if (!w.ended || w.winner === 0)
+        (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
+    w.ended = true;
+    w.winner = 1;
+    if (w.objective)
+        w.objective.outcome = 'failure';
+}
+function receipt(d) {
+    const w = d.world;
+    if (!w.ended || !w.tick)
+        throw Error('Battle in progress.');
+    const plates = d.roots.map((id, i) => {
+        if (!commandSection(w, id))
+            return 0;
+        if (!d.plates[i])
+            return 100;
+        let hp = 0;
+        for (const s of w.ships)
+            if (s.root === id)
+                for (const p of s.parts)
+                    if (p.kind === 'armor')
+                        hp += Math.max(0, p.hp);
+        return Math.min(100, Math.max(40, Math.round(100 * hp / d.plates[i])));
+    });
+    const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
+        w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
+            !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
+    return { type: 'result', ticks: w.tick, plates, cause };
 }
 
 },
@@ -8886,7 +10004,10 @@ function splitImpact(kind, parts, hit, damage, scale) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Aftermath = void 0;
 exports.vaultPosition = vaultPosition;
+exports.voyageResult = voyageResult;
 const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const simulation_1 = require("../core/simulation");
 const dom_1 = require("./dom");
 // Capture the last known location on friendly hardware. A lost payload need not destroy its carrier.
 function vaultPosition(w) {
@@ -8903,9 +10024,49 @@ function vaultPosition(w) {
         return { x: ship.x + offset.x, y: ship.y + offset.y };
     }
 }
+// Explain the result while the player can still see the field. Read the same
+// public objectives and open-visibility meters as the live HUD, once at commit.
+function voyageResult(w, site) {
+    const o = w.objective, won = w.winner === 0;
+    if (o?.kind === 'control') {
+        const [ours, rival] = o.progress.map(t => t.toFixed(1));
+        const tie = ours === rival && w.time >= o.deadline;
+        return (tie ? 'Relay tied' : 'Relay') + ' · You ' + ours + ' s · Rival ' + rival + ' s';
+    }
+    if (o?.kind === 'extract') {
+        if (won)
+            return 'Vault delivered';
+        const body = w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+        if (!body)
+            return 'Vault destroyed';
+        return 'Vault ' + Math.max(0, Math.ceil((0, math_1.dist)(body, o.point) - o.radius)) + ' m from safety';
+    }
+    if (o?.kind === 'survival')
+        return won ? 'Lastlight escaped' : 'Core defended for ' + Math.floor(w.time) + ' of ' + o.duration + ' s';
+    if (o?.kind === 'rendezvous' && o.beacon && won && (o.arrived ?? 0) >= (o.required ?? 1))
+        return 'Transmitter linked · ' + o.arrived + (o.arrived === 1 ? ' ship' : ' ships') + ' in range';
+    if (w.visibility !== 'open')
+        return '';
+    if (site.kind === 'hunt') {
+        const n = (0, voyage_encounters_1.patrolDisabled)(w, site);
+        if (site.enemies.length === 1)
+            return site.enemies[0] + (n ? ' disabled' : ' still fighting');
+        return n + ' of ' + site.enemies.length + ' hostiles disabled';
+    }
+    if (site.target) {
+        if (!w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0))
+            return site.target + ' disabled';
+        if (site.withdrawal) {
+            const left = Math.ceil((0, voyage_encounters_1.guardianIntegrity)(w) * 100);
+            return won ? site.target + ' withdrew at ' + left + '% hull' : site.target + ' at ' + left + '% · Goal ' + site.withdrawal + '%';
+        }
+        return site.target + ' still fighting';
+    }
+    return '';
+}
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 class Aftermath {
-    constructor(app, w, headline, lastVault) {
+    constructor(app, w, headline, lastVault, site) {
         this.app = app;
         this.first = true;
         this.scene = { ...w, effects: w.effects.map(e => ({ ...e })) };
@@ -8921,7 +10082,8 @@ class Aftermath {
             app.pilot.exit(false);
         app.view.pending = undefined;
         (0, dom_1.$)('outcome-title').textContent = headline;
-        (0, dom_1.$)('outcome-time').textContent = `${w.time.toFixed(1)} s · ${w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw'}`;
+        const detail = site ? voyageResult(w, site) : '';
+        (0, dom_1.$)('outcome-time').textContent = [w.time.toFixed(1) + ' s', w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw', detail].filter(Boolean).join(' · ');
         (0, dom_1.$)('aftermath').classList.toggle('won', w.winner === 0);
         this.position();
     }
@@ -9116,7 +10278,7 @@ class Campaign {
         this.plan = 'line';
     }
     panel(content) {
-        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The Evacuation</strong></div>${content}</div>`);
+        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; BLACKWAKE</span><strong>The Evacuation</strong></div>${content}</div>`);
     }
     brief(plan = this.plan) {
         const best = this.best;
@@ -9261,7 +10423,7 @@ class CommandDeck {
         for (const key of Object.keys(exports.orders)) {
             if (!exports.orders[key].extra)
                 continue;
-            const b = document.querySelector('[data-action="' + key + '"]');
+            const b = (0, dom_1.$)('app').querySelector('[data-action="' + key + '"]');
             if (full)
                 bar.insertBefore(b, this.toggle);
             else
@@ -9310,7 +10472,7 @@ class CommandDeck {
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
         const kind = actionOf(assigned[0]);
         const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
-        for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
+        for (const b of Array.from((0, dom_1.$)('app').querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
             b.classList.toggle('planned', live);
@@ -9331,6 +10493,7 @@ exports.CommandDeck = CommandDeck;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommandTour = void 0;
+const voyage_1 = require("../core/voyage");
 const passage_1 = require("./passage");
 const dom_1 = require("./dom");
 const content_1 = require("../core/content");
@@ -9389,8 +10552,11 @@ class CommandTour {
             this.persistent = false;
         }
     }
-    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
-    replan() { if (this.active?.passage) {
+    get mission() { return this.active?.voyage ? this.active.voyage.site : this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
+    replan() { if (this.active?.voyage) {
+        this.app.voyage.pause();
+        return;
+    } if (this.active?.passage) {
         this.passage.replan();
         return;
     } if (this.active?.plan)
@@ -9403,15 +10569,16 @@ class CommandTour {
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
-            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; TRAINING</span><strong>The First Command</strong>
+            <button id="fc-trials">Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        (0, dom_1.$)('fc-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-trials').onclick = () => this.app.trials.open();
         (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
         (0, dom_1.$)('fc-sandbox').onclick = () => this.app.panels.scenarios();
     }
     footer(actions) {
-        return `<footer class="fc-footer"><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
+        return `<footer class="fc-footer"><button class="secondary" id="fc-title">Main menu</button><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
     }
     change(s) {
         const focus = document.activeElement?.id;
@@ -9492,6 +10659,10 @@ class CommandTour {
     restart() {
         if (!this.active)
             return;
+        if (this.active.voyage) {
+            this.app.voyage.pause();
+            return;
+        }
         if (this.active.passage) {
             this.passage.restart();
             return;
@@ -9514,6 +10685,11 @@ class CommandTour {
                 a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
             const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
+            if (a.voyage) {
+                const ship = (0, voyage_1.endTick)(a.voyage);
+                if (ship && !a.world.ended && a.voyage.mode === 'pilot' && this.app.view.hero && this.app.view.hero !== ship.id)
+                    this.app.pilot.transfer(ship);
+            }
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;
@@ -9533,7 +10709,10 @@ class CommandTour {
             return;
         a.world.paused = true;
         a.report = a.review.finish(a.world);
-        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, a.report.headline, a.vault);
+        const headline = a.voyage ? this.app.voyage.settle(a.voyage) : a.report.headline;
+        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, headline, a.vault, a.voyage?.site);
+        if (a.voyage)
+            return;
         if (a.passage) {
             this.passage.finish(a.world);
             return;
@@ -9551,6 +10730,10 @@ class CommandTour {
         const a = this.active;
         if (!a?.report)
             return;
+        if (a.voyage) {
+            this.app.voyage.results();
+            return;
+        }
         if (a.passage) {
             this.passage.results();
             return;
@@ -9639,6 +10822,294 @@ const clock = (time) => `${Math.floor(time / 60).toString().padStart(2, '0')}:${
 exports.clock = clock;
 function download(name, data) { const blob = new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type: name.endsWith('.json') ? 'application/json' : 'text/plain' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function toast(message) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = message; (0, exports.$)('toasts').appendChild(el); setTimeout(() => el.remove(), 4700); }
+
+},
+"web/firmament":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Firmament = void 0;
+exports.ejecta = ejecta;
+const math_1 = require("../core/math");
+const skies = [
+    { key: 'wake', ink: '#170e17', luminous: '#ff965b', star: '#ffd1a3', stone: '#79514b' },
+    { key: 'glass', ink: '#061421', luminous: '#67e9ef', star: '#bdefff', stone: '#435f70' },
+    { key: 'throat', ink: '#120c20', luminous: '#dc81fb', star: '#f6beff', stone: '#5e4a69' },
+];
+const wrap = (n, range) => n - Math.floor(n / range) * range;
+// Use the very same offline artwork as the voyage chart. Decode outside the
+// render loop. A missing or undecodable plate still leaves a complete starfield.
+function panorama(canvas, key) {
+    const css = getComputedStyle(canvas).getPropertyValue('--art-' + key).trim();
+    if (!css.startsWith('url(') || !css.endsWith(')'))
+        return;
+    const src = css.slice(4, -1).trim().replace(/^['"]|['"]$/g, '');
+    if (!src.startsWith('data:image/'))
+        return;
+    const image = new Image();
+    image.src = src;
+    return image;
+}
+class Firmament {
+    constructor(canvas, depth, guardianRoot) {
+        this.depth = depth;
+        this.guardianRoot = guardianRoot;
+        this.cached = '';
+        this.markedId = guardianRoot;
+        this.sky = skies[Math.floor(depth / 3)];
+        this.stage = depth % 3;
+        this.art = panorama(canvas, this.sky.key);
+    }
+    invalidate() { this.cached = ''; }
+    // The distant layer has overscan on all sides. Camera movement only changes
+    // the blit offset, even when the helm follows a ship on every frame.
+    draw(c, plate, w, h, camera, seconds) {
+        const image = this.art?.complete && this.art.naturalWidth ? this.art : undefined;
+        const key = w + '/' + h + '/' + (image?.naturalWidth || 0);
+        if (key !== this.cached) {
+            const scale = Math.min(1, 2048 / w, 1280 / h);
+            plate.width = Math.ceil(w * 1.08 * scale);
+            plate.height = Math.ceil(h * 1.08 * scale);
+            this.paint(plate.getContext('2d'), plate.width, plate.height, image);
+            this.cached = key;
+        }
+        const still = camera.reducedMotion;
+        const x = still ? 0 : Math.tanh(camera.x / 4600), y = still ? 0 : Math.tanh(camera.y / 4600);
+        c.drawImage(plate, -w * (.04 + .038 * x), -h * (.04 + .038 * y), w * 1.08, h * 1.08);
+        const entry = still || seconds >= 1.25 ? 0 : Math.sin(Math.PI * seconds / 1.25) ** 2;
+        c.save();
+        c.fillStyle = this.sky.star;
+        c.strokeStyle = this.sky.star;
+        c.lineWidth = .85;
+        c.beginPath();
+        for (let i = 1; i <= 104; i++) {
+            const k = (0, math_1.hash)(i + 174), speed = .07 + .09 * k;
+            const px = wrap((0, math_1.hash)(383 * i) - x * speed, 1) * w;
+            const py = wrap((0, math_1.hash)(43 * i) - y * speed, 1) * h;
+            const size = .65 + .85 * k;
+            c.globalAlpha = .23 + k * .36;
+            c.fillRect(px, py, size, size);
+            if (entry > 0) {
+                // Trails settle into the exact lights left in the sky.
+                c.moveTo(px, py);
+                c.lineTo(px + (px - w * .5) * entry * k * .27, py + (py - h * .5) * entry * k * .27);
+            }
+        }
+        if (entry > 0) {
+            c.globalAlpha = .32 * Math.sqrt(entry);
+            c.stroke();
+        }
+        c.restore();
+    }
+    paint(c, w, h, image) {
+        const { ink, luminous, star } = this.sky;
+        c.fillStyle = ink;
+        c.fillRect(0, 0, w, h);
+        if (image) {
+            const fit = Math.max(w / image.naturalWidth, h / image.naturalHeight) * (1 + .07 * this.stage);
+            const iw = image.naturalWidth * fit, ih = image.naturalHeight * fit;
+            c.globalAlpha = .48;
+            c.drawImage(image, (w - iw) * (.34 + .16 * this.stage), (h - ih) * .5, iw, ih);
+            c.globalAlpha = 1;
+        }
+        // Keep the central engagement area in shadow and let the painting
+        // breathe along the flanks. Each encounter pushes deeper into the plate.
+        const r = Math.min(w, h);
+        const shade = c.createRadialGradient(w * .5, h * .5, 0, w * .5, h * .5, Math.max(w, h) * .64);
+        shade.addColorStop(0, '#02081395');
+        shade.addColorStop(.62, '#04091632');
+        shade.addColorStop(1, '#04081195');
+        c.fillStyle = shade;
+        c.fillRect(0, 0, w, h);
+        c.save();
+        c.translate(w * (.78 - .055 * this.stage), h * (.24 + .045 * this.stage));
+        c.rotate(-.32);
+        const unit = r * (.15 + .054 * this.stage);
+        const bloom = c.createRadialGradient(0, 0, 0, 0, 0, unit * 1.9);
+        bloom.addColorStop(0, luminous + '30');
+        bloom.addColorStop(1, luminous + '00');
+        c.fillStyle = bloom;
+        c.fillRect(-2 * unit, -2 * unit, 4 * unit, 4 * unit);
+        if (this.sky.key === 'wake') {
+            // The long, broken lanes of an accretion disc.
+            for (let i = 1; i <= 46; i++) {
+                const a = (0, math_1.hash)(i * 57) * math_1.TAU, radius = unit * (.48 + (0, math_1.hash)(i) * 1.8);
+                c.strokeStyle = luminous + (i % 7 ? '20' : '36');
+                c.lineWidth = (0, math_1.hash)(i * 7) * 1.5 + .4;
+                c.beginPath();
+                c.ellipse(0, 0, radius, radius * .25, 0, a, a + (0, math_1.hash)(17 * i) * 1.6);
+                c.stroke();
+            }
+        }
+        else if (this.sky.key === 'glass') {
+            // Splinters of a crystalline orbital ring, lit on a single facet.
+            for (let i = 1; i <= 57; i++) {
+                const x = ((0, math_1.hash)(i * 113) - .5) * w * 1.6, y = ((0, math_1.hash)(i * 19) - .5) * unit;
+                const size = unit * (.015 + (0, math_1.hash)(i) * .13);
+                c.fillStyle = luminous + '15';
+                c.strokeStyle = star + '25';
+                c.lineWidth = .8;
+                c.beginPath();
+                c.moveTo(x, y - size);
+                c.lineTo(x + size * .31, y);
+                c.lineTo(x - size * .2, y + size * 1.6);
+                c.stroke();
+                c.lineTo(x - size * .35, y + size * .23);
+                c.fill();
+            }
+        }
+        else {
+            // Nested tidal folds around a dark pupil.
+            for (let i = 0; i < 23; i++) {
+                const a = i * .114, radius = unit * (.24 + i * .064);
+                c.lineWidth = i % 4 ? 1 : 3;
+                c.strokeStyle = luminous + (i % 4 ? '18' : '10');
+                c.beginPath();
+                c.ellipse(0, 0, radius, radius * .56, a, a, a + 4.8);
+                c.stroke();
+            }
+            c.fillStyle = '#070715a0';
+            c.beginPath();
+            c.ellipse(0, 0, unit * .23, unit * .12, 0, 0, math_1.TAU);
+            c.fill();
+        }
+        c.restore();
+        c.fillStyle = star;
+        for (let i = 1; i <= 560; i++) {
+            c.globalAlpha = .09 + (0, math_1.hash)(i * 173) * .38;
+            const size = .55 + (0, math_1.hash)(i * 17) * .7;
+            c.fillRect((0, math_1.hash)(i * 59) * w, (0, math_1.hash)(i * 73) * h, size, size);
+        }
+        c.globalAlpha = 1;
+    }
+    // Called only on a transparent, isolated ship sprite. Source-atop preserves
+    // every hole, including missing tiles after a fracture. No masks survive a split.
+    enamel(c, r) {
+        c.save();
+        c.globalCompositeOperation = 'source-atop';
+        c.fillStyle = this.sky.luminous + '36';
+        c.fillRect(-r, -r, 2 * r, 2 * r);
+        c.strokeStyle = this.sky.star + 'aa';
+        c.lineWidth = r * .035;
+        for (const side of [-1, 1]) {
+            c.save();
+            c.scale(1, side);
+            c.beginPath();
+            if (this.sky.key === 'wake') {
+                for (let i = 0; i < 3; i++) {
+                    const x = r * (.18 + i * .12);
+                    c.moveTo(x, 0);
+                    c.lineTo(x - r * .55, r);
+                }
+            }
+            else if (this.sky.key === 'glass') {
+                c.moveTo(-r, r * .65);
+                c.lineTo(-r * .28, 0);
+                c.lineTo(r * .92, r * .84);
+                c.moveTo(-r, r * .83);
+                c.lineTo(-r * .28, r * .18);
+                c.lineTo(r * .92, r);
+            }
+            else {
+                for (let i = 0; i < 5; i++) {
+                    const x = r * (.5 - i * .21);
+                    c.moveTo(x, 0);
+                    c.bezierCurveTo(x - r * .65, r * .23, x + r * .1, r * .49, x - r * .42, r);
+                }
+            }
+            c.stroke();
+            c.restore();
+        }
+        c.restore();
+    }
+    // A heraldic marker sits outside the reported body. It never outlines a
+    // supposed collision or shield surface. Only one current track gets the crest.
+    crest(c, id, x, y, radius, z, alpha) {
+        if (id !== this.markedId || alpha <= 0)
+            return;
+        c.save();
+        c.translate(x, y - radius - 21 / z);
+        c.scale(1 / z, 1 / z);
+        c.globalAlpha = alpha;
+        c.strokeStyle = this.sky.star;
+        c.fillStyle = this.sky.luminous;
+        c.lineWidth = 1.35;
+        c.lineJoin = 'round';
+        c.beginPath();
+        for (const side of [-1, 1]) {
+            c.moveTo(side * 7, 3);
+            c.lineTo(side * 15, -2);
+            c.lineTo(side * 26, -2);
+            c.moveTo(side * 10, 5);
+            c.lineTo(side * 17, 1);
+        }
+        c.stroke();
+        c.beginPath();
+        if (this.sky.key === 'wake') {
+            c.moveTo(-6, -5);
+            c.lineTo(-3, 0);
+            c.lineTo(0, -9);
+            c.lineTo(3, 0);
+            c.lineTo(6, -5);
+            c.lineTo(4, 4);
+            c.lineTo(0, 7);
+            c.lineTo(-4, 4);
+            c.closePath();
+            c.fill();
+        }
+        else if (this.sky.key === 'glass') {
+            c.moveTo(0, -9);
+            c.lineTo(5, 0);
+            c.lineTo(0, 9);
+            c.lineTo(-5, 0);
+            c.closePath();
+            c.stroke();
+            c.fillRect(-1, -3, 2, 6);
+        }
+        else {
+            c.moveTo(-8, 0);
+            c.quadraticCurveTo(0, -10, 8, 0);
+            c.quadraticCurveTo(0, 10, -8, 0);
+            c.stroke();
+            c.beginPath();
+            c.ellipse(0, 0, 1.6, 4, 0, 0, math_1.TAU);
+            c.fill();
+        }
+        c.restore();
+    }
+}
+exports.Firmament = Firmament;
+// Draw only after the normal sensor and viewport gates. The same event always
+// produces the same spray, including on tactical pause and in the aftermath.
+function ejecta(c, x, y, size, life, z) {
+    const radius = Math.min(130, size * z), age = 1 - life;
+    const seed = Math.floor(size * 73);
+    c.save();
+    c.translate(x, y);
+    c.scale(1 / z, 1 / z);
+    c.globalAlpha = life * .85;
+    c.strokeStyle = '#ffd6a0';
+    c.lineWidth = 1.15;
+    c.beginPath();
+    for (let i = 0; i < 18; i++) {
+        const a = (0, math_1.hash)(seed + 17 * i) * math_1.TAU, dx = Math.cos(a), dy = Math.sin(a);
+        const d = radius * (.24 + 1.58 * Math.sqrt(age)) * (.4 + (0, math_1.hash)(seed + 37 * i) * .84);
+        const trail = d * (.68 + age * .29);
+        c.moveTo(dx * trail, dy * trail);
+        c.lineTo(dx * d, dy * d);
+    }
+    c.stroke();
+    if (age < .48) {
+        const width = radius * (1 + age * 2.5);
+        c.globalAlpha = (1 - age / .48) * .76;
+        const g = c.createLinearGradient(-width, 0, width, 0);
+        g.addColorStop(0, '#ff712100');
+        g.addColorStop(.5, '#fff7d4');
+        g.addColorStop(1, '#ff712100');
+        c.fillStyle = g;
+        c.fillRect(-width, -1, width * 2, 2);
+    }
+    c.restore();
+}
 
 },
 "web/foundry":function(module,exports,require){
@@ -9797,6 +11268,8 @@ function renderComparison(ship, rival, pinned, selected) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const voyage_1 = require("./voyage");
+const score_1 = require("./score");
 const command_deck_1 = require("./command-deck");
 const trials_1 = require("./trials");
 const pilot_1 = require("./pilot");
@@ -9845,7 +11318,7 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
+        this.score = new score_1.Score();
         this.modalOpen = false;
         this.lastWon = false;
         this.world = (0, simulation_1.createWorld)({ mode: 'skirmish', seed: 42 });
@@ -9869,7 +11342,6 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
         this.modalOpen = false;
         this.lastWon = false;
         this.runtimeErrors = [];
@@ -9878,6 +11350,7 @@ class GameApp {
         this.deck = new command_deck_1.CommandDeck(this);
         this.trials = new trials_1.Trials(this);
         this.tour = new command_tour_1.CommandTour(this);
+        this.voyage = new voyage_1.Voyage(this);
         this.bridge = new bridge_1.Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -9888,8 +11361,10 @@ class GameApp {
         }
         else if (params.has('trials') || location.hash === '#trials')
             this.trials.open();
-        else
+        else if (location.hash === '#training')
             this.tour.brief();
+        else
+            this.voyage.home();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -9899,10 +11374,32 @@ class GameApp {
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
         window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => { const receipt = (0, permissions_2.issue)(this.world, actor, order); if (this.world.paused && receipt.ok)
-                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => {
+                if (this.tour.active?.voyage && this.view.hero && Number.isSafeInteger(n) && n > 0) {
+                    for (let i = 0; i < n && !this.world.ended; i++) {
+                        this.pilot.tick();
+                        this.tour.step(1);
+                    }
+                }
+                else
+                    this.tour.step(n);
+                this.trials.sample();
+                this.renderUI(true);
+            }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
+        const voyage = this.tour.active?.voyage;
+        if (voyage) {
+            if (voyage.mode === 'pilot' || this.view.hero)
+                return;
+            const requested = ids.length;
+            ids = ids.filter(id => this.world.ships.some(s => s.id === id && voyage.roots.includes(s.root)));
+            if (!ids.length && requested) {
+                this.notice('ALLIED SHIP · AUTONOMOUS');
+                return;
+            }
+        }
         this.view.selected = new Set(ids);
         this.selectionKey = '';
         this.observed.add('select');
@@ -9921,6 +11418,10 @@ class GameApp {
         this.loadWorld(w, play);
     }
     loadWorld(w, play) {
+        this.voyage.hud.end();
+        this.renderer.voyageScene(undefined);
+        this.score.scene('battle');
+        this.lastSoundShots = 0;
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
@@ -9978,6 +11479,8 @@ class GameApp {
         if (!result.ok)
             (0, dom_1.toast)(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
         else {
+            if (actor === 'player' && order.type === 'mission')
+                this.score.cue('order');
             if (actor === 'player')
                 this.observed.add(order.type === 'mission' ? order.mission.kind : order.type);
             if (refresh)
@@ -10087,6 +11590,10 @@ class GameApp {
         this.view.zoom = Math.max(.05, Math.min(free / 2800, Math.max(140, height - 350) / 2000));
     }
     frameMap() {
+        if (this.tour.active?.voyage && !this.view.hero) {
+            this.voyage.hud.frame(this.tour.active.voyage);
+            return;
+        }
         const w = this.world, points = [...w.ships.filter(s => s.team === 0 && !s.neutral).map(s => ({ x: s.x, y: s.y, r: s.radius })), ...Array.from(w.contacts[0].values()).map(c => ({ x: c.x, y: c.y, r: c.radius })), ...(w.chart?.structures || []).map(c => ({ x: c.x, y: c.y, r: c.radius }))];
         if (!points.length)
             return;
@@ -10103,6 +11610,8 @@ class GameApp {
         return;
     } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
     hero(style) {
+        if (this.view.hero && this.tour.active?.voyage?.mode === 'pilot' && !style)
+            return;
         if (this.view.hero) {
             if (style)
                 this.pilot.switchStyle(style);
@@ -10148,6 +11657,7 @@ class GameApp {
         (0, dom_1.$)('clean-hud').onclick = clean;
         (0, dom_1.$)('strip-inspect').onclick = () => { body.classList.remove('hide-inspector', 'clean-view'); };
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
+        (0, dom_1.$)('btn-home').onclick = () => this.voyage.home();
         (0, dom_1.$)('btn-trials').onclick = () => this.trials.open();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
         (0, dom_1.$)('see-debrief').onclick = () => this.tour.results();
@@ -10179,21 +11689,13 @@ class GameApp {
         (0, dom_1.$)('zoom-out').onclick = () => this.renderer.zoomAt(1 / 1.4);
         (0, dom_1.$)('toggle-internals').onclick = () => { this.view.internals = !this.view.internals; this.renderUI(); };
         (0, dom_1.$)('toggle-sensors').onclick = () => { this.view.sensorWash = !this.view.sensorWash; this.renderUI(); };
-        (0, dom_1.$)('toggle-motion').onclick = () => { this.view.reducedMotion = !this.view.reducedMotion; this.renderUI(); };
+        (0, dom_1.$)('toggle-motion').onclick = () => { this.voyage.changeMotion(); this.renderUI(); };
         (0, dom_1.$)('break-away').onclick = () => this.breakAway();
         (0, dom_1.$)('toggle-traces').onclick = () => { this.view.traces = !this.view.traces; this.renderUI(); };
         (0, dom_1.$)('toggle-fog').onclick = () => this.setVision(this.world.visibility === 'open' ? 'sensors' : 'open');
         (0, dom_1.$)('visibility-mode').onchange = () => this.setVision((0, dom_1.$)('visibility-mode').value);
         (0, dom_1.$)('frame-map').onclick = () => this.frameMap();
-        (0, dom_1.$)('toggle-sound').onclick = () => {
-            this.sound = !this.sound;
-            if (this.sound && !this.audio) {
-                this.audio = new AudioContext();
-            }
-            if (this.sound)
-                void this.audio?.resume();
-            (0, dom_1.$)('toggle-sound').textContent = `Sound: ${this.sound ? 'on' : 'off'}`;
-        };
+        (0, dom_1.$)('toggle-sound').onclick = () => this.voyage.changeSound();
         document.querySelectorAll('.speed').forEach(b => b.onclick = () => { this.world.speed = Number(b.dataset.speed); this.renderUI(); });
         document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => {
             const k = b.dataset.order;
@@ -10233,6 +11735,10 @@ class GameApp {
             }
         });
         window.addEventListener('keydown', e => {
+            if (this.panels.current === 'voyage') {
+                this.voyage.key(e);
+                return;
+            }
             if (e.target?.matches('input,textarea,select'))
                 return;
             if (this.modalOpen) {
@@ -10255,6 +11761,30 @@ class GameApp {
                 }
                 if (e.key.toLowerCase() === 't') {
                     this.pilot.target();
+                    return;
+                }
+            }
+            const voyage = this.tour.active?.voyage;
+            if (voyage) {
+                if (e.key === 'Escape' || e.key.toLowerCase() === 'b') {
+                    e.preventDefault();
+                    if (this.deck.hide())
+                        return;
+                    if (this.view.pending) {
+                        this.view.pending = undefined;
+                        this.renderUI();
+                        return;
+                    }
+                    this.voyage.pause();
+                    return;
+                }
+                if (e.code === 'Tab')
+                    return;
+                if (voyage.mode === 'pilot' && ['h', 'p', 'r', 'm', 'f', 'v'].includes(e.key.toLowerCase()))
+                    return;
+                if (!this.view.hero && e.key === '1') {
+                    e.preventDefault();
+                    (0, dom_1.$)('voyage-all').click();
                     return;
                 }
             }
@@ -10311,7 +11841,13 @@ class GameApp {
             }
         });
         window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-        window.addEventListener('blur', () => this.keys.clear());
+        window.addEventListener('blur', () => {
+            this.keys.clear();
+            if (this.tour.active?.voyage && !this.world.ended) {
+                this.world.paused = true;
+                this.renderUI();
+            }
+        });
         const canvas = this.renderer.canvas;
         const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
         let start = null;
@@ -10355,7 +11891,7 @@ class GameApp {
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
-                else
+                else if (!this.view.hero)
                     this.view.drag = { a: { x: start.x, y: start.y }, b: p };
             }
             else
@@ -10761,6 +12297,9 @@ class GameApp {
     advanceFrame(t) {
         const dt = Math.min(.1, (t - (this.last || t)) / 1000);
         this.last = t;
+        this.score.frame(t);
+        if (this.panels.current === 'voyage')
+            return;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
         if (!this.view.hero && !this.modalOpen) {
             const pan = 650 * dt / this.view.zoom;
@@ -10806,6 +12345,8 @@ class GameApp {
         this.lastSimTime = this.world.time;
         if (this.view.hero)
             this.pilot.update(dt);
+        else if (this.tour.active?.voyage)
+            this.voyage.hud.track(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
         if (t - this.lastUI > 350) {
             this.renderUI();
@@ -10814,15 +12355,15 @@ class GameApp {
             if (this.tutorialActive)
                 this.renderTutorial();
         }
-        if (this.sound && this.audio && this.world.metrics.shots > this.lastSoundShots && t % 1000 < 650) {
-            this.beep();
+        if (this.score.enabled && this.world.visibility === 'open' && this.world.metrics.shots > this.lastSoundShots) {
+            this.score.cue('fire');
         }
         this.lastSoundShots = this.world.metrics.shots;
-        if (this.sound && this.audio) {
+        if (this.score.enabled) {
             const e = this.world.effects.find(e => e.kind === 'impact' && this.world.time - e.maxLife + e.life > this.lastImpactAudio && e.life > e.maxLife - .12 && (e.ships || []).some(id => this.world.ships.some(s => s.id === id && s.team === 0)));
             if (e) {
                 this.lastImpactAudio = this.world.time;
-                this.impactSound(e.strength || .3);
+                this.score.cue((e.strength || 0) > .65 ? 'fracture' : 'hit');
             }
         }
         if (this.world.ended && !this.tour.active && !this.lastWon) {
@@ -10830,55 +12371,11 @@ class GameApp {
             this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
         }
     }
-    impactSound(strength) {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, now = ctx.currentTime;
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(95, now);
-        o.frequency.exponentialRampToValueAtTime(26, now + .48);
-        g.gain.setValueAtTime(.06 + strength * .09, now);
-        g.gain.exponentialRampToValueAtTime(.001, now + .65);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(now + .7);
-        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .22), ctx.sampleRate), data = buffer.getChannelData(0);
-        let seed = 37;
-        for (let i = 0; i < data.length; i++) {
-            seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-            data[i] = (seed / 2147483648) * (1 - i / data.length);
-        }
-        const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        noise.buffer = buffer;
-        filter.type = 'lowpass';
-        filter.frequency.value = 950;
-        gain.gain.value = .04 + strength * .05;
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start();
-    }
-    beep() {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(130 + this.world.metrics.shots % 9 * 16, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + .09);
-        g.gain.setValueAtTime(.018, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .1);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(ctx.currentTime + .11);
-    }
     renderUI(force = false) {
         this.tour.finishIfNeeded();
         const w = this.world, mission = this.tour.mission;
         const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
-            number: this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+            number: this.tour.active?.voyage ? 'VOYAGE' : this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
@@ -10915,6 +12412,7 @@ class GameApp {
         (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
+        this.voyage.hud.render();
         this.deck.render();
         this.trials.render();
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
@@ -11662,6 +13160,9 @@ class Panels {
         });
     }
     open(name, html) {
+        document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('modal').removeAttribute('aria-label');
+        (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;
         this.app.world.paused = true;
@@ -11674,6 +13175,12 @@ class Panels {
         this.app.renderUI();
     }
     close(resume = true) {
+        if (resume && this.current === 'voyage') {
+            this.app.voyage.back();
+            return;
+        }
+        document.body.classList.remove('ic-open');
+        (0, dom_1.$)('app').removeAttribute('inert');
         (0, dom_1.$)('modal-backdrop').classList.add('hidden');
         this.app.modalOpen = false;
         this.current = '';
@@ -11684,7 +13191,8 @@ class Panels {
     }
     scenarios() {
         const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'breakwater' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'breakwater' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.18</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / FREE PLAY</span><h2>Sandbox</h2><button class="secondary" id="sandbox-title">← Main menu</button> <button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        (0, dom_1.$)('sandbox-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-home').onclick = () => this.app.tour.brief();
         document.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario; const seed = Number((0, dom_1.$)('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed, visibility: (0, dom_1.$)('scenario-visibility').value === 'default' ? undefined : (0, dom_1.$)('scenario-visibility').value }, true); });
         (0, dom_1.$)('import-scenario').onclick = () => (0, dom_1.$)('scenario-file').click();
@@ -11718,6 +13226,12 @@ class Panels {
         this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
         let edited = false;
         const update = () => {
+            const layout = (0, dom_1.$)('design-battery');
+            const fork = (0, content_1.supportsRecessed)((0, dom_1.$)('design-hull').value);
+            const recessed = layout.querySelector('[value=recessed]');
+            recessed.disabled = recessed.hidden = !fork;
+            if (!fork && layout.value === 'recessed')
+                layout.value = 'axial';
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'])
@@ -12024,7 +13538,7 @@ class Panels {
         else
             this.app.loadScenario(w.initialConfig, true); };
     }
-    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">COMMAND REFERENCE / 0.18</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>W thrusts toward the gold bow. S reverses. A/D turn, Q/E strafe. Release to coast along the cyan line. Hold Shift to brake. Click a hostile or press T to cycle targets. C toggles Screen steering with automatic braking. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
+    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">SANDBOX &nbsp; / &nbsp; COMMAND REFERENCE</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>W thrusts toward the gold bow. S reverses. A/D turn, Q/E strafe. Release to coast along the cyan line. Hold Shift to brake. Click a hostile or press T to cycle targets. C toggles Screen steering with automatic braking. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
 }
 exports.Panels = Panels;
 
@@ -12201,6 +13715,7 @@ exports.pilotZoom = pilotZoom;
 exports.driveReadout = driveReadout;
 exports.releaseHelm = releaseHelm;
 exports.skillState = skillState;
+const fire_control_1 = require("../core/fire-control");
 const abilities_1 = require("../core/abilities");
 const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
@@ -12271,6 +13786,8 @@ class Pilot {
         view.x = s.x;
         view.y = s.y;
         view.zoom = pilotZoom(this.app.world, s, renderer.width, renderer.height);
+        this.opening = this.app.tour.active?.voyage && this.app.world.tick === 0 ?
+            { width: renderer.width, height: renderer.height, zoom: view.zoom } : undefined;
         keys.clear();
         document.body.classList.add('piloting');
         const hud = (0, dom_1.$)('hero-indicator');
@@ -12322,6 +13839,21 @@ class Pilot {
     ship() {
         return this.app.world.ships.find(s => s.id === this.app.view.hero);
     }
+    transfer(s) {
+        const previous = this.ship(), { view } = this.app;
+        if (previous)
+            releaseHelm(previous);
+        // Retain held keys, steering style, wheel zoom and the surviving
+        // hardware's cooldowns. Do not send new orders to the abandoned body.
+        view.hero = s.id;
+        view.selected = new Set([s.id]);
+        view.x = s.x;
+        view.y = s.y;
+        this.lead = { x: 0, y: 0 };
+        this.heading = s.angle;
+        (0, dom_1.$)('helm-name').textContent = s.name;
+        (0, dom_1.toast)('Helm transferred to the surviving section');
+    }
     switchStyle(next = this.style === 'inertial' ? 'assisted' : 'inertial') {
         this.style = next;
         const s = this.ship();
@@ -12347,7 +13879,7 @@ class Pilot {
             (0, dom_1.toast)('No fresh hostile track from this ship or its radio network.');
             return;
         }
-        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, note: 'Pilot priority' });
+        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, focus: next.snapshot?.organic ? 'brain' : undefined, note: 'Pilot priority' });
         if (!receipt.ok)
             (0, dom_1.toast)(receipt.message);
         this.update(0);
@@ -12367,7 +13899,7 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
+        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
         const guide = document.createElement('div');
         guide.id = 'helm-guide';
         const views = document.createElement('button');
@@ -12389,6 +13921,8 @@ class Pilot {
         const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id });
         const output = (0, dom_1.$)('helm-feedback');
         const ok = result?.ok;
+        if (ok)
+            this.app.score.cue(skill.id === 'boost' ? 'burst' : skill.id);
         output.textContent = blocked || (!ok ? result?.message :
             skill.id === 'boost' ? 'Drive burst · forward thrust' :
                 skill.id === 'salvo' ? 'Heavy salvo · rounds away' : 'Scramble · launching when clear') || 'Unavailable';
@@ -12404,7 +13938,7 @@ class Pilot {
         }
         this.update(0);
     }
-    instruments(s, speed, course) {
+    instruments(s, speed, course, track) {
         const { renderer, world, view } = this.app;
         const skills = (0, abilities_1.pilotSkills)(world, s);
         for (const skill of skills) {
@@ -12436,8 +13970,23 @@ class Pilot {
         sight.style.cssText = `transform:rotate(${s.angle}rad) translateX(${r}px);width:${preview ? reach : 0}px`;
         drift.style.cssText = `transform:rotate(${course}rad) translateX(${r + 7}px);width:${(0, math_1.clamp)(speed * view.zoom * .4, 12, 90)}px`;
         drift.classList.toggle('hidden', speed < .1);
+        const pip = (0, dom_1.$)('helm-lead');
+        pip.hidden = true;
+        if (preview && track && salvo?.speed && salvo.range && this.app.tour.active?.voyage) {
+            const aim = (0, fire_control_1.interceptPoint)(s, track, salvo.speed, salvo.range / salvo.speed);
+            if (!aim.possible)
+                return;
+            const dx = aim.x - s.x, dy = aim.y - s.y;
+            const lateral = dy * Math.cos(s.angle) - dx * Math.sin(s.angle);
+            const ahead = dx * Math.cos(s.angle) + dy * Math.sin(s.angle);
+            pip.hidden = false;
+            pip.classList.toggle('aligned', ahead > 0 && Math.abs(lateral) < Math.max(5, track.radius * .48));
+            pip.style.left = r + dx * view.zoom + 'px';
+            pip.style.top = r + dy * view.zoom + 'px';
+        }
     }
     zoom(factor) {
+        this.opening = undefined;
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
     }
     // Refresh the short movement lease at simulation cadence, including fast-forward.
@@ -12461,6 +14010,16 @@ class Pilot {
                 (0, dom_1.toast)('Helm lost · back in fleet command');
             return;
         }
+        const opening = this.opening;
+        if (opening) {
+            if (w.tick || view.zoom !== opening.zoom)
+                this.opening = undefined;
+            else if (renderer.width !== opening.width || renderer.height !== opening.height) {
+                const { width, height } = renderer;
+                view.zoom = pilotZoom(w, s, width, height);
+                this.opening = { width, height, zoom: view.zoom };
+            }
+        }
         if (this.zoomGoal !== undefined) {
             view.zoom += (this.zoomGoal - view.zoom) * (view.reducedMotion ? 1 : 1 - Math.exp(-dt * 15));
             if (Math.abs(this.zoomGoal - view.zoom) < view.zoom * .001) {
@@ -12477,7 +14036,6 @@ class Pilot {
         view.x = s.x + (view.reducedMotion ? 0 : this.lead.x / view.zoom);
         view.y = s.y + (view.reducedMotion ? 0 : this.lead.y / view.zoom);
         const course = Math.atan2(s.vy, s.vx);
-        this.instruments(s, speed, course);
         const set = (id, value) => { const node = (0, dom_1.$)('helm-' + id); if (node.textContent !== value)
             node.textContent = value; };
         const thrust = keys.has('w') !== keys.has('s'), lateral = keys.has('q') !== keys.has('e');
@@ -12499,7 +14057,13 @@ class Pilot {
         const target = (0, permissions_1.winningIntent)(w, s, 'targeting')?.target;
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
-        set('target', track ? `T · ${target ? track.id : 'Near'} · ${Math.round((0, math_1.dist)(s, track))} m · ${bearing(Math.atan2(track.y - s.y, track.x - s.x))}` : target ? 'T · Reacquire' : 'No fresh track');
+        this.instruments(s, speed, course, track);
+        if (this.app.tour.active?.voyage)
+            this.app.voyage.hud.batteries(s);
+        const range = track ? Math.round((0, math_1.dist)(s, track)) + ' m · ' + bearing(Math.atan2(track.y - s.y, track.x - s.x)) : '';
+        const caption = track && this.app.tour.active?.voyage ?
+            `T · ${target ? track.name : 'Nearest'}\n${range}` : track ? `T · ${target ? track.id : 'Near'} · ${range}` : '';
+        set('target', track ? caption : target ? 'T · Reacquire' : 'No fresh track');
     }
 }
 exports.Pilot = Pilot;
@@ -12509,6 +14073,7 @@ exports.Pilot = Pilot;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const firmament_1 = require("./firmament");
 const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
@@ -12523,6 +14088,12 @@ const content_1 = require("../core/content");
 const simulation_1 = require("../core/simulation");
 const BLUE = '#79d9df', RED = '#eb9680', GOLD = '#d6b580';
 class Renderer {
+    voyageScene(depth, guardianRoot) {
+        this.firmament = depth !== undefined && Number.isInteger(depth) && depth >= 0 && depth <= 8
+            ? new firmament_1.Firmament(this.canvas, depth, guardianRoot) : undefined;
+        this.backgroundKey = '';
+        this.cache.clear();
+    }
     constructor(canvas, view) {
         this.renderedFrames = 0;
         this.drawnShips = 0;
@@ -12695,7 +14266,7 @@ class Renderer {
         c.stroke();
         c.restore();
     }
-    reset() { this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
+    reset() { this.firmament?.invalidate(); this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
     sensorPolygon(w, s) {
         const range = s.cap.sensors * (0, observation_2.sensorFactor)(w, s), angles = [];
         const blockers = w.terrain.filter(t => t.kind === 'asteroid' && (0, math_1.dist)(s, t) <= range + t.radius);
@@ -12835,6 +14406,8 @@ class Renderer {
             const screen = this.toScreen(x, y), radius = (v.radius + d.uncertainty) * z;
             if (screen.x + radius < 0 || screen.y + radius < 0 || screen.x - radius > this.width || screen.y - radius > this.height)
                 continue;
+            if (t.snapshot && t.quality > .65 && d.age <= .5)
+                this.firmament?.crest(c, t.id, x, y, v.radius, z, acquisition * v.mix * (1 - d.stale));
             c.save();
             c.translate(x, y);
             c.rotate(v.angle);
@@ -12915,12 +14488,17 @@ class Renderer {
         if (!this.resize())
             return;
         this.drawnShips = 0;
+        if (this.firmament?.guardianRoot)
+            this.firmament.markedId = (0, observation_1.trackForRoot)(w.contacts[0].values(), this.firmament.guardianRoot, w.time)?.id;
         const c = this.ctx;
         c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         c.globalAlpha = 1;
         c.globalCompositeOperation = 'source-over';
         c.setLineDash([]);
-        this.background(time);
+        if (this.firmament)
+            this.firmament.draw(c, this.backgroundCanvas, this.width, this.height, this.view, w.time);
+        else
+            this.background(time);
         const z = this.view.zoom;
         c.save();
         c.translate(this.width / 2, this.height / 2);
@@ -12975,7 +14553,7 @@ class Renderer {
                 c.translate(t.x, t.y);
                 c.rotate(t.angle || 0);
                 const g = c.createRadialGradient(-t.radius * .4, -t.radius * .5, 0, 0, 0, t.radius);
-                g.addColorStop(0, '#495059');
+                g.addColorStop(0, this.firmament?.sky.stone ?? '#495059');
                 g.addColorStop(1, '#171e29');
                 c.fillStyle = g;
                 c.strokeStyle = '#87918e55';
@@ -13053,7 +14631,7 @@ class Renderer {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? o.beacon ?? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);
@@ -13173,6 +14751,35 @@ class Renderer {
         }
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
+        // Use the latest reported ganglion, never the live geometry underneath it.
+        const marked = this.firmament?.markedId;
+        const track = marked && w.contacts[0].get(marked);
+        if (track && track.quality > .65 && w.time - track.seen <= .5) {
+            const brain = track.snapshot?.tiles.find(p => p.kind === 'brain');
+            if (brain) {
+                const p = (0, assault_navigation_1.toObservedWorld)(brain, track);
+                c.save();
+                c.translate(p.x, p.y);
+                c.scale(1 / z, 1 / z);
+                const r = this.view.reducedMotion ? 11 : 10 + Math.sin(time * 4) * 1.8;
+                c.strokeStyle = '#2a0d25';
+                c.lineWidth = 4;
+                c.beginPath();
+                c.moveTo(0, -r);
+                c.lineTo(r, 0);
+                c.lineTo(0, r);
+                c.lineTo(-r, 0);
+                c.closePath();
+                c.stroke();
+                c.strokeStyle = '#ffdaee';
+                c.lineWidth = 1.6;
+                c.stroke();
+                c.fillStyle = '#ff93cd';
+                c.fillRect(-2, -2, 4, 4);
+                c.restore();
+            }
+        }
+        let extraSalvos = 0;
         for (const p of w.projectiles) {
             if (p.x < left || p.x > right || p.y < top || p.y > bottom)
                 continue;
@@ -13184,6 +14791,16 @@ class Renderer {
                 c.rotate(Math.atan2(p.vy, p.vx));
                 c.scale(1 / z, 1 / z);
                 const length = Math.min(94, 24 + Math.hypot(p.vx, p.vy) * z * .04);
+                if (this.firmament && !this.view.reducedMotion && extraSalvos++ < 12) {
+                    c.strokeStyle = '#ffb05f95';
+                    c.lineWidth = 1;
+                    c.beginPath();
+                    for (const side of [-1, 1]) {
+                        c.moveTo(-3, side * 2);
+                        c.quadraticCurveTo(-13, side * 8, -length * .85, side * 4);
+                    }
+                    c.stroke();
+                }
                 const flare = c.createLinearGradient(-length, 0, 0, 0);
                 flare.addColorStop(0, '#ff904400');
                 flare.addColorStop(.7, '#ff9e42a8');
@@ -13285,6 +14902,7 @@ class Renderer {
                 c.fillRect(p.x - 1 / z, p.y - 1 / z, 2 / z, 2 / z);
             }
         }
+        let sprays = 0;
         for (const e of w.effects) {
             if (e.x + e.size < left || e.x - e.size > right || e.y + e.size < top || e.y - e.size > bottom)
                 continue;
@@ -13440,6 +15058,8 @@ class Renderer {
                 c.beginPath();
                 c.arc(e.x, e.y, r * 1.5, 0, math_1.TAU);
                 c.stroke();
+                if (this.firmament && !this.view.reducedMotion && e.size * z >= 10 && sprays++ < 8)
+                    (0, firmament_1.ejecta)(c, e.x, e.y, e.size, a, z);
             }
             else if (e.kind === 'debris') {
                 c.translate(e.x, e.y);
@@ -13512,6 +15132,9 @@ class Renderer {
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic = (0, organic_renderer_1.living)(s);
+        const marked = !internals && s.id === this.firmament?.markedId;
+        const trails = this.firmament && !this.view.reducedMotion && boosting && s.team === 0;
+        let plumes = 0;
         if (s.cap.acceleration > 0) {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
@@ -13527,6 +15150,18 @@ class Renderer {
                 c.lineTo(p.x - len, p.y);
                 c.lineTo(p.x + 1, p.y + (0, tiles_1.tileHeight)(p) * .35);
                 c.fill();
+                if (trails && p.connected && len * z > 7 && plumes++ < 8) {
+                    const jet = Math.min(112 / z, len * 1.5), half = (0, tiles_1.tileHeight)(p) * .18;
+                    c.strokeStyle = '#a2f5ff9c';
+                    c.lineWidth = .85 / z;
+                    c.beginPath();
+                    c.moveTo(p.x, p.y);
+                    c.lineTo(p.x - jet * .32, p.y - half);
+                    c.lineTo(p.x - jet, p.y);
+                    c.lineTo(p.x - jet * .32, p.y + half);
+                    c.closePath();
+                    c.stroke();
+                }
             }
         }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
@@ -13562,7 +15197,7 @@ class Renderer {
             c.closePath();
             c.fill();
         }
-        else if (z > .7 && s.parts.length < 1300) {
+        else if (!marked && z > .7 && s.parts.length < 1300) {
             this.parts(c, s, internals);
         }
         else {
@@ -13575,11 +15210,13 @@ class Renderer {
             const cosmeticDue = cache && cache.revision !== visualRevision && (time - cache.refreshed >= .15 || time < cache.refreshed);
             if (!cache || cache.materialRevision !== materialRevision || cache.control !== control || cosmeticDue) {
                 const r = Math.ceil(s.radius + 5), image = document.createElement('canvas');
-                image.width = image.height = Math.min(768, r * 2);
+                image.width = image.height = Math.min(768, r * (marked ? 6 : 2));
                 const ctx = image.getContext('2d');
                 ctx.translate(image.width / 2, image.height / 2);
                 ctx.scale(image.width / (r * 2), image.height / (r * 2));
                 this.parts(ctx, s, internals);
+                if (marked)
+                    this.firmament?.enamel(ctx, r);
                 cache = { revision: visualRevision, materialRevision, control, refreshed: time, image, radius: r };
                 this.cache.set(cacheKey, cache);
                 if (this.cache.size > 200)
@@ -13617,6 +15254,7 @@ class Renderer {
             c.stroke();
         }
         c.restore();
+        this.firmament?.crest(c, s.id, s.x, s.y, s.radius, z, 1);
         if (selected || this.view.hover === s.id) {
             const r = s.radius + 10 / z;
             c.strokeStyle = selected ? GOLD : color;
@@ -13928,6 +15566,285 @@ class Renderer {
 exports.Renderer = Renderer;
 
 },
+"web/score":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Score = void 0;
+const hz = (key) => 440 * 2 ** ((key - 69) / 12);
+const level = (n) => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+// D–A–E–F. The last semitone is the answer. Each column is a slowly moving
+// voice over a changing bass. Keep the upper parts close even over large leaps.
+const CALL = [62, 69, 64, 65];
+const TIDE = [
+    [38, 45, 53, 60, 64], [34, 46, 53, 57, 62], [41, 48, 55, 57, 60], [36, 43, 52, 55, 62],
+    [38, 45, 53, 57, 64], [31, 43, 53, 58, 62], [34, 41, 53, 57, 64], [33, 45, 52, 55, 62],
+];
+const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
+const REST = {
+    hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
+    burst: .4, salvo: .48, scramble: .42, hit: .19, fire: .145, fracture: .6,
+};
+class Score {
+    constructor() {
+        this.playing = false;
+        this.track = 'title';
+        this.mix = [.65, .75];
+        this.step = 0;
+        this.next = 0;
+        this.voices = new Set();
+        this.until = new Map();
+        this.variation = 0;
+        this.visibility = () => {
+            const ctx = this.ctx;
+            if (!ctx)
+                return;
+            const active = this.playing && !document.hidden;
+            if (!active) {
+                this.music.gain.value = this.fx.gain.value = 0;
+                this.release();
+                this.until.clear();
+                void ctx.suspend().catch(() => { });
+            }
+            else {
+                this.setMix(this.mix[0], this.mix[1]);
+                this.next = ctx.currentTime + .025;
+                void ctx.resume().catch(() => { });
+            }
+        };
+    }
+    get enabled() { return this.playing; }
+    enable(on) {
+        if (on === this.playing && (!on || this.ctx?.state === 'running'))
+            return;
+        try {
+            if (!this.ctx) {
+                const ctx = new AudioContext();
+                this.ctx = ctx;
+                this.music = ctx.createGain();
+                this.fx = ctx.createGain();
+                this.music.connect(ctx.destination);
+                this.fx.connect(ctx.destination);
+                // Broad vowel with a second, airy peak above the fifth harmonic.
+                const partials = Float32Array.of(0, 1, .38, .22, .06, .025, .09, .065, .02);
+                this.choir = ctx.createPeriodicWave(new Float32Array(partials.length), partials);
+                this.dust = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .85), ctx.sampleRate);
+                const samples = this.dust.getChannelData(0);
+                let seed = 481;
+                for (let i = 0; i < samples.length; i++) {
+                    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+                    samples[i] = seed / 2147483648;
+                }
+                document.addEventListener('visibilitychange', this.visibility);
+            }
+            this.playing = on;
+            this.visibility();
+        }
+        catch {
+            this.playing = false;
+            void this.ctx?.close().catch(() => { });
+            this.ctx = undefined;
+        }
+    }
+    setMix(music, effects) {
+        const wasSilent = !this.mix[0];
+        this.mix = [level(music), level(effects)];
+        if (!this.ctx || !this.playing || document.hidden)
+            return;
+        this.music.gain.value = this.mix[0];
+        this.fx.gain.value = this.mix[1];
+        if (!this.mix[0])
+            this.release(this.music);
+        else if (wasSilent)
+            this.next = this.ctx.currentTime + .025;
+        if (!this.mix[1])
+            this.release(this.fx);
+    }
+    scene(name) {
+        if (name === this.track)
+            return;
+        this.track = name;
+        this.step = 0;
+        if (!this.ctx)
+            return;
+        this.release(this.music, .32);
+        this.next = this.ctx.currentTime + .035;
+    }
+    release(bus, fade = 0) {
+        const now = this.ctx.currentTime;
+        for (const voice of this.voices) {
+            if (bus && bus !== voice.bus)
+                continue;
+            const gain = voice.volume.gain;
+            const current = gain.value;
+            gain.cancelScheduledValues(now);
+            gain.setValueAtTime(fade ? current : 0, now);
+            if (fade)
+                gain.linearRampToValueAtTime(0, now + fade);
+            voice.source.stop(now + fade);
+            if (!fade)
+                this.voices.delete(voice);
+        }
+    }
+    play(source, input, bus, at, length, peak, attack, pan) {
+        const ctx = this.ctx;
+        const volume = ctx.createGain();
+        const voice = { source, volume, bus };
+        // A new GainNode defaults to unity even before its first scheduled event.
+        // Cancelling a future attack during a scene change must leave it silent.
+        volume.gain.value = 0;
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(peak, at + attack);
+        // Hold long vowels before their release. Transients decay immediately.
+        if (attack > .35)
+            volume.gain.linearRampToValueAtTime(peak * .66, at + length * .63);
+        volume.gain.exponentialRampToValueAtTime(.00001, at + length);
+        input.connect(volume);
+        if (pan && ctx.createStereoPanner) {
+            const stereo = ctx.createStereoPanner();
+            stereo.pan.value = pan;
+            volume.connect(stereo).connect(bus);
+        }
+        else
+            volume.connect(bus);
+        this.voices.add(voice);
+        source.onended = () => { this.voices.delete(voice); volume.disconnect(); };
+        source.start(at);
+        source.stop(at + length + .01);
+    }
+    tone(bus, at, freq, length, peak, attack = .009, pan = 0, colour = 'sine', end = freq) {
+        const osc = this.ctx.createOscillator();
+        if (colour === 'choir')
+            osc.setPeriodicWave(this.choir);
+        else
+            osc.type = colour;
+        osc.frequency.setValueAtTime(freq, at);
+        if (freq !== end)
+            osc.frequency.exponentialRampToValueAtTime(end, at + length * .78);
+        this.play(osc, osc, bus, at, length, peak, attack, pan);
+    }
+    breath(at, from, to, length, peak, attack = .006) {
+        const ctx = this.ctx, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+        source.buffer = this.dust;
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(from, at);
+        filter.frequency.exponentialRampToValueAtTime(to, at + length);
+        source.connect(filter);
+        this.play(source, filter, this.fx, at, length, peak, attack, 0);
+    }
+    // A short lookahead shields the music from irregular render intervals.
+    // After a stall continue the phrase without replaying missed beats.
+    frame(_t) {
+        const ctx = this.ctx;
+        if (!ctx || !this.playing || !this.mix[0] || document.hidden || ctx.state !== 'running')
+            return;
+        const now = ctx.currentTime;
+        if (this.next > now + .16)
+            return;
+        const boss = this.track === 'guardian', combat = boss || this.track === 'battle';
+        const beat = boss ? .335 : combat ? .4 : .64;
+        const at = Math.max(now + .009, this.next);
+        this.next = at + beat;
+        const bar = Math.floor(this.step / 16), slot = this.step++ % 16;
+        const won = this.track === 'victory', lost = this.track === 'defeat';
+        const offset = this.track === 'map' ? 1 : won ? 2 : lost ? 7 : 0;
+        const chords = boss ? GATE : TIDE;
+        const chord = chords[(bar + offset) % chords.length];
+        const bus = this.music;
+        if (!slot) {
+            chord.forEach((note, i) => {
+                const pitch = hz(note), side = [0, -.22, .41, -.5, .25][i] * (bar % 2 ? -1 : 1);
+                this.tone(bus, at + i * .071, pitch, beat * 23, [.061, .032, .023, .018, .014][i], beat * (2 + i * .56), side, i ? 'choir' : 'sine', pitch * (i % 2 ? 1.003 : .998));
+                if (i === 2 || i === 3)
+                    this.tone(bus, at + .21 * i, pitch * 1.0035, beat * 21, .012, beat * 4, -side, 'choir', pitch * .998);
+            });
+        }
+        if (combat) {
+            // A 3+3+2 figure, with occasional displaced answers from the gate.
+            if ([0, 3, 6, 8, 11, 14].includes(slot) || (boss && (slot === 5 || slot === 15))) {
+                const down = slot % 8 === 0;
+                const pitch = hz(chord[down ? 0 : 1]);
+                this.tone(bus, at, pitch * (down ? 1.55 : 1.1), beat * 2, down ? .085 : .041, .014, 0, 'triangle', pitch * .9);
+                if (boss && down)
+                    this.tone(bus, at, pitch * 2.03, beat * 5, .034, .2, -.28, 'choir', pitch * 1.91);
+            }
+        }
+        // The map only hears fragments. The gate bends the answer down, while
+        // victory allows the phrase to resolve to the high tonic.
+        const index = (won || lost ? [0, 2, 4, 7] : [1, 5, 8, 10]).indexOf(slot);
+        if (index < 0 || bar % 3 === 1 || (combat && bar % 2) || (this.track === 'map' && index === 1))
+            return;
+        const line = won ? [62, 69, 76, 74] : lost ? [62, 57, 52, 50] : boss ? [50, 57, 52, 51] : CALL;
+        const pitch = hz(line[index] + (bar % 3 === 2 ? -12 : 0));
+        const pan = index % 2 ? .3 : -.3;
+        this.tone(bus, at, pitch, beat * 7, .037, .135, pan, 'choir');
+        this.tone(bus, at + beat * .74, pitch * 2.001, beat * 5, .009, .18, -pan);
+    }
+    cue(name) {
+        const ctx = this.ctx;
+        if (!ctx || !this.playing || !this.mix[1] || document.hidden || ctx.state === 'closed')
+            return;
+        const now = ctx.currentTime;
+        if (now < (this.until.get(name) ?? -1))
+            return;
+        this.until.set(name, now + REST[name]);
+        const at = now + .005;
+        const ring = (notes, spacing, length, gain) => notes.forEach((note, i) => this.tone(this.fx, at + i * spacing, hz(note), length, gain, .012, i % 2 ? .23 : -.23));
+        const glide = (from, to, length, gain, delay = 0, attack = .007) => this.tone(this.fx, at + delay, from, length, gain, attack, 0, 'triangle', to);
+        switch (name) {
+            case 'hover':
+                ring([81], 0, .095, .014);
+                break;
+            case 'select':
+                ring([69, 76], .049, .32, .04);
+                break;
+            case 'back':
+                ring([64, 57], .065, .29, .038);
+                break;
+            case 'order':
+                ring([62, 69], .038, .24, .044);
+                break;
+            case 'draft':
+                ring([62, 69, 76], .108, 1.12, .053);
+                break;
+            case 'unlock':
+                ring(CALL, .155, 1.85, .052);
+                ring([50, 74], .93, 2.5, .04);
+                break;
+            case 'jump':
+                this.breath(at, 180, 1420, .8, .085, .43);
+                glide(66, 370, .88, .068, 0, .42);
+                glide(148, 39, 1.5, .1, .44);
+                break;
+            case 'burst':
+                this.breath(at, 1180, 170, .65, .118);
+                glide(85, 203, .43, .077);
+                break;
+            case 'salvo':
+                for (let i = 0; i < 3; i++)
+                    glide(285 - i * 28, 47, .37, .074, i * .088);
+                break;
+            case 'scramble':
+                ring([57, 64, 69, 76], .067, .51, .038);
+                this.breath(at, 340, 1700, .45, .055, .18);
+                break;
+            case 'hit':
+                this.breath(at, 1580, 280, .26, .09);
+                glide(114, 41, .55, .093);
+                break;
+            case 'fire':
+                glide([260, 210, 247, 195][this.variation++ % 4], 63, .19, .045);
+                break;
+            case 'fracture':
+                this.breath(at, 2100, 140, .81, .127);
+                glide(127, 34, 1.15, .118);
+                glide(86, 39, .83, .077, .116);
+                break;
+        }
+    }
+}
+exports.Score = Score;
+
+},
 "web/tactical-hud":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -14137,7 +16054,7 @@ class Trials {
             '<path d="M19 48H41L71 19H95L125 48L95 77H71L41 48M41 48H125" stroke-dasharray="3 3"/><circle cx="20" cy="48" r="6" fill="currentColor"/><circle cx="81" cy="19" r="7"/><circle cx="81" cy="48" r="7" fill="currentColor"/><circle cx="81" cy="77" r="7"/><path d="M125 37L136 48L125 59L114 48Z" fill="#162835"/>'
         ][n]}</g></svg>`;
         a.panels.open('trials', `<div class="trial-hub">
-            <header><span>IRON CHOIR &nbsp; / &nbsp; PLAYTEST 01</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Open Playtest to come back.</p></header>
+            <header><span>IRON CHOIR &nbsp; / &nbsp; FLIGHT SCHOOL</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Choose Trials to come back.</p></header>
             <section>${chart(0)}<div><small>01 &nbsp; / &nbsp; FLEET ORDERS</small><h3>Close the distance</h3>
             <p>Two identical corvettes. Change just the order. Each run pauses at five seconds or first result.</p>
             <div class="trial-actions">${buttons(moves)}</div></div></section>
@@ -14148,10 +16065,11 @@ class Trials {
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>
             <div class="trial-actions"><button id="trial-passage" class="primary">${a.tour.passage.state.index === 3 ? 'Run record' : a.tour.passage.state.index ? 'Continue run' : 'Start a run'} ↗</button></div></div></section>
-            <footer><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
-            <button id="trial-notes" class="secondary">Playtest notes ${this.picks.some(Boolean) || this.notes ? '✓' : '→'}</button></footer></div>`);
+            <footer><button id="trial-home">Main menu</button><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
+            <button id="trial-notes" class="secondary">Field notes ${this.picks.some(Boolean) || this.notes ? '✓' : '→'}</button></footer></div>`);
         document.querySelectorAll('[data-trial]').forEach(b => b.onclick = () => this.start(b.dataset.trial));
         (0, dom_1.$)('trial-passage').onclick = () => a.tour.passage.brief();
+        (0, dom_1.$)('trial-home').onclick = () => a.voyage.home();
         (0, dom_1.$)('trial-training').onclick = () => a.tour.brief();
         (0, dom_1.$)('trial-sandbox').onclick = () => a.panels.scenarios();
         (0, dom_1.$)('trial-notes').onclick = () => this.feedback();
@@ -14161,7 +16079,7 @@ class Trials {
             <h2>What felt worth repeating?</h2><p>Pick only what you tried. Your notes stay on this device.</p></header>
             <div class="trial-form">${questions.map(([q, ...answers], i) => `<fieldset><legend>${q}</legend>${answers.map(x => `<button data-vote="${i}" aria-pressed="${this.picks[i] === x}">${x}</button>`).join('')}</fieldset>`).join('')}
             <label>What did you wish you could do?<textarea id="taste-notes" rows="3" maxlength="1200">${(0, dom_1.esc)(this.notes)}</textarea></label></div>
-            <footer><button id="trial-back">← Playtest</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
+            <footer><button id="trial-back">← Command Deck</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
         (0, dom_1.$)('trial-back').onclick = () => this.open();
         (0, dom_1.$)('notes-status').textContent = this.saved ? 'Local notes' : 'Session only';
         (0, dom_1.$)('taste-notes').oninput = e => { this.notes = e.target.value; this.save(); };
@@ -14176,5 +16094,1800 @@ class Trials {
     }
 }
 exports.Trials = Trials;
+
+},
+"web/voyage-art":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.icon = exports.wordmark = void 0;
+exports.chart = chart;
+const voyage_1 = require("../core/voyage");
+const dom_1 = require("./dom");
+// Cut from a single grid so the mark can also be printed at store-thumbnail size.
+const letter = {
+    I: 'M0 0H26V78H0Z',
+    R: 'M0 78V0H49L62 13V42L50 53L65 78H42L29 55H21V78ZM21 17V38H39L42 35V20L39 17Z',
+    O: 'M0 13L13 0H51L64 13V65L51 78H13L0 65ZM21 20V58L24 61H40L43 58V20L40 17H24Z',
+    N: 'M0 0H20L45 41V0H65V78H45L20 37V78H0Z',
+    C: 'M0 13L13 0H51L64 13V30H43V20L40 17H24L21 20V58L24 61H40L43 58V48H64V65L51 78H13L0 65Z',
+    H: 'M0 0H21V30H43V0H64V78H43V48H21V78H0Z'
+};
+const glyph = (l, x) => `<path transform="translate(${x})" d="${letter[l]}"/>`;
+exports.wordmark = `<svg class="ic-word" role="img" aria-label="Iron Choir" viewBox="0 0 329 168" fill="currentColor" fill-rule="evenodd">
+  <g transform="scale(1.2654 1)">${glyph('I', 0) + glyph('R', 39) + glyph('O', 114) + glyph('N', 195)}</g>
+  <g transform="translate(0 90)">${glyph('C', 0) + glyph('H', 75) + glyph('O', 151) + glyph('I', 227) + glyph('R', 264)}</g>
+</svg>`;
+const paths = {
+    mark: 'M14 1V24M9 5V18L14 24L19 18V5M4 8V18L14 27L24 18V8M2 13H6M22 13H26M11 10H17',
+    arrow: 'M3 14H24M16 6L24 14L16 22', back: 'M25 14H4M12 6L4 14L12 22',
+    play: 'M6 3L24 14L6 25Z', lock: 'M6 12H22V24H6ZM9 12V8A5 5 0 0 1 19 8V12M14 17V20',
+    archive: 'M3 5H25V10H3ZM5 10V24H23V10M10 15H18', sandbox: 'M14 2L25 8V20L14 26L3 20V8ZM3 8L14 14L25 8M14 14V26M9 5L20 11',
+    help: 'M25 14A11 11 0 1 1 3 14A11 11 0 1 1 25 14ZM10 10A4 4 0 1 1 16 13Q14 14 14 16M14 19V20',
+    settings: 'M3 7H9M13 7H25M3 14H17M21 14H25M3 21H7M11 21H25M9 5H13V9H9ZM17 12H21V16H17ZM7 19H11V23H7Z',
+    sound: 'M3 11H8L14 5V23L8 17H3ZM18 10Q22 14 18 18M21 6Q29 14 21 22',
+    mute: 'M3 11H8L14 5V23L8 17H3ZM19 11L25 17M19 17L25 11',
+    screen: 'M3 10V4H10M18 4H25V10M25 18V24H18M10 24H3V18',
+    pilot: 'M14 2L25 24L14 19L3 24ZM14 19V11', admiral: 'M14 2L20 14L14 11L8 14ZM7 14L12 25L7 22L2 25ZM21 14L26 25L21 22L16 25Z',
+    scrap: 'M5 8L11 3H23V15L17 21H5ZM9 11H16V17M16 11L23 3M1 14V25H14',
+    check: 'M4 14L11 21L24 7', drive: 'M4 23L14 13L24 23M4 14L14 4L24 14',
+    armor: 'M14 2L24 6V14L21 20L14 26L7 20L4 14V6ZM14 8V20', battery: 'M4 20L17 7L21 11L8 24ZM14 4L24 14M20 8L25 3M4 12L10 6M16 24L22 18',
+    wing: 'M14 4V24M3 7L14 12L25 7M5 13L14 17L23 13M7 19L14 23L21 19', tech: 'M14 3L24 9V19L14 25L4 19V9ZM14 9L19 14L14 19L9 14Z',
+    hunt: 'M3 3L25 25M3 25L25 3M4 10V4H10M18 4H24V10', control: 'M14 2V9M14 19V26M2 14H9M19 14H26M23 14A9 9 0 1 1 5 14A9 9 0 1 1 23 14Z',
+    survive: 'M6 3H22M6 25H22M8 3V9L19 19V25M20 3V9L9 19V25', convoy: 'M3 5L12 14L3 23M13 5L22 14L13 23', raid: 'M14 2L25 14L14 26L3 14ZM14 9V16M14 19V20',
+    guardian: 'M3 6L8 14L14 4L20 14L25 6L22 21H6ZM8 25H20',
+    signal: 'M3 14H6L8 7L12 22L16 3L19 20L22 10L24 14H26', refresh: 'M4 11A10 10 0 0 1 22 8L24 11M24 3V11H16M24 17A10 10 0 0 1 6 20L4 17M4 25V17H12'
+};
+const icon = (name) => `<svg class="ic-icon" viewBox="0 0 28 28" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[name === 'crew' ? 'admiral' : name] || paths.mark}"/></svg>`;
+exports.icon = icon;
+function chart(r, selected) {
+    const first = r.depth - r.depth % 3;
+    const nodes = [0, 1, 2].map(i => (0, voyage_1.chartSites)(r, first + i));
+    const x = [24, 53, 84], y = [29, 71];
+    let lines = '', marks = '';
+    for (const [i, row] of nodes.entries()) {
+        const depth = first + i;
+        for (const [fork, site] of row.entries()) {
+            const cy = i === 2 ? 50 : y[fork];
+            const visited = r.path[depth] === fork, now = r.depth === depth, active = now && selected === fork;
+            for (const k of i ? [0, 1] : [0]) {
+                const prev = i ? x[i - 1] : 2, py = i ? y[k] : 50;
+                const taken = (!i || r.path[depth - 1] === k) && (visited || active);
+                lines += `<path d="M${prev} ${py}L${x[i]} ${cy}" class="${taken ? 'ic-taken' : ''}" vector-effect="non-scaling-stroke"/>`;
+            }
+            const name = site.kind === 'guardian' ? site.title : voyage_1.kindName[site.kind];
+            const tag = now ? 'button' : 'div';
+            marks += `<${tag} class="ic-node ${visited ? 'visited' : now ? 'now' : first + i < r.depth ? 'missed' : ''} ${i === 2 ? 'gate' : ''}"
+                ${now ? `data-fork="${fork}" aria-pressed="${active}"` : ''} title="${(0, dom_1.esc)(site.title + ' · ' + site.objective)}"
+                style="left:${x[i]}%;top:${cy}%"><i>${(0, exports.icon)(visited ? 'check' : site.kind)}</i><span>${(0, dom_1.esc)(name)}</span></${tag}>`;
+        }
+    }
+    return `<div class="ic-chart" aria-label="Sector chart">
+       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+       <b class="ic-origin"></b>${marks}</div>`;
+}
+
+},
+"web/voyage-battery":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.readBatteries = readBatteries;
+exports.paintBatteries = paintBatteries;
+const components_1 = require("../core/components");
+const content_1 = require("../core/content");
+const fire_control_1 = require("../core/fire-control");
+const math_1 = require("../core/math");
+// Show the condition of the player's actual guns. Loaded means ready for a
+// firing solution. The gunners still check the target, arc and intervening hull.
+function readBatteries(ship, time) {
+    const banks = new Map();
+    for (const p of ship.staticParts?.modules ?? ship.parts) {
+        if (!p.primary || p.hp <= 0 || !(0, content_1.isWeapon)(p.kind))
+            continue;
+        const stats = (0, fire_control_1.mountStats)(p), meters = Math.round(stats.range);
+        const key = p.kind + ':' + meters;
+        let bank = banks.get(key);
+        if (!bank) {
+            bank = { name: stats.label, meters, state: '', lamps: [] };
+            banks.set(key, bank);
+        }
+        if (!(0, components_1.systemEnabled)(p) || !p.connected || p.supplied < .03 || p.defenseCooling) {
+            bank.lamps.push({ state: 'offline', fill: 0 });
+        }
+        else if (p.cooldown > 0) {
+            const elapsed = Math.max(0, time - (p.lastShot ?? 0));
+            bank.lamps.push({ state: 'loading', fill: elapsed / (p.cooldown + elapsed) });
+        }
+        else if (stats.windup && p.fireWarmup && time - p.fireWarmup.lastValid <= math_1.DT * 1.6) {
+            bank.lamps.push({ state: 'charging', fill: (0, math_1.clamp)(p.fireWarmup.progress / stats.windup, 0, 1) });
+        }
+        else
+            bank.lamps.push({ state: 'loaded', fill: 1 });
+    }
+    const result = Array.from(banks.values());
+    for (const b of result) {
+        const loaded = b.lamps.filter(l => l.state === 'loaded').length;
+        const warm = Math.max(0, ...b.lamps.map(l => l.state === 'charging' ? l.fill : 0));
+        b.state = warm ? 'Charge ' + Math.floor(warm * 100) + '%' : loaded ? loaded + ' loaded' :
+            b.lamps.some(l => l.state === 'loading') ? 'Reloading' : 'Offline';
+    }
+    return result;
+}
+/** One lamp per primary mount. Only rebuild the rows when a bank changes. */
+function paintBatteries(node, banks) {
+    while (node.children.length > banks.length)
+        node.lastElementChild.remove();
+    banks.forEach((b, i) => {
+        let row = node.children[i];
+        if (!row) {
+            row = document.createElement('div');
+            row.innerHTML = '<div><span></span><strong></strong></div><div><i></i><small></small></div>';
+            node.append(row);
+        }
+        const name = row.querySelector('span'), reach = row.querySelector('strong'), status = row.querySelector('small');
+        if (name.textContent !== b.name)
+            name.textContent = b.name;
+        const label = b.meters + ' m';
+        if (reach.textContent !== label)
+            reach.textContent = label;
+        if (status.textContent !== b.state)
+            status.textContent = b.state;
+        const lamps = row.querySelector('i');
+        while (lamps.children.length > b.lamps.length)
+            lamps.lastElementChild.remove();
+        b.lamps.forEach((l, j) => {
+            const bulb = lamps.children[j] ?? lamps.appendChild(document.createElement('em'));
+            if (bulb.className !== l.state)
+                bulb.className = l.state;
+            const fill = Math.round(l.fill * 100) + '%';
+            if (bulb.style.getPropertyValue('--fill') !== fill)
+                bulb.style.setProperty('--fill', fill);
+        });
+    });
+}
+
+},
+"web/voyage-diagrams":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.diagram = diagram;
+exports.stats = stats;
+const content_1 = require("../core/content");
+const fire_control_1 = require("../core/fire-control");
+const ships_1 = require("../core/ships");
+// Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
+const plans = new Map();
+function plan(b) {
+    const key = JSON.stringify(b), previous = plans.get(key);
+    if (previous)
+        return previous;
+    const ship = (0, ships_1.makeShip)(b, 'plan', 0, 0, 0);
+    const drawing = draw(ship);
+    if (plans.size >= 48)
+        plans.delete(plans.keys().next().value);
+    plans.set(key, drawing);
+    return drawing;
+}
+function diagram(b, showScale = false) {
+    const drawing = plan(b);
+    return showScale ? drawing.scale : drawing.plain;
+}
+function stats(b) { return { ...plan(b).ratings }; }
+/** Factory condition, default power. The helm's steady yaw target comes from moveShip.
+ * Count installed primary mounts, including deck beams, and quote the longest nominal
+ * reach. Supply, contact quality, line of fire and pilot actions can change delivery. */
+function ratings(s) {
+    const guns = s.parts.filter(p => p.primary && (0, content_1.isWeapon)(p.kind));
+    const range = Math.max(0, ...guns.map(p => (0, fire_control_1.mountStats)(p).range));
+    const hp = s.parts.reduce((n, p) => n + (p.kind === 'armor' ? p.maxHp : 0), 0);
+    const yaw = Math.min(1.35, Math.sqrt(.8 * s.cap.turn)) * 180 / Math.PI;
+    return {
+        speed: s.cap.maxSpeed ? Math.round(s.cap.maxSpeed) + ' m/s' : 'Fixed',
+        turn: yaw ? yaw.toFixed(1) + '°/s' : 'Fixed',
+        range: range ? Math.round(range) + ' m' : '—',
+        guns: String(guns.length), armor: Math.round(hp).toLocaleString('en-US') + ' HP'
+    };
+}
+const ink = '#0a202c', navy = '#163847', teal = '#296171', pale = '#f9efce', gold = '#ffb551', cyan = '#7dfaff';
+const round = (v) => Math.round(v * 10) / 10;
+// One path per ink rather than one DOM node per part. No shared SVG definition IDs.
+function draw(s) {
+    const rows = new Map();
+    let wedges = '';
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    // Work in tenths of a cell. Expand packed tiles back to their physical footprints
+    // before painting runs so a longer truss cannot hide a slot or fill a hollow hull.
+    for (const p of s.parts)
+        for (let j = 0; j < (p.spanY ?? 1); j++) {
+            const y = p.gy + j;
+            let row = rows.get(y);
+            if (!row) {
+                row = new Map();
+                rows.set(y, row);
+            }
+            for (let i = 0; i < (p.spanX ?? 1); i++) {
+                const x = p.gx + i;
+                if (p.shape === 'wedge') {
+                    wedges += 'M' + (x * 10) + ' ' + (y * 10) + (p.wedgeSide === -1 ? 'l10 10h-10Z' : 'h10l-10 10Z');
+                }
+                else
+                    row.set(x, p);
+                left = Math.min(left, x * 10);
+                right = Math.max(right, x * 10 + 10);
+            }
+            top = Math.min(top, y * 10);
+            bottom = Math.max(bottom, y * 10 + 10);
+        }
+    const width = right - left, height = bottom - top;
+    let body = wedges, skin = '', ivory = wedges, shadow = '', edge = '', joints = '', trim = '', lights = '', vents = '', jets = '', cores = '';
+    let sockets = '', rings = '', turrets = '', barrels = '', tips = '', sensors = '', hatches = '', beams = '', racks = '', claws = '';
+    for (const [gy, row] of rows) {
+        const y = gy * 10;
+        let start = 0, previous = -Infinity, plate = false;
+        const run = () => {
+            const x = start * 10, w = (previous - start + 1) * 10;
+            const strip = 'M' + x + ' ' + y + 'h' + w + 'v10h-' + w + 'Z';
+            body += strip;
+            if (plate) {
+                ivory += strip;
+                shadow += 'M' + x + ' ' + (y + 7) + 'h' + w + 'l-2 3H' + x + 'Z';
+                edge += 'M' + (x + 1) + ' ' + (y + 1) + 'h' + (w - 2);
+            }
+            else {
+                const light = gy <= 0;
+                if (light)
+                    skin += strip;
+                // Recessed spine and swept strakes, clipped to this contiguous run.
+                if (w >= 19) {
+                    const sweep = Math.min(7, w / 4);
+                    const panel = 'M' + (x + 1) + ' ' + (y + 8) + 'l' + sweep + ' -7H' + (x + w - 1) + 'l-' + sweep + ' 7Z';
+                    if (gy === 0 || Math.abs(gy) % 4 === 3)
+                        ivory += panel;
+                    else if (gy % 2 === 0)
+                        shadow += panel;
+                    edge += 'M' + (x + 2 + sweep) + ' ' + (y + 1) + 'H' + (x + w - 2);
+                }
+            }
+            if (w > 15) {
+                const step = plate ? 32 : 48;
+                for (let a = x + step - (Math.abs(gy) % 2) * 12; a < x + w - 4; a += step)
+                    joints += 'M' + a + ' ' + (y + 1) + 'l-4 8';
+            }
+        };
+        for (const [gx, p] of [...row].sort((a, b) => a[0] - b[0])) {
+            const armor = p.kind === 'armor';
+            if (gx !== previous + 1 || armor !== plate) {
+                if (Number.isFinite(previous))
+                    run();
+                start = gx;
+                plate = armor;
+            }
+            previous = gx;
+        }
+        if (row.size)
+            run();
+    }
+    for (const p of s.parts) {
+        const x = p.gx * 10 + 5, y = p.gy * 10 + 5;
+        const port = 'M' + (x - 5) + ' ' + (y - 4) + 'h9v8h-9Z';
+        if (p.kind === 'engine') {
+            jets += 'M' + (x - 2) + ' ' + (y - 4) + 'l-27 4 27 4Z';
+            cores += 'M' + (x - 3) + ' ' + (y - 2) + 'l-18 2 18 2Z';
+            sockets += 'M' + (x - 7) + ' ' + (y - 4) + 'h12l3 4 -3 4h-12Z';
+            vents += 'M' + (x - 5) + ' ' + (y - 3) + 'v6m3 -6v6m3 -6v6';
+        }
+        else if (p.primary && (0, content_1.isWeapon)(p.kind)) {
+            // Fixed mount bearing, not a transient turret solution from a running battle.
+            const a = p.mountHeading ?? 0, dx = Math.cos(a), dy = Math.sin(a);
+            turrets += 'M' + (x - 6) + ' ' + y + 'l3 -5h6l3 5 -3 5h-6Z';
+            const point = (along, across) => round(x + along * dx - across * dy) + ' ' + round(y + along * dy + across * dx);
+            const delivery = (0, content_1.weaponDelivery)(p.kind);
+            if (delivery === 'beam') {
+                beams += 'M' + point(-2, 0) + 'L' + point(p.kind === 'lance' ? 14 : 8, 0) + 'M' + point(1, -3) + 'L' + point(1, 3);
+            }
+            else if (delivery === 'contact') {
+                claws += 'M' + point(-2, -3) + 'L' + point(11, 0) + ' ' + point(-2, 3) + ' ' + point(3, 0) + 'Z';
+            }
+            else if ((0, content_1.isGuided)(p.kind) || p.kind === 'bomb' || content_1.WEAPONS[p.kind].pattern) {
+                for (const offset of [-2.5, 0, 2.5])
+                    racks += 'M' + point(-3, offset) + 'L' + point(3, offset);
+            }
+            else {
+                barrels += 'M' + point(0, 0) + 'L' + point(p.kind === 'sabot' ? 14 : 10, 0);
+                tips += 'M' + (x - 2) + ' ' + (y - 2) + 'h4v4h-4Z';
+            }
+        }
+        else if (p.kind === 'shield' || p.kind === 'sensor' || p.kind === 'scanner') {
+            rings += 'M' + (x - 4) + ' ' + y + 'l4 -4 4 4 -4 4Z';
+            sensors += 'M' + (x - 2) + ' ' + y + 'h4';
+        }
+        else if (p.kind === 'brain' || p.kind === 'reactor' || p.kind === 'hangar') {
+            sockets += port;
+            trim += 'M' + (x - 3) + ' ' + (y + 2) + 'l2 -4m1 4 2 -4';
+            if (p.kind === 'hangar')
+                hatches += 'M' + (x - 4) + ' ' + (y - 4) + 'h8v8h-8Z';
+        }
+        else if (p.kind === 'pd' || p.kind === 'thruster' || p.kind === 'repair' || p.kind === 'nanoforge') {
+            lights += 'M' + (x - 2) + ' ' + y + 'h4';
+        }
+    }
+    const path = (d, fill, stroke = 'none', weight = 0, opacity = 1) => d ?
+        '<path d="' + d + '" fill="' + fill + '"' + (weight ? ' stroke="' + stroke + '" stroke-width="' + weight + '"' : '') +
+            (opacity === 1 ? '' : ' opacity="' + opacity + '"') + '/>' : '';
+    const line = (d, color, weight, opacity = 1) => path(d, 'none', color, weight, opacity);
+    const plate = s.morphology ? '#ffe3be' : s.initial.armorMaterial === 'ablative' ? '#e9ba84' :
+        s.initial.armorMaterial === 'ceramic' ? '#d3f2f3' : pale;
+    const art = path(body, navy, ink, 3) + path(skin, s.morphology ? '#804945' : teal) + path(ivory, plate) + path(shadow, '#90aaa9') +
+        line(edge, '#fff8dd', .8, .67) + line(joints, ink, .8, .65) + path(jets, '#5edbff', 'none', 0, .44) +
+        path(cores, cyan) + path(sockets, ink, '#84b5b6', .85) + line(vents, cyan, 1.4) + line(trim, gold, 1.6) +
+        line(hatches, pale, 1) + path(rings, ink, '#66c8cd', 1.25) + line(sensors, cyan, 2) + line(lights, cyan, 1.8) +
+        path(turrets, ink, gold, 1.3) + line(barrels, ink, 4) + line(barrels, pale, 1.7) + path(tips, gold) +
+        line(beams, ink, 4) + line(beams, cyan, 1.8) + line(racks, gold, 1.4) + path(claws, pale, ink, 1);
+    const svg = (scale) => {
+        const margin = scale ? 19 : 11, back = s.cap.engines ? 26 : 11;
+        let guides = '';
+        if (scale) {
+            let ticks = 'M' + left + ' ' + (bottom + 10) + 'H' + right + 'M' + (right + 12) + ' ' + top + 'V' + bottom;
+            for (let a = 0; a <= width; a += 10)
+                ticks += 'M' + (left + a) + ' ' + (bottom + 10) + 'v' + (a % 50 ? 2 : 5);
+            for (let a = 0; a <= height; a += 10)
+                ticks += 'M' + (right + 12) + ' ' + (top + a) + 'h' + (a % 50 ? 2 : 5);
+            guides = line(ticks, '#98c6ca', .8, .6) +
+                '<path d="M' + (left - back) + ' 5H' + (right + 10) + 'M5 ' + (top - 9) + 'V' + (bottom + 6) +
+                '" fill="none" stroke="#9cd4dc" stroke-width=".7" stroke-dasharray="5 4" opacity=".45"/>';
+        }
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" ' +
+            'preserveAspectRatio="xMidYMid meet" viewBox="' + [left - back, top - margin, width + back + Math.max(13, margin), height + margin * 2].join(' ') +
+            '" stroke-linejoin="round">' + guides + art + '</svg>';
+    };
+    return { ratings: ratings(s), plain: svg(false), scale: svg(true) };
+}
+
+},
+"web/voyage-hud":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageHud = void 0;
+const voyage_1 = require("../core/voyage");
+const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const observation_1 = require("../core/observation");
+const dom_1 = require("./dom");
+const pilot_1 = require("./pilot");
+const voyage_battery_1 = require("./voyage-battery");
+function write(node, value) {
+    if (node.textContent !== value)
+        node.textContent = value;
+}
+function level(node, value) {
+    const width = Math.round((0, math_1.clamp)(value, 0, 1) * 100) + '%';
+    if (node.style.width !== width)
+        node.style.width = width;
+}
+const distance = (meters) => meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km';
+const sum = (values) => values.reduce((n, v) => n + v, 0);
+function capability(s) {
+    if (s.cap.brains === 0)
+        return 'Neural link lost';
+    if (!s.cap.generation && !s.cap.stored)
+        return 'Power lost';
+    if (!s.cap.acceleration)
+        return 'Drive offline';
+    if (!s.cap.turn)
+        return 'Turn offline';
+    if (!s.cap.armed && s.cap.hangars)
+        return (s.cap.reserveCraft || 0) + ' craft in reserve';
+    return s.cap.armed + '/' + s.cap.weapons + ' mounts linked';
+}
+function flightLine(s) {
+    if (!s.cap.hangars)
+        return;
+    const f = s.flight;
+    const reserve = f?.stock ?? s.cap.reserveCraft ?? 0;
+    const progress = f?.progress ?? (s.staticParts?.modules || s.parts).reduce((n, p) => p.deck ? Math.max(n, p.deck.progress / p.deck.cycle) : n, 0);
+    const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
+        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
+    return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
+}
+// Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
+// and skills keep their existing owners and input paths throughout the battle.
+class VoyageHud {
+    constructor(app, onMenu) {
+        this.app = app;
+        this.onMenu = onMenu;
+        this.expanded = false;
+        this.rows = new Map();
+        this.sampled = -1;
+    }
+    begin(data) {
+        this.end();
+        this.brief = data;
+        this.expanded = this.app.deck.expanded;
+        if (this.expanded)
+            this.app.deck.layout(false);
+        document.body.classList.add('voyage-battle');
+        document.body.classList.toggle('voyage-pilot', data.mode === 'pilot');
+        const hud = document.createElement('div');
+        hud.id = 'voyage-hud';
+        hud.classList.toggle('v-guardian', data.guardian);
+        hud.innerHTML = `
+          <section class="v-brief" aria-label="Battle objective">
+            <div class="v-kicker"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 1 18 10 27 14 18 18 14 27 10 18 1 14 10 10Z M14 8 11 14 14 20 17 14Z" fill="currentColor" fill-rule="evenodd"/>
+              <circle cx="14" cy="14" r="11" stroke="currentColor" fill="none" opacity=".55"/></svg>
+              ${String(data.depth + 1).padStart(2, '0')} / 09 <span>·</span> ${(0, dom_1.esc)(data.zone)}${data.guardian ? ' · Guardian' : ''}</div>
+            <h2>${(0, dom_1.esc)(data.title)}</h2>
+            <div id="voyage-objective">${(0, dom_1.esc)(data.objective)}</div>
+            <div id="voyage-progress"></div>
+            <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
+            <button id="voyage-waypoint" hidden></button>
+            <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
+              <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
+              <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
+            <p id="voyage-hint">${(0, dom_1.esc)(data.hint)}</p>
+          </section>
+          <aside class="v-wing" aria-label="Battle controls">
+            <div class="v-controls">
+              <time id="voyage-clock" aria-label="Time remaining"></time>
+              <button id="voyage-toggle"><span></span> <kbd>Space</kbd></button>
+              <button id="voyage-menu" aria-label="Battle menu" title="Briefing and settings">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3H15M1 8H15M1 13H15" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+            </div>
+            <div id="voyage-roster">
+              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame the battle and follow the fleet [V]. Pan or zoom for free view.">Track</button></div>
+              <div id="voyage-ships"></div>
+              <small>Shift-click to combine ships</small>
+            </div>
+            <div id="voyage-vitals">
+              <div><span>Hull</span><b id="voyage-hull"></b></div>
+              <div class="v-gauge"><i id="voyage-integrity"></i></div>
+              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
+              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <small id="voyage-capability"></small>
+              <section id="voyage-banks" aria-label="Automatic batteries"></section>
+            </div>
+          </aside>
+          <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
+        (0, dom_1.$)('battlefield').append(hud);
+        (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
+        (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
+        (0, dom_1.$)('voyage-map').onclick = () => {
+            if (this.following)
+                this.following = undefined;
+            else
+                this.app.frameMap();
+            this.cameraState();
+        };
+        (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
+        (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
+        for (const root of data.roots) {
+            const row = document.createElement('button');
+            row.dataset.voyageRoot = root;
+            row.innerHTML = '<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.onclick = e => {
+                const s = this.fleet().find(s => s.root === root);
+                if (!s)
+                    return;
+                const ids = new Set(e.shiftKey ? this.app.view.selected : []);
+                if (ids.has(s.id))
+                    ids.delete(s.id);
+                else
+                    ids.add(s.id);
+                this.app.select([...ids]);
+            };
+            (0, dom_1.$)('voyage-ships').append(row);
+            this.rows.set(root, row);
+        }
+        this.render();
+    }
+    end() {
+        if (!this.brief)
+            return;
+        this.brief = undefined;
+        this.guns = undefined;
+        this.opening = undefined;
+        this.following = this.aim = undefined;
+        this.sampled = -1;
+        this.rows.clear();
+        document.getElementById('voyage-hud')?.remove();
+        document.body.classList.remove('voyage-battle', 'voyage-pilot');
+        if (this.expanded)
+            this.app.deck.layout(true);
+    }
+    // Fit the opening and the V shortcut between the real HUD panels. Chart
+    // geometry and fresh sensor tracks are the only nonfriendly positions here.
+    extent(d) {
+        const { renderer } = this.app, w = d.world;
+        const points = [...d.roots.map(id => (0, voyage_1.commandSection)(w, id)), this.payload()]
+            .filter((s) => !!s).map(s => ({ x: s.x, y: s.y, r: s.radius }));
+        const mark = d.site.target && (0, observation_1.trackForRoot)(w.contacts[0].values(), 'r1', w.time);
+        for (const t of w.contacts[0].values())
+            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
+                (t.assessment !== 'unarmed' || t === mark))
+                points.push({ x: t.x, y: t.y, r: t.radius });
+        if (w.objective?.point)
+            points.push({ ...w.objective.point, r: w.objective.radius });
+        if (!points.length || !renderer.width || !renderer.height)
+            return;
+        const x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
+        const y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
+        const ww = renderer.width, hh = renderer.height;
+        const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
+        const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
+        const zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(650, x1 - x0), (bottom - top) / Math.max(420, y1 - y0)), .004, 1.4);
+        return { zoom, x: (x0 + x1) / 2 + (ww - l - r) / 2 / zoom, y: (y0 + y1) / 2 + (hh - top - bottom) / 2 / zoom };
+    }
+    frame(d) {
+        const target = this.extent(d);
+        if (!target)
+            return;
+        Object.assign(this.app.view, target);
+        this.following = d.mode === 'admiral' && !this.app.view.reducedMotion ? target : undefined;
+        this.aim = target;
+        this.sampled = d.world.tick;
+        const { width, height } = this.app.renderer;
+        this.opening = d.mode === 'admiral' && d.world.tick === 0 ? { width, height } : undefined;
+        this.cameraState();
+    }
+    cameraState() {
+        const el = document.getElementById('voyage-map');
+        if (!el)
+            return;
+        el.setAttribute('aria-pressed', String(!!this.following));
+        write(el, this.app.view.reducedMotion ? 'Map' : 'Track');
+    }
+    // Only continue to move a camera we last placed. Every existing manual
+    // camera path (including minimap and arrow keys) therefore wins immediately.
+    track(dt) {
+        const old = this.following, a = this.app, d = a.tour.active?.voyage;
+        const { view: v, world: w } = a;
+        if (d && this.opening && this.aim) {
+            if (w.tick || v.drag || v.zoom !== this.aim.zoom || v.x !== this.aim.x || v.y !== this.aim.y)
+                this.opening = undefined;
+            else if (this.opening.width !== a.renderer.width || this.opening.height !== a.renderer.height) {
+                this.frame(d);
+                return;
+            }
+        }
+        if (!old || !d || v.hero || w.ended || a.modalOpen)
+            return;
+        if (v.reducedMotion || old.x !== v.x || old.y !== v.y || old.zoom !== v.zoom) {
+            this.following = undefined;
+            this.cameraState();
+            return;
+        }
+        if (w.paused || v.drag || v.pending || (0, dom_1.$)('space').matches(':active'))
+            return;
+        if (w.tick - this.sampled >= 3) {
+            this.aim = this.extent(d);
+            this.sampled = w.tick;
+        }
+        const target = this.aim;
+        if (!target)
+            return;
+        const ease = 1 - Math.exp(-Math.min(.1, dt) * 3.6);
+        v.x += (target.x - v.x) * ease;
+        v.y += (target.y - v.y) * ease;
+        v.zoom += (target.zoom - v.zoom) * (target.zoom < v.zoom ? ease : ease * .45);
+        this.following = { x: v.x, y: v.y, zoom: v.zoom };
+    }
+    fleet() {
+        return Array.from(this.rows.keys(), id => (0, voyage_1.commandSection)(this.app.world, id))
+            .filter((s) => !!s);
+    }
+    payload() {
+        const w = this.app.world, o = w.objective;
+        if (!o?.targetRoot)
+            return;
+        return w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+    }
+    waypoint() {
+        const a = this.app, o = a.world.objective;
+        if (a.view.hero || a.world.ended || !a.selected().length)
+            return;
+        if (!o) {
+            const contact = (0, observation_1.trackForRoot)(a.world.contacts[0].values(), 'r1', a.world.time);
+            if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5) {
+                if (contact.snapshot?.organic)
+                    a.order({ type: 'target', focus: 'brain', ships: a.selected().map(s => s.id) }, 'player', false);
+                a.issueMission('engage', contact.id);
+            }
+            return;
+        }
+        if (o.kind === 'control' || o.kind === 'rendezvous')
+            a.issueMission('move', undefined, { ...o.point });
+        else {
+            const ally = this.payload();
+            if (ally && !a.view.selected.has(ally.id))
+                a.issueMission('escort', ally.id);
+        }
+    }
+    render() {
+        const b = this.brief;
+        if (!b)
+            return;
+        const a = this.app, w = a.world, o = w.objective;
+        (0, dom_1.$)('voyage-hud').hidden = w.ended || a.modalOpen;
+        if (w.ended || a.modalOpen)
+            return;
+        const remaining = Math.max(0, Math.ceil(b.deadline - w.time));
+        const timer = (0, dom_1.$)('voyage-clock');
+        write(timer, (0, dom_1.clock)(remaining));
+        timer.classList.toggle('v-urgent', remaining <= 15);
+        write((0, dom_1.$)('voyage-toggle').querySelector('span'), w.paused ? w.tick ? 'Resume' : 'Start' : 'Pause');
+        (0, dom_1.$)('voyage-toggle').classList.toggle('v-paused', w.paused);
+        (0, dom_1.$)('voyage-hint').hidden = !w.paused || !b.hint;
+        (0, dom_1.$)('voyage-guide').hidden = !!a.view.hero || (!w.paused && w.time > 10);
+        const hero = w.ships.find(s => s.team === 0 && s.id === a.view.hero);
+        (0, dom_1.$)('voyage-roster').hidden = !!hero || b.mode === 'pilot';
+        (0, dom_1.$)('voyage-vitals').hidden = !hero;
+        if (hero)
+            this.instruments(hero);
+        else if (b.mode === 'admiral')
+            this.roster(this.fleet());
+        const ally = this.payload();
+        const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
+        const marked = b.guardian || b.kind === 'raid';
+        const target = (0, observation_1.trackForRoot)(tracks, 'r1', w.time);
+        let progress = '', action = '', fill, rival = 0;
+        if (o?.kind === 'control') {
+            fill = o.progress[0] / o.duration;
+            rival = o.progress[1] / o.duration;
+            progress = (o.contested ? 'Contested' : 'Relay') + ' · ' + o.progress[0].toFixed(1) + ' / ' + o.duration + ' s · Rival ' + o.progress[1].toFixed(1) + ' s';
+            action = 'Move to relay';
+        }
+        else if (o?.kind === 'extract') {
+            fill = o.progress[0];
+            progress = ally ? 'Cargo · ' + distance(Math.max(0, (0, math_1.dist)(ally, o.point) - o.radius)) + ' to safety' : 'Cargo lost';
+            action = 'Escort cargo';
+        }
+        else if (o?.kind === 'survival') {
+            fill = w.time / b.deadline;
+            progress = ally ? 'Core intact · ' + (0, dom_1.clock)(w.time) + ' held' : 'Core lost';
+            action = 'Protect core';
+        }
+        else if (o?.kind === 'rendezvous') {
+            fill = b.guardian ? (0, voyage_encounters_1.guardianIntegrity)(w) : (o.arrived || 0) / (o.required || 1);
+            progress = (b.guardian ? 'Guardian ' + Math.ceil(fill * 100) + '% · ' : '') + 'In ring ' + (o.arrived || 0) + ' / ' + o.required;
+            action = o.beacon ? 'Move to transmitter' : 'Move to beacon';
+        }
+        else if (b.quota && w.visibility === 'open') {
+            const broken = (0, voyage_encounters_1.patrolDisabled)(w, b);
+            progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - broken) + ' fighting';
+            fill = broken / b.quota;
+        }
+        else if (b.withdrawal && target && w.visibility === 'open') {
+            fill = (0, voyage_encounters_1.guardianIntegrity)(w);
+            progress = (b.guardian ? 'Guardian hull' : b.target) + ' · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
+        }
+        else if (marked)
+            progress = target ? 'Tracking ' + target.name : 'Seeking ' + b.target;
+        else {
+            const active = tracks.filter(c => c.assessment !== 'unarmed').length;
+            progress = active + ' threat' + (active === 1 ? '' : 's') + ' tracked';
+        }
+        if (!o && marked && target)
+            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage ' + b.target;
+        write((0, dom_1.$)('voyage-progress'), progress);
+        (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
+        if (fill !== undefined)
+            level((0, dom_1.$)('voyage-fill'), fill);
+        level((0, dom_1.$)('voyage-rival'), rival);
+        const waypoint = (0, dom_1.$)('voyage-waypoint');
+        waypoint.hidden = !!hero || !action || b.mode === 'pilot';
+        if (!waypoint.hidden) {
+            write(waypoint, action + ' ↗');
+            waypoint.disabled = !a.selected().length || ((o?.kind === 'survival' || o?.kind === 'extract') && (!ally || a.view.selected.has(ally.id)));
+        }
+        const nearest = hero ? tracks.filter(c => c.assessment !== 'unarmed').reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
+        const point = ally || o?.point || (marked ? target : nearest);
+        (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
+        if (hero && point)
+            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o?.beacon ? 'Transmitter' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
+    }
+    bearing(hero, point, label) {
+        const node = (0, dom_1.$)('voyage-bearing');
+        const angle = Math.atan2(point.y - hero.y, point.x - hero.x) * 180 / Math.PI;
+        node.querySelector('path').setAttribute('transform', 'rotate(' + angle.toFixed(1) + ')');
+        write(node.querySelector('span'), label + ' · ' + distance((0, math_1.dist)(hero, point)));
+    }
+    instruments(ship) {
+        const cap = ship.cap, max = sum(cap.shieldMax), charge = sum(ship.shields);
+        const organic = cap.brains !== undefined;
+        write((0, dom_1.$)('voyage-hull'), Math.round(cap.integrity * 100) + '%');
+        level((0, dom_1.$)('voyage-integrity'), cap.integrity);
+        (0, dom_1.$)('voyage-integrity').classList.toggle('v-danger', cap.integrity < .35);
+        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
+        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
+        level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
+        const status = (0, dom_1.$)('voyage-capability');
+        write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
+        status.title = ship.flight?.reason ?? '';
+        this.batteries(ship);
+    }
+    // The normal roster refresh is slower than a short windup. Sample with
+    // the helm, including a player salvo fired while the clock is paused.
+    batteries(ship) {
+        if (!this.brief || this.app.modalOpen)
+            return;
+        const { tick, time } = this.app.world, salvo = ship.abilityReady?.salvo;
+        if (this.guns?.ship === ship && this.guns.tick === tick && this.guns.salvo === salvo)
+            return;
+        this.guns = { ship, tick, salvo };
+        (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
+    }
+    roster(fleet) {
+        this.cameraState();
+        const selected = this.app.view.selected;
+        write((0, dom_1.$)('voyage-selected'), this.app.selected().length + ' selected');
+        for (const [root, row] of this.rows) {
+            const ship = fleet.find(s => s.root === root);
+            row.disabled = !ship;
+            row.setAttribute('aria-pressed', String(!!ship && selected.has(ship.id)));
+            if (ship)
+                write(row.querySelector('b'), ship.name);
+            const integrity = ship?.cap.integrity || 0;
+            write(row.querySelector('strong'), ship ? Math.round(integrity * 100) + '%' : 'Lost');
+            const meter = row.querySelector('i');
+            level(meter, integrity);
+            meter.classList.toggle('v-danger', integrity < .35);
+            const max = ship && sum(ship.cap.shieldMax);
+            write(row.querySelector('small'), ship ? flightLine(ship) ?? (capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '')) : '');
+            row.title = ship?.flight?.reason ?? '';
+        }
+    }
+}
+exports.VoyageHud = VoyageHud;
+
+},
+"web/voyage-pages":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.artAt = exports.act = exports.arrow = void 0;
+exports.cover = cover;
+exports.top = top;
+exports.modes = modes;
+exports.hangar = hangar;
+exports.plans = plans;
+exports.resources = resources;
+exports.route = route;
+exports.yard = yard;
+exports.draft = draft;
+exports.mystery = mystery;
+exports.scene = scene;
+exports.endPage = endPage;
+exports.archive = archive;
+const content_1 = require("../core/content");
+const voyage_fits_1 = require("../core/voyage-fits");
+const voyage_1 = require("../core/voyage");
+const voyage_diagrams_1 = require("./voyage-diagrams");
+const voyage_art_1 = require("./voyage-art");
+const dom_1 = require("./dom");
+exports.arrow = (0, voyage_art_1.icon)('arrow');
+const note = (s) => `<div class="ic-label">${s}</div>`;
+const pad = (n) => String(n).padStart(2, '0');
+const act = (key, label, style = '', extra = '') => `<button type="button" data-action="${key}" class="ic-btn ${style}" ${extra}>${label}</button>`;
+exports.act = act;
+const go = (key, label, extra = '') => (0, exports.act)(key, label + exports.arrow, 'ic-main', extra);
+const muted = (label) => `<small>${label}</small>`;
+const active = (yes) => `aria-pressed="${yes}"`;
+const spareLock = (r) => r.scrap < voyage_1.spareCost ? `disabled title="Requires ${voyage_1.spareCost} scrap"` : '';
+const links = (names) => names.map(dom_1.esc).join(' &middot; ');
+const artAt = (depth) => ['wake', 'glass', 'throat'][Math.min(2, Math.floor(depth / 3))];
+exports.artAt = artAt;
+const actions = (sound) => `<div class="ic-utilities">
+    ${(0, exports.act)('sound', (0, voyage_art_1.icon)(sound ? 'sound' : 'mute') + `<span>Sound ${sound ? 'on' : 'off'}</span>`, 'ic-plain', `aria-label="Sound" ${active(sound)}`)}
+    ${(0, exports.act)('settings', (0, voyage_art_1.icon)('settings') + '<span>Settings</span>', 'ic-plain', 'aria-label="Settings"')}
+    ${document.fullscreenEnabled ? (0, exports.act)('full', (0, voyage_art_1.icon)('screen'), 'ic-plain', 'title="Toggle fullscreen" aria-label="Toggle fullscreen"') : ''}</div>`;
+function cover(p, sound) {
+    const runs = [p.last, p.last === 'pilot' ? 'admiral' : 'pilot'].map(m => m && (0, voyage_1.readRun)(p, m)).filter((r) => !!r && !(0, voyage_1.finished)(r));
+    const run = runs[0];
+    return `<div class="ic-cover">
+        <div class="ic-cover-copy">
+         <h1>${voyage_art_1.wordmark}</h1>
+         <p>Your distress call arrived nine years<br>before you sent it.</p>
+         <div class="ic-title-menu">
+           ${run ? go('continue:' + run.mode, `<span>Continue voyage<small>${(0, voyage_1.title)(run.mode)} &nbsp;·&nbsp; ${(0, dom_1.esc)(run.starter.name)} &nbsp;·&nbsp; ${run.depth} / 9 clear</small></span>`) : go('modes', 'New voyage')}
+           ${run ? (0, exports.act)('modes', (0, voyage_art_1.icon)('pilot') + 'Voyages', 'ic-link') : ''}
+           ${(0, exports.act)('archive', (0, voyage_art_1.icon)('archive') + 'Archive' + muted(`${p.patterns.length} / ${Object.keys(voyage_1.patterns).length}`), 'ic-link')}
+           ${(0, exports.act)('sandbox', (0, voyage_art_1.icon)('sandbox') + 'Sandbox', 'ic-link')}
+           ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'How to play', 'ic-link')}
+         </div>
+        </div>
+        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${(0, exports.act)('credits', 'Credits', 'ic-plain')}<span>V1.0.0</span></div></div>
+        </div>`;
+}
+function top(label, back, sound) {
+    return `<div class="ic-top"><div class="ic-breadcrumb">${(0, exports.act)('home', (0, voyage_art_1.icon)('mark') + 'IRON CHOIR', 'ic-stamp', 'aria-label="Main menu"')}
+     <i></i>${back ? (0, exports.act)('back', (0, voyage_art_1.icon)('back') + back, 'ic-plain') : ''}</div>
+     <div class="ic-page-label">${label}</div>${actions(sound)}</div>`;
+}
+function modes(p) {
+    return `<div class="ic-wrap ic-mode-wrap"><div class="ic-heading"><h2>Choose your command</h2>
+      <p>Nine jumps. One life. A separate voyage for each seat.</p></div>
+      <div class="ic-modes">${['pilot', 'admiral'].map((m, i) => {
+        const r = (0, voyage_1.readRun)(p, m), live = r && !(0, voyage_1.finished)(r);
+        return `<div class="ic-role ic-${m}">
+        <button data-action="${live ? 'continue' : 'hangar'}:${m}" class="ic-role-art">
+          <span class="ic-role-corner">${(0, voyage_art_1.icon)(m)} &nbsp; 0${i + 1}</span>
+          <span class="ic-role-text">${note(m === 'pilot' ? 'One ship &nbsp; / &nbsp; Direct flight' : 'A fleet &nbsp; / &nbsp; Tactical command')}
+            <strong>${(0, voyage_1.title)(m)}</strong>
+            <span>${m === 'pilot' ? 'Fly by hand. Dodge fire and time a heavy salvo. Rebuild the same ship after every fight.' :
+            'Pause to give orders. Recruit escorts, refit any flagship and keep the surviving crews together.'}</span>
+            <b>${live ? `Continue ${(0, dom_1.esc)(r.starter.name)} · ${r.depth}/9` : 'Choose ' + (i ? 'a fleet' : 'a ship')} ${exports.arrow}</b>
+          </span></button>
+         ${live && r.phase !== 'choice' ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
+    }).join('')}</div>
+      <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
+}
+const weapon = (b) => content_1.WEAPONS[b.weapon]?.label ?? b.weapon;
+function ratings(b, compare) {
+    const s = (0, voyage_diagrams_1.stats)(b), old = compare && (0, voyage_diagrams_1.stats)(compare);
+    const keys = ['speed', 'turn', 'range', 'guns', 'armor'];
+    return `<div class="ic-stats">${keys.map(k => {
+        const changed = old && s[k] !== old[k];
+        return `<div>${muted(k === 'range' ? 'Reach' : k)}<b${changed ? ' class="ic-changed"' : ''}>${(0, dom_1.esc)(s[k])}</b>
+            ${changed ? `<span>was ${(0, dom_1.esc)(old[k])}</span>` : ''}</div>`;
+    }).join('')}</div>`;
+}
+function hangar(p, s, seed) {
+    const single = s.mode === 'pilot', lead = s.fleet[0];
+    return `<div class="ic-wrap ic-hangar">
+       <div class="ic-heading"><h2>Choose your ${single ? 'ship' : 'fleet'}</h2><p>${single ? 'Your gunners fire automatically. You fly the ship and trigger its skills.' : 'Your captains fight on their own. Give an order whenever you want to take charge.'}</p></div>
+       <div class="ic-hangar-grid">
+          <div class="ic-berths">${voyage_fits_1.starters.filter(x => x.mode === s.mode).map(b => {
+        const locked = voyage_1.patterns[b.id] && !p.patterns.includes(b.id);
+        return `<button class="ic-berth" data-action="berth:${b.id}" ${active(b === s)} ${locked ? 'disabled' : ''}>
+                   <span class="ic-mini">${(0, voyage_diagrams_1.diagram)(b.fleet[0])}</span>
+                   <span><strong>${(0, dom_1.esc)(b.name)}</strong>${muted(locked ? voyage_1.patterns[b.id] : b.role)}</span>${locked ? (0, voyage_art_1.icon)('lock') : b === s ? (0, voyage_art_1.icon)('check') : ''}</button>`;
+    }).join('')}</div>
+          <div class="ic-blueprint">
+            <div class="ic-plan"><div>${note(s.role)}<h3>${(0, dom_1.esc)(s.name)}</h3></div><span>${(0, dom_1.esc)(content_1.HULLS[lead.hull].name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(weapon(lead))}</span></div>
+            <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(lead, true)}</div>
+            ${!single ? `<div class="ic-wingmen">${s.fleet.slice(1).map(b => `<div><i>${(0, voyage_diagrams_1.diagram)(b)}</i>${(0, dom_1.esc)(b.name)}<small>${(0, dom_1.esc)(weapon(b))}</small></div>`).join('')}</div>` : ''}
+            ${ratings(lead)}
+            <p>${(0, dom_1.esc)(s.description)}</p>
+          </div>
+       </div>
+       <div class="ic-foot"><div class="ic-seed"><label for="ic-seed">Route seed</label>
+         <input id="ic-seed" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="${seed}" aria-describedby="ic-seed-error">
+         ${(0, exports.act)('random', (0, voyage_art_1.icon)('refresh'), 'ic-plain', 'aria-label="Random seed"')}<span id="ic-seed-error" role="status"></span></div>
+         ${go('start', 'Begin voyage')}</div></div>`;
+}
+function loadout(b) {
+    return links([weapon(b), b.defense === 'pd' ? 'Point defense' : b.defense, b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : b.reactorType || 'fission']);
+}
+function machinery(b) {
+    const organic = !!content_1.HULLS[b.hull].anatomy;
+    const power = { stable: 'Fission', fusion: 'Fusion', volatile: 'Antimatter', pulse: 'Pulse banks' };
+    const defense = { shield: 'Shields', pd: 'Point defense', flak: 'Flak screen', jammer: 'Jammer', none: 'Unshielded' };
+    const plates = b.armorLayers ?? 1;
+    const wing = content_1.WINGS[b.wing ?? 'interceptor'];
+    return [
+        ['Battery', weapon(b) + ' · ' + (organic ? 'living' : b.batteryLayout ?? 'axial')],
+        ['Plating', organic ? 'Living tissue' : plates + ' × ' + (b.armorMaterial ?? 'steel') + ' · ' + (b.armorLayout ?? 'uniform')],
+        ['Power', organic ? 'Neural network' : power[b.reactorType ?? 'stable'] + ' · drive ' + b.engine],
+        ['Defense', defense[b.defense] + (b.defense === 'shield' ? ' · ' + b.shieldRadius + '× radius' : '')],
+        [b.utility === 'carrier' ? 'Flight deck' : 'Systems', organic ? 'Regrowth' : b.utility === 'carrier' ?
+                (0, content_1.carrierBayCount)(b) * wing.stock + ' ' + wing.label + 's' : b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : 'Standard'],
+        ['Captain', content_1.DOCTRINES[b.doctrine].name]
+    ];
+}
+// Resolve previews against the same filtered hand and validated blueprint as
+// the actual purchase. Browsing a plan never changes the fleet or its journal.
+function plans(r, index, yard) {
+    const compare = yard || r.phase === 'draft', base = r.fleet[0];
+    const cards = yard ? (0, voyage_1.spares)(r) : (0, voyage_1.offers)(r);
+    const items = compare ? [base, ...cards.map(u => u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])] : r.fleet;
+    const b = items[index], u = compare && index ? cards[index - 1] : undefined;
+    const baseline = u && !u.recruit ? base : undefined;
+    const previous = baseline && machinery(baseline);
+    const condition = u?.recruit ? 100 : r.armor[compare ? 0 : index];
+    const heading = compare ? 'Compare fittings' : r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans';
+    const back = yard ? 'Second pick' : compare ? 'Salvage' : 'Chart';
+    const submit = u ? go((yard ? 'buy:' : 'take:') + u.id, (yard ? 'Buy ' : 'Take ') + (0, dom_1.esc)(u.name) + (yard ? ' · ' + voyage_1.spareCost + ' scrap' : ''), yard ? spareLock(r) : '') :
+        !compare && index ? go('lead:' + index, 'Promote ' + (0, dom_1.esc)(b.name)) : '';
+    return `<div class="ic-wrap ic-hangar ic-plans">
+        <div class="ic-spread"><h2>${heading}</h2>${resources(r)}</div>
+        <div class="ic-hangar-grid">
+          <div class="ic-berths${!compare && items.length === 1 ? ' ic-solo-plan' : ''}">${items.map((bp, i) => {
+        const item = compare && i ? cards[i - 1] : undefined;
+        const sub = item ? item.summary : compare ? 'Current fitting' : (i ? 'Escort' : 'In command') + ' · ' + r.armor[i] + '% armor';
+        return `<button data-action="plan:${i}" class="ic-berth" ${active(index === i)}>
+                <span class="ic-mini">${(0, voyage_diagrams_1.diagram)(bp)}</span>
+                <span><strong>${(0, dom_1.esc)(item?.name ?? bp.name)}</strong>${muted((0, dom_1.esc)(sub))}</span>
+                ${index === i ? (0, voyage_art_1.icon)('check') : ''}</button>`;
+    }).join('')}
+          ${!compare && items.length === 1 ? `<div class="ic-ship-log">
+             ${note('Ship’s log')}<strong>${r.depth} / 9 clear &nbsp; · &nbsp; ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
+             ${r.last ? muted('Last crossing &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title)) : ''}
+             ${r.picks.length ? `<p>Salvage history</p>${muted(links(r.picks.map(voyage_1.patternName)))}` :
+        '<p>Each victory brings a choice of salvage. Look for a fitting that works with the hardware you want to keep.</p>'}
+          </div>` : ''}</div>
+          <div class="ic-blueprint">
+            <div class="ic-plan"><div>${note(u ? u.recruit ? 'Recruit' : 'Proposed refit' : 'Current fitting')}<h3>${(0, dom_1.esc)(b.name)}</h3></div>
+              <span>${(0, dom_1.esc)(content_1.HULLS[b.hull].name)} &nbsp; / &nbsp; ${condition}% armor</span></div>
+            <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b, true)}</div>
+            ${ratings(b, baseline)}
+            <div class="ic-machinery">${machinery(b).map(([key, value], i) => `<div>${muted(key)}<b${previous && value !== previous[i][1] ? ' class="ic-changed"' : ''}>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
+            ${u ? `<p>${(0, dom_1.esc)(u.detail)} ${(0, dom_1.esc)((0, voyage_fits_1.fitHint)(r.mode, r.fleet, u))}.</p>` : ''}
+          </div>
+        </div>
+        <div class="ic-foot">${(0, exports.act)('back', (0, voyage_art_1.icon)('back') + back)}
+          <small>Ratings show the undamaged fitting. Armor wear carries over.</small>${submit}</div>
+      </div>`;
+}
+function resources(r) {
+    return `<div class="ic-purse" title="Spend scrap on spare fittings, armor repairs and new reward choices.">${(0, voyage_art_1.icon)('scrap')} ${r.scrap} scrap
+      <i></i> ${(0, voyage_art_1.icon)('signal')} ${r.signals.filter(Boolean).length} / 3</div>`;
+}
+function berth(r) {
+    return `<div class="ic-crew">
+        ${r.fleet.map((b, i) => `<div class="ic-mate">
+           <button class="ic-flag" data-action="lead:${i}" ${i ? 'title="Make flagship"' : 'disabled'}>
+            <span class="ic-thumb">${(0, voyage_diagrams_1.diagram)(b)}</span>
+            <span><strong>${(0, dom_1.esc)(b.name)}</strong><em>${i ? 'Promote' : r.mode === 'admiral' ? 'Flagship' : ''}</em>
+            ${muted(loadout(b))}</span></button>
+           <div class="ic-plate"><span>${r.armor[i]}% armor</span><i><b style="width:${r.armor[i]}%"></b></i></div>
+           ${r.armor[i] < 100 ? (0, exports.act)('repair:' + i, 'Repair · 2', 'ic-repair', r.scrap < 2 ? 'disabled title="Requires 2 scrap"' : 'title="Restore all armor for 2 scrap"') : ''}
+        </div>`).join('')}
+    </div>`;
+}
+function route(r, fork, shape) {
+    const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
+    return `<div class="ic-wrap ic-route">
+      <div class="ic-spread"><div class="ic-heading">
+        ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
+        <h2>${(0, dom_1.esc)(voyage_1.sectors[sector])}</h2>
+      </div>${resources(r)}</div>
+      <div class="ic-map">
+        <div class="ic-navigator">
+          ${(0, voyage_art_1.chart)(r, fork)}
+          <div class="ic-forks">${sites.map((s, i) => `<button class="ic-fork" data-fork="${i}" ${active(i === fork)}>
+             ${(0, voyage_art_1.icon)(s.kind)}<span>${(0, dom_1.esc)(s.title)}${muted(`${voyage_1.kindName[s.kind]} · ${s.enemies.length} hostile${s.enemies.length === 1 ? '' : 's'} · +${(0, voyage_1.salvage)(s)} scrap`)}</span></button>`).join('')}</div>
+        </div>
+        <article class="ic-brief">
+            ${note(voyage_1.kindName[site.kind] + ' &nbsp; / &nbsp; ' + ['Low', 'High', 'Severe'][site.risk - 1] + ' risk')}
+            <h3>${(0, dom_1.esc)(site.title)}</h3><p class="ic-flavor">${(0, dom_1.esc)(site.story)}</p>
+            <div class="ic-goal"><strong>${(0, dom_1.esc)(site.objective)}</strong>
+            ${muted(site.deadline + 's &nbsp; · &nbsp; ' + links(site.enemies))}</div>
+            <p>${(0, dom_1.esc)(site.hint)}</p>
+            ${go('launch', 'Jump to battle')}
+        </article>
+      </div>
+      <div class="ic-ready">
+        <div class="ic-mast">${note(r.mode === 'pilot' ? 'Your ship' : 'Your fleet')}
+         ${r.mode === 'admiral' ? `<div class="ic-formation">${Object.keys(voyage_1.formations).map(f => (0, exports.act)('formation:' + f, f, 'ic-chip', active(f === shape) + ` title="${voyage_1.formations[f]}"`)).join('')}</div>` : ''}
+         ${r.spares.length ? (0, exports.act)('yard', (0, voyage_art_1.icon)('scrap') + 'Second pick · ' + voyage_1.spareCost + ' scrap', 'ic-chip ic-yard', spareLock(r) || 'title="Pick another item before leaving this wreck."') : ''}
+         ${(0, exports.act)('plans', r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans', 'ic-plain')}
+         ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'Controls', 'ic-plain')}</div>
+         ${berth(r)}
+        <div class="ic-spread ic-footnotes"><span>${r.mode === 'admiral' ? voyage_1.formations[shape] : 'W thrusts forward · A / D turn · Q / E strafe · Shift brakes · 1 / 2 skills'}</span>
+        <span>Seed ${r.seed} &nbsp; · &nbsp; ${(0, exports.act)('abandon:' + r.mode, 'End voyage', 'ic-plain')}</span></div>
+      </div></div>`;
+}
+function changes(r, u) {
+    if (u.recruit)
+        return `<span class="ic-change">${(0, dom_1.esc)(weapon(u.recruit))} &nbsp; / &nbsp; ${(0, dom_1.esc)((0, voyage_diagrams_1.stats)(u.recruit).speed)}</span>`;
+    const old = (0, voyage_diagrams_1.stats)(r.fleet[0]), after = (0, voyage_diagrams_1.stats)((0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0]);
+    const delta = ['range', 'guns', 'armor', 'speed', 'turn'].filter(k => old[k] !== after[k]).slice(0, 2);
+    return `<span class="ic-change">${delta.map(k => `<span>${k[0].toUpperCase() + k.slice(1)} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
+}
+function rewardCards(r, visible, buy) {
+    return `<div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="${buy ? 'buy' : 'take'}:${u.id}" ${buy ? spareLock(r) : ''}>
+        <span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)} ${note((u.rare ? 'Alien &nbsp; / &nbsp; ' : '') + u.group)}</span>
+        <strong>${(0, dom_1.esc)(u.name)}</strong>
+        <span class="ic-sub">${(0, dom_1.esc)(u.summary)}</span>
+        <span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>
+        ${changes(r, u)}
+        <span class="ic-card-fate">${buy ? 'Buy · ' + voyage_1.spareCost + ' scrap &nbsp; / &nbsp; ' : ''}${(0, dom_1.esc)((0, voyage_fits_1.fitHint)(r.mode, r.fleet, u))} ${exports.arrow}</span>
+      </button>`).join('') || (buy ? '<p>No spare fits this ship. Choose another flagship or return to the chart.</p>' : '<p>There is no new equipment this hull can fit. Take the scrap or promote a different ship.</p>')}</div>`;
+}
+function yard(r) {
+    return `<div class="ic-wrap ic-rewards ic-spares">
+        <div class="ic-spread"><div class="ic-heading">
+          ${note((0, dom_1.esc)(r.last.encounter.title) + ' &nbsp; / &nbsp; Last chance')}
+          <h2>Second pick</h2>
+        </div>${resources(r)}</div>
+        <div class="ic-summary"><span>Fit <strong>${(0, dom_1.esc)(r.fleet[0].name)}</strong> &nbsp; · &nbsp; ${loadout(r.fleet[0])}</span>
+        <b>One item costs ${voyage_1.spareCost} scrap. Anything left drifts away when you jump.</b></div>
+        ${rewardCards(r, (0, voyage_1.spares)(r), true)}
+        <div class="ic-foot">${(0, exports.act)('back', (0, voyage_art_1.icon)('back') + 'Return to chart')}${(0, voyage_1.spares)(r).length ? (0, exports.act)('plans', 'Compare fittings') : ''}</div>
+        ${r.mode === 'admiral' && r.fleet.length > 1 ? `<div class="ic-draft-crew">${note('Choose who gets the refit')}${berth(r)}</div>` : ''}
+    </div>`;
+}
+function draft(r) {
+    const last = r.last, visible = (0, voyage_1.offers)(r);
+    return `<div class="ic-wrap ic-rewards">
+      <div class="ic-spread"><div class="ic-heading">
+        ${note(`${(0, dom_1.esc)(last.encounter.title)} clear &nbsp; · &nbsp; ${(0, dom_1.clock)(last.ticks / 30)} &nbsp; · &nbsp; +${last.bounty} scrap`)}
+        <h2>Choose your salvage</h2>
+      </div>${resources(r)}</div>
+      <div class="ic-summary">
+       <span>Refit <strong>${(0, dom_1.esc)(r.fleet[0].name)}</strong> &nbsp; · &nbsp; ${loadout(r.fleet[0])}</span>
+       ${last.lost.length ? `<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>` : ''}
+       ${last.gains.length ? `<b>Archive unlocked &nbsp; ${links(last.gains.map(voyage_1.patternName))}</b>` : ''}
+      </div>
+      ${rewardCards(r, visible, false)}
+      <div class="ic-foot">
+        ${(0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + 'New choices · 1 scrap', '', r.scrap < 1 || r.rerolls >= 2 || (0, voyage_1.offers)({ ...r, rerolls: r.rerolls + 1 }).length < 2 ? 'disabled' : '')}
+        ${visible.length ? (0, exports.act)('plans', 'Compare fittings') : ''}
+        ${(0, exports.act)('take:scrap', 'Take 2 scrap instead ' + exports.arrow, 'ic-skip')}
+      </div>
+      ${r.mode === 'admiral' && r.fleet.length > 1 ? `<div class="ic-draft-crew">${note('Choose who gets the refit')}${berth(r)}</div>` : ''}
+    </div>`;
+}
+function mystery(r) {
+    if (r.phase === 'choice') {
+        return scene('ending', 'First Voice &nbsp; / &nbsp; The last transmission', 'The call is yours', 'A transmitter hangs in the dark. The brass is warm where your hand will rest. Its needle points nine years into the past.', `<div class="ic-responses">${Object.keys(voyage_1.endings).map(id => (0, exports.act)('ending:' + id, voyage_1.endings[id].choice + ((0, voyage_1.endingAvailable)(r, id) ? exports.arrow : muted('Needs all three signals')), '', (0, voyage_1.endingAvailable)(r, id) ? '' : 'disabled')).join('')}</div>`);
+    }
+    const s = voyage_1.signals[r.depth], index = r.signals.length;
+    return scene(['box', 'lens', 'diver'][index], `Signal 0${index + 1} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `<div class="ic-responses">
+        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}
+           ${r.signals.every(Boolean) ? muted(index === 2 ? 'Complete the chord · Reveal the transmitter' : 'Collect all three to locate the transmitter') : ''}</span>` + (0, voyage_art_1.icon)('signal'))}
+        ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
+        </div>`);
+}
+function scene(image, label, headline, text, footer) {
+    return `<div class="ic-wrap ic-scene"><div class="ic-illustration" style="background-image:var(--art-${image})"></div>
+        <div class="ic-story">${note(label)}<h2>${(0, dom_1.esc)(headline)}</h2><p>${(0, dom_1.esc)(text)}</p>${footer}</div></div>`;
+}
+function endPage(r) {
+    const ending = r.ending && voyage_1.endings[r.ending];
+    const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
+    const site = r.last?.encounter;
+    const advice = r.cause === 'scuttled' ? 'The crew made it back to port. Your discoveries are safe.' :
+        r.cause === 'disarmed' ? 'The engines survived, but the last battery went silent. Turn a damaged side away from the next volley.' :
+            r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
+                site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
+                    r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :
+                        r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
+                            r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
+                                site?.hint ?? 'A fresh route waits on the chart.';
+    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
+            <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
+            ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}
+            ${r.picks.length ? muted('Recovered &nbsp; ' + links(r.picks.map(voyage_1.patternName))) : ''}
+            ${r.lost.length ? muted('Lost &nbsp; ' + links(r.lost)) : ''}
+            ${r.unlocks.length ? `<b>Unlocked &nbsp; ${links(r.unlocks.map(voyage_1.patternName))}</b>` : ''}
+        </div>
+        <div class="ic-responses">${go('retry', ending ? 'Another voyage' : 'Fly again')}
+          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`);
+}
+function archive(p, tab) {
+    const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions']];
+    const index = Object.keys(voyage_1.patterns);
+    const rows = tab === 'patterns' ? `<div class="ic-patterns">${index.map(id => {
+        const on = p.patterns.includes(id), b = voyage_fits_1.starters.find(s => s.id === id), u = voyage_fits_1.upgrades.find(u => u.id === id);
+        return `<article class="${on ? 'found' : ''}"><div class="ic-pattern-mark">${b ? (0, voyage_diagrams_1.diagram)(b.fleet[0]) : (0, voyage_art_1.icon)(u.group)}</div>
+        <div>${note(b ? (0, voyage_1.title)(b.mode) + ' · ' + b.role : u.group + (u.admiralOnly ? ' · Admiral' : ''))}
+            <strong>${(0, dom_1.esc)((0, voyage_1.patternName)(id))}</strong><p>${(0, dom_1.esc)(on ? (b ? b.description : u.detail) : voyage_1.patterns[id])}</p></div>${(0, voyage_art_1.icon)(on ? 'check' : 'lock')}</article>`;
+    }).join('')}</div>` : tab === 'log' ? `<div class="ic-records">${p.records.map(e => {
+        const starter = voyage_fits_1.starters.find(s => s.id === e.starter);
+        return `<article>${(0, voyage_art_1.icon)(starter.mode)}<div><strong>${(0, dom_1.esc)(starter.name)} &nbsp; · &nbsp; ${e.ending ? voyage_1.endings[e.ending].name : voyage_1.reason[e.cause]}</strong>
+            ${muted(links(e.build.map(voyage_1.patternName)) || 'Original fitting')}</div>
+            ${muted('Seed ' + e.seed)}<b>${e.cleared} / 9</b><span>${(0, dom_1.clock)(e.ticks / 30)}</span></article>`;
+    }).join('') || '<p>The log keeps your last twelve journeys. No ship has yet made the crossing.</p>'}</div>` :
+        `<div class="ic-echoes">${Object.keys(voyage_1.endings).map(id => {
+            const on = p.endings.includes(id);
+            return `<article>${(0, voyage_art_1.icon)(on ? 'signal' : 'lock')}<h3>${on ? voyage_1.endings[id].name : 'Unheard'}</h3>
+        <p>${on ? voyage_1.endings[id].story : id === 'open' ? 'Carry all three signals to First Voice.' : 'Decide what becomes of the distress call.'}</p></article>`;
+        }).join('')}</div>`;
+    return `<div class="ic-wrap ic-archive"><div class="ic-heading"><h2>Archive</h2>
+      <p>${p.patterns.length} / ${index.length} discoveries &nbsp; · &nbsp; ${p.cleared} jumps &nbsp; · &nbsp; ${p.victories} crossings &nbsp; · &nbsp; ${p.defeats} losses</p></div>
+      <div class="ic-tabs">${menu.map(([k, s]) => (0, exports.act)('tab:' + k, s, 'ic-chip', active(tab === k))).join('')}</div>${rows}
+      <p>New blueprints widen your choices. Each loss leaves the archive intact.</p></div>`;
+}
+
+},
+"web/voyage-store":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageStore = void 0;
+const key = 'iron-choir.profile.v1';
+/** One tab owns a local draft. Never silently adopt a different tab's checkpoint. */
+class VoyageStore {
+    constructor(parse, fresh, storage) {
+        this.parse = parse;
+        this.storage = storage;
+        this.result = 'saved';
+        this.snapshot = null;
+        this.damaged = null;
+        this.draft = fresh();
+        try {
+            this.snapshot = this.port.getItem(key);
+        }
+        catch {
+            this.result = 'temporary';
+            return;
+        }
+        if (this.snapshot !== null) {
+            try {
+                this.draft = parse(this.snapshot);
+            }
+            catch {
+                this.damaged = this.snapshot;
+                this.result = 'unreadable';
+            }
+        }
+    }
+    get port() { return this.storage ?? localStorage; }
+    get data() { return this.draft; }
+    get status() { return this.result; }
+    backup() { return JSON.stringify(this.draft); }
+    original() { return this.damaged; }
+    save(next) {
+        this.draft = next;
+        return this.persist(false);
+    }
+    /** The caller must confirm replacement with the player before calling import. */
+    import(raw) {
+        if (this.result === 'conflict')
+            return false;
+        let restored;
+        try {
+            restored = this.parse(raw);
+        }
+        catch {
+            return false;
+        }
+        const before = this.draft;
+        this.draft = restored;
+        const saved = this.persist(true);
+        if (this.status === 'conflict')
+            this.draft = before;
+        return saved;
+    }
+    fail(status) {
+        this.result = status;
+        return false;
+    }
+    accept(raw) {
+        this.snapshot = raw;
+        this.damaged = null;
+        this.pending = undefined;
+        this.result = 'saved';
+    }
+    persist(confirmed) {
+        if (this.result === 'conflict')
+            return false;
+        let raw, current;
+        try {
+            raw = this.backup();
+            this.parse(raw);
+            current = this.port.getItem(key);
+        }
+        catch {
+            return this.fail('temporary');
+        }
+        // Synchronous localStorage has no atomic compare-and-swap. Check on both sides.
+        if (current === this.pending)
+            this.accept(current);
+        else if (current !== this.snapshot)
+            return this.fail('conflict');
+        this.pending = undefined;
+        if (this.damaged !== null && !confirmed)
+            return this.fail('unreadable');
+        if (raw === current) {
+            this.accept(raw);
+            return true;
+        }
+        this.pending = raw;
+        try {
+            this.port.setItem(key, raw);
+        }
+        catch { /* Inspect what actually survived before retrying or reporting failure. */ }
+        let observed;
+        try {
+            observed = this.port.getItem(key);
+        }
+        catch {
+            return this.fail('temporary');
+        }
+        this.pending = undefined;
+        if (observed !== raw)
+            return this.fail(observed === this.snapshot ? 'temporary' : 'conflict');
+        this.accept(raw);
+        return true;
+    }
+}
+exports.VoyageStore = VoyageStore;
+
+},
+"web/voyage":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Voyage = void 0;
+const dom_1 = require("./dom");
+const voyage_fits_1 = require("../core/voyage-fits");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_1 = require("../core/voyage");
+const voyage_store_1 = require("./voyage-store");
+const voyage_hud_1 = require("./voyage-hud");
+const action_review_1 = require("../core/action-review");
+const aftermath_1 = require("./aftermath");
+const voyage_art_1 = require("./voyage-art");
+const pages = require("./voyage-pages");
+const voyage_pages_1 = require("./voyage-pages");
+const prefsKey = 'iron-choir.preferences.v1';
+const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const localWarning = {
+    saved: '', temporary: 'Saving is unavailable. Export your voyage in Settings before closing.',
+    conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
+    unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
+};
+const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
+    pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
+const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+class Voyage {
+    constructor(app) {
+        this.app = app;
+        this.store = new voyage_store_1.VoyageStore(voyage_1.parseProfile, voyage_1.freshProfile);
+        this.page = 'title';
+        this.trail = [];
+        this.mode = 'pilot';
+        this.starter = voyage_fits_1.starters[0];
+        this.routeSeed = 0;
+        this.fork = 0;
+        this.planIndex = 0;
+        this.formation = 'spear';
+        this.tab = 'patterns';
+        this.warning = '';
+        this.pendingImport = 0;
+        this.hud = new voyage_hud_1.VoyageHud(app, () => this.pause());
+        this.prefs = { sound: true, music: .52, effects: .68, reduced: !!app.view.reducedMotion };
+        try {
+            const p = JSON.parse(localStorage.getItem(prefsKey) || 'null');
+            if (p) {
+                this.prefs.music = clampMix(p.music, .52);
+                this.prefs.effects = clampMix(p.effects, .68);
+                if (typeof p.sound === 'boolean')
+                    this.prefs.sound = p.sound;
+                if (typeof p.reduced === 'boolean')
+                    this.prefs.reduced = p.reduced;
+            }
+        }
+        catch { }
+        this.mix();
+    }
+    mix() {
+        const p = this.prefs;
+        this.app.score.setMix(p.music, p.effects);
+        this.app.view.reducedMotion = p.reduced;
+        document.body.classList.toggle('ic-still', p.reduced);
+        (0, dom_1.$)('toggle-sound').textContent = 'Sound: ' + (this.app.score.enabled ? 'on' : 'off');
+    }
+    remember() {
+        try {
+            localStorage.setItem(prefsKey, JSON.stringify(this.prefs));
+        }
+        catch { }
+        this.mix();
+    }
+    changeMotion() { this.prefs.reduced = !this.app.view.reducedMotion; this.remember(); }
+    changeSound() {
+        this.prefs.sound = this.app.panels.current === 'voyage' ? !this.prefs.sound : !this.app.score.enabled;
+        this.app.score.enable(this.prefs.sound);
+        this.remember();
+        if (this.prefs.sound)
+            this.app.score.cue('select');
+    }
+    get run() { return (0, voyage_1.readRun)(this.store.data, this.mode); }
+    commit(a) { this.store.save((0, voyage_1.command)(this.store.data, this.mode, a)); }
+    goto(page, reset = false) {
+        if (reset)
+            this.trail = [];
+        else if (page !== this.page)
+            this.trail.push(this.page);
+        this.page = page;
+        this.warning = '';
+        this.pendingImport++;
+        this.draw();
+    }
+    home() {
+        if (this.app.tour.active?.voyage) {
+            this.app.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+        }
+        this.app.score.scene('title');
+        this.goto('title', true);
+    }
+    back() {
+        if (this.page === 'title')
+            return;
+        this.app.score.cue('back');
+        if (this.page === 'pause') {
+            this.resume();
+            return;
+        }
+        if (this.page === 'run') {
+            this.home();
+            return;
+        }
+        this.pendingImport++;
+        const previous = this.trail.pop();
+        if (!previous || previous === 'title') {
+            this.home();
+            return;
+        }
+        if (this.page === 'restore')
+            this.preview = undefined;
+        this.warning = '';
+        this.page = previous;
+        this.draw();
+    }
+    key(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            if (!e.repeat)
+                this.back();
+            return;
+        }
+        if (e.target instanceof HTMLInputElement) {
+            if (e.target.id === 'ic-seed' && e.key === 'Enter') {
+                e.preventDefault();
+                this.choose('start');
+            }
+            return;
+        }
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat)
+            return;
+        if (this.page === 'plans' && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+            e.preventDefault();
+            const n = (0, dom_1.$)('ic').querySelectorAll('.ic-berth').length;
+            this.planIndex = (this.planIndex + (e.key === 'ArrowUp' ? n - 1 : 1)) % n;
+            this.draw();
+            return;
+        }
+        if (this.page === 'pause' && e.code === 'Space') {
+            e.preventDefault();
+            this.resume();
+        }
+        if (this.page === 'run' && this.run.phase === 'route' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            const r = this.run;
+            if ((0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length === 2) {
+                this.fork = 1 - this.fork;
+                this.draw();
+            }
+        }
+        if (e.key === 'Enter' && e.target === (0, dom_1.$)('ic')) {
+            e.preventDefault();
+            (0, dom_1.$)('ic').querySelector('.ic-main')?.click();
+        }
+    }
+    chart(mode) {
+        this.mode = mode;
+        const r = this.run;
+        this.fork = 0;
+        this.formation = r.formation;
+        if (r.phase === 'deployed') {
+            this.deploy();
+            return;
+        }
+        this.app.score.scene(r.phase === 'won' ? 'victory' : r.phase === 'lost' ? 'defeat' : 'map');
+        this.goto('run', true);
+    }
+    depart(id, n) {
+        this.store.save((0, voyage_1.startRun)(this.store.data, id, n));
+        this.app.score.cue('jump');
+        this.chart(this.mode);
+    }
+    deploy() {
+        const a = this.app, r = this.run, d = (0, voyage_1.sail)(r), w = d.world, lead = w.ships.find(s => s.id === d.roots[0]);
+        const site = d.site;
+        a.panels.close(false);
+        a.tour.active = { voyage: d, world: w, root: lead.root, review: new action_review_1.ActionReview(w, lead), vault: (0, aftermath_1.vaultPosition)(w), start: a.tour.state };
+        document.body.classList.remove('clean-view');
+        a.loadWorld(w, false);
+        a.view.selected = new Set([lead.id]);
+        a.view.drag = undefined;
+        a.view.hover = undefined;
+        a.view.traces = false;
+        a.view.internals = false;
+        a.renderer.resize();
+        this.hud.frame(d);
+        a.renderer.voyageScene(r.depth, site.target ? 'r1' : undefined);
+        a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
+        a.score.cue('jump');
+        if (r.mode === 'pilot')
+            a.hero('inertial');
+        else
+            a.deck.layout(false);
+        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, guardian: site.kind === 'guardian' });
+        a.renderUI(true);
+        (0, dom_1.$)('space').focus({ preventScroll: true });
+    }
+    settle(d) {
+        const result = (0, voyage_1.receipt)(d);
+        this.commit(result);
+        const r = this.run;
+        const won = r.phase !== 'lost';
+        this.app.score.scene(won ? 'victory' : 'defeat');
+        this.app.score.cue(won ? 'unlock' : 'fracture');
+        return won ? d.site.title + ' clear' : voyage_1.reason[result.cause];
+    }
+    results() {
+        const r = this.run;
+        if (!r || r.phase === 'deployed')
+            return;
+        this.chart(this.mode);
+        if (r.last?.gains.length)
+            this.app.score.cue('unlock');
+    }
+    pause() {
+        const a = this.app;
+        if (a.tour.active?.report) {
+            this.results();
+            return;
+        }
+        if (!a.tour.active?.voyage)
+            return;
+        this.goto('pause', true);
+    }
+    resume() {
+        const a = this.app;
+        const paused = a.panels.wasPaused;
+        a.panels.close(false);
+        a.world.paused = paused;
+        a.renderUI(true);
+        (0, dom_1.$)('space').focus({ preventScroll: true });
+    }
+    choose(code) {
+        const [key, arg] = code.split(':');
+        const a = this.app;
+        // Accepting a plan uses the ordinary order on the underlying screen,
+        // including the yard's return to the chart after a successful purchase.
+        if (this.page === 'plans' && ['take', 'buy', 'lead'].includes(key))
+            this.page = this.trail.pop();
+        if (key !== 'sound' && this.prefs.sound) {
+            a.score.enable(true);
+            if (!a.score.enabled) {
+                this.prefs.sound = false;
+                this.warning = 'Audio unavailable in this browser.';
+            }
+            a.score.cue('select');
+        }
+        switch (key) {
+            case 'home':
+                this.home();
+                return;
+            case 'back':
+                this.back();
+                return;
+            case 'resume':
+                this.resume();
+                return;
+            case 'sound':
+                this.changeSound();
+                break;
+            case 'full':
+                if (document.fullscreenElement)
+                    void document.exitFullscreen().catch(() => (0, dom_1.toast)('Exit fullscreen in your browser.'));
+                else
+                    void document.documentElement.requestFullscreen().catch(() => (0, dom_1.toast)('Fullscreen is unavailable in this window.'));
+                return;
+            case 'motion':
+                this.changeMotion();
+                break;
+            case 'modes':
+                this.goto('modes');
+                return;
+            case 'archive':
+                this.tab = 'patterns';
+                this.goto('log');
+                return;
+            case 'tab':
+                this.tab = arg;
+                break;
+            case 'sandbox':
+                if (a.tour.active)
+                    a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+                a.score.scene('map');
+                a.panels.scenarios();
+                return;
+            case 'training':
+                a.tour.brief();
+                return;
+            case 'trials':
+                a.trials.open();
+                return;
+            case 'guide':
+            case 'settings':
+            case 'credits':
+                if (this.page !== key)
+                    this.goto(key);
+                return;
+            case 'hangar':
+                this.mode = arg;
+                this.routeSeed = seed();
+                this.starter = voyage_fits_1.starters.find(s => s.mode === this.mode);
+                if (this.page === 'run') {
+                    this.trail = ['title', 'modes'];
+                    this.page = 'hangar';
+                    this.draw();
+                }
+                else
+                    this.goto('hangar');
+                return;
+            case 'berth':
+                this.starter = voyage_fits_1.starters.find(s => s.id === arg);
+                break;
+            case 'random':
+                this.routeSeed = seed();
+                break;
+            case 'start': {
+                const input = (0, dom_1.$)('ic-seed');
+                if (!/^\d{1,10}$/.test(input.value) || Number(input.value) > 4294967295) {
+                    (0, dom_1.$)('ic-seed-error').textContent = 'Use 0 to 4294967295.';
+                    input.focus();
+                    return;
+                }
+                this.depart(this.starter.id, Number(input.value));
+                return;
+            }
+            case 'continue':
+                this.chart(arg);
+                return;
+            case 'formation':
+                this.formation = arg;
+                break;
+            case 'launch':
+                this.commit({ type: 'launch', fork: this.fork, formation: this.formation });
+                this.deploy();
+                return;
+            case 'repair':
+            case 'lead':
+                this.commit({ type: key, index: Number(arg) });
+                a.score.cue('draft');
+                break;
+            case 'take':
+                this.commit({ type: 'draft', id: arg });
+                a.score.cue('draft');
+                this.fork = 0;
+                break;
+            case 'yard':
+                this.goto('yard');
+                return;
+            case 'plans':
+                this.planIndex = this.page === 'yard' || this.run.phase === 'draft' ? 1 : 0;
+                this.goto('plans');
+                return;
+            case 'plan':
+                this.planIndex = Number(arg);
+                break;
+            case 'buy':
+                this.commit({ type: 'buy', id: arg });
+                a.score.cue('draft');
+                this.page = 'run';
+                this.trail.pop();
+                break;
+            case 'reroll':
+                this.commit({ type: 'reroll' });
+                a.score.cue('draft');
+                break;
+            case 'listen':
+            case 'leave':
+                this.commit({ type: 'signal', listen: key === 'listen' });
+                a.score.cue(key === 'listen' ? 'unlock' : 'draft');
+                break;
+            case 'ending':
+                this.commit({ type: 'ending', id: arg });
+                a.score.scene('victory');
+                a.score.cue('unlock');
+                break;
+            case 'retry':
+                this.depart(this.run.starter.id, seed());
+                return;
+            case 'abandon':
+                this.mode = arg;
+                this.goto('abandon');
+                return;
+            case 'end':
+                this.commit({ type: 'abandon' });
+                if (a.tour.active?.voyage)
+                    a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+                this.chart(this.mode);
+                return;
+            case 'export':
+                (0, dom_1.download)('iron-choir-archive.json', this.store.backup());
+                return;
+            case 'original':
+                (0, dom_1.download)('iron-choir-original.json', this.store.original());
+                return;
+            case 'import':
+                (0, dom_1.$)('ic-import').click();
+                return;
+            case 'restore':
+                if (this.preview) {
+                    const saved = this.store.import(this.preview.raw);
+                    this.preview = undefined;
+                    if (!saved && this.store.status === 'conflict') {
+                        this.back();
+                        return;
+                    }
+                    this.home();
+                    (0, dom_1.toast)(saved ? 'Archive restored.' : 'Archive restored for this session only.');
+                }
+                return;
+        }
+        this.draw();
+    }
+    async import(file) {
+        const request = ++this.pendingImport;
+        try {
+            if (file.size > 320000)
+                throw Error();
+            const raw = await file.text();
+            if (request !== this.pendingImport || this.page !== 'settings')
+                return;
+            this.preview = { raw, profile: (0, voyage_1.parseProfile)(raw) };
+            this.goto('restore');
+        }
+        catch {
+            if (request === this.pendingImport) {
+                this.warning = 'That file is not a valid Iron Choir archive. Nothing changed.';
+                this.draw();
+            }
+        }
+    }
+    draw() {
+        const a = this.app, p = this.store.data, now = this.page;
+        let label = backLabel[now], body = '', art = 'cover';
+        const previous = this.trail[this.trail.length - 1] || 'title';
+        switch (now) {
+            case 'title':
+                body = pages.cover(p, this.prefs.sound);
+                break;
+            case 'modes':
+                body = pages.modes(p);
+                break;
+            case 'hangar':
+                label = (0, voyage_1.title)(this.mode);
+                body = pages.hangar(p, this.starter, this.routeSeed);
+                break;
+            case 'log':
+                art = 'glass';
+                body = pages.archive(p, this.tab);
+                break;
+            case 'run': {
+                const r = this.run;
+                label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
+                art = pages.artAt(r.depth);
+                body = (0, voyage_1.finished)(r) ? pages.endPage(r) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
+                    r.phase === 'draft' ? pages.draft(r) : pages.mystery(r);
+                break;
+            }
+            case 'yard':
+                art = pages.artAt(this.run.depth - 1);
+                body = pages.yard(this.run);
+                break;
+            case 'plans': {
+                const r = this.run;
+                art = pages.artAt(r.depth - (r.phase === 'draft' || previous === 'yard' ? 1 : 0));
+                label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
+                body = pages.plans(r, this.planIndex, previous === 'yard');
+                break;
+            }
+            case 'pause': {
+                const r = this.run, site = (0, voyage_1.encounter)(r);
+                art = pages.artAt(r.depth);
+                body = `<div class="ic-wrap ic-dialog"><div class="ic-label">Paused &nbsp; / &nbsp; ${(0, voyage_1.title)(r.mode)}</div>
+                    <h2>${(0, dom_1.esc)(site.title)}</h2><p>${(0, dom_1.esc)(site.objective)} ${(0, dom_1.esc)(site.hint)}</p>
+                    <div class="ic-responses">${(0, voyage_pages_1.act)('resume', 'Return to battle ' + pages.arrow, 'ic-main')}
+                    ${(0, voyage_pages_1.act)('guide', 'Controls') + (0, voyage_pages_1.act)('settings', 'Settings') + (0, voyage_pages_1.act)('home', 'Save and quit')}</div>
+                    <small>Continue will restart this encounter with the same route and fitting.</small></div>`;
+                break;
+            }
+            case 'abandon': {
+                const r = this.run;
+                body = `<div class="ic-wrap ic-dialog"><h2>End this voyage?</h2>
+                <p>${(0, dom_1.esc)(r.starter.name)} will retire after ${r.depth} of 9 jumps. All discoveries stay in the archive. This counts as a loss.</p>
+                <div class="ic-responses">${(0, voyage_pages_1.act)('back', 'Keep sailing', 'ic-main') + (0, voyage_pages_1.act)('end', 'End voyage', 'ic-danger')}</div></div>`;
+                break;
+            }
+            case 'guide':
+                body = guide(this.trail.includes('run') || this.trail.includes('pause'));
+                break;
+            case 'settings':
+                body = this.settings();
+                break;
+            case 'restore': {
+                const q = this.preview.profile;
+                body = `<div class="ic-wrap ic-dialog"><h2>Restore this archive?</h2>
+                <p>This replaces both active voyages, your log and your discoveries on this device. The incoming file has ${q.patterns.length} discoveries and ${q.victories} crossings.</p>
+                <div class="ic-responses">${(0, voyage_pages_1.act)('back', 'Cancel') + (0, voyage_pages_1.act)('restore', 'Restore archive', 'ic-main')}</div></div>`;
+                break;
+            }
+            case 'credits':
+                body = credits;
+                break;
+        }
+        const warning = this.warning || localWarning[this.store.status];
+        const back = now === 'pause' ? '' : backLabel[previous];
+        a.panels.open('voyage', `<div id="ic" class="ic-${now}-page" style="--ic-art:var(--art-${art})" tabindex="-1">
+            ${now === 'title' ? '' : pages.top(label, back, this.prefs.sound)}
+            ${warning ? `<div class="ic-warning" role="alert">${(0, dom_1.esc)(warning)}</div>` : ''}${body}</div>`);
+        const root = (0, dom_1.$)('ic');
+        (0, dom_1.$)('modal').setAttribute('aria-label', now === 'title' ? 'Iron Choir' : backLabel[now]);
+        document.title = now === 'title' ? 'IRON CHOIR' : 'IRON CHOIR · ' + backLabel[now];
+        root.focus({ preventScroll: true });
+        root.onclick = e => {
+            const target = e.target.closest('button');
+            if (!target || target.disabled || !root.contains(target))
+                return;
+            if (target.dataset.fork !== undefined) {
+                this.fork = Number(target.dataset.fork);
+                a.score.cue('select');
+                this.draw();
+            }
+            else if (target.dataset.action)
+                this.choose(target.dataset.action);
+        };
+        root.onpointerover = e => {
+            const button = e.target.closest('button');
+            if (button && !button.disabled && !(e.relatedTarget instanceof Node && button.contains(e.relatedTarget)))
+                a.score.cue('hover');
+        };
+        if (now === 'hangar') {
+            const input = (0, dom_1.$)('ic-seed');
+            input.oninput = () => { if (/^\d{1,10}$/.test(input.value) && Number(input.value) <= 4294967295)
+                this.routeSeed = Number(input.value); };
+        }
+        if (now === 'settings') {
+            const file = (0, dom_1.$)('ic-import');
+            file.onchange = () => { if (file.files?.[0])
+                void this.import(file.files[0]); };
+            for (const key of ['music', 'effects']) {
+                const slider = (0, dom_1.$)('ic-' + key);
+                slider.oninput = () => {
+                    this.prefs[key] = Number(slider.value) / 100;
+                    (0, dom_1.$)('ic-' + key + '-value').textContent = slider.value + '%';
+                    this.remember();
+                };
+                slider.onchange = () => a.score.cue('draft');
+            }
+        }
+    }
+    settings() {
+        const mix = (key, label) => {
+            const value = Math.round(100 * this.prefs[key]);
+            return `<label>${label}<input type="range" min="0" max="100" id="ic-${key}" value="${value}">
+                <output id="ic-${key}-value">${value}%</output></label>`;
+        };
+        const restore = this.trail.length === 1 && this.trail[0] === 'title' && this.store.status !== 'conflict';
+        return `<div class="ic-wrap ic-settings">
+          <div class="ic-heading"><h2>Settings</h2></div>
+          <div class="ic-options"><article><h3>Sound &amp; motion</h3>
+          ${(0, voyage_pages_1.act)('sound', 'Sound ' + (this.prefs.sound ? 'on' : 'off'), 'ic-toggle', `aria-pressed="${this.prefs.sound}"`)}
+          ${mix('music', 'Music') + mix('effects', 'Effects')}
+          ${(0, voyage_pages_1.act)('motion', 'Reduced motion ' + (this.prefs.reduced ? 'on' : 'off'), 'ic-toggle', `aria-pressed="${this.prefs.reduced}"`)}
+          <p>Reduces camera movement, impact flashes and menu transitions.</p></article>
+          <article><h3>Saved voyages</h3>
+          <p>One checkpoint per mode in this browser. Battles restart at deployment. Export before moving the game or clearing your browser.</p>
+          <div class="ic-responses">${(0, voyage_pages_1.act)('export', 'Export archive ' + pages.arrow)}
+          ${this.store.original() !== null ? (0, voyage_pages_1.act)('original', 'Download protected original') : ''}
+          ${(0, voyage_pages_1.act)('import', 'Restore from file', '', restore ? '' : 'disabled')}</div>
+          ${!restore ? '<small>Restore from Settings on the main menu after resolving any tab conflict.</small>' : ''}
+          <input id="ic-import" hidden type="file" accept=".json,application/json"></article></div>
+          ${(0, voyage_pages_1.act)('back', 'Done', 'ic-main')}</div>`;
+    }
+}
+exports.Voyage = Voyage;
+function guide(inRun) {
+    return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
+       <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
+       <div class="ic-options">
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Check reach on the right. Each bar shows one gun reloading or charging. Line up the bow with the lead circle for a heavy salvo. Release thrust to coast.</p>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
+        <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+       </div>
+       <p>Every fight starts paused. Press Space when ready. Spend 1 scrap to redraw, 2 to repair armor or 3 to take a second pick before jumping. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
+       <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
+}
+const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.0.0</div>
+<h2>The Returning Call</h2><p>An original space roguelite by David Zhang with Codex. The worlds and illustrations were created for Iron Choir with OpenAI image generation.</p>
+<p>Music and sound are synthesized in your browser. Ship diagrams use the same individual parts that fly, separate and burn in combat.</p>
+<p>Thank you for taking the watch.</p>${(0, voyage_pages_1.act)('back', 'Main menu', 'ic-main')}</div>`;
 
 }};const C={};function load(id){if(C[id])return C[id].exports;if(!M[id])throw Error('Missing module '+id);const m=C[id]={exports:{}};M[id](m,m.exports,(p)=>{const base=id.split('/').slice(0,-1);for(const bit of p.split('/')){if(bit==='..')base.pop();else if(bit!=='.')base.push(bit);}return load(base.join('/').replace(/\.js$/,''));});return m.exports;}load('web/main');})();
