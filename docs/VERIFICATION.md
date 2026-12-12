@@ -1,6 +1,16 @@
-# Verification · v0.18.0-preview.2
+# Verification · IRON CHOIR 1.0
 
-The [build](../dist/build.json) identifies both source and standalone HTML by SHA-256. Compare it with the reports in the [Command Deck trial notes](playtests/2026-12-11-command-deck.md). The comparison baseline is tagged v0.17.0. Current evidence comes from the [workflow](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml) for the matching revision and its `validation-evidence` artifact. Files under `test-results/` in the source tree are historical.
+The [build](../dist/build.json) identifies source and standalone HTML by SHA-256. The [release playtest record](playtests/2026-12-11-returning-call.md) links the corresponding runs and captures. The starting point was [v0.18.0-preview.2](archive/v0.18-preview/VERIFICATION.md), following the earlier verification of Keystone, Drift and Command Deck. Committed files in `test-results/` are historical snapshots. Use the workflow artifacts for current results.
+
+## Verify a release
+
+1. Compare `PLAY.html` with `dist/index.html`. Check the two hashes in `dist/build.json` against the validation report, the natural replays, the preview report and the release receipt. Use [the test procedures](TESTING.md) to reproduce the measurements.
+2. Check the [mechanics and rendering gate](../.github/workflows/check.yml) and its `validation-evidence` artifact. Require `gate: true`, a normal browser pass, a source-only reproduction and successful unassisted scenarios. Inspect `voyage-screens` for both large and compact views. The menu checks use assisted outcomes. `voyage-live/report.json` records actual 1× play and reload from the offline ZIP.
+3. Review all four groups of [voyage studies](../.github/workflows/voyage.yml), including incomplete runs and defeats. The independent `natural-voyage-replays` artifact has two full offline Chromium playthroughs per seat. Verify nine wins in each replay and identical measurements within the same browser. Different engines can resolve a long battle differently. Do not add together repeated runs and distinct trials.
+4. Check the [packaged launch jobs](../.github/workflows/package-platforms.yml), including both `launch-firefox` and `launch-webkit`. These use Linux automation builds. The full Chromium runs remain the best-tested target.
+5. The [preview job](../.github/workflows/preview.yml) records real fights, renders the game's synthesizer on an offline audio clock, encodes a trailer and decodes it again. Inspect the overview and listen before publishing. Follow [the distribution checks](PUBLISHING.md) for all files, including the root-level HTML inside each archive.
+
+## Earlier modes and core contracts
 
 - `npm run check` runs the strict build, captain examples, mechanics, integration and real file and HTTP rendering checks. Rendering includes negative controls and intentional recovery faults.
 - `python3 tests/first_command_browser.py` plays through the offline tour and campaign, checks order previews and aftermath, and verifies that campaign outcomes preserve tour progress. It uses fixed steps, direct selection helpers and separate assisted transitions.

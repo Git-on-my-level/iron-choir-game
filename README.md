@@ -4,7 +4,7 @@
 
 Fly one ship or command a fleet through nine jumps. Follow the signal, decide which wrecks are worth a fight, and put their parts to work before the next crossing. A severed power bus can silence a battery. A carrier can launch its own cover. A creature cut in half can keep fighting.
 
-[**Download the offline game**](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v1.0.0/IRON-CHOIR-offline.zip) · [Single HTML file](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v1.0.0/PLAY.html) · [Release notes](RELEASE_NOTES.md)
+[**Download the offline game**](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v1.0.0/IRON-CHOIR-offline.zip) · [Single HTML file](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v1.0.0/PLAY.html) · [Gameplay preview](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v1.0.0/IRON-CHOIR-preview.mp4) · [Release notes](RELEASE_NOTES.md)
 
 Extract the ZIP and open **PLAY.html** in a desktop browser. Or open the same file in this checkout. Use a keyboard and mouse. The standalone game works offline without an account, installation or API key.
 
@@ -24,7 +24,7 @@ Start with **New voyage → Pilot → Tern** for a forgiving first ship, or **Ad
 
 The Red Wake, the Glass Sea and the Throat draw from 27 encounters. Each sector ends at a guardian. Three strange transmissions can be heard along the way.
 
-- Take one free salvage pick after a win before the final crossing. One scrap redraws the hand, two restore a ship’s armor and three buy a second pick from the same wreck. Spare parts expire when you jump.
+- Take one free salvage pick after each of the first eight wins. **Compare fittings** shows how the new hardware changes your ship. One scrap redraws the hand, two restore a ship’s armor and three buy a second pick from the same wreck. Spare parts expire when you jump.
 - Systems are rebuilt between fights. Armor wear carries over. Lost fleet members stay lost. A surviving escort can take over when your flagship goes down.
 - Four starting commands are available immediately. Six more and eight rare fittings or recruits can be discovered. Victory opens a carrier command for that seat. The **Archive** shows unlock conditions, your last twelve voyages and the endings you have found.
 - The archive survives defeat. A new crew starts with its normal hardware. Choose **Fly again** for another seed or change ships and try a different approach.

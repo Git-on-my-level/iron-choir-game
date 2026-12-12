@@ -1,8 +1,21 @@
-# Extension cookbook — v0.17
+# Extension cookbook · The Returning Call
 
 The shortest correct change is preferred. First reuse an existing fitting, shape, weapon delivery or captain primitive. Types describe authoring inputs; physical hardware and shared execution determine the result. Do not make an effect true merely because a hull has a particular name.
 
 For variants start with a [Shipyard recipe](SHIPYARD.md). To add reusable hulls, paired modules or a projectile profile, follow the [Drift pack](DRIFT_PACK.md). Then run a comparison and a trial before adding a scenario. Check hull connectivity, costs, power, line of fire and default behavior after damage.
+
+## Add a voyage choice
+
+Keep an exported 1.0 save with an unfinished run before changing the rules that produce a hand or choose a site. A save replays its decisions against those rules. Changing a table in place can invalidate a perfectly good pending choice. Preserve the existing generation for old tickets or explicitly version the new generation and test both. Treat authored identifiers as durable.
+
+| Goal | Authoring path | What to prove |
+| --- | --- | --- |
+| New departure | Add a `Starter` in `src/core/voyage-fits.ts` using validated shipyard recipes. Pick one ship for Pilot or a roster with unique names for Admiral. | Actual connected mounts, drive and power at spawn. A usable second skill. A clear tradeoff from another starter. Try the opening and the first guardian with no special instructions. |
+| New pick | Use `refit` for hardware and `recruit` for an existing blueprint. Declare replacements and compatibility in `canFit`, `fit` and `fitHint`. | The constructed vessel changes and remains viable. Plans match the receipt. A paid pick from the same wreck still fits after promotion. Check ring gaps, living anatomy and carrier layouts. |
+| New discovery | Declare the requirement in `patterns` and use `learn` at a successful transition in `src/core/voyage.ts`. Mark rare gear in the fitting catalog. | A fresh crew can earn it. Defeat keeps it. An unrelated pending hand stays unchanged. The new option works in the next departure without a passive multiplier. |
+| New passage | Choose a `Site` in `src/core/voyage-encounters.ts` with both fleets, terrain, risk, objective, short story and actionable hint. | Both roles can complete it. The chart, HUD, victory rule and aftermath agree. Test losses, fragments, ties and completion on the last possible tick. |
+
+The existing `sail` adapter builds the world and applies wear. `stageFirstFlight` is an optional pre-deployment operation on real decks. It changes only preparation progress. Subsequent launches still require stock, a lane and power. Use `endTick` after the ordinary simulation step and `receipt` at termination. Keep archive decisions and presentation out of the physics loop. Run the [voyage checks and studies](TESTING.md) before updating the standalone file.
 
 ## Add a level with existing combat rules
 

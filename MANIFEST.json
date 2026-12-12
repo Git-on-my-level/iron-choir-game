@@ -43,8 +43,8 @@
       "mode": "0o644"
     },
     "CHANGELOG.md": {
-      "bytes": 13284,
-      "sha256": "0ef4ad3d4e8f5b2ab3688703db282236ef32677656ffd0235a17b10634a660f0",
+      "bytes": 13525,
+      "sha256": "32ab7e2a457e1ed234705c11d162fec81f6fb7024e2226c699647911319d4b8c",
       "mode": "0o644"
     },
     "HANDOFF.md": {
@@ -58,13 +58,13 @@
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 10396,
-      "sha256": "89b8dd38196a97387095bd98b3950f04e0e47da5f3d0b057fd5b36a28a0378f0",
+      "bytes": 10582,
+      "sha256": "21aa1142f92ec1d06f648beedf6cd29eef084ddcd51d41b4279c5701a511f9ea",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
-      "bytes": 2805,
-      "sha256": "df457379fdb265e6555d99492fbfdc581f5246d258f5b96a3d56ce0b3ffbf224",
+      "bytes": 2992,
+      "sha256": "7e41e7abe3c8a50cb92ccb1fe81a4640f3429ed91098c9f59059f9a82fc711d1",
       "mode": "0o644"
     },
     "Start.bat": {
@@ -618,8 +618,8 @@
       "mode": "0o644"
     },
     "docs/DECISIONS.md": {
-      "bytes": 10758,
-      "sha256": "cb810692526545ef877bf337f54697d0973585b56a15eb17600a30bc3f064b01",
+      "bytes": 13374,
+      "sha256": "42e5957efcb5420eeb52a781701a8a7badb273ffaa75e50dad7f05ebf1bd741d",
       "mode": "0o644"
     },
     "docs/DRIFT_PACK.md": {
@@ -638,8 +638,8 @@
       "mode": "0o644"
     },
     "docs/EXTENDING.md": {
-      "bytes": 7773,
-      "sha256": "a4756f635453a429c771b3d418a35c72e0e449827a4194097ff5a2f4968c9b73",
+      "bytes": 10036,
+      "sha256": "8c6e5c0e603713eb76b15d8c3096854fef75f79a54498ae916140163dd7a1a53",
       "mode": "0o644"
     },
     "docs/FOUNDATION_REVIEW_2026-09-22.md": {
@@ -688,8 +688,8 @@
       "mode": "0o644"
     },
     "docs/PUBLISHING.md": {
-      "bytes": 2428,
-      "sha256": "b70868bbc62c4dde0d1ae9af006a467573c065454fad1f6f48397baf98d89e6c",
+      "bytes": 4573,
+      "sha256": "c2e7c195e1d9a3edbbed7eecb864a736f36f20bdb940837bdd11f6b871618e0e",
       "mode": "0o644"
     },
     "docs/SCALE_AND_POWER_V0_4.md": {
@@ -723,8 +723,8 @@
       "mode": "0o644"
     },
     "docs/TESTING.md": {
-      "bytes": 7671,
-      "sha256": "e21fbda24b883a9e8e9f3f0421669a377f3cab6c7da4d2ecca56b641243d8f81",
+      "bytes": 11538,
+      "sha256": "fe7ea14e147f427812e2a94b9403ff3622fd78221d7cd6a7cebe07a53d849a48",
       "mode": "0o644"
     },
     "docs/UNIT_AI_V0_11.md": {
@@ -733,8 +733,8 @@
       "mode": "0o644"
     },
     "docs/VERIFICATION.md": {
-      "bytes": 2090,
-      "sha256": "caae57ee9ddf89ea2dfc209535013a271523b1ab0c4d79d10a328d29c85a6c27",
+      "bytes": 3762,
+      "sha256": "ddece45374bc515005623c27079c83a94299ce3efdec13a91221b6de498cb3dd",
       "mode": "0o644"
     },
     "docs/archive/V0_1_VERIFICATION.md": {
@@ -3062,6 +3062,11 @@
       "sha256": "6d1fc5f6ff0ec9b7aa7b2d4c8a7c2fe7a50bf3746ea943340c0a27751886339e",
       "mode": "0o644"
     },
+    "tests/v018-checkpoints.json": {
+      "bytes": 622,
+      "sha256": "22dd36a0a699b637f62b6874a3bd81ccc5696790f32e6d6b3d81574edc71d07d",
+      "mode": "0o644"
+    },
     "tests/voyage-diagrams.cjs": {
       "bytes": 4041,
       "sha256": "9ae87b88b827db58556af6c012900577cfdd41ce4183c4fc4a7bbddcb028ec13",
@@ -3088,8 +3093,8 @@
       "mode": "0o644"
     },
     "tests/voyage_browser.py": {
-      "bytes": 17396,
-      "sha256": "23349a90bcf71ffd205580d266943c2b8d5382c3f843ed1a6b2048f2b8fc30c2",
+      "bytes": 19194,
+      "sha256": "ea807356774e28526b9c8aaf8b62737c940cd6bd29059d195bd0420983acb8cb",
       "mode": "0o644"
     },
     "tests/voyage_live.py": {

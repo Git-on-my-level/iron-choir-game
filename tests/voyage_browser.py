@@ -71,6 +71,15 @@ def run(page, log):
         log["screens"][name] = layout
         check(not layout["problems"], f"{name} layout {layout}")
 
+    def resized_capture(name, width, height):
+        # The smaller storefront frame and the taller desktop window used in
+        # playtesting must keep controls separate during an actual resize.
+        before = page.viewport_size
+        page.set_viewport_size({"width":width, "height":height})
+        capture(name)
+        page.set_viewport_size(before)
+        advance(48)
+
     def click(selector):
         locator = find(selector)
         check(locator.is_visible() and locator.is_enabled(), f"Unavailable {selector}")
@@ -133,8 +142,23 @@ def run(page, log):
     page.goto(ARTIFACT.as_uri(), wait_until="load")
     advance(96)
     check(page.url == ARTIFACT.as_uri(), "Expected file navigation")
+    # Synthetic worn-plate checkpoints produced by advance() and dock() at
+    # e76263e. Seed them once, without an init script that could repair changes
+    # on reload. These four values belong to the older modes.
+    old = json.loads((ROOT / "tests/v018-checkpoints.json").read_text())
+    stored = {key: json.dumps(value, separators=(",", ":")) for key, value in old.items()}
+    js("entries=>{for (const [key,value] of Object.entries(entries)) localStorage.setItem(key,value)}", stored)
+    reload_menu()
+    prior = js("""() => {
+        const {tour,trials}=ironChoir.app;
+        return [tour.state,tour.passage.state,tour.campaign.best,trials.notes];
+    }""")
+    check(prior == [old["iron-choir.first-command.v1"], old["iron-choir.passage.v1"],
+                    old["iron-choir.blackwake.v1"], old["iron-choir.command-deck.notes.v1"]["notes"]],
+          "The preview's checkpoint or pilot notes failed to load")
     log["version"] = js("ironChoir.version")
     capture("01-title")
+    resized_capture("01b-window-title", 1246, 975)
     action("guide")
     check("Admiral" in find(".ic-instructions").inner_text(), "Missing fleet controls")
     key("Escape")
@@ -165,6 +189,8 @@ def run(page, log):
     check(first["hero"] == "b1" and first["site"] == "toll" and find("#voyage-vitals").is_visible(),
           "Pilot did not take Tern's helm")
     capture("05-pilot")
+    resized_capture("05b-embed-pilot", 960, 540)
+    resized_capture("05c-window-pilot", 1246, 975)
     check(find("#helm-lead").is_visible(), "Missing first-salvo lead indicator")
     key("p")
     check(js("ironChoir.app.view.hero") == "b1" and not find("#helm-return").is_visible(),
@@ -305,6 +331,8 @@ def run(page, log):
     check(js("""ironChoir.app.selected().every(s=>s.intents.some(i=>i.actor==='player'&&i.mission?.kind==='hold'))"""),
           "Hold order did not reach the fleet")
     capture("15-compact-admiral")
+    resized_capture("15b-embed-admiral", 960, 540)
+    resized_capture("15c-window-admiral", 1246, 975)
     assisted_result(1)
     capture("16-assisted-defeat")
     check(profile()["defeats"] == 1, "Defeat was not recorded")
@@ -353,6 +381,9 @@ def run(page, log):
     check(find("#sandbox-title").is_visible() and find("[data-scenario]").count() > 1, "Sandbox missing")
     click("#sandbox-title")
     check(find(".ic-title-page").is_visible() and profile() == final, "Sandbox changed the archive")
+    log["legacyPreserved"] = js("""entries=>Object.entries(entries).every(
+        ([key,value])=>localStorage.getItem(key)===value)""", stored)
+    check(log["legacyPreserved"], "Voyages or backup restore replaced training progress")
     clean()
 
 

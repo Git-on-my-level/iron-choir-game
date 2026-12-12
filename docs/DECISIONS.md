@@ -76,3 +76,19 @@ Manual movement of the Admiral camera releases automatic tracking. V frames the 
 Use a separate, bounded decision log for each seat within a single versioned profile. Resolve commands through the current run, preserve a snapshot of eligible archive choices at departure, and store a deployment checkpoint before combat. Resume replays that deployment. Commit rewards on a terminal tick. Keep a copy in memory if saving fails and provide explicit backup and confirmed restore. No login, cloud dependency or migration of old progress.
 
 Build one standalone HTML with embedded illustrations and a Web Audio score. The offline ZIP contains that file and instructions. The store ZIP exposes the identical bytes as root `index.html`. Keep storefront artwork and copy in a third kit. See the [playtest record](playtests/2026-12-11-returning-call.md) for comparisons and [publishing guide](PUBLISHING.md) for distribution.
+
+## 2026-12-11 · Let a routed patrol go
+
+In the [first matched set](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48921011751), 31 of 48 Admiral scripts ended on a clock. Chasing one small survivor stalled large fleet battles. A patrol of three or more original ships now breaks when only one combat-capable hull remains. Fragments of a ship share its identity. A live gun on a detached section still counts. Duels, pairs and marked targets keep their own objectives. In the [next matched set](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48921692538), clock losses fell to 15 of 48. Retain the encounter-specific score next to the final impact so the player can see why the battle stopped.
+
+The same trial exposed a bomber deck finishing its first cycle one tick after the fight ended. Both sides now prepare the opening wave during a voyage jump. The remaining four seconds of powered work, clear exit, finite stock, active craft cap and later full cycles all use the ordinary flight controller. Sandbox still starts with cold decks.
+
+## 2026-12-11 · Make discoveries usable in combat
+
+In the [wider test](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48923353442), a scripted Pilot finished 10 of 18 runs in the two starting ships and none of 30 in the three unlockable designs. Every standoff attempt in Votive timed out against Old Iron. Its short beams never fired at that range. Test specialist fittings using the same hardware choices available to builders. Preserve silhouettes, weaknesses and the investment required to field a deck.
+
+A heavy salvo previously treated a rack as one pellet and could push a slow gun back to the beginning of its regular reload. Pool the pattern into one forward shot with square-root scaling. Cap the recoil delay at one quarter of the skill cycle at full supply. Keep a longer reload already in progress. The independent skill still requires a connected, supplied, unobstructed mount. A ring hull cannot spend a pick installing an inner belt across an empty aperture.
+
+## 2026-12-11 · Show the proposed ship before taking a reward
+
+A short description can hide the cost of changing a reactor, losing a shield or replacing a carrier bay. Offer a side-by-side list and a full-sized plan of the selected fitting with changed ratings and the previous values. Use the same validated recipe as the purchase. Inspecting another captain never changes who commands. Promotion remains a separate choice. Show the actual patrol count, public relay readings, cargo distance or guardian state alongside the closing battlefield.

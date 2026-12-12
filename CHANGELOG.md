@@ -7,8 +7,9 @@ Follow a distress call across nine jumps in **Pilot** or **Admiral**. Each seat 
 - Pick a route through 27 encounters. Guard a vault, break a patrol, hold a relay, protect a wreck, attack a marked ship or face a guardian. Listen to all three transmissions to reveal another way through the last encounter.
 - Choose salvage after each of the first eight victories. Trade scrap for armor, another hand or a second pick. Take hardware into battle on the actual ship. Surviving escorts can lead a fleet. Lost ships stay behind.
 - Fly with ship-relative thrust, coasting, two skills and automatic gunners. Command in tactical pause with visible orders, fleet tracking and deck status. The last impact stays visible until you continue.
+- Compare the actual ship plans before committing a refit. A flight deck gets a head start on its first wave in transit. Rack weapons concentrate their pattern for the heavy salvo. Slow weapons keep the progress of a longer reload.
 - Ten illustrations, a reactive synthesized score, volume and motion controls, local archive backup and verified restore. Training, Blackwake and the Passage keep their own saves.
-- Distribute a [single offline HTML, player ZIP, web upload and storefront gallery](docs/PUBLISHING.md). See the [release checks](docs/VERIFICATION.md) and [paired voyage studies](docs/playtests/2026-12-11-returning-call.md).
+- Distribute a [single offline HTML, player ZIP, web upload, storefront gallery and trailer](docs/PUBLISHING.md). See the [release checks](docs/VERIFICATION.md) and [paired voyage studies](docs/playtests/2026-12-11-returning-call.md).
 
 ## 0.18.0-preview.2 · Inertial helm · 2026-12-11
 
