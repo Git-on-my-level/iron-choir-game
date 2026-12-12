@@ -21,10 +21,13 @@ export function trialConfig(id:Course):ScenarioConfig {
         red:[{blueprint:fighter?blueprint('needle',{name:'Ferry',weapon:'beam'}):
             blueprint('cormorant',{name:'Jackal',weapon:'plasma'}),count:fighter?1:2}]};
 }
-type Reading={order:string;time:number;speed:number;shots:number;integrity:number;collisions:number;changed:boolean};
+type Reading={order:string;time:number;speed:number;angle?:number;shots:number;integrity:number;collisions:number;changed:boolean};
 function reading(w:World,id:Course):Reading {
     const s=w.ships.find(s=>s.id==='b1')!;
-    return {order:courses[id],time:w.time,speed:Math.round(Math.hypot(s.vx,s.vy)),
+    // Compare the visible hull as drawn. A periodic sensor report can lag the impact.
+    const target=w.visibility==='open'?w.ships.find(t=>t.id==='r1'&&t.parts.length):undefined;
+    const angle=target?Math.round(Math.acos(Math.cos(s.angle-Math.atan2(target.y-s.y,target.x-s.x)))*180/Math.PI):undefined;
+    return {order:courses[id],time:w.time,angle,speed:Math.round(Math.hypot(s.vx,s.vy)),
         shots:s.combat?.shots||0,integrity:Math.round(s.cap.integrity*100),collisions:w.metrics.collisions,
         changed:w.commandLog.filter(e=>e.actor==='player').length!==1};
 }
@@ -111,7 +114,7 @@ export class Trials {
             <section>${chart(0)}<div><small>01 &nbsp; / &nbsp; FLEET ORDERS</small><h3>Close the distance</h3>
             <p>Two identical corvettes. Change just the order. Each run pauses at five seconds or first result.</p>
             <div class="trial-actions">${buttons(moves)}</div></div></section>
-            ${!rows.length?'':`<div class="trial-reads">${rows.map(r=>`<div><b>${r.order}${r.changed?' *':''}</b>${r.time.toFixed(1)} s · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r=>r.changed)?'<small>* Orders changed during the trial</small>':''}</div>`}
+            ${!rows.length?'':`<div class="trial-reads">${rows.map(r=>`<div><b>${r.order}${r.changed?' *':''}</b>${r.time.toFixed(1)} s · ${r.speed} m/s${r.angle===undefined?'':' · target '+r.angle+'° off bow'} · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r=>r.changed)?'<small>* Orders changed during the trial</small>':''}</div>`}
             <section>${chart(1)}<div><small>02 &nbsp; / &nbsp; SOLO HELM</small><h3>Take the controls</h3>
             <p>Steer with WASD. The crew fires. Press 1 to burst forward and 2 for a bow volley or a carrier scramble.</p>
             <div class="trial-actions">${buttons(pilots)}</div></div></section>

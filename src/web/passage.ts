@@ -38,6 +38,8 @@ export class Passage {
     state=freshPassage();
     start:Deployment={...this.state,choice:'railgun'};
     private persistent=true;
+    // A redraft is provisional until its first victory. A replay never rewinds a checkpoint.
+    private redraft=false;
     constructor(private app:GameApp) {
         try { this.state=restorePassage(localStorage.getItem(key)); }
         catch { this.persistent=false; }
@@ -54,13 +56,17 @@ export class Passage {
         </div>`);
         $('passage-home').onclick=()=>this.app.trials.open();
     }
+    replan() {
+        const s=this.redraft?freshPassage():this.state;
+        this.brief(s,this.start.index===s.index?this.start.choice:undefined);
+    }
     brief(s:PassageState=this.state, selected?:Choice) {
         if(s.index===legs.length){this.record();return;}
         const m=legs[s.index],opening=s.index===0;
-        const choice=selected??(opening?'railgun':s.index===2?'torpedo':'broadside');
         const fresh=opening && this.state.index>0;
         const active=this.app.tour.active;
-        const restarting=active?.passage&&!active.world.ended;
+        const restarting=active?.passage&&!active.world.ended&&this.start.index===s.index;
+        const choice=selected??(restarting?this.start.choice:opening?'railgun':s.index===2?'torpedo':'broadside');
         const draft={...s,choice};
         const hull=makeShip(flagship(draft),'preview',0,0,0);
         const primary=hull.parts.filter(p=>isWeapon(p.kind)&&p.primary).length;
@@ -86,12 +92,12 @@ export class Passage {
             $('passage-'+c).focus({preventScroll:true});
             $('modal').scrollTop=scroll;
         };
-        $('passage-deploy').onclick=()=>this.launch({...s,choice});
+        $('passage-deploy').onclick=()=>this.launch({...s,choice},fresh);
     }
-    private launch(start:Deployment) {
+    private launch(start:Deployment,redraft=false) {
         const {world,lead}=sail(start);
         this.app.panels.close(false);
-        if(this.state.index>0 && start.index===0)this.state=freshPassage();
+        this.redraft=redraft;
         this.start=start;
         this.app.tour.active={world,root:lead.root,review:new ActionReview(world,lead),vault:vaultPosition(world),passage:true,start:this.app.tour.state};
         this.app.loadWorld(world,false);
@@ -99,20 +105,21 @@ export class Passage {
         document.body.classList.remove('clean-view');
         this.app.renderUI(true);
     }
-    restart(){this.launch(this.start);}
+    restart(){this.launch(this.start,this.redraft);}
     finish(world:World) {
         const a=this.app.tour.active;
-        if(!a?.passage||a.world!==world||world.winner!==0||this.start.index!==this.state.index)return;
+        if(!a?.passage||a.world!==world||world.winner!==0||(!this.redraft && this.start.index!==this.state.index))return;
         this.state=dock(this.start,world,a.root);
+        this.redraft=false;
         try { localStorage.setItem(key,JSON.stringify(this.state)); }
         catch { this.persistent=false; }
     }
     results() {
         const a=this.app.tour.active,r=a?.report;
         if(!a?.passage||!r)return;
-        const won=a.world.winner===0, advanced=this.state.index>this.start.index;
+        const won=a.world.winner===0, advanced=!this.redraft && this.state.index>this.start.index;
         const gain=won&&this.start.index<2;
-        this.show(this.state,`<section class="fc-brief">
+        this.show(this.redraft?this.start:this.state,`<section class="fc-brief">
             <div class="eyebrow">${this.mission.title} / ${clock(a.world.time)}</div>
             <h2>${esc(r.headline)}</h2><p class="fc-goal">${esc(r.summary)}</p>
             <div class="fc-hint"><b>${gain?'Upgrade unlocked':'Captain’s note'}</b>${gain?
@@ -122,7 +129,7 @@ export class Passage {
             `<button id="passage-retry" class="secondary">Retry same fit</button>
              <button id="passage-next" class="primary">${advanced?(this.state.index===3?'Voyage record':'Next port'):'Replan'} →</button>`);
         $('passage-retry').onclick=()=>this.restart();
-        $('passage-next').onclick=()=>this.brief();
+        $('passage-next').onclick=()=>this.replan();
     }
     private record() {
         const s=this.state;

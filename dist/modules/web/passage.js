@@ -39,6 +39,8 @@ class Passage {
         this.state = (0, passage_1.freshPassage)();
         this.start = { ...this.state, choice: 'railgun' };
         this.persistent = true;
+        // A redraft is provisional until its first victory. A replay never rewinds a checkpoint.
+        this.redraft = false;
         try {
             this.state = (0, passage_1.restorePassage)(localStorage.getItem(key));
         }
@@ -58,16 +60,20 @@ class Passage {
         </div>`);
         (0, dom_1.$)('passage-home').onclick = () => this.app.trials.open();
     }
+    replan() {
+        const s = this.redraft ? (0, passage_1.freshPassage)() : this.state;
+        this.brief(s, this.start.index === s.index ? this.start.choice : undefined);
+    }
     brief(s = this.state, selected) {
         if (s.index === passage_1.legs.length) {
             this.record();
             return;
         }
         const m = passage_1.legs[s.index], opening = s.index === 0;
-        const choice = selected ?? (opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
         const fresh = opening && this.state.index > 0;
         const active = this.app.tour.active;
-        const restarting = active?.passage && !active.world.ended;
+        const restarting = active?.passage && !active.world.ended && this.start.index === s.index;
+        const choice = selected ?? (restarting ? this.start.choice : opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
         const draft = { ...s, choice };
         const hull = (0, ships_1.makeShip)((0, passage_1.flagship)(draft), 'preview', 0, 0, 0);
         const primary = hull.parts.filter(p => (0, content_1.isWeapon)(p.kind) && p.primary).length;
@@ -96,13 +102,12 @@ class Passage {
                 (0, dom_1.$)('passage-' + c).focus({ preventScroll: true });
                 (0, dom_1.$)('modal').scrollTop = scroll;
             };
-        (0, dom_1.$)('passage-deploy').onclick = () => this.launch({ ...s, choice });
+        (0, dom_1.$)('passage-deploy').onclick = () => this.launch({ ...s, choice }, fresh);
     }
-    launch(start) {
+    launch(start, redraft = false) {
         const { world, lead } = (0, passage_1.sail)(start);
         this.app.panels.close(false);
-        if (this.state.index > 0 && start.index === 0)
-            this.state = (0, passage_1.freshPassage)();
+        this.redraft = redraft;
         this.start = start;
         this.app.tour.active = { world, root: lead.root, review: new action_review_1.ActionReview(world, lead), vault: (0, aftermath_1.vaultPosition)(world), passage: true, start: this.app.tour.state };
         this.app.loadWorld(world, false);
@@ -110,12 +115,13 @@ class Passage {
         document.body.classList.remove('clean-view');
         this.app.renderUI(true);
     }
-    restart() { this.launch(this.start); }
+    restart() { this.launch(this.start, this.redraft); }
     finish(world) {
         const a = this.app.tour.active;
-        if (!a?.passage || a.world !== world || world.winner !== 0 || this.start.index !== this.state.index)
+        if (!a?.passage || a.world !== world || world.winner !== 0 || (!this.redraft && this.start.index !== this.state.index))
             return;
         this.state = (0, passage_1.dock)(this.start, world, a.root);
+        this.redraft = false;
         try {
             localStorage.setItem(key, JSON.stringify(this.state));
         }
@@ -127,9 +133,9 @@ class Passage {
         const a = this.app.tour.active, r = a?.report;
         if (!a?.passage || !r)
             return;
-        const won = a.world.winner === 0, advanced = this.state.index > this.start.index;
+        const won = a.world.winner === 0, advanced = !this.redraft && this.state.index > this.start.index;
         const gain = won && this.start.index < 2;
-        this.show(this.state, `<section class="fc-brief">
+        this.show(this.redraft ? this.start : this.state, `<section class="fc-brief">
             <div class="eyebrow">${this.mission.title} / ${(0, dom_1.clock)(a.world.time)}</div>
             <h2>${(0, dom_1.esc)(r.headline)}</h2><p class="fc-goal">${(0, dom_1.esc)(r.summary)}</p>
             <div class="fc-hint"><b>${gain ? 'Upgrade unlocked' : 'Captain’s note'}</b>${gain ?
@@ -138,7 +144,7 @@ class Passage {
             ${r.moments.map(t => `<div class="fc-event"><time>${(0, dom_1.clock)(t.time)}</time>${(0, dom_1.esc)(t.text)}</div>`).join('')}</section>`, `<button id="passage-retry" class="secondary">Retry same fit</button>
              <button id="passage-next" class="primary">${advanced ? (this.state.index === 3 ? 'Voyage record' : 'Next port') : 'Replan'} →</button>`);
         (0, dom_1.$)('passage-retry').onclick = () => this.restart();
-        (0, dom_1.$)('passage-next').onclick = () => this.brief();
+        (0, dom_1.$)('passage-next').onclick = () => this.replan();
     }
     record() {
         const s = this.state;

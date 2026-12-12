@@ -1,3 +1,4 @@
+import {contactsForActor} from './observation';
 import {activateAbility} from './abilities';
 import {liveRock} from './asteroids';
 import {validateOrder,validateActorGrant,COMMAND_CHANNELS} from './commands';
@@ -73,7 +74,7 @@ export function issue(w: World, actorId: string, raw: OrderRequest, record = tru
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
-        const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => inScope(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
+        const contacts = contactsForActor(w,a);
         if (raw.mission?.kind === 'ram' && !contacts.some(t =>
             t.id === requestedTarget && !t.neutral && t.team !== a.team && w.time - t.seen < 3))
             return reject('Ram needs a current hostile contact');

@@ -68,7 +68,7 @@ export class CommandTour {
         catch { this.persistent=false; }
     }
     get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
-    replan() { if(this.active?.passage){this.passage.brief();return;} if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
+    replan() { if(this.active?.passage){this.passage.replan();return;} if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
     private route(index:number) {
         return `<ol id="fc-route" data-index="${index}">${missions.map((m,i)=>
             `<li class="${i<index?'done':i===index?'here':''}" ${i===index?'aria-current="step"':''}>

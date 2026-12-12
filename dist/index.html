@@ -363,7 +363,7 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
 #helm-drift {background:#7cebf5; box-shadow:0 0 4px #000}
 #helm-drift::after {content:''; position:absolute; right:0; top:-3px; width:6px; height:6px; transform:rotate(45deg); border:1px solid #90f9ff; background:#0c2c38}
 #helm-actions {
-    position:absolute; left:50%; bottom:144px; transform:translateX(-50%); z-index:3;
+    position:absolute; left:50%; bottom:170px; transform:translateX(-50%); z-index:3;
     display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(434px,calc(100% - 28px));
 }
 #helm-actions button {
@@ -390,15 +390,16 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     border:1px solid #34505d; border-radius:4px; font:12px var(--mono);
 }
 #helm-feedback.failed {color:#ffb598}
-body.piloting #storm-warning {bottom:248px}
+body.piloting #storm-warning {bottom:276px}
 body.piloting :is(.event-feed,.selection-strip) {display:none!important}
 @media (max-width:970px) {
     body.piloting .minimap {display:none}
+    body.piloting #helm-actions {bottom:182px}
 }
 @media (max-height:670px) {
-    #helm-actions {bottom:123px}
+    #helm-actions {bottom:164px}
     #helm-actions button {padding:6px}
-    body.piloting #storm-warning {bottom:204px}
+    body.piloting #storm-warning {bottom:255px}
 }
 @media (max-width:480px) {
     #helm-actions button {gap:5px; padding:7px}
@@ -425,7 +426,7 @@ body.piloting :is(.event-feed,.selection-strip) {display:none!important}
     .passage-route li { font-size:12px }
     .passage-route span { display:block }
 }
-</style><meta name="iron-choir-source" content="c944959e73964d576699e71e542f9227e5e2fb7732d9cef9dcd7f290a1b90a39"></head>
+</style><meta name="iron-choir-source" content="59341d027084cd2586296c499d0b18f336ea36d646a0f61eb020b04cf822980e"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ PROTOTYPE 0.18.0-preview.1</span></div><nav><button id="btn-trials">Playtest</button><button id="btn-report" title="Export a local dogfood report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -4594,6 +4595,7 @@ exports.setVisibility = setVisibility;
 exports.fullView = fullView;
 exports.contactsForShip = contactsForShip;
 exports.ownView = ownView;
+exports.contactsForActor = contactsForActor;
 exports.observe = observe;
 const spatial_1 = require("./spatial");
 const geometry_1 = require("./geometry");
@@ -4757,21 +4759,28 @@ function contactsForShip(w, s) {
     return result;
 }
 function ownView(s) { return { regeneration: s.regeneration ? { ...s.regeneration } : undefined, support: s.support ? { ...s.support } : undefined, tactical: s.tactical ? { ...s.tactical, alternatives: s.tactical.alternatives.map(o => ({ ...o })), progress: s.tactical.progress ? { ...s.tactical.progress } : undefined } : undefined, growth: s.growth ? { ...s.growth } : undefined, combat: s.combat ? { ...s.combat } : undefined, push: s.pushPlan ? { wreck: s.pushPlan.wreck, goal: { ...s.pushPlan.goal }, phase: s.pushPlan.phase, force: s.grapple?.force || 0, plannedSpeed: s.pushPlan.plannedSpeed, runway: s.pushPlan.runway, flightTime: s.pushPlan.flightTime, miss: s.pushPlan.miss } : undefined, flight: s.flight ? { ...s.flight } : undefined, sortie: s.sortie ? { ...s.sortie } : undefined, id: s.id, name: s.name, hull: s.hull, x: s.x, y: s.y, vx: s.vx, vy: s.vy, heading: s.angle, capabilities: { ...s.cap, shieldMax: s.cap.shieldMax.slice(), shieldRegen: s.cap.shieldRegen.slice() }, power: { ...s.power }, shields: s.shields.slice(), mission: { ...s.currentMission, point: s.currentMission.point ? { ...s.currentMission.point } : undefined }, activeBy: { ...s.activeBy }, trace: s.trace, navigation: { ...s.navigation }, doctrine: s.doctrine }; }
+/** Orders and observations must agree about which reports an actor can use. */
+function contactsForActor(w, a) {
+    if (a.observe === 'fleet')
+        return Array.from(w.contacts[a.team].values());
+    const byId = new Map();
+    for (const s of w.ships) {
+        if (s.neutral || s.team !== a.team || !(0, ships_1.inScope)(a, s))
+            continue;
+        for (const c of contactsForShip(w, s)) {
+            const old = byId.get(c.id);
+            if (!old || c.seen > old.seen || (c.seen === old.seen && c.quality > old.quality))
+                byId.set(c.id, c);
+        }
+    }
+    return Array.from(byId.values());
+}
 function observe(w, actorId, since = 0) {
     const a = w.actors.find(a => a.id === actorId);
     if (!a || !(0, ships_1.ownsDescendant)(w, a))
         throw Error('Actor unavailable');
     const ships = w.ships.filter(s => s.team === a.team && !s.neutral && (a.observe === 'fleet' || (0, ships_1.inScope)(a, s)));
-    let contacts;
-    if (a.observe === 'fleet')
-        contacts = Array.from(w.contacts[a.team].values());
-    else {
-        const byId = new Map();
-        for (const s of ships)
-            for (const c of contactsForShip(w, s))
-                byId.set(c.id, c);
-        contacts = Array.from(byId.values());
-    }
+    const contacts = contactsForActor(w, a);
     const allowed = new Set(ships.map(s => s.id));
     return { bounds: w.bounds ? { ...w.bounds, center: { ...w.bounds.center } } : undefined, siege: w.siege ? { ...w.siege } : undefined, visibility: w.visibility || 'sensors', chart: w.chart ? JSON.parse(JSON.stringify(w.chart)) : undefined, version: 1, tick: w.tick, time: w.time, actor: a.id, permissions: { scope: a.scope === 'all' ? 'all' : a.scope.slice(), channels: a.channels.slice(), priority: a.priority, canDelegate: a.canDelegate, canInstallCode: Boolean(a.canInstallCode), expires: a.expires, observation: a.observe, parent: a.parent }, ships: ships.map(ownView), contacts: contacts.map(c => ({ ...c, snapshot: undefined, confidence: c.confidence * (0, math_1.clamp)(1 - (w.time - c.seen) / content_1.CONTACT_TTL, 0, 1) })), terrain: w.terrain.map(t => ({ ...t })), objective: w.objective ? { ...w.objective, point: { ...w.objective.point }, progress: [...w.objective.progress] } : undefined, events: w.events.filter(e => e.seq > since && e.team === a.team && (a.observe === 'fleet' || e.ship && allowed.has(e.ship))).slice(-60).map(e => ({ ...e })), summary: { controlled: ships.filter(s => (0, ships_1.inScope)(a, s)).length, visibleContacts: contacts.length }, cursor: w.eventSeq };
 }
@@ -5169,6 +5178,7 @@ exports.createActor = createActor;
 exports.revokeActor = revokeActor;
 exports.winningIntent = winningIntent;
 exports.issue = issue;
+const observation_1 = require("./observation");
 const abilities_1 = require("./abilities");
 const asteroids_1 = require("./asteroids");
 const commands_1 = require("./commands");
@@ -5257,7 +5267,7 @@ function issue(w, actorId, raw, record = true) {
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
-        const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => (0, ships_1.inScope)(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
+        const contacts = (0, observation_1.contactsForActor)(w, a);
         if (raw.mission?.kind === 'ram' && !contacts.some(t => t.id === requestedTarget && !t.neutral && t.team !== a.team && w.time - t.seen < 3))
             return reject('Ram needs a current hostile contact');
         // Terrain is public. Rocks can receive fire orders but confer no movement or observation rights.
@@ -9804,7 +9814,7 @@ class CommandTour {
     }
     get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
     replan() { if (this.active?.passage) {
-        this.passage.brief();
+        this.passage.replan();
         return;
     } if (this.active?.plan)
         this.campaign.brief(this.active.plan);
@@ -12483,6 +12493,8 @@ class Passage {
         this.state = (0, passage_1.freshPassage)();
         this.start = { ...this.state, choice: 'railgun' };
         this.persistent = true;
+        // A redraft is provisional until its first victory. A replay never rewinds a checkpoint.
+        this.redraft = false;
         try {
             this.state = (0, passage_1.restorePassage)(localStorage.getItem(key));
         }
@@ -12502,16 +12514,20 @@ class Passage {
         </div>`);
         (0, dom_1.$)('passage-home').onclick = () => this.app.trials.open();
     }
+    replan() {
+        const s = this.redraft ? (0, passage_1.freshPassage)() : this.state;
+        this.brief(s, this.start.index === s.index ? this.start.choice : undefined);
+    }
     brief(s = this.state, selected) {
         if (s.index === passage_1.legs.length) {
             this.record();
             return;
         }
         const m = passage_1.legs[s.index], opening = s.index === 0;
-        const choice = selected ?? (opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
         const fresh = opening && this.state.index > 0;
         const active = this.app.tour.active;
-        const restarting = active?.passage && !active.world.ended;
+        const restarting = active?.passage && !active.world.ended && this.start.index === s.index;
+        const choice = selected ?? (restarting ? this.start.choice : opening ? 'railgun' : s.index === 2 ? 'torpedo' : 'broadside');
         const draft = { ...s, choice };
         const hull = (0, ships_1.makeShip)((0, passage_1.flagship)(draft), 'preview', 0, 0, 0);
         const primary = hull.parts.filter(p => (0, content_1.isWeapon)(p.kind) && p.primary).length;
@@ -12540,13 +12556,12 @@ class Passage {
                 (0, dom_1.$)('passage-' + c).focus({ preventScroll: true });
                 (0, dom_1.$)('modal').scrollTop = scroll;
             };
-        (0, dom_1.$)('passage-deploy').onclick = () => this.launch({ ...s, choice });
+        (0, dom_1.$)('passage-deploy').onclick = () => this.launch({ ...s, choice }, fresh);
     }
-    launch(start) {
+    launch(start, redraft = false) {
         const { world, lead } = (0, passage_1.sail)(start);
         this.app.panels.close(false);
-        if (this.state.index > 0 && start.index === 0)
-            this.state = (0, passage_1.freshPassage)();
+        this.redraft = redraft;
         this.start = start;
         this.app.tour.active = { world, root: lead.root, review: new action_review_1.ActionReview(world, lead), vault: (0, aftermath_1.vaultPosition)(world), passage: true, start: this.app.tour.state };
         this.app.loadWorld(world, false);
@@ -12554,12 +12569,13 @@ class Passage {
         document.body.classList.remove('clean-view');
         this.app.renderUI(true);
     }
-    restart() { this.launch(this.start); }
+    restart() { this.launch(this.start, this.redraft); }
     finish(world) {
         const a = this.app.tour.active;
-        if (!a?.passage || a.world !== world || world.winner !== 0 || this.start.index !== this.state.index)
+        if (!a?.passage || a.world !== world || world.winner !== 0 || (!this.redraft && this.start.index !== this.state.index))
             return;
         this.state = (0, passage_1.dock)(this.start, world, a.root);
+        this.redraft = false;
         try {
             localStorage.setItem(key, JSON.stringify(this.state));
         }
@@ -12571,9 +12587,9 @@ class Passage {
         const a = this.app.tour.active, r = a?.report;
         if (!a?.passage || !r)
             return;
-        const won = a.world.winner === 0, advanced = this.state.index > this.start.index;
+        const won = a.world.winner === 0, advanced = !this.redraft && this.state.index > this.start.index;
         const gain = won && this.start.index < 2;
-        this.show(this.state, `<section class="fc-brief">
+        this.show(this.redraft ? this.start : this.state, `<section class="fc-brief">
             <div class="eyebrow">${this.mission.title} / ${(0, dom_1.clock)(a.world.time)}</div>
             <h2>${(0, dom_1.esc)(r.headline)}</h2><p class="fc-goal">${(0, dom_1.esc)(r.summary)}</p>
             <div class="fc-hint"><b>${gain ? 'Upgrade unlocked' : 'Captain’s note'}</b>${gain ?
@@ -12582,7 +12598,7 @@ class Passage {
             ${r.moments.map(t => `<div class="fc-event"><time>${(0, dom_1.clock)(t.time)}</time>${(0, dom_1.esc)(t.text)}</div>`).join('')}</section>`, `<button id="passage-retry" class="secondary">Retry same fit</button>
              <button id="passage-next" class="primary">${advanced ? (this.state.index === 3 ? 'Voyage record' : 'Next port') : 'Replan'} →</button>`);
         (0, dom_1.$)('passage-retry').onclick = () => this.restart();
-        (0, dom_1.$)('passage-next').onclick = () => this.brief();
+        (0, dom_1.$)('passage-next').onclick = () => this.replan();
     }
     record() {
         const s = this.state;
@@ -14335,6 +14351,9 @@ const cues = {
     orbit: 'Close in and circle, bow toward contact',
     broadside: 'Turn side-on and hold battery range',
     engage: 'Face the contact and hold range',
+    ram: 'Intercept the marked ship at full thrust. Both hulls risk damage.',
+    escort: 'Screen the marked ship from attackers',
+    push: 'Drive the marked wreck toward the destination',
     hold: 'Brake at the marked position',
     move: 'Fly to the marked position',
     flank: 'Approach from the side'
@@ -14349,7 +14368,7 @@ function drawPausePlan(app) {
     const helm = plans.filter(p => selected.has(p.ship.id) && p.kind !== 'target');
     const label = app.view.pending === 'ram' ? 'Ram · choose hostile' : app.view.pending === 'move' ? 'Choose a waypoint' : app.view.pending === 'escort' ? 'Choose a ship to protect' :
         app.view.pending === 'push' ? (app.pushTarget ? 'Choose a destination' : 'Choose a wreck') : undefined;
-    const p = helm[0], common = p && helm.every(o => o.kind === p.kind);
+    const p = helm[0], common = p && helm.every(o => o.kind === p.kind && (o.kind !== 'retreat' || o.label === p.label));
     const caption = common ? `${p.kind === 'retreat' ? (p.label === 'BREAK AWAY' ? 'Break away' : 'Fall back') : p.kind[0].toUpperCase() + p.kind.slice(1)} · ${helm.length} of ${selected.size} selected` :
         p ? `Mixed orders · ${helm.length} of ${selected.size} selected` :
             plans.length ? `${plans.length} fleet order${plans.length === 1 ? '' : 's'} plotted` : 'Select ships and issue orders before resuming';
@@ -14418,7 +14437,10 @@ function trialConfig(id) {
 }
 function reading(w, id) {
     const s = w.ships.find(s => s.id === 'b1');
-    return { order: courses[id], time: w.time, speed: Math.round(Math.hypot(s.vx, s.vy)),
+    // Compare the visible hull as drawn. A periodic sensor report can lag the impact.
+    const target = w.visibility === 'open' ? w.ships.find(t => t.id === 'r1' && t.parts.length) : undefined;
+    const angle = target ? Math.round(Math.acos(Math.cos(s.angle - Math.atan2(target.y - s.y, target.x - s.x))) * 180 / Math.PI) : undefined;
+    return { order: courses[id], time: w.time, angle, speed: Math.round(Math.hypot(s.vx, s.vy)),
         shots: s.combat?.shots || 0, integrity: Math.round(s.cap.integrity * 100), collisions: w.metrics.collisions,
         changed: w.commandLog.filter(e => e.actor === 'player').length !== 1 };
 }
@@ -14517,7 +14539,7 @@ class Trials {
             <section>${chart(0)}<div><small>01 &nbsp; / &nbsp; FLEET ORDERS</small><h3>Close the distance</h3>
             <p>Two identical corvettes. Change just the order. Each run pauses at five seconds or first result.</p>
             <div class="trial-actions">${buttons(moves)}</div></div></section>
-            ${!rows.length ? '' : `<div class="trial-reads">${rows.map(r => `<div><b>${r.order}${r.changed ? ' *' : ''}</b>${r.time.toFixed(1)} s · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r => r.changed) ? '<small>* Orders changed during the trial</small>' : ''}</div>`}
+            ${!rows.length ? '' : `<div class="trial-reads">${rows.map(r => `<div><b>${r.order}${r.changed ? ' *' : ''}</b>${r.time.toFixed(1)} s · ${r.speed} m/s${r.angle === undefined ? '' : ' · target ' + r.angle + '° off bow'} · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r => r.changed) ? '<small>* Orders changed during the trial</small>' : ''}</div>`}
             <section>${chart(1)}<div><small>02 &nbsp; / &nbsp; SOLO HELM</small><h3>Take the controls</h3>
             <p>Steer with WASD. The crew fires. Press 1 to burst forward and 2 for a bow volley or a carrier scramble.</p>
             <div class="trial-actions">${buttons(pilots)}</div></div></section>

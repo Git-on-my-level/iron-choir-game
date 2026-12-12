@@ -9,6 +9,7 @@ const duel=()=>createWorld({mode:'duel',seed:42,visibility:'open'});
 function orderRam(w,target,actor='player'){
     return issue(w,actor,{type:'mission',ships:['b1'],mission:{kind:'ram',target}});
 }
+const {observe}=require('../dist/modules/core/observation');
 const measurements={};
 
 test('Ram requires a fresh hostile report before replacing movement',()=>{
@@ -23,6 +24,26 @@ test('Ram requires a fresh hostile report before replacing movement',()=>{
     assert.equal(w.commandLog.length,1);
 });
 
+test('Scoped orders follow a friendly radio report and lose it beyond transmitter range',()=>{
+    const fleet=count=>[{blueprint:blueprint('cormorant'),count}];
+    const w=createWorld({mode:'custom',seed:42,blue:fleet(2),red:fleet(1),visibility:'sensors'});
+    const [ship,ally]=w.ships,report=w.contacts[0].get('r1');
+    assert(report && ship.cap.comms>100 && ally.cap.comms>100);
+    createActor(w,'player',{id:'wing',name:'Wing',scope:[ship.id],observe:'scope',channels:['movement','targeting'],
+        priority:50,expires:60,enabled:true,kind:'external',canDelegate:false});
+    w.localContacts.set(ship.id,[]);
+    w.localContacts.set(ally.id,[report]);
+    const target=()=>issue(w,'wing',{type:'target',ships:[ship.id],target:'r1'});
+    for(const linked of [false,true,false]){
+        ally.x=ship.x+(linked?80:ship.cap.comms+500);
+        ally.y=ship.y;
+        w.contactCache.clear();
+        assert.equal(observe(w,'wing').contacts.some(c=>c.id==='r1'),linked);
+        assert.equal(orderRam(w,'r1','wing').ok,linked);
+        assert.equal(target().ok,linked);
+    }
+});
+
 test('Movement locks to the chosen report while fire and power retain separate owners',()=>{
     const fleet=count=>[{blueprint:blueprint('cormorant'),count}];
     const w=createWorld({mode:'custom',seed:42,blue:fleet(1),red:fleet(2),visibility:'open'}),s=w.ships[0];
@@ -33,7 +54,9 @@ test('Movement locks to the chosen report while fire and power retain separate o
     assert(!orderRam(w,'r2','targeting').ok);
     const reports=w.localContacts.get(s.id);
     w.localContacts.set(s.id,reports.filter(c=>c.id!=='r2'));
-    assert(!orderRam(w,'r2','movement').ok);
+    // In open play everyone still gets the published report.
+    assert(observe(w,'movement').contacts.some(c=>c.id==='r2'));
+    assert(orderRam(w,'r2','movement').ok);
     w.localContacts.set(s.id,reports);
     assert(issue(w,'targeting',{type:'target',ships:[s.id],target:'r1'}).ok);
     assert(issue(w,'player',{type:'power',ships:[s.id],power:{engines:.5,weapons:.25,shields:.25}}).ok);

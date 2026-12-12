@@ -6,6 +6,7 @@ exports.createActor = createActor;
 exports.revokeActor = revokeActor;
 exports.winningIntent = winningIntent;
 exports.issue = issue;
+const observation_1 = require("./observation");
 const abilities_1 = require("./abilities");
 const asteroids_1 = require("./asteroids");
 const commands_1 = require("./commands");
@@ -94,7 +95,7 @@ function issue(w, actorId, raw, record = true) {
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
-        const contacts = a.observe === 'fleet' ? Array.from(w.contacts[a.team].values()) : w.ships.filter(s => (0, ships_1.inScope)(a, s)).flatMap(s => w.localContacts.get(s.id) || []);
+        const contacts = (0, observation_1.contactsForActor)(w, a);
         if (raw.mission?.kind === 'ram' && !contacts.some(t => t.id === requestedTarget && !t.neutral && t.team !== a.team && w.time - t.seen < 3))
             return reject('Ram needs a current hostile contact');
         // Terrain is public. Rocks can receive fire orders but confer no movement or observation rights.

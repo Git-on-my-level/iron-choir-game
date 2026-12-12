@@ -20,6 +20,9 @@ const cues:Partial<Record<Mission['kind']|'target',string>>={
     orbit:'Close in and circle, bow toward contact',
     broadside:'Turn side-on and hold battery range',
     engage:'Face the contact and hold range',
+    ram:'Intercept the marked ship at full thrust. Both hulls risk damage.',
+    escort:'Screen the marked ship from attackers',
+    push:'Drive the marked wreck toward the destination',
     hold:'Brake at the marked position',
     move:'Fly to the marked position',
     flank:'Approach from the side'
@@ -33,7 +36,7 @@ export function drawPausePlan(app:GameApp) {
     const helm=plans.filter(p=>selected.has(p.ship.id) && p.kind!=='target');
     const label=app.view.pending==='ram'?'Ram · choose hostile':app.view.pending==='move'?'Choose a waypoint':app.view.pending==='escort'?'Choose a ship to protect':
         app.view.pending==='push'?(app.pushTarget?'Choose a destination':'Choose a wreck'):undefined;
-    const p=helm[0], common=p&&helm.every(o=>o.kind===p.kind);
+    const p=helm[0], common=p&&helm.every(o=>o.kind===p.kind&&(o.kind!=='retreat'||o.label===p.label));
     const caption=common?`${p.kind==='retreat'?(p.label==='BREAK AWAY'?'Break away':'Fall back'):p.kind[0].toUpperCase()+p.kind.slice(1)} · ${helm.length} of ${selected.size} selected`:
         p?`Mixed orders · ${helm.length} of ${selected.size} selected`:
         plans.length?`${plans.length} fleet order${plans.length===1?'':'s'} plotted`:'Select ships and issue orders before resuming';

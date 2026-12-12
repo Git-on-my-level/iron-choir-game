@@ -33,6 +33,7 @@ def run(page, errors):
     shot("01-deck")
     click("[data-trial=ram]")
     assert js("ironChoir.world.commandLog.at(-1).order.mission.kind==='ram'")
+    assert "Intercept the marked ship" in find("#pause-detail").inner_text()
     shot("02-ram")
     click("#break-away")
     assert find("#break-away").get_attribute("aria-pressed")=="true"
@@ -71,6 +72,7 @@ def run(page, errors):
     assert not find("[data-order=orbit]").is_visible()
     click("#btn-trials")
     assert find(".trial-reads b").count()==2
+    assert "° off bow" in find(".trial-reads").inner_text()
     click("[data-trial=fighter]")
     for name in ("fighter", "heavy", "carrier"):
         if name != "fighter":
@@ -78,6 +80,8 @@ def run(page, errors):
         assert js("!!ironChoir.app.view.hero")
         assert find("#helm-skill-2").get_attribute("data-state")=="ready"
         assert find("#helm-skill-2").get_attribute("data-skill")==("scramble" if name=="carrier" else "salvo")
+        assert js("""() => document.querySelector('#helm-actions').getBoundingClientRect().bottom <
+            document.querySelector('.view-controls').getBoundingClientRect().top""")
         shot("04-"+name)
         press("c")
         assert find("#helm-classic").get_attribute("aria-pressed")=="true"
@@ -132,6 +136,32 @@ def run(page, errors):
             assert find("#passage-broadside").is_visible()
     shot("07-record")
     assert find("#passage-new").is_visible()
+    checkpoint=js("localStorage.getItem('iron-choir.passage.v1')")
+    click("#passage-new")
+    click("#passage-beam")
+    click("#passage-deploy")
+    click("#restart")
+    press("b")
+    assert find("#passage-beam").get_attribute("aria-pressed")=="true"
+    click("#passage-deploy")
+    assert js("ironChoir.app.tour.passage.start.choice==='beam'")
+    assert js("ironChoir.app.tour.passage.state.index===3")
+    assert js("localStorage.getItem('iron-choir.passage.v1')")==checkpoint
+    click("#btn-trials")
+    click("#trial-passage")
+    assert find("#passage-new").is_visible() and "PASSAGE COMPLETE" in find(".passage").inner_text()
+    click("#passage-new")
+    click("#passage-beam")
+    click("#passage-deploy")
+    js("ironChoir.step(3600)")
+    advance(64)
+    assert js("JSON.parse(localStorage.getItem('iron-choir.passage.v1')).choices.join(',')==='beam'")
+    click("#see-debrief")
+    click("#passage-retry")
+    assert js("ironChoir.app.tour.passage.state.index===1")
+    click("#btn-trials")
+    click("#trial-passage")
+    assert find("#passage-broadside").is_visible()
     assert js("""() => ['iron-choir.first-command.v1','iron-choir.blackwake.v1'].map(k=>localStorage.getItem(k))""")==old
     click("#passage-home")
     click("#trial-notes")

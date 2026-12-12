@@ -47,7 +47,7 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
 #helm-drift {background:#7cebf5; box-shadow:0 0 4px #000}
 #helm-drift::after {content:''; position:absolute; right:0; top:-3px; width:6px; height:6px; transform:rotate(45deg); border:1px solid #90f9ff; background:#0c2c38}
 #helm-actions {
-    position:absolute; left:50%; bottom:144px; transform:translateX(-50%); z-index:3;
+    position:absolute; left:50%; bottom:170px; transform:translateX(-50%); z-index:3;
     display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(434px,calc(100% - 28px));
 }
 #helm-actions button {
@@ -74,15 +74,16 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     border:1px solid #34505d; border-radius:4px; font:12px var(--mono);
 }
 #helm-feedback.failed {color:#ffb598}
-body.piloting #storm-warning {bottom:248px}
+body.piloting #storm-warning {bottom:276px}
 body.piloting :is(.event-feed,.selection-strip) {display:none!important}
 @media (max-width:970px) {
     body.piloting .minimap {display:none}
+    body.piloting #helm-actions {bottom:182px}
 }
 @media (max-height:670px) {
-    #helm-actions {bottom:123px}
+    #helm-actions {bottom:164px}
     #helm-actions button {padding:6px}
-    body.piloting #storm-warning {bottom:204px}
+    body.piloting #storm-warning {bottom:255px}
 }
 @media (max-width:480px) {
     #helm-actions button {gap:5px; padding:7px}

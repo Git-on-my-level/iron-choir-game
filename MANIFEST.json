@@ -2,8 +2,8 @@
   "version": "0.18.0-preview.1",
   "build": {
     "version": "0.18.0-preview.1",
-    "sourceHash": "c944959e73964d576699e71e542f9227e5e2fb7732d9cef9dcd7f290a1b90a39",
-    "artifactHash": "b0586677f4d733c58450017c0a0d0adbb8070c1a04742431b0fd50695e39c6c2"
+    "sourceHash": "59341d027084cd2586296c499d0b18f336ea36d646a0f61eb020b04cf822980e",
+    "artifactHash": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -13,8 +13,8 @@
       "mode": "0o755"
     },
     ".github/workflows/check.yml": {
-      "bytes": 2484,
-      "sha256": "97908878d6f5890abce43a5d0a7f556bc36c54526945ce56e56a50ec048e76fa",
+      "bytes": 2589,
+      "sha256": "a65e489f2e127475b8eac5bb4fbe4878d40b962214529463eafe3388925b65bf",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -38,8 +38,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 958915,
-      "sha256": "b0586677f4d733c58450017c0a0d0adbb8070c1a04742431b0fd50695e39c6c2",
+      "bytes": 960396,
+      "sha256": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703",
       "mode": "0o644"
     },
     "README.md": {
@@ -118,13 +118,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 891972,
-      "sha256": "f0c1cbcd9b062c233ed8995f8fd266c5cd7a1c807f3a85d84918f51c44421a91",
+      "bytes": 893406,
+      "sha256": "6c8a033250cb08b64f5dcd62eea40bd93a192cdff8c3ddb4c2ca7c5c87687a52",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 205,
-      "sha256": "48e10d310b0acff6562dbe85e3cb3ecd6ff5f57dc2017dcc71305c9431d94307",
+      "sha256": "c8fc9eaa2a85df9da4ce9ecba9023b5592140ea7b6e47a72c3616c50774b5bf1",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -138,8 +138,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 958915,
-      "sha256": "b0586677f4d733c58450017c0a0d0adbb8070c1a04742431b0fd50695e39c6c2",
+      "bytes": 960396,
+      "sha256": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -298,8 +298,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/observation.js": {
-      "bytes": 14140,
-      "sha256": "93cbfc480709018d411cf9d3633c31dff9ef5e999b5874a05833d9973a063cd3",
+      "bytes": 14541,
+      "sha256": "774f4d783782ae4d65cc6b270afadaf1827dc1078a70a365a73ca0dc27cfc379",
       "mode": "0o644"
     },
     "dist/modules/core/operation-packs.js": {
@@ -318,8 +318,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/permissions.js": {
-      "bytes": 10634,
-      "sha256": "204f21948d29dc83d83e49b1504ccc30cc64dbf7bb5b11779d2054860e8eefd4",
+      "bytes": 10564,
+      "sha256": "b3a511f2d70bb7b8dae58f81dd48b23719d6c8f2d934ccd5a6a3dd7e0d18db01",
       "mode": "0o644"
     },
     "dist/modules/core/power-allocation.js": {
@@ -433,8 +433,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/command-tour.js": {
-      "bytes": 16694,
-      "sha256": "23b007065ffd286aca3038c79725a416d2c593c7e4f427d3ae6e9984b4586717",
+      "bytes": 16695,
+      "sha256": "4e4707ecb84b1787be23d63910f613a2447a38d16ddb11051c712924b1e9ab05",
       "mode": "0o644"
     },
     "dist/modules/web/contact-model.js": {
@@ -478,8 +478,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/passage.js": {
-      "bytes": 11159,
-      "sha256": "e1d9d1fa52c48873867d7f3ea71defd94c3b7f5df5d529bd02f649e6d79a491e",
+      "bytes": 11589,
+      "sha256": "4a8f1487c01c88a8f91ce53bcddcce29dd9e8d3325fb20a16e955441d49c8481",
       "mode": "0o644"
     },
     "dist/modules/web/pilot.js": {
@@ -493,13 +493,13 @@
       "mode": "0o644"
     },
     "dist/modules/web/tactical-hud.js": {
-      "bytes": 5239,
-      "sha256": "1f21971d8cb40bf9b167d6293d0e76931e98c639e5643507ddca5ff01985f4e3",
+      "bytes": 5478,
+      "sha256": "4a11042fe9a41ef717552211ad23fd92a8ba92919ecb17e559fb1b37731f7a1a",
       "mode": "0o644"
     },
     "dist/modules/web/trials.js": {
-      "bytes": 10770,
-      "sha256": "3e15e10e2da69fc96cc745112d1a8800a76003415044c1864a34f720bd78b863",
+      "bytes": 11203,
+      "sha256": "adb0d0b12c0c597202926c5f1f1af93506d9345dedfafdb2cab3052079498748",
       "mode": "0o644"
     },
     "docs/ALIEN_FLEETS_V0_6.md": {
@@ -1369,12 +1369,12 @@
     },
     "docs/playtests/2026-12-11-v018-command-deck.json": {
       "bytes": 2808,
-      "sha256": "1dacb59c5ec56105966bd7f5df4bdc6e600daaf0d5420994523065155badb249",
+      "sha256": "aa11274d60ba805157dc7e1552c9df4633f4cded013f0ff0bd157f4d8edc4d22",
       "mode": "0o644"
     },
     "docs/playtests/2026-12-11-v018-passage.json": {
       "bytes": 5415,
-      "sha256": "9dcb00ffae9a843d60b32698452200fecd32ee12140c63f841d77099b98f39e3",
+      "sha256": "05c3adb83cb5fcc00e5cb00b82cbc08fddde5e766308e37bbf98372b465b6c19",
       "mode": "0o644"
     },
     "docs/project-history/CONVERSATIONS.md": {
@@ -1758,8 +1758,8 @@
       "mode": "0o644"
     },
     "src/core/observation.ts": {
-      "bytes": 12542,
-      "sha256": "c3c507f8581d3c1679e35d3c245f095a3b2a08f01dd239a70829266a3898367f",
+      "bytes": 12846,
+      "sha256": "31af9bb6db23af8930cdffe02658a0f4fa3b3110ffb79a5d75d66522833c978c",
       "mode": "0o644"
     },
     "src/core/operation-packs.ts": {
@@ -1778,8 +1778,8 @@
       "mode": "0o644"
     },
     "src/core/permissions.ts": {
-      "bytes": 10315,
-      "sha256": "ea0903578d72c6e8152049b77dbdaca5869d5869e7cc477962f4761670c7244a",
+      "bytes": 10238,
+      "sha256": "8cca9f6e403fc62ba3b0c446cd42cb0bc9889a1489a0c9a47a0ee7d1452c9ec2",
       "mode": "0o644"
     },
     "src/core/power-allocation.ts": {
@@ -1898,8 +1898,8 @@
       "mode": "0o644"
     },
     "src/web/command-tour.ts": {
-      "bytes": 15048,
-      "sha256": "ccd78e4ff183c6386360cf2a3fc4c352572648e439f55459669a2fb4daa7617d",
+      "bytes": 15049,
+      "sha256": "8225f901b164481e5a6403bb38bec4ddf9bc809f45bf216ca6eb498a8509f834",
       "mode": "0o644"
     },
     "src/web/contact-model.ts": {
@@ -1948,13 +1948,13 @@
       "mode": "0o644"
     },
     "src/web/passage.ts": {
-      "bytes": 10235,
-      "sha256": "9334b36c6bf9b29ad3e5919e68ba062cf565ac59ef5d23b12bf34a7b314ffb63",
+      "bytes": 10644,
+      "sha256": "ca70dde4b5226dac99561e156f36ab070d5a51f865429af293898b1c2149145d",
       "mode": "0o644"
     },
     "src/web/pilot.css": {
-      "bytes": 5547,
-      "sha256": "be6720d868a626a93352f36cfe71a8ba1e0a71f62551810c6573cee2d4ab211f",
+      "bytes": 5594,
+      "sha256": "49e2358944f209c631a926b14f4c09f5282563a24277e9ffd7e271f0dc40f56c",
       "mode": "0o644"
     },
     "src/web/pilot.ts": {
@@ -1973,8 +1973,8 @@
       "mode": "0o644"
     },
     "src/web/tactical-hud.ts": {
-      "bytes": 4652,
-      "sha256": "dcc9d3be45fb4a2135af55be481fe8bbcb2c03173bfd0d9f3709e021116058e2",
+      "bytes": 4880,
+      "sha256": "163ed8be3d07ec2937054a0eb9682c4a9f5f1235a5cc9ce7260b5c8b93a54273",
       "mode": "0o644"
     },
     "src/web/trials.css": {
@@ -1983,8 +1983,8 @@
       "mode": "0o644"
     },
     "src/web/trials.ts": {
-      "bytes": 10345,
-      "sha256": "0da23785e18062e4c99a33118bcdfc0e677b4c4c52b84ac2e78a29951abd8670",
+      "bytes": 10750,
+      "sha256": "7a98a6a5aa968cb18127335ed5958944ffc4700b35ff1493566c456a6587e65e",
       "mode": "0o644"
     },
     "test-results/README.md": {
@@ -2603,8 +2603,8 @@
       "mode": "0o644"
     },
     "tests/command_deck_browser.py": {
-      "bytes": 6628,
-      "sha256": "fd40391f50da0bd6d4d7ffddfeb659179766747e5870b6730b02fbd9928fb5b7",
+      "bytes": 8041,
+      "sha256": "ce5c1b3204bab19f07b0e46fed954c8a9bee8ac35401d1019c6417272cdfe6f1",
       "mode": "0o644"
     },
     "tests/contracts.cjs": {
@@ -2728,8 +2728,8 @@
       "mode": "0o644"
     },
     "tests/ram-command.cjs": {
-      "bytes": 4491,
-      "sha256": "b36893418ae6ca9499dde13a5049c994a3693796f8903b99181420d1b9c3f669",
+      "bytes": 5766,
+      "sha256": "b301099bce286041c0898db796a88790f631aefaa92e9306e81f3f97182115bd",
       "mode": "0o644"
     },
     "tests/render-probes.js": {

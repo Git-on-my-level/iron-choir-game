@@ -61,7 +61,7 @@ class CommandTour {
     }
     get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
     replan() { if (this.active?.passage) {
-        this.passage.brief();
+        this.passage.replan();
         return;
     } if (this.active?.plan)
         this.campaign.brief(this.active.plan);

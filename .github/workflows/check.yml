@@ -25,10 +25,13 @@ jobs:
       - name: Command Deck trials, helm and Passage checkpoints
         run: python tests/command_deck_browser.py
       - name: Exercise tour controls and capture playtest screens
+        if: success() || failure()
         run: python tests/first_command_browser.py
       - name: Exercise ship comparisons, asteroid fire and the outer storm
+        if: success() || failure()
         run: python tests/drift_browser.py
       - run: npm run check
+        if: success() || failure()
       - name: Audit the complete tour and source-only reproduction
         run: |
           node scripts/first-command-study.cjs > test-results/first-command-study.json
