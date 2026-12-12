@@ -70,6 +70,22 @@ test('A paired bow gun follows the next battery, bow shields sleep without emitt
     assert.equal(activePairs(fit('pilot',[flak],card('halo'))[0]).length,1);
     for(const id of ['citadel','double','keel','skiff'])assert.equal(pilotLoadout(fit('pilot',[tern],card(id))[0])[0].id,'reverse');
 });
+test('Flight control opens more berths on existing decks. Launch rails shorten the cycle without minting reserves',()=>{
+    const v=starters.find(x=>x.id==='votive').fleet[0];
+    const a=upgrade(v,'deck'),b=upgrade(upgrade(a,'deck'),'dynamo');
+    const s=systems(b);
+    assert.equal(s.active,6);assert.equal(s.reserve,12);assert.equal(s.launchCycle,8);
+    assert.equal(systems(grade('dynamo','deck')).launchCycle,8);
+    function grade(first,second){return upgrade(upgrade(v,first),second);}
+    assert(systems(a).draw>systems(v).draw);assert.equal(systems(a).active,5);
+    assert(!nextUpgrade(tern,'deck'));assert(!nextUpgrade(b,'deck'));
+    const refit=previewFit('pilot',[b],card('repair'));
+    assert(refit.removed.includes('Flight control and launch rails idle'));
+    assert.equal(activePairs(refit.ship).length,0);
+    const back=fit('pilot',[refit.ship],card('bombers'))[0];
+    assert.equal(systems(back).active,5);assert.equal(systems(back).reserve,8);
+    assert.equal(activePairs(back)[0].part,'catapult');
+});
 test('Each starter and recruit fits supported ranks without deleting equipment or mutating its base recipe',()=>{
     const all=starters.flatMap(s=>s.fleet).concat(upgrades.flatMap(u=>u.recruit??[]));
     for(const base of all){
@@ -147,7 +163,7 @@ test('A paid upgrade uses only the jobs left at this wreck, respects repair spen
         const {run,act,win,launch}=trip('watch');
         win();
         const stock=workshop(run());
-        act({type:'draft',id:action==='skip'?'scrap':offers(run())[0].id});
+        act({type:'draft',id:action==='skip'?'scrap':offers(run()).find(e=>!e.recruit).id});
         if(action==='skip'){assert(!workshop(run()).length);continue;}
         assert(workshop(run()).length);
         const chosen=workshop(run())[0];
@@ -159,6 +175,47 @@ test('A paid upgrade uses only the jobs left at this wreck, respects repair spen
             assert.equal(run().scrap,0);
             assert.equal(workshop(run()).length+spares(run()).length,0);
         } else assert.throws(()=>act({type:'buy',id:chosen.id}));
+    }
+});
+test('Promoting a living hull hides incompatible stock and allows redrawing the remaining upgrades',()=>{
+    const {hasSecondPick,redraw}=require('../dist/modules/core/voyage');
+    const {run,win,act,profile}=trip('watch',0);
+    win();act({type:'draft',id:'mod-caliber-1'});act({type:'buy',id:'gnath'});
+    for(let i=0;i<2;i++){
+        win();
+        const crew=offers(run()).find(u=>u.recruit);
+        if(crew)act({type:'draft',id:crew.id});else act({type:'draft',id:'scrap'});
+    }
+    win();act({type:'lead',index:3});
+    const g=run();
+    assert.equal(g.fleet[0].name,'Thorn');
+    const full={...g,fleet:[...g.fleet,...starters[4].fleet].slice(0,6)};
+    assert.equal(offers(full).length,0);
+    assert.deepEqual(redraw(full),{allowed:true,label:'Redraw upgrades'});
+    assert(draft(full).includes('Redraw upgrades'));
+    const depleted={...full,phase:'route',spares:['choir','glass'],workshop:[]};
+    assert.equal(hasSecondPick(depleted),false);
+    const stock=workshop(g).map(u=>u.id);
+    act({type:'reroll'});assert.notDeepEqual(workshop(run()).map(u=>u.id),stock);
+    assert.deepEqual(parseProfile(JSON.stringify(profile())),profile());
+});
+test('A recruit and an upgrade cost one scrap together in either order. Other refits stay full price',()=>{
+    for(const crewFirst of [false,true]){
+        const {run,win,act,profile}=trip('watch');
+        win();
+        const crew=offers(run()).find(x=>x.recruit),other=offers(run()).find(x=>!x.recruit);
+        const job=workshop(run())[0];
+        assert(draft(run()).includes('1 scrap total'));
+        act({type:'draft',id:crewFirst?crew.id:job.id});
+        act({type:'repair',index:0});
+        assert.equal(run().scrap,1);
+        assert.throws(()=>act({type:'buy',id:other.id}));
+        assert(yard(run(),crewFirst?'upgrade':'refit').includes(' · 1 scrap'));
+        act({type:'buy',id:crewFirst?job.id:crew.id});
+        assert.equal(run().scrap,0);assert.equal(run().fleet.length,4);
+        assert.equal(run().fleet[0].mods[0],job.mod);
+        assert.throws(()=>act({type:'buy',id:other.id}));
+        assert.deepEqual(parseProfile(JSON.stringify(profile())),profile());
     }
 });
 test('Admiral can grow two different flagships at the same rank, lose one, and reload the log',()=>{

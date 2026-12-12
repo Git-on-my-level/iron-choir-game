@@ -122,7 +122,9 @@ const improvements = {
     mender: { group: 'tech', name: 'Repair bay', summary: 'Extra repairs and fresh stock',
         detail: 'Mend damaged parts during battle. The bay needs power, runs out of stock and cannot rebuild a lost part.' },
     dynamo: { group: 'drive', name: 'Dynamo', summary: 'More power for hungry systems',
-        detail: 'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.' }
+        detail: 'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.' },
+    deck: { group: 'wing', name: 'Flight control', summary: 'One more craft in flight per deck',
+        detail: 'Coordinate a larger attack at once. The decks need more power and still carry the same number of craft.' }
 };
 exports.enhancements = hull_mods_1.modKinds.flatMap(mod => ['I', 'II'].map((label, i) => ({
     ...improvements[mod], id: 'mod-' + mod + '-' + (i + 1), mod, name: improvements[mod].name + ' ' + label, rare: false
@@ -132,7 +134,9 @@ exports.modName = modName;
 function nextUpgrade(b, mod) {
     if (content_1.HULLS[b.hull].station || (mod === 'field' && b.defense !== 'shield'))
         return;
-    if (content_1.HULLS[b.hull].anatomy && (mod === 'mender' || mod === 'screen' || mod === 'field'))
+    if (mod === 'deck' && b.utility !== 'carrier')
+        return;
+    if (content_1.HULLS[b.hull].anatomy && (mod === 'mender' || mod === 'screen' || mod === 'field' || mod === 'deck'))
         return;
     const rank = (0, hull_mods_1.rankOf)(b, mod);
     if (rank < hull_mods_1.maxRank)
@@ -249,6 +253,13 @@ function previewFit(mode, fleet, pick) {
     if ((old.utility === 'carrier') !== (ship.utility === 'carrier')) {
         const carrier = ship.utility === 'carrier';
         swap(carrier ? 'Full main bank' : 'Deck beams', carrier ? 'Deck beams' : 'Full main bank');
+        if ((0, hull_mods_1.rankOf)(old, 'deck')) {
+            const gear = (0, hull_mods_1.rankOf)(old, 'dynamo') ? 'Flight control and launch rails' : 'Flight control';
+            if (carrier)
+                added.push(gear + ' active');
+            else
+                removed.push(gear + ' idle');
+        }
     }
     if (mode === 'pilot') {
         const before = (0, abilities_1.pilotLoadout)(old), after = (0, abilities_1.pilotLoadout)(ship);

@@ -130,6 +130,25 @@ test('Recessed fork guns retain a working pair after both tips are lost, with re
     }
 });
 
+test('The pilot hears back about this volley only after every round lands or expires',()=>{
+    const {startRecorder,volleyResult}=require('../dist/modules/core/flight-recorder');
+    const {volleyLine}=require('../dist/modules/web/pilot');
+    const w=arena('cormorant'),s=w.ships[0],e=w.ships[1];
+    startRecorder(w,[s.root]);
+    e.x=s.x+420;e.y=s.y;e.shields.fill(42);w.terrain=[];
+    const before=e.damageTaken;
+    assert(press(w,'salvo').ok);
+    assert.equal(volleyResult(w,s.root),undefined);
+    for(let i=0;i<60&&w.projectiles.length;i++)moveProjectiles(w);
+    const hit=volleyResult(w,s.root);
+    assert.equal(hit.shots,4);assert.equal(hit.shield,42);assert(hit.hull>0);
+    assert(Math.abs(hit.shield+hit.hull-(e.damageTaken-before))<1e-6);
+    assert(volleyLine(hit).includes('Heavy salvo · 42 shield · '));
+    damagePart(w,e,e.parts.find(p=>p.hp>0),1000,s,'fire');
+    assert.deepEqual(volleyResult(w,s.root),hit);
+    w.visibility='sensors';assert.equal(volleyResult(w,s.root),undefined);
+    assert.equal(volleyLine({...hit,cover:1,shield:0,hull:0}),'Heavy salvo · Hit cover');
+});
 test('Rocket fan divides its finite charge across interceptable rounds and preserves ordinary reload progress',()=>{
     const w=arena('sundog',{weapon:'choir',reactorType:'fusion'}),s=w.ships[0];
     const racks=s.parts.filter(p=>p.kind==='choir');

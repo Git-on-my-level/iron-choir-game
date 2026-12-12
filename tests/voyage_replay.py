@@ -74,7 +74,7 @@ def store_cover(page):
         cover.close()
 
 
-REFERENCES = {'pilot': ('keys-tern-upgrades.json', 1551680385), 'admiral': ('watch-brave.json', 7104)}
+REFERENCES = {'pilot': ('keys-tern-upgrades.json', 42), 'admiral': ('watch-brave.json', 7104)}
 
 
 def winning_trace(directory, mode, reference=False):

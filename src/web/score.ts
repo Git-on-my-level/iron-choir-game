@@ -2,7 +2,7 @@
  * No simulation input, random stream, fetches, timers or autoplay. */
 type Scene = 'title' | 'map' | 'battle' | 'guardian' | 'victory' | 'defeat';
 type Cue = 'hover' | 'select' | 'back' | 'jump' | 'draft' | 'unlock' | 'order' |
-    'burst' | 'salvo' | 'scramble' | 'hit' | 'fire' | 'fracture';
+    'burst' | 'reverse' | 'connect' | 'salvo' | 'scramble' | 'hit' | 'fire' | 'fracture';
 type Colour = 'sine' | 'triangle' | 'choir';
 type Voice = { source: AudioScheduledSourceNode; volume: GainNode; bus: GainNode };
 const hz = (key: number) => 440 * 2 ** ((key - 69) / 12);
@@ -18,7 +18,7 @@ const TIDE = [
 const GATE = [[38,45,51,57,62], [35,42,50,57,63], [31,43,50,58,62], [33,45,51,55,61]];
 const REST: Record<Cue,number> = {
     hover:.115, select:.06, back:.07, jump:.65, draft:.28, unlock:.5, order:.105,
-    burst:.4, salvo:.48, scramble:.42, hit:.19, fire:.145, fracture:.6,
+    burst:.4, reverse:.4, connect:.28, salvo:.48, scramble:.42, hit:.19, fire:.145, fracture:.6,
 };
 
 export class Score {
@@ -234,6 +234,11 @@ export class Score {
                 this.breath(at, 180, 1420, .8, .085, .43);
                 glide(66, 370, .88, .068, 0, .42); glide(148, 39, 1.5, .1, .44); break;
             case 'burst': this.breath(at, 1180, 170, .65, .118); glide(85, 203, .43, .077); break;
+            case 'reverse':
+                glide(203, 56, .26, .096);
+                this.breath(at, 320, 1820, .58, .096, .13);
+                glide(55, 99, .91, .065, .19); break;
+            case 'connect': ring([74,81], .048, .32, .036); glide(126, 60, .24, .062); break;
             case 'salvo': for (let i=0; i<3; i++) glide(285-i*28, 47, .37, .074, i*.088); break;
             case 'scramble': ring([57,64,69,76], .067, .51, .038); this.breath(at, 340, 1700, .45, .055, .18); break;
             case 'hit': this.breath(at, 1580, 280, .26, .09); glide(114, 41, .55, .093); break;

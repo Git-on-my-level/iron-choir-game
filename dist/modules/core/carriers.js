@@ -6,6 +6,8 @@ exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
 exports.flightMode = flightMode;
 exports.sortieHome = sortieHome;
+exports.linkedWing = linkedWing;
+exports.wingReload = wingReload;
 exports.updateCarriers = updateCarriers;
 exports.drainLocalEnergy = drainLocalEnergy;
 exports.carrierLaunchReach = carrierLaunchReach;
@@ -49,6 +51,24 @@ function sortieHome(w, s) {
     if (!s.sortie)
         return;
     return w.ships.find(h => h.root === s.sortie.carrierRoot && h.parts.some(p => p.id === s.sortie.bayId && p.hp > 0 && p.deck));
+}
+/** A deck can coordinate the reloads of its own deployed wing. This never
+ * selects targets or supplies a craft that has lost its own weapons or power. */
+function linkedWing(home, craft) {
+    const plan = home.wingPlan;
+    return plan?.phase === 'attack' && craft.wingAssigned === plan.cycle && !craft.departure &&
+        craft.sortie?.carrierRoot === home.root && craft.team === home.team &&
+        (home.staticParts?.modules || home.parts).some(p => p.id === craft.sortie.bayId && p.deck &&
+            p.hp > 0 && p.connected && p.supplied > .05);
+}
+function wingReload(w, craft) {
+    if (!craft.sortie || !craft.wingAssigned)
+        return 1;
+    const home = w.ships.find(s => w.tick < (s.scrambleUntil ?? 0) && linkedWing(s, craft));
+    if (!home)
+        return 1;
+    const mode = flightMode(w, home);
+    return mode === 'recall' || mode === 'hold' ? 1 : 4;
 }
 /** Clearance is a safety check, not added sensor intelligence: no hidden positions are returned. */
 function clearLaunch(w, mother, p, craft) {
@@ -117,7 +137,7 @@ function updateCarriers(w, dt) {
         }
         // Scramble accelerates actual deck work and permits a defensive launch without a contact.
         // The normal inventory, power, traffic, recall and active-wing checks remain in force.
-        const scrambling = s.scrambleUntil !== undefined && w.tick <= s.scrambleUntil;
+        const scrambling = s.scrambleUntil !== undefined && w.tick < s.scrambleUntil;
         const mode = flightMode(w, s), children = active.filter(a => a.sortie.carrierRoot === s.root && bays.some(b => b.id === a.sortie.bayId));
         const status = { bays: bays.length, stock: 0, active: children.length, available: 0, mode, progress: 0, reason: 'Ready / awaiting observed target' };
         const contacts = (0, observation_1.contactsForShip)(w, s).filter(c => !c.neutral && w.time - c.seen < 2.5 && c.assessment !== 'unarmed' && (0, math_1.dist)(s, (0, fire_control_1.targetSurface)(s, c)) < carrierLaunchReach(s));

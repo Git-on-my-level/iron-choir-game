@@ -13,6 +13,7 @@ exports.disableSubsystem = disableSubsystem;
 exports.cutShip = cutShip;
 exports.exciseTissue = exciseTissue;
 const validation_1 = require("./validation");
+const flight_recorder_1 = require("./flight-recorder");
 const fire_control_1 = require("./fire-control");
 const fleet_support_1 = require("./fleet-support");
 const specialist_behaviors_1 = require("./specialist-behaviors");
@@ -637,6 +638,8 @@ function traceShot(w, p, a, b) {
         p.y = a.y + (b.y - a.y) * terrainHit;
         if (hitRock)
             (0, asteroids_1.strikeRock)(w, hitRock, p.damage, undefined, { x: p.vx, y: p.vy });
+        if (p.salvo && hitRock)
+            (0, flight_recorder_1.volleyHit)(w, p, 'cover', 1);
         w.effects.push({ kind: 'spark', x: p.x, y: p.y, vx: 0, vy: 0, life: .35, maxLife: .35, size: 15, team: p.team });
         return true;
     }
@@ -650,6 +653,8 @@ function traceShot(w, p, a, b) {
         const factor = content_1.WEAPONS[p.kind].shieldFactor;
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
+        if (p.salvo)
+            (0, flight_recorder_1.volleyHit)(w, p, 'shield', absorbed);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
             w.metrics.meleeShieldDamage = (w.metrics.meleeShieldDamage || 0) + absorbed;
             if (source?.combat)
@@ -681,6 +686,7 @@ function traceShot(w, p, a, b) {
         return true;
     }
     if (hit.part) {
+        const taken = s.damageTaken;
         if ((0, math_1.dist)(a, s) < (s.cap.shieldRadius || s.radius) && s.shields.some(v => v > .1))
             w.metrics.underShieldHits = (w.metrics.underShieldHits || 0) + 1;
         let damage = p.damage;
@@ -749,6 +755,8 @@ function traceShot(w, p, a, b) {
                     break;
             }
         }
+        if (p.salvo && !s.neutral)
+            (0, flight_recorder_1.volleyHit)(w, p, 'hull', s.damageTaken - taken);
         w.effects.push({ kind: (0, content_1.isInterceptable)(p.kind) || (p.caliber || 1) > 4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: (0, content_1.isGuided)(p.kind) ? .8 : .32, maxLife: (0, content_1.isGuided)(p.kind) ? .8 : .32, size: ((0, content_1.isInterceptable)(p.kind) ? 45 : 12) * Math.sqrt(p.caliber || 1), team: s.team });
     }
     return true;
@@ -777,10 +785,11 @@ function fireWeapons(w, s) {
     const intruders = contacts.filter(c => !c.neutral && c.assessment !== 'unarmed' && w.time - c.seen < 1 && c.radius < s.radius * .25 && (0, math_1.dist)(s, c) < (s.cap.shieldRadius || s.radius) + 500);
     const candidates = () => rankedContacts ?? (rankedContacts = contacts.map(c => ({ c, score: (0, fire_control_4.targetScore)(s, c, pref?.targetPolicy || s.initial.targetPolicy, heavyBank) }))
         .sort((a, b) => a.score - b.score).map(v => v.c));
+    const reload = (0, carriers_2.wingReload)(w, s);
     for (const part of s.staticParts?.modules || s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - math_1.DT);
+        part.cooldown = Math.max(0, part.cooldown - math_1.DT * (part.primary && part.supplied > .03 ? reload : 1));
         (0, close_defense_1.coolDefense)(part, math_1.DT);
         if (part.defenseCooling) {
             telemetry.coolingMounts++;

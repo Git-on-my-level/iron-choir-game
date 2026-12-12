@@ -331,7 +331,7 @@ const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__f
         approach:args.battery?'Bring the shorter guns in range. Follow the salvo guide and drop strafe on windup. Preserve the original battery and systems.':
             args.skirmish?'Strafe in firing range while keeping the original main battery and deck. Carriers hang back.':'Face the main contact and match part of its drift.',
         yard:{repairBelow:95,priority,reroll:'For refits without a priority card, reroll with at least three scrap. Otherwise take scrap. Mix may buy a second fitting.'},
-        workshop:args.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, paired modules, repair or armor below 80%, then screen on carriers or battery elsewhere. Buy useful remaining refits or recruits while reserving repair funds.':'Refit-only control.',
+        workshop:args.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, pairs, repair below 80%, then flight control or guns. Buy remaining refits while reserving repair funds.':'Refit-only control.',
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,
         wallLimited:runs.length-completed.length,unstarted:seeds.slice(runs.length),battles:sites.length,

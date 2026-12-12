@@ -2,6 +2,8 @@ import type {Vec, World} from '../core/types';
 import {dist, rotate} from '../core/math';
 import {Encounter, guardianIntegrity, patrolDisabled} from '../core/voyage-encounters';
 import {combatPower} from '../core/simulation';
+import {volleyResult} from '../core/flight-recorder';
+import {volleyLine} from './pilot';
 import type {GameApp} from './main';
 import {$} from './dom';
 
@@ -67,6 +69,9 @@ export class Aftermath {
                 app.view.x=lastVault.x; app.view.y=lastVault.y;
             }
         }
+        const pilot=site&&w.ships.find(s=>s.id===app.view.hero);
+        const hit=pilot&&volleyResult(w,pilot.root);
+        $('outcome-volley').textContent=hit&&w.tick-hit.tick<=90&&hit.hull+hit.shield>0?volleyLine(hit):'';
         if(app.view.hero)app.pilot.exit(false);
         app.view.pending=undefined;
         $('outcome-title').textContent=headline;

@@ -1,6 +1,6 @@
 /** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
 import { isGuided, WEAPONS, weaponDelivery } from '../core/content';
-import { activePairs, pairs, rankOf } from '../core/hull-mods';
+import { activePairs, pairs, rankOf, supportsPair } from '../core/hull-mods';
 import type { Blueprint, HullMod } from '../core/types';
 import { modName, nextUpgrade, Upgrade } from '../core/voyage-fits';
 import { diagram, systems } from './voyage-diagrams';
@@ -53,9 +53,12 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
         if(activePairs(b).some(p=>p.part==='shield'))over+=`<path d="M${left+r-11} 27Q${left+r+18} 56 ${left+r-11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
     if(launch){
-        for(const sign of [-1,1])over+=`<g transform="translate(${sign===1?237:214} ${56+sign*25})">
-          <g class="ic-wing"><path d="M-56 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
-          <path d="M-10 -7L13 0L-10 7L-5 0Z" fill="${b.wing==='bomber'?'#ffb671':'#74e0df'}" stroke="#fff1ca"/></g></g>`;
+        for(let i=0;i<Math.min(12,s.active);i++){
+            const col=Math.floor(i/6),rows=Math.min(6,s.active-6*col),t=i%6-(rows-1)/2;
+            over+=`<g transform="translate(${250+col*58-Math.abs(t)*18} ${56+t*16})">
+              <g class="ic-wing"><path d="M-32 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
+              <path d="M-10 -6L12 0L-10 6L-5 0Z" fill="${b.wing==='bomber'?'#ffb671':'#74e0df'}" stroke="#fff1ca"/></g></g>`;
+        }
     } else if(defense) {
         const screen=s.intercepts>0&&(m==='screen'||b.defense!=='shield');
         const end=screen?240:s.shields?left+r:155;
@@ -91,15 +94,17 @@ const metrics:Record<Metric,[string,string,number?,boolean?]>={
     tracking:['Fire control','×',2],power:['Output',' MW'],draw:['Demand',' MW',0,true],speed:['Speed',' m/s'],
     turn:['Turn','°/s',1],reserve:['Reserve craft',''],intercepts:['Defense guns',''],repair:['Repair',' HP/s',1],
     stock:['Repair stock',''],kinetic:['Kinetic taken','×',2,true],energy:['Energy taken','×',2,true],
-    stored:['Storage',' MJ'],penetration:['Pierce',''],splash:['Blast',' m'],shieldHit:['Shield hit','']
+    stored:['Storage',' MJ'],penetration:['Pierce',''],splash:['Blast',' m'],shieldHit:['Shield hit',''],
+    active:['In flight',''],launchCycle:['Deck cycle',' s',1,true]
 };
 const priorities:Record<HullMod,Metric[]>={
     caliber:['damage','range','cycle','draw'],field:['shields','draw','regen'],screen:['intercepts','draw','speed'],
-    plating:['armor','speed','turn'],vector:['speed','turn','draw'],mender:['stock','repair','draw'],dynamo:['power','mass','speed']
+    plating:['armor','speed','turn'],vector:['speed','turn','draw'],mender:['stock','repair','draw'],dynamo:['power','mass','speed'],
+    deck:['active','launchCycle','draw']
 };
 function order(u:Upgrade):Metric[]{
     if(u.mod)return priorities[u.mod];
-    if(u.group==='wing')return ['reserve','guns','speed','mass'];
+    if(u.group==='wing')return ['reserve','active','guns','speed','mass'];
     if(u.group==='battery')return ['shots','splash','range','cycle','damage','shieldHit','guns','penetration'];
     if(u.group==='armor')return ['kinetic','energy','armor','speed','turn'];
     if(u.group==='drive')return ['power','stored','speed','turn','mass'];
@@ -111,7 +116,7 @@ function differences(old:Blueprint,b:Blueprint,u:Upgrade) {
     const keys:Metric[]=u.recruit?['guns','range','speed']:[...order(u)];
     if(u.mod){
         for(const pair of activePairs(b))if(!activePairs(old).includes(pair))
-            keys.unshift(pair.part==='main'?'guns':pair.part==='shield'?'shields':'intercepts');
+            keys.unshift(pair.part==='main'?'guns':pair.part==='shield'?'shields':pair.part==='catapult'?'launchCycle':'intercepts');
         keys.push('draw','speed','armor');
     }
     const changed=[...new Set(keys)].filter(k=>u.recruit||format(k,now[k])!==format(k,before[k]));
@@ -146,8 +151,9 @@ export function combination(b:Blueprint,u:Upgrade){
     const other=pair.a===m?pair.b:pair.a;
     const both=activePairs(b).includes(pair);
     if(both)return `<span class="ic-linkage paired">${esc(pair.label)} online · ${esc(pair.benefit)}</span>`;
-    if(pair.part==='shield'&&b.defense!=='shield')return '';
+    if(!supportsPair(b,pair))return '';
     if(rankOf(b,other))return `<span class="ic-linkage paired">+ ${esc(pair.label)} · ${esc(pair.benefit)}</span>`;
     if(!nextUpgrade(b,other))return '';
-    return `<span class="ic-linkage">Pair with <b>${modName(other)}</b> for ${pair.part==='main'?'an':'a'} <b>${pair.label.toLowerCase()}</b></span>`;
+    const article=pair.part==='main'?'an ':pair.part==='catapult'?'':'a ';
+    return `<span class="ic-linkage">Pair with <b>${modName(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;
 }

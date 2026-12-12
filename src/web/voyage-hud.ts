@@ -45,7 +45,8 @@ function flightLine(s:Ship) {
         p.deck?Math.max(n,p.deck.progress/p.deck.cycle):n,0);
     const state=!reserve?'Empty':f&&!f.available?'No power':
         f?.mode==='hold'||f?.mode==='recall'?'Held':progress>=1?'Ready':'Deck '+Math.floor(progress*100)+'%';
-    return state+' · '+(f?.active??0)+' out · '+reserve+' left';
+    const limit=(s.staticParts?.modules??s.parts).reduce((sum,p)=>sum+(p.hp>0&&p.deck?p.deck.activeLimit:0),0);
+    return state+' · '+(f?.active??0)+'/'+limit+' out · '+reserve+' left';
 }
 
 type Camera={x:number;y:number;zoom:number};
@@ -359,7 +360,8 @@ export class VoyageHud {
         write($('voyage-charge'),organic?Math.round((cap.controlledFraction||0)*100)+'%':max?Math.round(charge)+' MJ':ship.initial.defense==='shield'?'Offline':'None fitted');
         level($('voyage-shield'),organic?cap.controlledFraction||0:max?charge/max:0);
         const status=$('voyage-capability');
-        write(status,flightLine(ship)??(capability(ship)+(cap.armed?' · Auto fire':'')));
+        const wing=flightLine(ship),surging=(ship.scrambleUntil??0)>this.app.world.tick;
+        write(status,wing?wing+(surging?' · 4× reload':''):capability(ship)+(cap.armed?' · Auto fire':''));
         status.title=ship.flight?.reason??'';
         const power=limitedPower(ship);
         $('voyage-power').hidden=!power;
@@ -385,7 +387,7 @@ export class VoyageHud {
             help.innerHTML=(skills??pilotSkills(w,ship)).map(skill=>{
                 const hint=skill.id==='reverse'?'Brake, then back away. Shift cuts the burn.':
                     skill.id==='boost'?'Burst forward. Hold Shift to brake.':
-                    skill.id==='scramble'?'Launch reserves faster. Keep the lane clear.':
+                    skill.id==='scramble'?'Rapid launch and 4× wing reload for 5 s.':
                     isGuided(ship.initial.weapon)?'Press T to mark a target before launch.':
                     skill.name==='Snap lance'?'Aim straight at the hull. No charge time.':
                     skill.spread?'Catch them up close in the spread.':

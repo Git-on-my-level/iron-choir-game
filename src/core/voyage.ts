@@ -2,7 +2,7 @@
  * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
 import { buildEncounter, encounters, finishEncounter, Formation, Mode, Encounter } from './voyage-encounters';
 import { starters, upgrades, enhancements, nextUpgrade, Upgrade, fit, canFit, Starter } from './voyage-fits';
-import { modKinds, pairs } from './hull-mods';
+import { modKinds, pairs, supportsPair } from './hull-mods';
 import { startRecorder, sealIncidents, finalIncidents, INCIDENT_KINDS, CRITICAL_PARTS, Incident } from './flight-recorder';
 import { hash } from './math';
 import { damagePart, event, resolvePower } from './ships';
@@ -90,6 +90,13 @@ export const chartSites=(r:Run,depth=r.depth)=>encounters(r.mode,r.seed,depth,en
 export const encounter=(r:Run)=>chartSites(r)[r.path[r.depth]];
 export const salvage=(e:Encounter)=>e.risk===1?1:e.risk===2?2:3;
 export const spareCost=3;
+// A rescued crew can help the flagship's engineers with a single upgrade.
+// Both orders cost the same. Ordinary refit pairs keep their original price.
+export const crewCost=1;
+export function secondPrice(r:Run,pick:Upgrade):number {
+    const first=r.last?.fitted?.[0]?.pick;
+    return first&&(first.mod&&pick.recruit||first.recruit&&pick.mod)?crewCost:spareCost;
+}
 export const endingAvailable=(r:Run,id:Ending)=>id!=='open'||r.signals.filter(Boolean).length===3;
 const check=(ok:unknown):void=>{if(!ok)throw Error('Invalid voyage record.')};
 const int=(v:number,high:number,low=0)=>Number.isInteger(v)&&v>=low&&v<=high;
@@ -151,17 +158,30 @@ export function workshop(r:Run):Upgrade[] {
     const deck=[...modKinds].sort((a,b)=>rank(a)-rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
-    if(r.depth===1)deck.sort((a,b)=>Number(b==='caliber')-Number(a==='caliber')||Number(b==='field')-Number(a==='field'));
+    if(r.depth===1){
+        const opening:HullMod[]=b.utility==='carrier'?['deck','caliber']:['caliber','field'];
+        deck.sort((a,b)=>Number(opening[0]===b)-Number(opening[0]===a)||Number(opening[1]===b)-Number(opening[1]===a));
+    }
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
-    const ready=(id:HullMod)=>!b.mods?.includes(id)&&pairs.some(p=>(p.part!=='shield'||b.defense==='shield')&&
+    const ready=(id:HullMod)=>!b.mods?.includes(id)&&pairs.some(p=>supportsPair(b,p)&&
         ((p.a===id&&b.mods?.includes(p.b))||(p.b===id&&b.mods?.includes(p.a))));
     deck.sort((a,b)=>Number(ready(b))-Number(ready(a)));
+    // After the first pair of upgrades, make room to buy back power headroom.
+    if((b.mods?.length??0)>=2&&!b.mods?.includes('dynamo'))deck.sort((a,b)=>Number(b==='dynamo')-Number(a==='dynamo'));
     const cards=forHull(deck);
     const start=cards.length>3?(3*r.rerolls)%cards.length:0;
     return [...cards.slice(start),...cards.slice(0,start)].slice(0,3);
 }
 
-export const hasSecondPick=(r:Run)=>r.phase==='route'&&!!(r.spares.length||r.workshop.length);
+export function redraw(r:Run){
+    const next={...r,rerolls:r.rerolls+1},jobs=workshop(r);
+    const upgradesChange=workshop(next).some(u=>!jobs.includes(u));
+    const refits=offers(next);
+    return {allowed:r.phase==='draft'&&r.rerolls<2&&r.scrap>=1&&(refits.length>=2||upgradesChange),
+        label:upgradesChange?(refits.length||offers(r).length?'Redraw both':'Redraw upgrades'):'Redraw refits'};
+}
+
+export const hasSecondPick=(r:Run)=>r.phase==='route'&&!!(spares(r).length||workshop(r).length);
 // The second fitting comes from the same wreck. A change of flagship can
 // make an item fit, but cannot conjure another card or restore a sold berth.
 export function spares(r:Run):Upgrade[] {
@@ -245,7 +265,7 @@ function update(r:Run,a:Order) {
             r.phase='draft';break;
         }
         case 'reroll':
-            check(draft&&r.rerolls<2&&r.scrap>=1&&offers({...r,rerolls:r.rerolls+1}).length>=2);
+            check(redraw(r).allowed);
             r.rerolls++;r.scrap--;break;
         case 'draft':{
             check(draft);
@@ -262,8 +282,9 @@ function update(r:Run,a:Order) {
         case 'buy':{
             check(chart);
             const pick=[...spares(r),...workshop(r)].find(u=>u.id===a.id);
-            if(!pick||r.scrap<spareCost)throw Error('Spare fitting unavailable.');
-            install(r,pick);r.scrap-=spareCost;r.spares=[];r.workshop=[];break;
+            if(!pick||r.scrap<secondPrice(r,pick))throw Error('Spare fitting unavailable.');
+            r.scrap-=secondPrice(r,pick);
+            install(r,pick);r.spares=[];r.workshop=[];break;
         }
         case 'ending':
             check(r.phase==='choice'&&has(endings,a.id)&&endingAvailable(r,a.id));

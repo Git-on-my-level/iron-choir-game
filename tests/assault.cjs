@@ -43,8 +43,16 @@ for(const scramble of [false,true])test(scramble?
  assert.equal(stock(s),before-4);assert.equal(w.metrics.wingSorties,1);
  const wing=w.ships.filter(a=>a.sortie);
  assert(wing.every(c=>c.wingAssigned===s.wingPlan.cycle&&['strike','engage'].includes(wingMission(w,c,s).kind)));
+ // A full deck can still call a surge. Only the linked primary mounts
+ // reload faster, with no change to reserves or target assignments.
+ if(!scramble)assert(issue(w,'player',{type:'ability',ability:'scramble',ships:[s.id]}).ok);
+ const {fireWeapons}=require('../dist/modules/core/simulation');
+ const gun=wing[0].parts.find(p=>p.primary);gun.cooldown=1;
+ fireWeapons(w,wing[0]);near(gun.cooldown,1-4/30);
+ assert.equal(stock(s),before-4);
  assert(issue(w,'player',{type:'flight',flightMode:'recall',ships:[s.id]}).ok);
  launch(w,s,127);
+ fireWeapons(w,wing[0]);near(gun.cooldown,1-5/30);
  assert.equal(s.wingPlan.phase,'recover');
  assert(wing.every(c=>wingMission(w,c,s).kind==='escort'));
 });

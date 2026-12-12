@@ -39,7 +39,7 @@ if(build.sourceHash!==sourceHash())throw Error('Build the current source before 
 const {starters}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
-const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,workshop,spares,spareCost,finished,endingAvailable,patterns,commandSection}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,workshop,spares,secondPrice,finished,endingAvailable,patterns,commandSection}=require('../dist/modules/core/voyage');
 const {step}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
 const {contactsForActor}=require('../dist/modules/core/observation');
@@ -240,9 +240,11 @@ function voyage(seed) {
             }
         }
         const reserve=settings.upgrades&&r.armor.some(h=>h<90)?2:0;
-        if((strategy==='mix'||settings.upgrades)&&r.scrap>=spareCost+reserve){
+        if(strategy==='mix'||settings.upgrades){
             const buy=spares(r).sort((a,b)=>value(b)-value(a))[0];
-            if(buy&&value(buy)>=50){entry.buy=buy.id;act({type:'buy',id:buy.id});}
+            if(buy&&value(buy)>=50&&r.scrap>=secondPrice(r,buy)+(buy.recruit?0:reserve)){
+                entry.buy=buy.id;entry.price=secondPrice(r,buy);act({type:'buy',id:buy.id});
+            }
         }
         if(r.phase==='choice')act({type:'ending',id:endingAvailable(r,'open')?'open':strategy==='safe'?'warn':'sever'});
         entry.scrapAfter=r.scrap;
@@ -269,7 +271,7 @@ const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__f
         captain:settings.direct?'Admiral group focus on marked or nearest contact. Engage, flank after 30s and strike after 60s. Leave two at relays and keep carriers back. Send two ships to a revealed transmitter.':
             'Stock navigation and starting objective orders. Focus the advertised target when observed. Admiral sends the two quickest ships to a revealed transmitter. Pilot uses fitted reverse for a projected collision ahead, fires on aligned armed reports or scrambles a ready deck. No manual steering.',
         yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap. Mix can buy another fitting.',
-        workshop:settings.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, paired modules, repair or armor below 80%, then screen on carriers or battery elsewhere. Buy useful remaining refits or recruits while reserving repair funds.':'Refit-only control.',
+        workshop:settings.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, pairs, repair below 80%, then flight control or guns. Hire survivors before reserving scrap for repairs.':'Refit-only control.',
         timing:'Simulated combat only. Ideal speed estimates exclude menus, pauses and performance limits. Defeats end early. These are proxy runs, not human playtests.'
     },
     totals:{voyages:runs.length,victories,defeats:runs.length-victories,battles:sum(r=>r.sites.length),

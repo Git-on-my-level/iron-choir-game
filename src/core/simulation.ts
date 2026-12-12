@@ -1,4 +1,5 @@
 import {validateScenario} from './validation';
+import {volleyHit} from './flight-recorder';
 import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
 import {specialistMotion} from './specialist-behaviors';
@@ -19,7 +20,7 @@ import {spreadVelocity} from './navigation';
 import {gapRun,weakpointAim} from './assault-navigation';
 import {chartStorm,erodeOutskirts} from './drift';
 import {seedOutskirts,advanceRocks,fractureRocks,strikeRock,firstRockHit,liveRock} from './asteroids';
-import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation} from './carriers';
+import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation,wingReload} from './carriers';
 import {routeWaypoint} from './station-navigation';
 import {strikeRun} from './strike-runs';
 import {mountStats,interceptPoint,targetSurface,chooseTarget,inMountArc,broadsideBearing,guideProjectile,targetScore} from './fire-control';
@@ -514,6 +515,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         p.x = a.x + (b.x - a.x) * terrainHit;
         p.y = a.y + (b.y - a.y) * terrainHit;
         if(hitRock)strikeRock(w,hitRock,p.damage,undefined,{x:p.vx,y:p.vy});
+        if(p.salvo&&hitRock)volleyHit(w,p,'cover',1);
         w.effects.push({ kind: 'spark', x: p.x, y: p.y, vx: 0, vy: 0, life: .35, maxLife: .35, size: 15, team: p.team });
         return true;
     }
@@ -527,6 +529,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         const factor = WEAPONS[p.kind].shieldFactor;
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
+        if(p.salvo)volleyHit(w,p,'shield',absorbed);
         if(weaponDelivery(p.kind)==='contact'){w.metrics.meleeShieldDamage=(w.metrics.meleeShieldDamage||0)+absorbed;if(source?.combat)source.combat.contactShieldDamage=(source.combat.contactShieldDamage||0)+absorbed;}
         s.flash[i] = 1;
         p.damage = Math.max(0, p.damage - absorbed / factor);
@@ -545,6 +548,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         return true;
     }
     if (hit.part) {
+        const taken=s.damageTaken;
         if(dist(a,s)<(s.cap.shieldRadius||s.radius)&&s.shields.some(v=>v>.1))w.metrics.underShieldHits=(w.metrics.underShieldHits||0)+1;
         let damage = p.damage;
         if(WEAPONS[p.kind].drainFactor){const drained=drainLocalEnergy(w,s,hit.part,p.damage*(WEAPONS[p.kind].drainFactor||0));if(source?.combat)source.combat.ionDrain+=drained;if(drained>0)w.effects.push({kind:'ion',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.5,maxLife:.5,size:Math.max(30,(s.cellSize||7)*2),team:s.team});}
@@ -595,6 +599,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
                     break;
             }
         }
+        if(p.salvo&&!s.neutral)volleyHit(w,p,'hull',s.damageTaken-taken);
         w.effects.push({ kind: isInterceptable(p.kind) || (p.caliber||1)>4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: isGuided(p.kind) ? .8 : .32, maxLife: isGuided(p.kind) ? .8 : .32, size: (isInterceptable(p.kind)?45:12)*Math.sqrt(p.caliber||1), team: s.team });
     }
     return true;
@@ -620,10 +625,11 @@ export function fireWeapons(w: World, s: Ship): void {
     const intruders=contacts.filter(c=>!c.neutral&&c.assessment!=='unarmed'&&w.time-c.seen<1&&c.radius<s.radius*.25&&dist(s,c)<(s.cap.shieldRadius||s.radius)+500);
     const candidates=()=>rankedContacts??(rankedContacts=contacts.map(c=>({c,score:targetScore(s,c,pref?.targetPolicy||s.initial.targetPolicy,heavyBank)}))
         .sort((a,b)=>a.score-b.score).map(v=>v.c));
+    const reload=wingReload(w,s);
     for (const part of s.staticParts?.modules||s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - DT);
+        part.cooldown = Math.max(0, part.cooldown - DT*(part.primary&&part.supplied>.03?reload:1));
         coolDefense(part,DT);
         if(part.defenseCooling){telemetry.coolingMounts!++;continue;}
         if (part.supplied < .03){resetCharge(part);continue;}

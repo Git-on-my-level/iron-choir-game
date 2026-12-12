@@ -5,8 +5,9 @@ import {HULLS, WEAPONS, isGuided, isWeapon, weaponDelivery} from './content';
 import {contactsForShip} from './observation';
 import {winningIntent} from './permissions';
 import {systemEnabled} from './components';
+import {followVolley} from './flight-recorder';
 import {inMountArc, mountHasLine, mountMuzzle, mountStats} from './fire-control';
-import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, wingRepresentatives} from './carriers';
+import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, linkedWing, wingRepresentatives} from './carriers';
 
 export interface PilotSkill {
     id:PilotAbility; name:string; key:'1'|'2'; detail:string;
@@ -26,7 +27,7 @@ export function pilotLoadout(b:Blueprint):[SkillPlan,SkillPlan] {
         {id:'reverse',name:'Crash reverse',detail:'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.'}:
         {id:'boost',name:'Drive burst',detail:'Burst forward for 1 second. Hold Shift to cut the burn and brake.'};
     if(b.utility==='carrier')return [drive,{id:'scramble',name:'Scramble',
-        detail:'Launch for 5 seconds and send reinforcements straight into the fight. Each craft needs a clear lane and spends one reserve.'}];
+        detail:'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.'}];
     if(battery.guided)return [drive,{id:'salvo',name:'Rocket fan',
         detail:'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.'}];
     if(battery.delivery==='beam'&&battery.windup)return [drive,{id:'salvo',name:'Snap lance',
@@ -71,10 +72,11 @@ function deckBlock(w:World,s:Ship,decks:Part[]):string|undefined {
     const mode=flightMode(w,s);
     if(mode==='hold'||mode==='recall')return 'Reserve held';
     if(!decks.length)return 'Decks lost';
+    const active=wingRepresentatives(w.ships).filter(c=>c.team===s.team);
+    if(active.some(c=>linkedWing(s,c)))return;
     if(!decks.some(p=>p.deck!.stock>0))return 'Reserve empty';
     const ready=decks.filter(p=>p.deck!.stock>0&&systemEnabled(p)&&p.connected&&p.supplied>.05);
     if(!ready.length)return 'No deck power';
-    const active=wingRepresentatives(w.ships).filter(c=>c.team===s.team);
     if(active.length>=ACTIVE_WING_LIMIT_PER_TEAM||!ready.some(p=>
         active.filter(c=>c.sortie!.carrierRoot===s.root&&c.sortie!.bayId===p.id).length<p.deck!.activeLimit))
         return 'Wing limit reached';
@@ -121,6 +123,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined
     else {
         const combat=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
         const track=isGuided(s.initial.weapon)?rocketTrack(w,s):undefined;
+        const first=w.projectiles.length;
         for(const {p,stats,range,origin,offset:mount} of forwardBank(s)){
             if(!isWeapon(p.kind))continue;
             const speed=salvoSpeed(stats),scale=p.weaponScale||1;
@@ -152,5 +155,6 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined
             const recoil=Math.min(stats.cooldown,skill.cooldown/4)/Math.max(.15,p.supplied);
             p.cooldown=Math.max(p.cooldown,recoil);
         }
+        followVolley(w,s,skill.name,first);
     }
 }

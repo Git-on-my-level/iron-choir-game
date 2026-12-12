@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CRITICAL_PARTS = exports.INCIDENT_KINDS = void 0;
+exports.followVolley = followVolley;
+exports.volleyHit = volleyHit;
+exports.volleyResult = volleyResult;
 exports.startRecorder = startRecorder;
 exports.sealIncidents = sealIncidents;
 exports.finalIncidents = finalIncidents;
@@ -11,6 +14,30 @@ exports.INCIDENT_KINDS = ['impact', 'rock', 'fire', 'own-reactor', 'nearby-react
 exports.CRITICAL_PARTS = ['reactor', 'capacitor', 'brain', 'hangar', 'engine', 'shield', 'battery'];
 const recorders = new WeakMap();
 const maxRows = 6, windowTicks = 30 * 12;
+const fired = new WeakMap();
+function followVolley(w, s, name, first) {
+    const track = recorders.get(w)?.get(s.root);
+    if (!track || w.visibility !== 'open' || first >= w.projectiles.length)
+        return;
+    const volley = { name, rounds: w.projectiles.slice(first), hull: 0, shield: 0, cover: 0, tick: w.tick };
+    track.volley = volley;
+    for (const p of volley.rounds)
+        fired.set(p, volley);
+}
+function volleyHit(w, p, what, amount) {
+    const shot = fired.get(p);
+    if (!shot)
+        return;
+    shot[what] += amount;
+    shot.tick = w.tick;
+}
+function volleyResult(w, root) {
+    const v = recorders.get(w)?.get(root)?.volley;
+    if (!v || w.visibility !== 'open' || (!w.ended && v.rounds.some(p => p.life > 0)))
+        return;
+    const { name, hull, shield, cover, tick } = v;
+    return { name, hull, shield, cover, tick, shots: v.rounds.length, id: v.rounds[0].id };
+}
 /** Arm after fitting and starting wear. Only the original player hulls are eligible. */
 function startRecorder(w, roots) {
     const tracks = new Map();

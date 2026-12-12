@@ -7,8 +7,10 @@ exports.pilotZoom = pilotZoom;
 exports.driveReadout = driveReadout;
 exports.releaseHelm = releaseHelm;
 exports.skillState = skillState;
+exports.volleyLine = volleyLine;
 const fire_control_1 = require("../core/fire-control");
 const abilities_1 = require("../core/abilities");
+const flight_recorder_1 = require("../core/flight-recorder");
 const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
 const permissions_1 = require("../core/permissions");
@@ -61,6 +63,17 @@ function skillState(skill) {
     const seconds = (Math.ceil(skill.remaining * 10) / 10).toFixed(1) + ' s';
     return skill.active ? 'Active' : skill.remaining > 0 ? seconds : skill.blocked || 'Ready';
 }
+function volleyLine(hit) {
+    const amount = (n) => n < 1 ? '<1' : Math.round(n).toLocaleString('en-US');
+    const fields = [hit.name];
+    if (hit.shield > 0)
+        fields.push(amount(hit.shield) + ' shield');
+    if (hit.hull > 0)
+        fields.push(amount(hit.hull) + ' hull');
+    if (fields.length === 1)
+        fields.push(hit.cover ? 'Hit cover' : 'No damage');
+    return fields.join(' · ');
+}
 class Pilot {
     constructor(app) {
         this.app = app;
@@ -73,6 +86,7 @@ class Pilot {
         this.app.deck.hide();
         this.chart = { x: view.x, y: view.y, zoom: view.zoom };
         this.lead = { x: 0, y: 0 };
+        this.lastVolley = (0, flight_recorder_1.volleyResult)(this.app.world, s.root)?.id;
         this.zoomGoal = undefined;
         view.hero = s.id;
         view.pending = undefined;
@@ -203,6 +217,13 @@ class Pilot {
         (0, dom_1.$)('hero-button').before(views);
         (0, dom_1.$)('battlefield').append(reticle, actions, guide);
     }
+    feedback(message, failed = false) {
+        const output = (0, dom_1.$)('helm-feedback');
+        output.textContent = message;
+        output.classList.toggle('failed', failed);
+        output.getAnimations().forEach(a => a.cancel());
+        output.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }], { duration: 1750 });
+    }
     activate(key) {
         const w = this.app.world, s = this.ship();
         if (!s || w.ended || this.app.modalOpen)
@@ -212,17 +233,13 @@ class Pilot {
             return;
         const blocked = skill.remaining > 0 ? skill.name + ' · ' + skillState(skill) : skill.blocked;
         const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id });
-        const output = (0, dom_1.$)('helm-feedback');
         const ok = result?.ok;
         if (ok)
-            this.app.score.cue(skill.id === 'boost' || skill.id === 'reverse' ? 'burst' : skill.id);
-        output.textContent = blocked || (!ok ? result?.message :
+            this.app.score.cue(skill.id === 'boost' ? 'burst' : skill.id);
+        this.feedback(blocked || (!ok ? result?.message :
             skill.id === 'reverse' ? skill.name + ' · backing away' :
                 skill.id === 'boost' ? skill.name + ' · forward thrust' :
-                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.name + ' · launching when clear') || 'Unavailable';
-        output.classList.toggle('failed', !ok);
-        output.getAnimations().forEach(a => a.cancel());
-        output.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }], { duration: 1750 });
+                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
         if (ok && !this.app.view.reducedMotion) {
             const color = skill.key === '1' ? '#72f4ff' : skill.id === 'salvo' ? '#ffbe72' : '#b9a6ff';
             (0, dom_1.$)('helm-skill-' + key).animate([{ boxShadow: 'inset 0 0 26px ' + color + '99, 0 0 16px ' + color + '66' },
@@ -357,6 +374,14 @@ class Pilot {
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
         this.instruments(s, speed, course, skills, track);
+        const hit = (0, flight_recorder_1.volleyResult)(w, s.root);
+        if (hit && hit.id !== this.lastVolley) {
+            this.lastVolley = hit.id;
+            const landed = hit.hull + hit.shield > 0;
+            this.feedback(volleyLine(hit), !landed);
+            if (landed)
+                this.app.score.cue('connect');
+        }
         if (this.app.tour.active?.voyage)
             this.app.voyage.hud.batteries(s, skills, reports);
         const range = track ? Math.round((0, math_1.dist)(s, track)) + ' m · ' + bearing(Math.atan2(track.y - s.y, track.x - s.x)) : '';

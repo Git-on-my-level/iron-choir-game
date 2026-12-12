@@ -43,7 +43,8 @@ function flightLine(s) {
     const progress = f?.progress ?? (s.staticParts?.modules || s.parts).reduce((n, p) => p.deck ? Math.max(n, p.deck.progress / p.deck.cycle) : n, 0);
     const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
         f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
-    return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
+    const limit = (s.staticParts?.modules ?? s.parts).reduce((sum, p) => sum + (p.hp > 0 && p.deck ? p.deck.activeLimit : 0), 0);
+    return state + ' · ' + (f?.active ?? 0) + '/' + limit + ' out · ' + reserve + ' left';
 }
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
 // and skills keep their existing owners and input paths throughout the battle.
@@ -378,7 +379,8 @@ class VoyageHud {
         write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
         level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
         const status = (0, dom_1.$)('voyage-capability');
-        write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
+        const wing = flightLine(ship), surging = (ship.scrambleUntil ?? 0) > this.app.world.tick;
+        write(status, wing ? wing + (surging ? ' · 4× reload' : '') : capability(ship) + (cap.armed ? ' · Auto fire' : ''));
         status.title = ship.flight?.reason ?? '';
         const power = (0, voyage_hazards_1.limitedPower)(ship);
         (0, dom_1.$)('voyage-power').hidden = !power;
@@ -406,7 +408,7 @@ class VoyageHud {
             help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
                     skill.id === 'boost' ? 'Burst forward. Hold Shift to brake.' :
-                        skill.id === 'scramble' ? 'Launch reserves faster. Keep the lane clear.' :
+                        skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
                             (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
                                 skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
                                     skill.spread ? 'Catch them up close in the spread.' :

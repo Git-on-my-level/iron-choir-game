@@ -8,6 +8,7 @@ const content_1 = require("./content");
 const observation_1 = require("./observation");
 const permissions_1 = require("./permissions");
 const components_1 = require("./components");
+const flight_recorder_1 = require("./flight-recorder");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
 // A fitting selects the controls. Its live hardware still has to do the work.
@@ -22,7 +23,7 @@ function pilotLoadout(b) {
         { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Shift to cut the burn and brake.' };
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
-                detail: 'Launch for 5 seconds and send reinforcements straight into the fight. Each craft needs a clear lane and spends one reserve.' }];
+                detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
     if (battery.guided)
         return [drive, { id: 'salvo', name: 'Rocket fan',
                 detail: 'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.' }];
@@ -74,12 +75,14 @@ function deckBlock(w, s, decks) {
         return 'Reserve held';
     if (!decks.length)
         return 'Decks lost';
+    const active = (0, carriers_1.wingRepresentatives)(w.ships).filter(c => c.team === s.team);
+    if (active.some(c => (0, carriers_1.linkedWing)(s, c)))
+        return;
     if (!decks.some(p => p.deck.stock > 0))
         return 'Reserve empty';
     const ready = decks.filter(p => p.deck.stock > 0 && (0, components_1.systemEnabled)(p) && p.connected && p.supplied > .05);
     if (!ready.length)
         return 'No deck power';
-    const active = (0, carriers_1.wingRepresentatives)(w.ships).filter(c => c.team === s.team);
     if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => active.filter(c => c.sortie.carrierRoot === s.root && c.sortie.bayId === p.id).length < p.deck.activeLimit))
         return 'Wing limit reached';
 }
@@ -129,6 +132,7 @@ function activateAbility(w, s, id) {
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;
+        const first = w.projectiles.length;
         for (const { p, stats, range, origin, offset: mount } of forwardBank(s)) {
             if (!(0, content_1.isWeapon)(p.kind))
                 continue;
@@ -164,5 +168,6 @@ function activateAbility(w, s, id) {
             const recoil = Math.min(stats.cooldown, skill.cooldown / 4) / Math.max(.15, p.supplied);
             p.cooldown = Math.max(p.cooldown, recoil);
         }
+        (0, flight_recorder_1.followVolley)(w, s, skill.name, first);
     }
 }

@@ -1,26 +1,28 @@
 /** Construction options. No encounter or campaign state reaches the combat loop. */
 import type { Blueprint, HullMod, Part, PartKind } from './types';
 
-export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo'];
+export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo','deck'];
 export const rankOf=(b:Blueprint,id:HullMod)=>b.mods?.filter(m=>m===id).length??0;
 export const maxRank=2;
 
-// A pair adds a real, individually destructible mount. The bow mount
-// follows later battery refits. The extra emitter needs a shield system.
+// The first three pairs add destructible mounts. Launch rails work on each
+// live deck. Replacing a host system leaves its upgrades dormant.
 export const pairs=[
     {a:'caliber',b:'vector',part:'main',label:'Extra bow mount',benefit:'Fire one more main gun straight ahead'},
     {a:'field',b:'plating',part:'shield',label:'Bow shield',benefit:'Double up on forward emitters'},
-    {a:'screen',b:'mender',part:'flak',label:'Flak turret',benefit:'Intercept volleys and fire on nearby ships'}
+    {a:'screen',b:'mender',part:'flak',label:'Flak turret',benefit:'Intercept volleys and fire on nearby ships'},
+    {a:'deck',b:'dynamo',part:'catapult',label:'Launch rails',benefit:'Cut deck cycle time by a third'}
 ] as const;
-export const activePairs=(b:Blueprint)=>pairs.filter(p=>b.mods?.includes(p.a)&&b.mods.includes(p.b)
-    &&(p.part!=='shield'||b.defense==='shield'));
+export const supportsPair=(b:Blueprint,p:typeof pairs[number])=>
+    (p.part!=='shield'||b.defense==='shield')&&(p.part!=='catapult'||b.utility==='carrier');
+export const activePairs=(b:Blueprint)=>pairs.filter(p=>b.mods?.includes(p.a)&&b.mods.includes(p.b)&&supportsPair(b,p));
 
 export function validateMods(value:unknown,organic:boolean):HullMod[] {
     if(!Array.isArray(value)||value.length>maxRank*modKinds.length)throw Error('Invalid hull upgrades');
     const mods:HullMod[]=[];
     for(const id of value){
         if(!modKinds.includes(id)||mods.filter(m=>m===id).length>=maxRank||
-            (organic&&(id==='screen'||id==='field'||id==='mender')))throw Error('Invalid hull upgrade');
+            (organic&&(id==='screen'||id==='field'||id==='mender'||id==='deck')))throw Error('Invalid hull upgrade');
         mods.push(id);
     }
     return mods;
@@ -42,16 +44,23 @@ export function installMods(b:Blueprint,parts:Part[],
         }
         if(mod==='mender')place('repair',hx*(mender++?-.16:.16),0);
     }
-    for(const pair of activePairs(b)){
+    const live=activePairs(b);
+    for(const pair of live){
         if(pair.part==='main')place(b.weapon,hx*.82,0,0).mountHeading=0;
         else if(pair.part==='shield')place('shield',hx*.78,0).sector=0;
-        else {
+        else if(pair.part==='flak'){
             const p=place('flak',hx*.52,hy*.25,0);
             p.primary=false;p.closeDefense=true;p.defenseHeat=0;
         }
     }
-    const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo');
+    const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo'),deck=n('deck');
+    const rails=live.some(p=>p.part==='catapult');
     for(const p of parts) {
+        if(deck&&p.deck){
+            p.deck.activeLimit+=deck;
+            p.demand*=1+.35*deck;
+            if(rails)p.deck.cycle*=2/3;
+        }
         if(bore&&p.primary&&p.weaponScale) {
             p.weaponScale*=1+.16*bore;
             p.demand*=1+.3*bore;
@@ -66,9 +75,9 @@ export function installMods(b:Blueprint,parts:Part[],
             p.mass*=1+.2*plate;
         }
         if(drive&&(p.kind==='engine'||p.kind==='thruster')) {
-            p.output*=1+.3*drive;
-            p.demand*=1+.35*drive;
-            p.mass*=1+.1*drive;
+            p.output*=1+.34*drive;
+            p.demand*=1+.22*drive;
+            p.mass*=1+.07*drive;
         }
         if(core&&p.kind==='reactor'){
             p.output*=1+.32*core;

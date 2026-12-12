@@ -6,6 +6,9 @@ on:
     paths:
       - 'package.json'
       - 'scripts/content-matrix.cjs'
+      - 'src/core/hull-mods.ts'
+      - 'src/core/voyage-fits.ts'
+      - 'scripts/audit-workshop.cjs'
       - 'scripts/test-content-exhaustive.cjs'
       - 'scripts/soak.cjs'
       - '.github/workflows/release-audit.yml'
@@ -22,11 +25,15 @@ jobs:
           node-version: '22'
       - name: Construct every hull, weapon and utility combination
         run: npm run test:content:exhaustive
+      - name: Exercise legal ranks, combinations and pilot skills on the fitted rosters
+        run: node scripts/audit-workshop.cjs > test-results/workshop.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: fitting-sweep
-          path: test-results/content-exhaustive.json
+          path: |
+            test-results/content-exhaustive.json
+            test-results/workshop.json
           if-no-files-found: error
   damage:
     runs-on: ubuntu-24.04

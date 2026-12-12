@@ -198,7 +198,9 @@ const improvements:Record<HullMod,Pick<Upgrade,'group'|'name'|'summary'|'detail'
     mender:{group:'tech',name:'Repair bay',summary:'Extra repairs and fresh stock',
         detail:'Mend damaged parts during battle. The bay needs power, runs out of stock and cannot rebuild a lost part.'},
     dynamo:{group:'drive',name:'Dynamo',summary:'More power for hungry systems',
-        detail:'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.'}
+        detail:'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.'},
+    deck:{group:'wing',name:'Flight control',summary:'One more craft in flight per deck',
+        detail:'Coordinate a larger attack at once. The decks need more power and still carry the same number of craft.'}
 };
 export const enhancements:Upgrade[]=modKinds.flatMap(mod=>['I','II'].map((label,i)=>({
     ...improvements[mod],id:'mod-'+mod+'-'+(i+1),mod,name:improvements[mod].name+' '+label,rare:false
@@ -206,7 +208,8 @@ export const enhancements:Upgrade[]=modKinds.flatMap(mod=>['I','II'].map((label,
 export const modName=(m:HullMod)=>improvements[m].name;
 export function nextUpgrade(b:Blueprint,mod:HullMod):Upgrade|undefined {
     if(HULLS[b.hull].station||(mod==='field'&&b.defense!=='shield'))return;
-    if(HULLS[b.hull].anatomy&&(mod==='mender'||mod==='screen'||mod==='field'))return;
+    if(mod==='deck'&&b.utility!=='carrier')return;
+    if(HULLS[b.hull].anatomy&&(mod==='mender'||mod==='screen'||mod==='field'||mod==='deck'))return;
     const rank=rankOf(b,mod);
     if(rank<maxRank)return enhancements.find(u=>u.id==='mod-'+mod+'-'+(rank+1));
 }
@@ -301,6 +304,11 @@ export function previewFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade){
     if((old.utility==='carrier')!==(ship.utility==='carrier')){
         const carrier=ship.utility==='carrier';
         swap(carrier?'Full main bank':'Deck beams',carrier?'Deck beams':'Full main bank');
+        if(rankOf(old,'deck')){
+            const gear=rankOf(old,'dynamo')?'Flight control and launch rails':'Flight control';
+            if(carrier)added.push(gear+' active');
+            else removed.push(gear+' idle');
+        }
     }
     if(mode==='pilot'){
         const before=pilotLoadout(old),after=pilotLoadout(ship);

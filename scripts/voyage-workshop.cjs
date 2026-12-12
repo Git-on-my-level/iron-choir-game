@@ -7,10 +7,10 @@ const {activePairs}=require('../dist/modules/core/hull-mods');
 function upgradePriority(r){
     const lead=r.fleet[0],s=systems(lead);
     const pairs=activePairs(lead);
-    const priority=lead.utility==='carrier'?['screen','field','plating','mender','vector','caliber']:
-        ['caliber','field','plating','vector','mender','screen'];
+    const priority=lead.utility==='carrier'?['deck','dynamo','caliber','screen','field','plating','mender','vector']:
+        ['caliber','field','plating','vector','mender','screen','dynamo'];
     const combos=priority.filter(m=>activePairs({...lead,mods:[...(lead.mods??[]),m]}).length>pairs.length);
-    return [...(s.draw>s.power*.95?['dynamo']:[]),...combos,...(r.armor[0]<80?['mender','plating']:[]),...priority,'dynamo'];
+    return [...(s.draw>s.power*.95?['dynamo']:[]),...combos,...(r.armor[0]<80?['mender','plating']:[]),...priority];
 }
 
 function summarize(sites) {

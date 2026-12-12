@@ -1,9 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.hasSecondPick = exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.hasSecondPick = exports.endingAvailable = exports.crewCost = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.secondPrice = secondPrice;
 exports.startRun = startRun;
 exports.offers = offers;
 exports.workshop = workshop;
+exports.redraw = redraw;
 exports.spares = spares;
 exports.readRun = readRun;
 exports.command = command;
@@ -73,6 +75,13 @@ exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
 exports.spareCost = 3;
+// A rescued crew can help the flagship's engineers with a single upgrade.
+// Both orders cost the same. Ordinary refit pairs keep their original price.
+exports.crewCost = 1;
+function secondPrice(r, pick) {
+    const first = r.last?.fitted?.[0]?.pick;
+    return first && (first.mod && pick.recruit || first.recruit && pick.mod) ? exports.crewCost : exports.spareCost;
+}
 const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
 exports.endingAvailable = endingAvailable;
 const check = (ok) => { if (!ok)
@@ -146,17 +155,29 @@ function workshop(r) {
     const deck = [...hull_mods_1.modKinds].sort((a, b) => rank(a) - rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
-    if (r.depth === 1)
-        deck.sort((a, b) => Number(b === 'caliber') - Number(a === 'caliber') || Number(b === 'field') - Number(a === 'field'));
+    if (r.depth === 1) {
+        const opening = b.utility === 'carrier' ? ['deck', 'caliber'] : ['caliber', 'field'];
+        deck.sort((a, b) => Number(opening[0] === b) - Number(opening[0] === a) || Number(opening[1] === b) - Number(opening[1] === a));
+    }
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
-    const ready = (id) => !b.mods?.includes(id) && hull_mods_1.pairs.some(p => (p.part !== 'shield' || b.defense === 'shield') &&
+    const ready = (id) => !b.mods?.includes(id) && hull_mods_1.pairs.some(p => (0, hull_mods_1.supportsPair)(b, p) &&
         ((p.a === id && b.mods?.includes(p.b)) || (p.b === id && b.mods?.includes(p.a))));
     deck.sort((a, b) => Number(ready(b)) - Number(ready(a)));
+    // After the first pair of upgrades, make room to buy back power headroom.
+    if ((b.mods?.length ?? 0) >= 2 && !b.mods?.includes('dynamo'))
+        deck.sort((a, b) => Number(b === 'dynamo') - Number(a === 'dynamo'));
     const cards = forHull(deck);
     const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
     return [...cards.slice(start), ...cards.slice(0, start)].slice(0, 3);
 }
-const hasSecondPick = (r) => r.phase === 'route' && !!(r.spares.length || r.workshop.length);
+function redraw(r) {
+    const next = { ...r, rerolls: r.rerolls + 1 }, jobs = workshop(r);
+    const upgradesChange = workshop(next).some(u => !jobs.includes(u));
+    const refits = offers(next);
+    return { allowed: r.phase === 'draft' && r.rerolls < 2 && r.scrap >= 1 && (refits.length >= 2 || upgradesChange),
+        label: upgradesChange ? (refits.length || offers(r).length ? 'Redraw both' : 'Redraw upgrades') : 'Redraw refits' };
+}
+const hasSecondPick = (r) => r.phase === 'route' && !!(spares(r).length || workshop(r).length);
 exports.hasSecondPick = hasSecondPick;
 // The second fitting comes from the same wreck. A change of flagship can
 // make an item fit, but cannot conjure another card or restore a sold berth.
@@ -272,7 +293,7 @@ function update(r, a) {
             break;
         }
         case 'reroll':
-            check(draft && r.rerolls < 2 && r.scrap >= 1 && offers({ ...r, rerolls: r.rerolls + 1 }).length >= 2);
+            check(redraw(r).allowed);
             r.rerolls++;
             r.scrap--;
             break;
@@ -294,10 +315,10 @@ function update(r, a) {
         case 'buy': {
             check(chart);
             const pick = [...spares(r), ...workshop(r)].find(u => u.id === a.id);
-            if (!pick || r.scrap < exports.spareCost)
+            if (!pick || r.scrap < secondPrice(r, pick))
                 throw Error('Spare fitting unavailable.');
+            r.scrap -= secondPrice(r, pick);
             install(r, pick);
-            r.scrap -= exports.spareCost;
             r.spares = [];
             r.workshop = [];
             break;

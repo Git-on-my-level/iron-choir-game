@@ -31,12 +31,14 @@ function survey(s) {
     const c = s.cap, b = s.initial, plate = content_1.ARMORS[b.armorMaterial ?? 'steel'];
     const mounts = s.parts.filter(p => p.primary && p.kind === b.weapon);
     const primary = mounts[0] && (0, fire_control_1.mountStats)(mounts[0]);
+    const decks = s.parts.flatMap(p => p.deck ?? []);
     const total = (values) => values.reduce((a, b) => a + b, 0);
     const armor = total(s.parts.filter(p => p.kind === 'armor').map(p => p.maxHp));
     return Object.freeze({
         speed: c.maxSpeed, turn: Math.min(1.35, Math.sqrt(.8 * c.turn)) * 180 / Math.PI, armor,
         shields: total(c.shieldMax), regen: total(c.shieldRegen), intercepts: s.parts.filter(p => p.kind === 'pd' || p.kind === 'flak').length,
         reserve: c.reserveCraft ?? 0, repair: c.repairRate, stock: c.repairStock,
+        active: total(decks.map(d => d.activeLimit)), launchCycle: decks[0]?.cycle ?? 0,
         draw: total(s.parts.map(p => p.demand)), power: c.generation, stored: c.stored, mass: c.mass,
         tracking: c.fireControl ?? 1, kinetic: plate.kinetic, energy: plate.energy,
         guns: mounts.length, shots: mounts.length * (primary?.pattern?.count ?? 1), damage: primary?.damage ?? 0,

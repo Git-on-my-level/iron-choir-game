@@ -5,7 +5,7 @@ import { pilotLoadout } from '../core/abilities';
 import { activePairs, modKinds, rankOf } from '../core/hull-mods';
 import type { Incident, IncidentKind } from '../core/flight-recorder';
 import { Profile, Run, title, patterns, patternName, signals, endings, Ending, endingAvailable,
-    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, workshop, hasSecondPick, finished, readRun, chartSites } from '../core/voyage';
+    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, crewCost, secondPrice, redraw, workshop, hasSecondPick, finished, readRun, chartSites } from '../core/voyage';
 import { diagram, stats, systems } from './voyage-diagrams';
 import { trial, combination, gridLine, performanceRows, bestChange } from './fitting-preview';
 import { chart, icon, wordmark } from './voyage-art';
@@ -19,7 +19,7 @@ export const act=(key:string,label:string,style='',extra='')=>`<button type="but
 const go=(key:string,label:string,extra='')=>act(key,label+arrow,'ic-main',extra);
 const muted=(label:string)=>`<small>${label}</small>`;
 const active=(yes:boolean)=>`aria-pressed="${yes}"`;
-const spareLock=(r:Run)=>r.scrap<spareCost?`disabled title="Requires ${spareCost} scrap"`:'';
+const spareLock=(r:Run,cost:number)=>r.scrap<cost?`disabled title="Requires ${cost} scrap"`:'';
 const links=(names:string[])=>names.map(esc).join(' &middot; ');
 export const artAt=(depth:number)=>['wake','glass','throat'][Math.min(2,Math.floor(depth/3))];
 const actions=(sound:boolean)=>`<div class="ic-utilities">
@@ -144,7 +144,7 @@ export function plans(r:Run,index:number,yard:boolean,lane:Lane='refit'){
     const condition=u?.recruit?100:r.armor[compare?0:index];
     const heading=compare?(cards[0]?.mod?'Compare upgrades':'Compare fittings'):r.mode==='pilot'?'Ship plans':'Fleet plans';
     const back=yard?'Second pick':compare?'Salvage':'Chart';
-    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':u.mod?'Install ':u.recruit?'Recruit ':'Take ')+esc(u.name)+(yard?' · '+spareCost+' scrap':''),yard?spareLock(r):''):
+    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':u.mod?'Install ':u.recruit?'Recruit ':'Take ')+esc(u.name)+(yard?' · '+secondPrice(r,u)+' scrap':''),yard?spareLock(r,secondPrice(r,u)):''):
         !compare&&index?go('lead:'+index,'Promote '+esc(b.name)):'';
     return `<div class="ic-wrap ic-hangar ic-plans">
         <div class="ic-spread"><h2>${heading}</h2>${resources(r)}</div>
@@ -212,6 +212,8 @@ function dockReport(r:Run){
 
 export function route(r:Run,fork:number,shape:Formation){
     const sites=chartSites(r), site=sites[fork], sector=Math.floor(r.depth/3);
+    const prices=[...spares(r),...workshop(r)].map(u=>secondPrice(r,u));
+    const price=Math.min(...prices,spareCost);
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
         ${note(`Sector &nbsp; 0${sector+1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth+1)} / 09`)}
@@ -236,8 +238,8 @@ export function route(r:Run,fork:number,shape:Formation){
       <div class="ic-ready">
         <div class="ic-mast">${note(r.mode==='pilot'?'Your ship':'Your fleet')}
          ${r.mode==='admiral'?`<div class="ic-formation">${(Object.keys(formations) as Formation[]).map(f=>act('formation:'+f,f,'ic-chip',active(f===shape)+` title="${formations[f]}"`)).join('')}</div>`:''}
-         ${hasSecondPick(r)?act('yard',icon('scrap')+'Second pick · '+spareCost+' scrap','ic-chip ic-yard',
-            spareLock(r)||'title="Pick another item before leaving this wreck."'):''}
+         ${hasSecondPick(r)?act('yard',icon('scrap')+'Second pick · '+(prices.some(p=>p>price)?'from ':'')+price+' scrap','ic-chip ic-yard',
+            spareLock(r,price)||'title="Pick another item before leaving this wreck."'):''}
          ${act('plans',r.mode==='pilot'?'Ship plans':'Fleet plans','ic-plain')}
          ${act('guide',icon('help')+'Controls','ic-plain')}</div>
          ${berth(r)}
@@ -255,7 +257,7 @@ function rewardDeck(r:Run,prefer:Lane){
 function equipmentList(b:Blueprint){
     if(!b.mods?.length)return '';
     const upgrades=modKinds.flatMap(m=>rankOf(b,m)?[modName(m)+(rankOf(b,m)>1?' II':' I')+
-        (m==='field'&&b.defense!=='shield'?' (idle)':'')]:[]);
+        ((m==='field'&&b.defense!=='shield'||m==='deck'&&b.utility!=='carrier')?' (idle)':'')]:[]);
     const paired=activePairs(b);
     return `<span class="ic-installed"><b>${modCount(b)}</b> ${links(upgrades)}
         ${paired.length?`<span>+ ${links(paired.map(p=>p.label))}</span>`:''}</span>`;
@@ -303,7 +305,8 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
     const b=r.fleet[0];
     return `<div class="ic-cards">${visible.map((u,i)=>{
         const {ship,removed,added}=previewFit(r.mode,r.fleet,u);
-        const label=buy?'Buy · '+spareCost+' scrap':u.mod?'Install upgrade':u.recruit?'Recruit ship':'Apply refit';
+        const cost=secondPrice(r,u);
+        const label=buy?(u.recruit?'Recruit':u.mod?'Install':'Buy')+' · '+cost+' scrap':u.mod?'Install upgrade':u.recruit?'Recruit ship':'Apply refit';
         const change=removed.length?`<span class="ic-loss"><b>− Removes</b> ${links(removed)}</span>`:
             `<span class="ic-keeps"><b>+ ${u.recruit?'Joins':u.mod?'Keeps all gear':'Adds'}</b> ${u.mod?'':links(added)}</span>`;
         const benefit=combination(b,u);
@@ -320,7 +323,7 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
            ${u.mod?benefit||`<span class="ic-linkage">${esc(u.detail)}</span>`:`<span class="ic-card-text">${esc(u.detail)}</span>`}
            ${systems(ship).draw>systems(ship).power?gridLine(ship):''}
           </button>
-          ${act((buy?'buy:':'take:')+u.id,label+arrow,'ic-card',`aria-label="${esc(label+' · '+u.name)}" ${buy?spareLock(r):''}`)}
+          ${act((buy?'buy:':'take:')+u.id,label+arrow,'ic-card',`aria-label="${esc(label+' · '+u.name)}" ${buy?spareLock(r,cost):''}`)}
         </article>`;
     }).join('')||(buy?'<p>No spare fits this ship. Promote another flagship or return to the chart.</p>':'<p>No new equipment fits this hull. Take the scrap or promote another ship.</p>')}</div>`;
 }
@@ -330,9 +333,10 @@ function rewards(r:Run,buy:boolean,lane:Lane) {
     const other=refits.some(u=>u.recruit)?'Refits & crew':'Refits';
     const tab=(key:Lane,label:string,count:number,on:boolean)=>act('lane:'+key,label+' <span>'+count+'</span>','ic-choice',
         active(on)+(count?'':' disabled'));
-    const explanation=buy?`Pick one more for ${spareCost} scrap before jumping.`:improve?'One free pick. Upgrades stay on this ship for the run.':'One free pick. Check what leaves your ship.';
-    const another={...r,rerolls:r.rerolls+1};
-    const redrawsJobs=workshop(another).some(j=>!jobs.includes(j));
+    const crewDeal=buy?[...refits,...jobs].some(u=>secondPrice(r,u)===crewCost):jobs.length&&refits.some(u=>u.recruit);
+    const explanation=crewDeal?`${buy?'Second pick':'One free pick'}. Pair a recruit with an upgrade for ${crewCost} scrap total.`:
+        buy?`Pick one more for ${spareCost} scrap before jumping.`:improve?'One free pick. Upgrades stay on this ship for the run.':'One free pick. Check what leaves your ship.';
+    const reroll=redraw(r);
     return `<div class="ic-wrap ic-rewards${buy?' ic-spares':''}">
       <div class="ic-spread"><div class="ic-heading">
         ${note(esc(last.encounter.title)+(buy?' &nbsp; / &nbsp; Last chance':` clear &nbsp; · &nbsp; ${clock(last.ticks/30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
@@ -351,7 +355,7 @@ function rewards(r:Run,buy:boolean,lane:Lane) {
       ${rewardCards(r,visible,buy)}
       <div class="ic-foot">
         ${buy?act('back',icon('back')+'Return to chart'):
-            act('reroll',icon('refresh')+(redrawsJobs?'Redraw both':'Redraw refits')+' · 1 scrap','',r.scrap<1||r.rerolls>=2||offers(another).length<2?'disabled':'')}
+            act('reroll',icon('refresh')+reroll.label+' · 1 scrap','',reroll.allowed?'':'disabled')}
         ${visible.length?act('plans',improve?'Compare upgrades':'Compare fittings'):''}
         ${buy?'':act('take:scrap','Take 2 scrap instead '+arrow,'ic-skip')}
       </div>

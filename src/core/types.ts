@@ -24,7 +24,7 @@ export type ArmorLayout = 'uniform' | 'citadel' | 'prow' | 'spaced';
 export type ArmorMaterial = 'steel' | 'ceramic' | 'ablative';
 export type TileStyle = 'plates' | 'bulkheads' | 'truss';
 export type TargetPolicy = 'threat' | 'nearest' | 'finish';
-export type HullMod = 'caliber'|'field'|'plating'|'vector'|'screen'|'mender'|'dynamo';
+export type HullMod = 'caliber'|'field'|'plating'|'vector'|'screen'|'mender'|'dynamo'|'deck';
 export interface Blueprint {
     /** Repeated entries denote successive ranks on this hull. */
     mods?:readonly HullMod[];
