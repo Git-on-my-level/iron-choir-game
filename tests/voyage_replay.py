@@ -245,6 +245,9 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
                     verify_cards('upgrade', site['workshops'][index])
                 if n in (2, 5):
                     snap(label+"-salvage")
+                    footer = page.locator(".ic-rewards .ic-foot").bounding_box()
+                    check(footer and 0 <= footer["y"] and footer["y"] + footer["height"] <= page.viewport_size["height"],
+                          f"{label} clipped salvage controls at {page.viewport_size}: {footer}")
                 if site["lane"] != 'scrap':
                     show_lane(site["lane"])
                 action("take:"+site["pick"])

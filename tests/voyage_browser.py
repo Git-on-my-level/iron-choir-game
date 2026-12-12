@@ -77,6 +77,10 @@ def run(page, log):
         before = page.viewport_size
         page.set_viewport_size({"width":width, "height":height})
         capture(name)
+        if "upgrades-" in name:
+            box = find(".ic-rewards .ic-foot").bounding_box()
+            check(box and 0 <= box["y"] and box["y"] + box["height"] <= height,
+                  f"Salvage actions below the initial viewport at {width}×{height}: {box}")
         if 'assisted-loss' in name or 'assisted-ending' in name:
             check(find(".ic-final .ic-scheme svg").is_visible(), "Missing the final fitting")
             for action in ("retry","hangar:pilot"):
@@ -301,6 +305,9 @@ def run(page, log):
     capture("09-assisted-salvage")
     resized_capture("09c-upgrades-compact", 960, 540)
     resized_capture("09d-upgrades-window", 1390, 976)
+    resized_capture("09e-upgrades-wide", 1600, 900)
+    resized_capture("09f-upgrades-laptop", 1280, 800)
+    resized_capture("09g-upgrades-desktop", 1920, 1080)
     card = find(".ic-card").first.get_attribute("data-action")
     before_preview = profile()
     check(card=="take:mod-caliber-1", "First reward is missing the battery upgrade")
@@ -441,9 +448,23 @@ def run(page, log):
         for (const part of escort.parts) if (part.kind==='armor') part.hp*=.7;
     }""")
     assisted_result(0)
+    before_crew = profile()
+    capture("16d-salvage-flagship")
+    click(".ic-draft-crew .ic-manage")
+    capture("16e-salvage-crew")
+    check(find('[data-action="lead:1"]').is_visible() and profile() == before_crew,
+          "Opening the fleet hid the escort or committed a fitting")
+    action("lead:1")
+    check("Pip" in find(".ic-rewards .ic-summary strong").inner_text() and
+          not find(".ic-draft-crew .ic-crew").is_visible(), "The new flagship did not take the bench")
+    find(".ic-draft-crew summary").focus()
+    key("Enter")
+    action("lead:1")
+    check("Tern" in find(".ic-rewards .ic-summary strong").inner_text(), "Could not restore the flagship")
     action(find(".ic-card").first.get_attribute("data-action"))
     action("yard")
     check(find(".ic-card").first.is_enabled(), "Affordable second pick missing")
+    click(".ic-draft-crew .ic-manage")
     action("repair:1")
     after_repair = profile()
     crew = find('.ic-card:enabled')

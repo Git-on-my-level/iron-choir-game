@@ -359,17 +359,18 @@ function rewards(r:Run,buy:boolean,lane:Lane) {
     const explanation=crewDeal?`${buy?'Second pick':'One free pick'}. Pair a recruit with an upgrade for ${crewCost} scrap total.`:
         buy?`Pick one more for ${spareCost} scrap before jumping.`:improve?'One free pick. Upgrades stay on this ship for the run.':'One free pick. Check what leaves your ship.';
     const reroll=redraw(r);
+    const current=`<span><strong>${esc(lead.name)}${lead.mods?.length?' · '+modCount(lead):''}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
+       ${gridLine(lead)}
+       ${!buy&&last.lost.length?`<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>`:''}
+       ${!buy&&last.gains.length?`<b>Unlocked &nbsp; ${links(last.gains.map(patternName))}</b>`:''}`;
     return `<div class="ic-wrap ic-rewards${buy?' ic-spares':''}">
       <div class="ic-spread"><div class="ic-heading">
         ${note(esc(last.encounter.title)+(buy?' &nbsp; / &nbsp; Last chance':` clear &nbsp; · &nbsp; ${clock(last.ticks/30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
         <h2>${buy?'Second pick':'Choose your salvage'}</h2>
       </div>${resources(r)}</div>
-      <div class="ic-summary">
-       <span><strong>${esc(lead.name)}${lead.mods?.length?' · '+modCount(lead):''}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
-       ${gridLine(lead)}
-       ${!buy&&last.lost.length?`<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>`:''}
-       ${!buy&&last.gains.length?`<b>Unlocked &nbsp; ${links(last.gains.map(patternName))}</b>`:''}
-      </div>
+      ${r.mode==='admiral'&&r.fleet.length>1?`<details class="ic-draft-crew">
+        <summary class="ic-summary">${current}<span class="ic-manage">Change flagship &amp; repair ${arrow}</span></summary>
+        ${berth(r)}</details>`:`<div class="ic-summary">${current}</div>`}
       <div class="ic-selector"><div class="ic-lanes" role="group" aria-label="Salvage type">
         ${tab('upgrade','Upgrades',jobs.length,improve)}
         ${tab('refit',other,refits.length,!improve)}
@@ -381,7 +382,6 @@ function rewards(r:Run,buy:boolean,lane:Lane) {
         ${visible.length?act('plans',improve?'Compare upgrades':'Compare fittings'):''}
         ${buy?'':act('take:scrap','Take 2 scrap instead '+arrow,'ic-skip')}
       </div>
-      ${r.mode==='admiral'&&r.fleet.length>1?`<div class="ic-draft-crew">${note('Choose a flagship to work on')}${berth(r)}</div>`:''}
     </div>`;
 }
 export const draft=(r:Run,lane:Lane='upgrade')=>rewards(r,false,lane);

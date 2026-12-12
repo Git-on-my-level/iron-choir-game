@@ -40,7 +40,7 @@ To audit the sample, download the 15 study folders from a single successful run.
 
 Separately, `growth-*` holds 30 pairs at seeds 42, 7104 and 1551680385. Compare the same starter and seed with the same controls and route policy. One policy chooses ordinary fittings. The other pursues workshop upgrades and can spend its remaining scrap on equipment or a recruit. A different ending may change later exposure, so compare the full outcome and the number of jumps as well as individual encounters.
 
-`node scripts/audit-workshop.cjs` constructs the starting rosters, available recruits and every compatible single refit. It checks both ranks of each eligible upgrade, then stacks ranks to test pair activations, reserve conservation and starting Pilot abilities. `--sample` runs a short Tern and Votive subset. The browser tests use a synthetic old draft, a staged approach and a collision at equal and opposite starting speeds. Evasion, impact and reactor damage use the ordinary simulation.
+`node scripts/audit-workshop.cjs` constructs the starting rosters, available recruits and every compatible single refit. It checks both ranks of each eligible upgrade, then stacks ranks to test pair activations, reserve conservation and the two helm keys in both modes. `--sample` covers Tern, Votive and Thorn. The browser tests use a synthetic old draft, a staged approach and a collision at equal and opposite starting speeds. Evasion, impact and reactor damage use the ordinary simulation. The layout checks include mouse and keyboard flagship changes from salvage, laptop and desktop footer placement and the second and fifth reward hands in full voyages.
 
 See [the measured release runs](playtests/2026-12-12-tempered.md) and [publishing instructions](PUBLISHING.md).
 
