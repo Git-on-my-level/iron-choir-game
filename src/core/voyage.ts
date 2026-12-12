@@ -81,7 +81,8 @@ export interface Run {
 
 export const freshProfile=():Profile=>({version:1,patterns:[],endings:[],runs:{},records:[],victories:0,defeats:0,cleared:0});
 export const finished=(r:Run)=>r.phase==='won'||r.phase==='lost';
-export const encounter=(r:Run)=>encounters(r.mode,r.seed,r.depth)[r.path[r.depth]];
+export const chartSites=(r:Run,depth=r.depth)=>encounters(r.mode,r.seed,depth,endingAvailable(r,'open'));
+export const encounter=(r:Run)=>chartSites(r)[r.path[r.depth]];
 export const salvage=(e:Encounter)=>e.risk===1?1:e.risk===2?2:3;
 export const spareCost=3;
 export const endingAvailable=(r:Run,id:Ending)=>id!=='open'||r.signals.filter(Boolean).length===3;
@@ -297,7 +298,7 @@ export function parseProfile(raw:string):Profile {
 // shape. All other modules are rebuilt. A missing powered core costs the ship.
 export function sail(r:Run) {
     if(r.phase!=='deployed')throw Error('No deployment.');
-    const {world,roots}=buildEncounter(r.mode,r.seed,r.depth,r.path[r.depth],r.fleet,r.formation);
+    const {world,roots}=buildEncounter(r.mode,r.seed,r.depth,r.path[r.depth],r.fleet,r.formation,endingAvailable(r,'open'));
     const plates=roots.map((id,i)=>{
         const ship=world.ships.find(s=>s.id===id)!;
         const armor=ship.parts.filter(p=>p.kind==='armor');

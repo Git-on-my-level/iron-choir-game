@@ -69,7 +69,9 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills) {
     // Station on the home side of the capture ring. Leave the courier its
     // center lane. Elsewhere, close to useful range and match some drift.
     let goal=s,follow={x:0,y:0};
-    if(objective?.kind==='control'){
+    if(objective?.kind==='rendezvous'){
+        goal=objective.point;
+    }else if(objective?.kind==='control'){
         goal={x:objective.point.x-objective.radius*.54,y:objective.point.y};
     }else if(escort&&objective.kind==='extract'){
         goal={x:Math.min(objective.point.x,escort.x+480),y:escort.y+flank*(s.radius+escort.radius+65)};
@@ -168,7 +170,8 @@ function fly(d,entry) {
     const s=flagship();
     Object.assign(entry,{ticks:w.tick,seconds:seconds(w.tick),battleSeed:w.seed,
         fleetShots:w.metrics.shots,collisions:w.metrics.collisions,progress:w.objective?.progress,
-        contested:w.objective?.contested,flagship:{reason:s?.trace,shots:s?.combat?.shots,
+        contested:w.objective?.contested,transmitter:w.objective?.beacon?{arrived:w.objective.arrived,required:w.objective.required}:undefined,
+        flagship:{reason:s?.trace,shots:s?.combat?.shots,
             guns:s?.cap.armed,engines:s?.cap.engines,integrity:s?.cap.integrity}});
     if(!w.ended&&performance.now()<expires)throw Error('Unresolved deadline: '+site.id);
     return w.ended;
@@ -249,7 +252,7 @@ for(const s of sites){
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
     settings:{mode,starter,strategy,seeds,maxSeconds},
-    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart.',
+    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
         route:'Fresh profile per seed. Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
         yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap. Mix buys another priority item when possible.'},
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},

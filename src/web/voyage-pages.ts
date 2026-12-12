@@ -1,8 +1,8 @@
 import { HULLS, WEAPONS, UTILITIES } from '../core/content';
-import { encounters, Mode, Formation } from '../core/voyage-encounters';
+import { Mode, Formation } from '../core/voyage-encounters';
 import { fit, fitHint, starters, Starter, Upgrade, upgrades } from '../core/voyage-fits';
 import { Profile, Run, title, patterns, patternName, signals, endings, Ending, endingAvailable,
-    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, finished, readRun } from '../core/voyage';
+    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, finished, readRun, chartSites } from '../core/voyage';
 import { diagram, stats } from './voyage-diagrams';
 import { chart, icon, wordmark } from './voyage-art';
 import { esc, clock } from './dom';
@@ -119,7 +119,7 @@ function berth(r:Run){
 }
 
 export function route(r:Run,fork:number,shape:Formation){
-    const sites=encounters(r.mode,r.seed,r.depth), site=sites[fork], sector=Math.floor(r.depth/3);
+    const sites=chartSites(r), site=sites[fork], sector=Math.floor(r.depth/3);
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
         ${note(`Sector &nbsp; 0${sector+1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth+1)} / 09`)}
@@ -215,7 +215,8 @@ export function mystery(r:Run) {
     const s=signals[r.depth], index=r.signals.length;
     return scene(['box','lens','diver'][index],`Signal 0${index+1} / 03 &nbsp; · &nbsp; ${esc(r.last!.encounter.title)} clear`,s.name,s.story,
         `<div class="ic-responses">
-        ${act('listen',`<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern)?'Recovered':'Discover'} ${patternName(s.pattern)}`)}</span>`+icon('signal'))}
+        ${act('listen',`<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern)?'Recovered':'Discover'} ${patternName(s.pattern)}`)}
+           ${r.signals.every(Boolean)?muted(index===2?'Complete the chord · Reveal the transmitter':'Collect all three to locate the transmitter'):''}</span>`+icon('signal'))}
         ${act('leave',`<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>`+icon('scrap'))}
         </div>`);
 }

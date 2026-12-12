@@ -2,7 +2,6 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.icon = exports.wordmark = void 0;
 exports.chart = chart;
-const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_1 = require("../core/voyage");
 const dom_1 = require("./dom");
 // Cut from a single grid so the mark can also be printed at store-thumbnail size.
@@ -43,7 +42,7 @@ const icon = (name) => `<svg class="ic-icon" viewBox="0 0 28 28" width="21" heig
 exports.icon = icon;
 function chart(r, selected) {
     const first = r.depth - r.depth % 3;
-    const nodes = [0, 1, 2].map(i => (0, voyage_encounters_1.encounters)(r.mode, r.seed, first + i));
+    const nodes = [0, 1, 2].map(i => (0, voyage_1.chartSites)(r, first + i));
     const x = [24, 53, 84], y = [29, 71];
     let lines = '', marks = '';
     for (const [i, row] of nodes.entries()) {

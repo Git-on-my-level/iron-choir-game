@@ -14,7 +14,6 @@ exports.scene = scene;
 exports.endPage = endPage;
 exports.archive = archive;
 const content_1 = require("../core/content");
-const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_fits_1 = require("../core/voyage-fits");
 const voyage_1 = require("../core/voyage");
 const voyage_diagrams_1 = require("./voyage-diagrams");
@@ -126,7 +125,7 @@ function berth(r) {
     </div>`;
 }
 function route(r, fork, shape) {
-    const sites = (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth), site = sites[fork], sector = Math.floor(r.depth / 3);
+    const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
         ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
@@ -213,7 +212,8 @@ function mystery(r) {
     }
     const s = voyage_1.signals[r.depth], index = r.signals.length;
     return scene(['box', 'lens', 'diver'][index], `Signal 0${index + 1} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `<div class="ic-responses">
-        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}</span>` + (0, voyage_art_1.icon)('signal'))}
+        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}
+           ${r.signals.every(Boolean) ? muted(index === 2 ? 'Complete the chord · Reveal the transmitter' : 'Collect all three to locate the transmitter') : ''}</span>` + (0, voyage_art_1.icon)('signal'))}
         ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
         </div>`);
 }

@@ -23,6 +23,7 @@ export interface Encounter {
     enemies:string[];
     target?:string;
     withdrawal?:number;
+    transmitter?:number;
     deadline:number;
 }
 
@@ -143,29 +144,34 @@ function choices(seed:number,depth:number):Site[] {
     return row.length===1 ? row : [row[0],row[hash(seed+depth*73)<.5?1:2]];
 }
 
-function describe(mode:Mode,depth:number,site:Site):Encounter {
+function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
     const {id,title,kind,risk,hint,story,seconds}=site;
     const enemies=site[mode].map(key=>foes[key].name);
     const target=kind==='raid'||kind==='guardian'?enemies[0]:undefined;
     const withdrawal=kind==='guardian'?site.withdrawal?.[mode]??60:undefined;
     const deadline=kind==='survive'?seconds!:kind==='guardian'?120:100;
-    const hintText=id==='voice'&&mode==='admiral'
+    const transmitter=harmony&&id==='voice'?(mode==='admiral'?2:1):undefined;
+    const hintText=transmitter
+        ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
+        : id==='voice'&&mode==='admiral'
         ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
         : hint;
     const objective={
         hunt:'Disable all hostile ships.',
         raid:`Disable ${target}. Ignore the escorts.`,
-        guardian:`Break ${target} to ${withdrawal}% integrity or disable it.`,
+        guardian:transmitter
+            ? `Break ${target} to ${withdrawal}% or ${transmitter===1?'reach the transmitter':'bring two ships to the transmitter together'}.`
+            : `Break ${target} to ${withdrawal}% integrity or disable it.`,
         convoy:'Escort the vault to the eastern beacon.',
         survive:`Protect Lastlight’s core for ${seconds}s.`,
         control:`Hold the ring uncontested for ${seconds}s.`
     }[kind];
     return {id,title,kind,zone:['Red Wake','Glass Sea','The Throat'][Math.floor(depth/3)],objective,
-        hint:hintText,story,risk,enemies,target,withdrawal,deadline};
+        hint:hintText,story,risk,enemies,target,withdrawal,transmitter,deadline};
 }
 
-export function encounters(mode:Mode,seed:number,depth:number):Encounter[] {
-    return choices(seed,depth).map(s=>describe(mode,depth,s));
+export function encounters(mode:Mode,seed:number,depth:number,harmony=false):Encounter[] {
+    return choices(seed,depth).map(s=>describe(mode,depth,s,harmony));
 }
 
 // A clear axial firing lane, with alternate cover above and below. The entire
@@ -200,10 +206,10 @@ function command(w:World,s:Ship,mission:Mission) {
     if (!r.ok) throw Error(r.message);
 }
 
-export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,fleet:Blueprint[],formation:Formation='spear') {
+export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,fleet:Blueprint[],formation:Formation='spear',harmony=false) {
     const site=choices(seed,depth)[choice];
     if (!site) throw Error('Invalid voyage fork');
-    const e=describe(mode,depth,site);
+    const e=describe(mode,depth,site,harmony);
     const blue=fleet.slice(),red=site[mode].map(k=>foes[k]);
     if (site.kind==='convoy') blue.push(blueprint('tender',{name:'Courier',utility:'cargo',armor:1.5,engine:1.8,weapon:'beam'}));
     if (site.kind==='survive') blue.push(blueprint('tender',{name:'Lastlight',armor:1.6,utility:'repair',weapon:'beam',doctrine:'sentry'}));
@@ -267,7 +273,12 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     }
     if(site.id==='iris'||site.id==='shunt')guard(hostiles[0],325,-145);
     const base={title:e.title,progress:[0,0] as [number,number],contested:false,deadline:e.deadline};
-    if (site.kind==='control') {
+    if(e.transmitter){
+        // The call reveals another destination. Nothing about the hostile ships
+        // changes. The existing rendezvous counts powered roots, never fighters.
+        world.objective={...base,kind:'rendezvous',point:{x:1520,y:0},radius:350,duration:1,
+            required:e.transmitter,arrived:0,beacon:'DISTRESS TRANSMITTER'};
+    } else if (site.kind==='control') {
         world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!};
         // Preserve each approach lane. A Move would keep the bow pointed at
         // the waypoint and motors prioritized even after the ship had arrived.

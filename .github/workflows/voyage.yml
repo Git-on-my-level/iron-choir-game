@@ -5,6 +5,9 @@ on:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'
       - 'scripts/voyage-helm-study.cjs'
+      - 'tests/voyage_replay.py'
+      - 'src/web/voyage*.ts'
+      - 'src/web/pilot.ts'
       - '.github/workflows/voyage.yml'
   workflow_dispatch:
 permissions:
@@ -54,3 +57,30 @@ jobs:
         with:
           name: voyages-${{ matrix.starter }}
           path: evidence/
+  replay:
+    runs-on: ubuntu-24.04
+    needs: study
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: voyages-*
+          path: evidence/
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: chromium-playwright-1.57.0-${{ runner.os }}
+      - name: Replay two full victories using real controls in offline Chromium
+        run: |
+          python -m pip install -r requirements-test.txt
+          python -m playwright install chromium
+          python tests/voyage_replay.py evidence/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-voyage-replays
+          path: test-results/voyage-replay/

@@ -221,9 +221,9 @@ class VoyageHud {
             action = 'Protect core';
         }
         else if (o?.kind === 'rendezvous') {
-            fill = (o.arrived || 0) / (o.required || 1);
-            progress = 'In ring · ' + (o.arrived || 0) + ' / ' + o.required;
-            action = 'Move to beacon';
+            fill = b.guardian ? (0, voyage_encounters_1.guardianIntegrity)(w) : (o.arrived || 0) / (o.required || 1);
+            progress = (b.guardian ? 'Guardian ' + Math.ceil(fill * 100) + '% · ' : '') + 'In ring ' + (o.arrived || 0) + ' / ' + o.required;
+            action = o.beacon ? 'Move to transmitter' : 'Move to beacon';
         }
         else if (b.guardian && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
@@ -250,7 +250,7 @@ class VoyageHud {
         const point = ally || o?.point || (marked ? target : nearest);
         (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
         if (hero && point)
-            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
+            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o?.beacon ? 'Transmitter' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
     }
     bearing(hero, point, label) {
         const node = (0, dom_1.$)('voyage-bearing');

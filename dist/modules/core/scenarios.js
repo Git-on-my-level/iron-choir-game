@@ -329,7 +329,7 @@ function checkRendezvous(w) {
     }
     o.arrived = roots.size;
     if (o.arrived >= o.required)
-        finish(w, 0, 'Rendezvous complete. The escort group is in position.');
+        finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
     else if (w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }

@@ -5766,7 +5766,7 @@ function checkRendezvous(w) {
     }
     o.arrived = roots.size;
     if (o.arrived >= o.required)
-        finish(w, 0, 'Rendezvous complete. The escort group is in position.');
+        finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
     else if (w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
@@ -8954,28 +8954,33 @@ function choices(seed, depth) {
     const row = routes[depth];
     return row.length === 1 ? row : [row[0], row[(0, math_1.hash)(seed + depth * 73) < .5 ? 1 : 2]];
 }
-function describe(mode, depth, site) {
+function describe(mode, depth, site, harmony) {
     const { id, title, kind, risk, hint, story, seconds } = site;
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
     const withdrawal = kind === 'guardian' ? site.withdrawal?.[mode] ?? 60 : undefined;
     const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : 100;
-    const hintText = id === 'voice' && mode === 'admiral'
-        ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
-        : hint;
+    const transmitter = harmony && id === 'voice' ? (mode === 'admiral' ? 2 : 1) : undefined;
+    const hintText = transmitter
+        ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
+        : id === 'voice' && mode === 'admiral'
+            ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
+            : hint;
     const objective = {
         hunt: 'Disable all hostile ships.',
         raid: `Disable ${target}. Ignore the escorts.`,
-        guardian: `Break ${target} to ${withdrawal}% integrity or disable it.`,
+        guardian: transmitter
+            ? `Break ${target} to ${withdrawal}% or ${transmitter === 1 ? 'reach the transmitter' : 'bring two ships to the transmitter together'}.`
+            : `Break ${target} to ${withdrawal}% integrity or disable it.`,
         convoy: 'Escort the vault to the eastern beacon.',
         survive: `Protect Lastlight’s core for ${seconds}s.`,
         control: `Hold the ring uncontested for ${seconds}s.`
     }[kind];
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
-        hint: hintText, story, risk, enemies, target, withdrawal, deadline };
+        hint: hintText, story, risk, enemies, target, withdrawal, transmitter, deadline };
 }
-function encounters(mode, seed, depth) {
-    return choices(seed, depth).map(s => describe(mode, depth, s));
+function encounters(mode, seed, depth, harmony = false) {
+    return choices(seed, depth).map(s => describe(mode, depth, s, harmony));
 }
 // A clear axial firing lane, with alternate cover above and below. The entire
 // pattern can mirror across the lane. A seed only jitters rocks within safe limits.
@@ -9009,11 +9014,11 @@ function command(w, s, mission) {
     if (!r.ok)
         throw Error(r.message);
 }
-function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
+function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', harmony = false) {
     const site = choices(seed, depth)[choice];
     if (!site)
         throw Error('Invalid voyage fork');
-    const e = describe(mode, depth, site);
+    const e = describe(mode, depth, site, harmony);
     const blue = fleet.slice(), red = site[mode].map(k => foes[k]);
     if (site.kind === 'convoy')
         blue.push((0, content_1.blueprint)('tender', { name: 'Courier', utility: 'cargo', armor: 1.5, engine: 1.8, weapon: 'beam' }));
@@ -9088,7 +9093,13 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
     if (site.id === 'iris' || site.id === 'shunt')
         guard(hostiles[0], 325, -145);
     const base = { title: e.title, progress: [0, 0], contested: false, deadline: e.deadline };
-    if (site.kind === 'control') {
+    if (e.transmitter) {
+        // The call reveals another destination. Nothing about the hostile ships
+        // changes. The existing rendezvous counts powered roots, never fighters.
+        world.objective = { ...base, kind: 'rendezvous', point: { x: 1520, y: 0 }, radius: 350, duration: 1,
+            required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER' };
+    }
+    else if (site.kind === 'control') {
         world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds };
         // Preserve each approach lane. A Move would keep the bow pointed at
         // the waypoint and motors prioritized even after the ship had arrived.
@@ -9365,7 +9376,7 @@ function fitHint(mode, fleet, pick) {
 "core/voyage":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
 exports.startRun = startRun;
 exports.offers = offers;
 exports.spares = spares;
@@ -9426,7 +9437,9 @@ const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, r
 exports.freshProfile = freshProfile;
 const finished = (r) => r.phase === 'won' || r.phase === 'lost';
 exports.finished = finished;
-const encounter = (r) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth)[r.path[r.depth]];
+const chartSites = (r, depth = r.depth) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, depth, (0, exports.endingAvailable)(r, 'open'));
+exports.chartSites = chartSites;
+const encounter = (r) => (0, exports.chartSites)(r)[r.path[r.depth]];
 exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
@@ -9706,7 +9719,7 @@ function parseProfile(raw) {
 function sail(r) {
     if (r.phase !== 'deployed')
         throw Error('No deployment.');
-    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation);
+    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation, (0, exports.endingAvailable)(r, 'open'));
     const plates = roots.map((id, i) => {
         const ship = world.ships.find(s => s.id === id);
         const armor = ship.parts.filter(p => p.kind === 'armor');
@@ -14356,7 +14369,7 @@ class Renderer {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? o.beacon ?? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' : o.kind === 'survival' ? 'LASTLIGHT CORE' : o.kind === 'reactor' ? 'CONTAINMENT CORE' : 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);
@@ -15825,7 +15838,6 @@ exports.Trials = Trials;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.icon = exports.wordmark = void 0;
 exports.chart = chart;
-const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_1 = require("../core/voyage");
 const dom_1 = require("./dom");
 // Cut from a single grid so the mark can also be printed at store-thumbnail size.
@@ -15866,7 +15878,7 @@ const icon = (name) => `<svg class="ic-icon" viewBox="0 0 28 28" width="21" heig
 exports.icon = icon;
 function chart(r, selected) {
     const first = r.depth - r.depth % 3;
-    const nodes = [0, 1, 2].map(i => (0, voyage_encounters_1.encounters)(r.mode, r.seed, first + i));
+    const nodes = [0, 1, 2].map(i => (0, voyage_1.chartSites)(r, first + i));
     const x = [24, 53, 84], y = [29, 71];
     let lines = '', marks = '';
     for (const [i, row] of nodes.entries()) {
@@ -16313,9 +16325,9 @@ class VoyageHud {
             action = 'Protect core';
         }
         else if (o?.kind === 'rendezvous') {
-            fill = (o.arrived || 0) / (o.required || 1);
-            progress = 'In ring · ' + (o.arrived || 0) + ' / ' + o.required;
-            action = 'Move to beacon';
+            fill = b.guardian ? (0, voyage_encounters_1.guardianIntegrity)(w) : (o.arrived || 0) / (o.required || 1);
+            progress = (b.guardian ? 'Guardian ' + Math.ceil(fill * 100) + '% · ' : '') + 'In ring ' + (o.arrived || 0) + ' / ' + o.required;
+            action = o.beacon ? 'Move to transmitter' : 'Move to beacon';
         }
         else if (b.guardian && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
@@ -16342,7 +16354,7 @@ class VoyageHud {
         const point = ally || o?.point || (marked ? target : nearest);
         (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
         if (hero && point)
-            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
+            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o?.beacon ? 'Transmitter' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
     }
     bearing(hero, point, label) {
         const node = (0, dom_1.$)('voyage-bearing');
@@ -16400,7 +16412,6 @@ exports.scene = scene;
 exports.endPage = endPage;
 exports.archive = archive;
 const content_1 = require("../core/content");
-const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_fits_1 = require("../core/voyage-fits");
 const voyage_1 = require("../core/voyage");
 const voyage_diagrams_1 = require("./voyage-diagrams");
@@ -16512,7 +16523,7 @@ function berth(r) {
     </div>`;
 }
 function route(r, fork, shape) {
-    const sites = (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth), site = sites[fork], sector = Math.floor(r.depth / 3);
+    const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
         ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
@@ -16599,7 +16610,8 @@ function mystery(r) {
     }
     const s = voyage_1.signals[r.depth], index = r.signals.length;
     return scene(['box', 'lens', 'diver'][index], `Signal 0${index + 1} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `<div class="ic-responses">
-        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}</span>` + (0, voyage_art_1.icon)('signal'))}
+        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}
+           ${r.signals.every(Boolean) ? muted(index === 2 ? 'Complete the chord · Reveal the transmitter' : 'Collect all three to locate the transmitter') : ''}</span>` + (0, voyage_art_1.icon)('signal'))}
         ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
         </div>`);
 }

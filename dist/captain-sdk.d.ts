@@ -381,6 +381,7 @@ export interface Terrain {
 export interface Objective {
     arrived?: number;
     required?: number;
+    beacon?: string;
     kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival';
     title: string;
     point: Vec;

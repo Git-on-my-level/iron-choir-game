@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
 exports.startRun = startRun;
 exports.offers = offers;
 exports.spares = spares;
@@ -61,7 +61,9 @@ const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, r
 exports.freshProfile = freshProfile;
 const finished = (r) => r.phase === 'won' || r.phase === 'lost';
 exports.finished = finished;
-const encounter = (r) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth)[r.path[r.depth]];
+const chartSites = (r, depth = r.depth) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, depth, (0, exports.endingAvailable)(r, 'open'));
+exports.chartSites = chartSites;
+const encounter = (r) => (0, exports.chartSites)(r)[r.path[r.depth]];
 exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
@@ -341,7 +343,7 @@ function parseProfile(raw) {
 function sail(r) {
     if (r.phase !== 'deployed')
         throw Error('No deployment.');
-    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation);
+    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation, (0, exports.endingAvailable)(r, 'open'));
     const plates = roots.map((id, i) => {
         const ship = world.ships.find(s => s.id === id);
         const armor = ship.parts.filter(p => p.kind === 'armor');

@@ -107,7 +107,14 @@ test('Both roles can unlock the full ledger. All three endings, event choices an
         p=startRun(p,starter,17);
         for(let i=0;i<9;i++){
             const fork=i===0?1:0;
-            p=result(launch(p,fork));
+            const deployed=launch(p,fork);
+            if(i===8){
+                const d=sail(run(deployed));
+                assert.equal(!!d.site.transmitter,id==='open');
+                assert.equal(!!d.world.objective?.beacon,id==='open');
+                assert.equal(d.site.objective.includes('transmitter'),id==='open');
+            }
+            p=result(deployed);
             if(run(p).phase==='signal'){
                 const old=run(p).scrap;
                 p=order(p,{type:'signal',listen:id==='open'});

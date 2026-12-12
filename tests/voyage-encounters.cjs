@@ -9,6 +9,7 @@ const {blueprint} = require('../dist/modules/core/content');
 const {step,disableSubsystem,combatPower} = require('../dist/modules/core/simulation');
 const {damagePart,resolvePower} = require('../dist/modules/core/ships');
 const {dist,DT} = require('../dist/modules/core/math');
+const {updateObjective}=require('../dist/modules/core/scenarios');
 
 const pilot=[blueprint('cormorant',{name:'Mistral'})];
 const squad=[...pilot,blueprint('talon'),blueprint('gnath'),blueprint('cairn'),blueprint('lancer'),blueprint('sundog')];
@@ -182,6 +183,27 @@ test('Rook can clear Second Pulse with the recorded rail fitting and two salvos'
     assertWorld(w);
 });
 
+test('The chord reveals another way past the same guardian. Only powered hulls arriving together count',()=>{
+    for(const mode of ['pilot','admiral']){
+        const layout=signal=>buildEncounter(mode,7,8,0,mode==='pilot'?pilot:squad,'spear',signal).world;
+        const dark=layout(false),w=layout(true),o=w.objective;
+        assert.equal(dark.objective,undefined);
+        assert.deepEqual(w.terrain,dark.terrain);
+        assert.deepEqual(w.ships.map(s=>[s.name,s.x,s.y]),dark.ships.map(s=>[s.name,s.x,s.y]));
+        assert.equal(o.required,mode==='pilot'?1:2);assert.equal(o.kind,'rendezvous');
+        const ship=w.ships[0];
+        Object.assign(ship,o.point);updateObjective(w);
+        if(mode==='admiral'){
+            assert(!w.ended);
+            const escort=w.ships[1],root=escort.root;
+            Object.assign(escort,o.point);escort.root=ship.root;updateObjective(w);
+            assert(!w.ended);assert.equal(o.arrived,1);
+            escort.root=root;updateObjective(w);
+        }
+        assert.equal(w.winner,0);assert.equal(o.outcome,'success');assert.equal(o.arrived,o.required);
+        assert(Math.abs(guardianIntegrity(w)-1)<1e-8);
+    }
+});
 test('First Voice emerges off the pilot’s axis and retains its larger fleet anatomy',()=>{
     for(const mode of ['pilot','admiral']){
         const {world:w}=battle('voice',mode);

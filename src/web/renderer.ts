@@ -430,7 +430,7 @@ render(w: World, time: number) {
             c.fillStyle = '#ecd7a6';
             c.font = `${10 / z}px ui-monospace,monospace`;
             c.textAlign = 'center';
-            c.fillText(o.kind === 'rendezvous' ? 'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' :o.kind==='survival'?'LASTLIGHT CORE':o.kind==='reactor'?'CONTAINMENT CORE': 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
+            c.fillText(o.kind === 'rendezvous' ? o.beacon??'CONVOY BEACON' : o.kind === 'extract' ? 'EXTRACTION BEACON' :o.kind==='survival'?'LASTLIGHT CORE':o.kind==='reactor'?'CONTAINMENT CORE': 'CONTROL RELAY', o.point.x, o.point.y - o.radius - 18 / z);
             c.beginPath();
             c.moveTo(o.point.x - 12 / z, o.point.y);
             c.lineTo(o.point.x + 12 / z, o.point.y);

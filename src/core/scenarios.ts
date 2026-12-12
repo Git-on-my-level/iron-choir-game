@@ -254,7 +254,7 @@ function checkRendezvous(w: World) {
         if ((s.cap.generation > 1 || s.cap.stored > 1) && dist(s, o.point) < o.radius) roots.add(s.root);
     }
     o.arrived = roots.size;
-    if (o.arrived >= o.required!) finish(w, 0, 'Rendezvous complete. The escort group is in position.');
+    if (o.arrived >= o.required!) finish(w, 0, o.beacon?o.beacon+' · Link established.':'Rendezvous complete. The escort group is in position.');
     else if (w.time >= o.deadline) finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
 

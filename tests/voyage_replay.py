@@ -1,0 +1,260 @@
+"""Play two winning study traces through the standalone game without setting outcomes.
+
+A frozen display clock keeps browser speed out of the comparison. Each key, skill,
+focus and chart click enters through the shipped handler. The ordinary tour and
+helm advance a tick at a time. Only the simulation may complete an encounter.
+"""
+import hashlib
+import json
+import os
+from datetime import timedelta
+from pathlib import Path
+import sys
+
+from playwright.sync_api import sync_playwright
+from voyage_browser import ARTIFACT, LAYOUT, ROOT, STAMP, check
+
+OUT = ROOT / "test-results" / "voyage-replay"
+BUILD = json.loads((ROOT / "dist" / "build.json").read_text())
+
+DRIVE = """({orders,stop})=>{
+    const {world:w,app:a}=ironChoir, held=new Set(a.keys);
+    const key=(k,down)=>{
+        const event=new KeyboardEvent(down?'keydown':'keyup',{
+            key:k==='shift'?'Shift':k,code:k==='shift'?'ShiftLeft':
+              k==='1'||k==='2'?'Digit'+k:'Key'+k.toUpperCase(),bubbles:true,cancelable:true});
+        document.getElementById('space').dispatchEvent(event);
+    };
+    const controls=keys=>{
+        for(const k of held)if(!keys.includes(k)){key(k,false);held.delete(k);}
+        for(const k of keys)if(!held.has(k)){key(k,true);held.add(k);}
+    };
+    let i=0;
+    while(w.tick<stop&&!w.ended){
+        while(orders[i]?.tick===w.tick){
+            const {tick,...o}=orders[i++];
+            if(o.type==='keys')controls(o.keys);
+            else if(o.type==='ability'){
+                const k=o.ability==='boost'?'1':'2';
+                key(k,true);key(k,false);
+            }else if(o.type==='mission'&&o.mission.kind==='move'&&!a.view.hero){
+                if(!a.order(o).ok)throw Error('Move was rejected');
+            }else if(o.type==='target'){
+                if(a.view.hero)a.pilot.target(o.target);
+                else if(!a.order(o).ok)throw Error('Fleet focus was rejected');
+            }else throw Error('Unknown study input');
+        }
+        if(a.view.hero)a.pilot.tick();
+        a.tour.step(1);
+    }
+    if(w.ended)controls([]);
+    if(a.view.hero&&!w.ended)a.pilot.update(.1);
+    a.renderUI(true);
+    a.renderer.render(w,w.time);
+    return {tick:w.tick,shots:w.metrics.shots,collisions:w.metrics.collisions,
+        ended:w.ended,winner:w.winner,orders:i,paused:w.paused,errors:a.runtimeErrors};
+}"""
+
+
+def store_cover(page):
+    # Export the same lettering and embedded illustration, without HUD or
+    # spoilers. This separate page never alters the game under test.
+    art = page.locator("#ic").evaluate("el=>getComputedStyle(el).getPropertyValue('--art-cover')")
+    logo = page.locator(".ic-word").evaluate("el=>el.outerHTML")
+    check("data:image/webp" in art and "Iron Choir" in logo, "Title art unavailable")
+    css = (ROOT / "scripts" / "store-cover.css").read_text()
+    cover = page.context.new_page()
+    try:
+        cover.set_viewport_size({"width":1260, "height":1000})
+        cover.set_content(f"<!doctype html><style>body{{margin:0;--art-cover:{art}}}{css}</style>"
+                          f'<main id="store-cover">{logo}</main>')
+        cover.screenshot(path=OUT / "cover.png")
+    finally:
+        cover.close()
+
+
+def winning_trace(directory, mode):
+    options = []
+    for file in sorted(directory.glob("**/*.json")):
+        if (mode == "pilot") != file.name.startswith("keys-"):
+            continue
+        data = json.loads(file.read_text())
+        if "runs" not in data or data["settings"]["mode"] != mode:
+            continue
+        check(data["build"] == BUILD, f"Trace comes from another build {file}")
+        for run in data["runs"]:
+            if run["won"]:
+                options.append((file.name, run))
+    check(options, f"No natural wins found for {mode}")
+    # Prefer varied routes, paid salvage and the hidden ending when available.
+    return max(options, key=lambda pair: (
+        any(e.get("buy") for e in pair[1]["sites"]),
+        pair[1]["ending"] == "open",
+        pair[1]["ticks"]))
+
+
+def play(browser, directory, mode, report):
+    source, run = winning_trace(directory, mode)
+    row = report[mode] = {"trace": source, "starter": run["starter"], "seed": run["seed"],
+                          "ending": run["ending"], "battles": [], "screens": []}
+    page = browser.new_page(viewport={"width": 1600, "height": 900})
+    page.set_default_timeout(6000)
+    page.context.set_offline(True)
+    page.on("pageerror", lambda exc: report["errors"].append(str(exc)))
+    page.on("console", lambda msg: report["errors"].append(msg.text) if msg.type == "error" else None)
+    page.on("request", lambda req: report["requests"].append(req.url)
+            if req.url.startswith(("http:", "https:")) else None)
+    page.on("websocket", lambda ws: report["requests"].append(ws.url))
+    page.clock.install(time=STAMP-timedelta(days=1))
+    page.clock.pause_at(STAMP)
+
+    def snap(name):
+        layout = page.evaluate(LAYOUT)
+        path = f"{mode}-{name}.png"
+        page.screenshot(path=OUT / path, animations="disabled")
+        row["screens"].append(path)
+        check(not layout["problems"], f"{name} layout {layout}")
+
+    def click(selector):
+        element = page.locator(selector)
+        check(element.count() == 1 and element.is_enabled() and element.is_visible(), f"No control {selector}")
+        element.click(force=True)
+        page.clock.run_for(32)
+
+    def action(name):
+        click(f'#ic [data-action="{name}"]')
+
+    try:
+        page.goto(ARTIFACT.as_uri(), wait_until="load")
+        page.clock.run_for(96)
+        if mode == "pilot":
+            store_cover(page)
+        snap("title")
+        action("modes")
+        snap("seats")
+        action(f"hangar:{mode}")
+        action("berth:"+run["starter"])
+        page.locator("#ic-seed").fill(str(run["seed"]), force=True)
+        snap("hangar")
+        action("start")
+        for n, site in enumerate(run["sites"], start=1):
+            label = f"{n:02d}-{site['id']}"
+            for repair in site["repairs"]:
+                idx = repair.get("index")
+                if idx is None:
+                    idx = [s["name"] for s in site["fleet"]].index(repair["name"])
+                action(f"repair:{idx}")
+            if mode == "admiral":
+                action("formation:"+site["formation"])
+            click(f'.ic-fork[data-fork="{site["fork"]}"]')
+            if n in (1, 4, 7, 9):
+                snap(label+"-chart")
+            action("launch")
+            opening = page.evaluate("""() => {
+                const {app:a,world:w}=ironChoir;
+                return {seed:w.seed,site:a.tour.active.voyage.site.id,tick:w.tick,paused:w.paused};
+            }""")
+            check(opening == {"seed":site["battleSeed"],"site":site["id"],"tick":0,"paused":True},
+                  f"{label} on wrong deployment {opening}")
+            # Start normally. The browser clock stays frozen during each batch,
+            # so screenshots do not grant one side extra simulation ticks.
+            page.keyboard.press("Space")
+            last = 0
+            ticks = site["ticks"]
+            marks = sorted(set([min(ticks-1, 205), ticks // 2, ticks]))
+            for stop in marks:
+                inputs = [o for o in site["orders"] if last <= o["tick"] < stop]
+                actual = page.evaluate(DRIVE, {"orders": inputs, "stop": stop})
+                check(not actual["errors"] and actual["orders"] == len(inputs)
+                      and actual["tick"] == stop and actual["ended"] == (stop == ticks),
+                      f"{label} divergence at {stop} of {ticks} {actual}")
+                last = stop
+                if stop < ticks:
+                    snap(label+f"-{stop:04d}")
+            expected = {"tick":ticks, "winner":0, "shots":site.get("fleetShots", site.get("shots")),
+                        "collisions":site["collisions"], "paused":True}
+            check(all(actual[key] == value for key, value in expected.items()),
+                  f"{label} expected {expected} got {actual}")
+            page.clock.run_for(96)
+            check(page.locator("#see-debrief").is_visible(), f"{label} missing aftermath")
+            if n in (3, 6, 9):
+                snap(label+"-aftermath")
+            row["battles"].append({"site":site["id"],**expected,"inputs":len(site["orders"])})
+            print("PASS", mode, label, ticks, "ticks", expected["shots"], "shots", flush=True)
+            click("#see-debrief")
+            if "listen" in site:
+                if n == 4:
+                    snap(label+"-signal")
+                action("listen" if site["listen"] else "leave")
+            if "pick" in site:
+                for index, hand in enumerate(site["hands"]):
+                    if index:
+                        action("reroll")
+                    got = page.locator(".ic-card").evaluate_all("els=>els.map(e=>e.dataset.action.split(':')[1])")
+                    check(got == hand, f"{label} draft changed {got} vs {hand}")
+                if n in (2, 5):
+                    snap(label+"-salvage")
+                action("take:"+site["pick"])
+                if "buy" in site:
+                    action("yard")
+                    snap(label+"-spares")
+                    action("buy:"+site["buy"])
+        action("ending:"+run["ending"])
+        snap("ending")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('iron-choir.profile.v1'))")
+        expected = {k: run[k] for k in ["starter","seed","cleared","ticks","ending","cause","build","losses"]}
+        check(saved["records"] == [expected] and saved["victories"] == 1 and saved["cleared"] == 9
+              and saved["patterns"] == run["unlocks"], f"Record mismatch {saved['records']} vs {expected}")
+        page.reload(wait_until="load")
+        page.clock.run_for(96)
+        action("modes")
+        action(f"hangar:{mode}")
+        action("berth:"+("votive" if mode == "pilot" else "vigil"))
+        snap("unlocked")
+        action("start")
+        action("launch")
+        check(page.evaluate("ironChoir.world.ships[0].cap.reserveCraft") == (12 if mode == "pilot" else 16),
+              "Missing reserves on the newly earned flagship")
+        if mode == "pilot":
+            page.keyboard.press("2")
+            check(page.evaluate("ironChoir.world.ships[0].scrambleUntil>0"), "Scramble unavailable")
+        page.evaluate("ironChoir.step(95)")
+        page.clock.run_for(64)
+        check(page.evaluate("ironChoir.world.ships.some(s=>s.team===0 && s.sortie)"),
+              "Carrier did not launch a wing")
+        snap("new-command")
+        check(not report["requests"] and not report["errors"], str(report["errors"]))
+        row["verified"] = True
+    except Exception:
+        page.screenshot(path=OUT / f"{mode}-failure.png", animations="disabled")
+        raise
+    finally:
+        page.close()
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    sha = hashlib.sha256(ARTIFACT.read_bytes()).hexdigest()
+    check(sha == BUILD["artifactHash"], "Stale offline build")
+    report = {"build":BUILD, "errors":[], "requests":[], "passed":False}
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True, executable_path=os.getenv("CHROMIUM"),
+                                     args=["--disable-dev-shm-usage"])
+        report["chromium"] = browser.version
+        failures = []
+        try:
+            for mode in ("pilot","admiral"):
+                try:
+                    play(browser, Path(sys.argv[1]), mode, report)
+                except Exception as exc:
+                    print("FAIL", mode, str(exc), flush=True)
+                    failures.append(f"{mode} · {exc}")
+            check(not failures, "\n".join(failures))
+            report["passed"] = True
+        finally:
+            browser.close()
+            (OUT / "report.json").write_text(json.dumps(report, indent=2)+"\n")
+
+
+if __name__ == "__main__":
+    main()

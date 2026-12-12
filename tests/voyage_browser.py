@@ -228,7 +228,7 @@ def run(page, log):
     action("yard")
     capture("10b-assisted-second-pick")
     options = find(".ic-card").evaluate_all("cards=>cards.map(c=>c.dataset.action)")
-    action("back")
+    click('#ic .ic-spares .ic-foot [data-action="back"]')
     action("yard")
     check(options == find(".ic-card").evaluate_all("cards=>cards.map(c=>c.dataset.action)"),
           "Back changed the remaining stock")

@@ -217,9 +217,9 @@ export class VoyageHud {
             progress=ally?'Core intact · '+clock(w.time)+' held':'Core lost';
             action='Protect core';
         } else if(o?.kind==='rendezvous'){
-            fill=(o.arrived||0)/(o.required||1);
-            progress='In ring · '+(o.arrived||0)+' / '+o.required;
-            action='Move to beacon';
+            fill=b.guardian?guardianIntegrity(w):(o.arrived||0)/(o.required||1);
+            progress=(b.guardian?'Guardian '+Math.ceil(fill*100)+'% · ':'')+'In ring '+(o.arrived||0)+' / '+o.required;
+            action=o.beacon?'Move to transmitter':'Move to beacon';
         } else if(b.guardian&&target&&w.visibility==='open'){
             fill=guardianIntegrity(w);
             progress='Guardian hull · '+Math.ceil(fill*100)+'% · Goal '+b.withdrawal+'%';
@@ -240,7 +240,7 @@ export class VoyageHud {
         const nearest=hero?tracks.reduce<typeof tracks[number]|undefined>((prev,c)=>!prev||dist(hero,c)<dist(hero,prev)?c:prev,undefined):undefined;
         const point=ally||o?.point||(marked?target:nearest);
         $('voyage-bearing').hidden=!hero||!point;
-        if(hero&&point)this.bearing(hero,point,ally?o?.kind==='extract'?'Cargo':'Core':o?'Relay':marked?'Flagship':'Nearest');
+        if(hero&&point)this.bearing(hero,point,ally?o?.kind==='extract'?'Cargo':'Core':o?.beacon?'Transmitter':o?'Relay':marked?'Flagship':'Nearest');
     }
 
     private bearing(hero:Ship,point:Vec,label:string) {

@@ -1,5 +1,4 @@
-import { encounters } from '../core/voyage-encounters';
-import { Run, kindName } from '../core/voyage';
+import { Run, kindName, chartSites } from '../core/voyage';
 import { esc } from './dom';
 
 // Cut from a single grid so the mark can also be printed at store-thumbnail size.
@@ -40,7 +39,7 @@ export const icon=(name:string)=>`<svg class="ic-icon" viewBox="0 0 28 28" width
 
 export function chart(r:Run,selected:number){
     const first=r.depth-r.depth%3;
-    const nodes=[0,1,2].map(i=>encounters(r.mode,r.seed,first+i));
+    const nodes=[0,1,2].map(i=>chartSites(r,first+i));
     const x=[24,53,84],y=[29,71];
     let lines='',marks='';
     for(const [i,row] of nodes.entries()){

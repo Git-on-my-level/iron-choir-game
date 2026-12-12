@@ -63,6 +63,16 @@ function play(d) {
     assertWorld(w);
     const mark=site.target&&contacts(w).find(c=>c.name===site.target);
     if(mark)order({type:'target',target:mark.id,focus:mark.snapshot?.organic?'brain':undefined,ships:roots});
+    if(w.objective?.beacon&&mode==='admiral'){
+        // Detach the fastest pair through opposite lanes while the rest pin
+        // the guardian. Use only starting positions and our own drive ratings.
+        const fleet=roots.map(id=>w.ships.find(s=>s.id===id));
+        const pair=fleet.sort((a,b)=>b.cap.acceleration-a.cap.acceleration).slice(0,2).sort((a,b)=>a.y-b.y);
+        if(pair.length===2)for(const [i,ship] of pair.entries()){
+            const point={x:w.objective.point.x,y:w.objective.point.y+(i?160:-160)};
+            order({type:'mission',ships:[ship.id],mission:{kind:'move',point}});
+        }
+    }
     const pilot=w.ships.find(s=>s.id===roots[0]);
     const limit=Math.round(site.deadline/DT),guardian=[];
     let low=1;
@@ -93,7 +103,7 @@ function play(d) {
     assertWorld(w);
     const o=w.objective;
     return {orders,guardian:gate?guardian:undefined,battleSeed:w.seed,shots:w.metrics.shots,collisions:w.metrics.collisions,
-        progress:o?.progress,contested:o?.contested,
+        progress:o?.progress,contested:o?.contested,transmitter:o?.beacon?{arrived:o.arrived,required:o.required}:undefined,
         captains:roots.map(id=>{
             const ship=w.ships.find(s=>s.id===id);
             return {id,reason:ship?.trace,guns:ship?.cap.armed,engines:ship?.cap.engines};
@@ -184,7 +194,7 @@ for(const r of runs)for(const e of r.sites){
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),settings,
     method:{
         route:'Fresh profile per seed. Safe takes the first fork and salvages signals. Brave takes the second fork and listens. Mix uses seeded forks and listens at 80% minimum armor.',
-        captain:'Stock navigation and starting objective orders. Focus the advertised target when observed. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
+        captain:'Stock navigation and starting objective orders. Focus the advertised target when observed. Admiral sends the two quickest ships to a revealed transmitter. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
         yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap. Mix can buy another fitting.',
         timing:'Simulated combat only. Ideal speed estimates exclude menus, pauses and performance limits. Defeats end early. These are proxy runs, not human playtests.'
     },
