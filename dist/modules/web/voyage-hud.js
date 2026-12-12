@@ -35,8 +35,9 @@ function flightLine(s) {
         return;
     const f = s.flight;
     const reserve = f?.stock ?? s.cap.reserveCraft ?? 0;
+    const progress = f?.progress ?? (s.staticParts?.modules || s.parts).reduce((n, p) => p.deck ? Math.max(n, p.deck.progress / p.deck.cycle) : n, 0);
     const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
-        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : f && f.progress >= 1 ? 'Ready' : 'Deck ' + Math.floor((f?.progress ?? 0) * 100) + '%';
+        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
     return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
 }
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments

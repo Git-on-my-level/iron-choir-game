@@ -8,6 +8,7 @@ exports.finishEncounter = finishEncounter;
 /** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
  * previous victories or damage to decide what the opposition gets. */
 const asteroids_1 = require("./asteroids");
+const carriers_1 = require("./carriers");
 const content_1 = require("./content");
 const math_1 = require("./math");
 const observation_1 = require("./observation");
@@ -237,6 +238,9 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     const single = (blueprint) => ({ blueprint, count: 1 });
     const battleSeed = (seed ^ Math.imul(depth + 1, 0x9e3779b1) ^ Math.imul(choice, 0x85ebca6b)) >>> 0;
     const world = (0, simulation_1.createWorld)({ mode: 'custom', visibility: 'open', seed: battleSeed, blue: blue.map(single), red: red.map(single) });
+    // Short crossings can end before a cold bomber deck completes its first
+    // cycle. Both crews ready their opening wave during the jump.
+    (0, carriers_1.stageFirstFlight)(world, 4);
     const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length);
     const extra = blue.length > fleet.length ? world.ships[fleet.length] : undefined;
     const manifest = [...blue, ...red];

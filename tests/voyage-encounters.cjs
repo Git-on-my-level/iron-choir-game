@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {test,done} = require('./harness.cjs')('voyage-encounters');
 const {buildEncounter,encounters,finishEncounter,guardianIntegrity,patrolDisabled} = require('../dist/modules/core/voyage-encounters');
 const {trackForRoot} = require('../dist/modules/core/observation');
+const {stageFirstFlight} = require('../dist/modules/core/carriers');
 const {issue,winningIntent} = require('../dist/modules/core/permissions');
 const {starters,fit,upgrades} = require('../dist/modules/core/voyage-fits');
 const {assertWorld} = require('../dist/modules/core/invariants');
@@ -213,6 +214,33 @@ test('Cantor is the only required target in the Choir Loft',()=>{
     finishEncounter(w,e);
     assert(w.ships.some(s=>s.team===1&&s.id!=='r1'&&combatPower(s)>0));
     assert.equal(w.winner,0);
+});
+test('The first wave clears a short crossing before the patrol breaks and later launches need full cycles',()=>{
+    for(const [id,cycle,bays] of [['vigil',17,2],['votive',12,1]]){
+        const {mode,fleet}=starters.find(s=>s.id===id);
+        const {world:w}=buildEncounter(mode,42,0,0,fleet);
+        const site=encounters(mode,42,0)[0],ship=w.ships[0];
+        const plates=ship.parts.filter(p=>p.deck);
+        assert.equal(plates.length,bays);
+        for(const p of plates){
+            assert.equal(p.deck.cycle-p.deck.progress,4);
+            assert.equal(p.deck.stock,p.deck.capacity);
+            assert.equal(p.deck.serial,0);
+        }
+        const initial=ship.cap.reserveCraft;
+        while(w.tick<120&&!w.ended){step(w);finishEncounter(w,site);}
+        assert(!w.ended&&!w.metrics.craftLaunched);
+        step(w);finishEncounter(w,site);
+        assert(!w.ended);
+        assert.equal(w.metrics.craftLaunched,bays);
+        assert.equal(ship.cap.reserveCraft,initial-bays);
+        for(const p of plates){
+            assert.equal(p.deck.serial,1);
+            assert.equal(p.deck.progress,0);assert.equal(p.deck.cycle,cycle);
+        }
+        assert.throws(()=>stageFirstFlight(w,0));
+        assertWorld(w);
+    }
 });
 test('The opening toll and courier route can finish under their own starting orders',()=>{
     // Independent full-health fixtures. No helm input, accelerated clock or forced outcomes.

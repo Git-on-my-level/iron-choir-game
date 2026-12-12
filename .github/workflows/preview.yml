@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'PLAY.html'
       - 'scripts/store-preview.py'
       - '.github/workflows/preview.yml'
 permissions:

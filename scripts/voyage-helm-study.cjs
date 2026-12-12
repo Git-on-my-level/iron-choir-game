@@ -9,13 +9,14 @@ const {sourceHash,sha256}=require('./fingerprint.cjs');
 const usage=`node scripts/voyage-helm-study.cjs --starter tern --seeds 42,7104,4488 --strategy safe
   --starter berth key     --strategy safe | brave | mix
   --archive start with all patterns to test an earned ship
+  --skirmish strafe across the contact and preserve the starting battery and flight deck
   --seeds 1 to 12 distinct unsigned 32-bit integers (default 42)
   --max-seconds total wall limit, 1 to 3600 (default 600)
 JSON on stdout. Defeats finish normally. Incomplete studies exit nonzero.`;
 const {values:args}=parseArgs({options:{
     starter:{type:'string',default:'tern'},seeds:{type:'string',default:'42'},
     strategy:{type:'string',default:'safe'},'max-seconds':{type:'string',default:'600'},
-    archive:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
+    archive:{type:'boolean',default:false},skirmish:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
 }});
 if(args.help){console.log(usage);process.exit(0);}
 const {starter,strategy}=args;
@@ -80,10 +81,18 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills) {
         goal={x:Math.min(objective.point.x,escort.x+480),y:escort.y+flank*(s.radius+escort.radius+65)};
         follow={x:escort.vx,y:escort.vy};
     }else if(target){
-        const span=Math.max(s.radius+target.radius+125,Math.min(650,weaponRange(s)*.76));
+        const desired=args.skirmish?(s.cap.hangars?955:Math.min(950,weaponRange(s)*.8)):Math.min(650,weaponRange(s)*.76);
+        const span=Math.max(s.radius+target.radius+125,desired);
         const u=(range-span)/Math.max(1,range);
         goal={x:s.x+(target.x-s.x)*u,y:s.y+(target.y-s.y)*u};
         follow={x:target.vx*.55,y:target.vy*.55};
+        if(args.skirmish&&!escort&&range<span*1.65) {
+            // Cross the incoming line of fire while keeping the bow on the
+            // current bearing. Faster ships can sustain a larger lateral drift.
+            const lateral=flank*Math.min(130,Math.sqrt(span*a*.18),span*.21);
+            follow.x-=Math.sin(bearing)*lateral;
+            follow.y+=Math.cos(bearing)*lateral;
+        }
         if(escort){
             goal.x=clamp(goal.x,escort.x+240,escort.x+940);
             goal.y=clamp(goal.y,escort.y-310,escort.y+310);
@@ -180,7 +189,9 @@ function fly(d,entry) {
     return w.ended;
 }
 
-const priority=['double','prow','rail','motes','ballast','glass','repair','citadel','bombers','keel'];
+const priority=args.skirmish?
+    ['double','prow','citadel','halo','ceramic','ablative','keel','flywheel','skiff','furnace']:
+    ['double','prow','rail','motes','ballast','glass','repair','citadel','bombers','keel'];
 function run(seed) {
     const sites=[];
     const initial=freshProfile();
@@ -256,9 +267,10 @@ for(const s of sites){
     else t.defeats[s.cause]=(t.defeats[s.cause]??0)+1;
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
-    settings:{mode,starter,strategy,seeds,maxSeconds,archive:args.archive},
+    settings:{mode,starter,strategy,seeds,maxSeconds,archive:args.archive,skirmish:args.skirmish},
     method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
         route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
+        approach:args.skirmish?'Strafe in firing range while keeping the original main battery and deck. Carriers hang back.':'Face the main contact and match part of its drift.',
         yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap. Mix buys another priority item when possible.'},
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,

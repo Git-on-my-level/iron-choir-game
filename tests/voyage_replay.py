@@ -250,11 +250,11 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None):
             page.evaluate("ironChoir.step(95)")
             check("Deck" in page.locator("#voyage-ships button").first.inner_text(),
                   "Bomber preparation was invisible to the Admiral")
-        # Bomber decks need 17 seconds of work. The Pilot burst accelerates a
-        # real interceptor launch. Stop at the first wing in either case.
+        # Opening craft are staged in transit. After four seconds of powered
+        # work they can launch. Pilot Scramble can bring that forward.
         launch = page.evaluate("""() => {
             const {world:w}=ironChoir;
-            while(w.tick<660&&!w.ended&&!w.metrics.craftLaunched)ironChoir.step(15);
+            while(w.tick<180&&!w.ended&&!w.metrics.craftLaunched)ironChoir.step(15);
             return {byTick:w.tick, launches:w.metrics.craftLaunched,
                 reserves:w.ships[0].cap.reserveCraft,
                 active:w.ships.filter(s=>s.team===0 && s.sortie).length};

@@ -1126,6 +1126,7 @@ function buildBlackwake(plan) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ACTIVE_WING_LIMIT_PER_TEAM = void 0;
+exports.stageFirstFlight = stageFirstFlight;
 exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
 exports.flightMode = flightMode;
@@ -1148,6 +1149,19 @@ const fire_control_1 = require("./fire-control");
 const asteroids_1 = require("./asteroids");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
+/** Deployment option for a crew that staged its first craft in transit.
+ * It grants no stock, supply or clearance. The live flight controller still
+ * owns every launch and resets the deck to an ordinary cycle afterward. */
+function stageFirstFlight(w, remaining) {
+    if (w.tick !== 0 || !Number.isFinite(remaining) || remaining < 0)
+        throw Error('Stage flight decks before departure.');
+    for (const s of w.ships)
+        for (const p of s.staticParts?.modules || s.parts) {
+            const deck = p.deck;
+            if (deck && deck.stock && deck.serial === 0 && p.hp > 0)
+                deck.progress = Math.max(0, deck.cycle - remaining);
+        }
+}
 function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
 function wingRepresentatives(ships) { const roots = new Map(); for (const s of ships)
     if (usefulSortie(s)) {
@@ -8870,6 +8884,7 @@ exports.finishEncounter = finishEncounter;
 /** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
  * previous victories or damage to decide what the opposition gets. */
 const asteroids_1 = require("./asteroids");
+const carriers_1 = require("./carriers");
 const content_1 = require("./content");
 const math_1 = require("./math");
 const observation_1 = require("./observation");
@@ -9099,6 +9114,9 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     const single = (blueprint) => ({ blueprint, count: 1 });
     const battleSeed = (seed ^ Math.imul(depth + 1, 0x9e3779b1) ^ Math.imul(choice, 0x85ebca6b)) >>> 0;
     const world = (0, simulation_1.createWorld)({ mode: 'custom', visibility: 'open', seed: battleSeed, blue: blue.map(single), red: red.map(single) });
+    // Short crossings can end before a cold bomber deck completes its first
+    // cycle. Both crews ready their opening wave during the jump.
+    (0, carriers_1.stageFirstFlight)(world, 4);
     const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length);
     const extra = blue.length > fleet.length ? world.ships[fleet.length] : undefined;
     const manifest = [...blue, ...red];
@@ -9329,11 +9347,11 @@ exports.starters = [
         description: 'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
         fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] },
     { id: 'votive', mode: 'pilot', name: 'Votive', role: 'Light carrier',
-        description: 'Scramble a wing of interceptors. Keep the deck clear and your thin hull out of reach. You have twelve fighters and no shield.',
+        description: 'Scramble the first wave or give it four seconds to launch. Keep your thin hull out of reach. Twelve fighters, no shield.',
         fleet: [ship('petrel', 'Votive', { utility: 'carrier', wing: 'interceptor', weapon: 'beam', defense: 'pd',
                 reactorType: 'fusion', engine: 1.6, armor: .85, doctrine: 'carrier' })] },
     { id: 'vigil', mode: 'admiral', name: 'Last Vigil', role: 'Bomber group',
-        description: 'Dusk carries sixteen bombers on two decks. Send your two pickets ahead to cover the slow turn of the unshielded carrier.',
+        description: 'Dusk carries sixteen bombers. The first pair needs four seconds of deck work, then seventeen per wave. Keep the pickets ahead.',
         fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
                 armor: .7, engine: 1.15, defense: 'pd', doctrine: 'carrier' }),
             ship('needle', 'Ash', { weapon: 'shard', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' }),
@@ -9375,8 +9393,8 @@ exports.upgrades = [
     refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
     refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
     refit('tech', 'scope', 'Split second', 'Fire control computers', 'Powered computers turn turrets faster on the same electrical island. Short-range weapons benefit most on a flyby.', { utility: 'firecontrol' }),
-    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'Carry up to 4 active fighters per deck. Heavy reserves slow turns. Two side beams replace some main guns.', { utility: 'carrier', wing: 'interceptor' }),
-    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'Launch up to 3 bombers per deck. Slow cycles and heavy reserves buy close strikes. Trade main guns for side beams.', { utility: 'carrier', wing: 'bomber' }, true),
+    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'First launch after 4 s of work, then 12 s each. Up to 4 out per deck. Extra mass and two side beams cost speed and bow guns.', { utility: 'carrier', wing: 'interceptor' }),
+    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'First launch after 4 s of work, then 17 s each. Up to 3 out per deck. Heavy reserves and side beams replace bow guns.', { utility: 'carrier', wing: 'bomber' }, true),
     recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
     recruit('opal', ship('fulmar', 'Opal', {}), 'Recruit a shield cutter', 'Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
     recruit('gull', ship('crescent', 'Gull', { weapon: 'beam', utility: 'nanoforge', engine: 1.65, reactorType: 'fusion', doctrine: 'triage' }), 'Recruit a repair tender', 'Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
@@ -16236,8 +16254,9 @@ function flightLine(s) {
         return;
     const f = s.flight;
     const reserve = f?.stock ?? s.cap.reserveCraft ?? 0;
+    const progress = f?.progress ?? (s.staticParts?.modules || s.parts).reduce((n, p) => p.deck ? Math.max(n, p.deck.progress / p.deck.cycle) : n, 0);
     const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
-        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : f && f.progress >= 1 ? 'Ready' : 'Deck ' + Math.floor((f?.progress ?? 0) * 100) + '%';
+        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
     return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
 }
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments

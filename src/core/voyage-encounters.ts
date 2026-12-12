@@ -1,6 +1,7 @@
 /** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
  * previous victories or damage to decide what the opposition gets. */
 import { prepareRock } from './asteroids';
+import { stageFirstFlight } from './carriers';
 import { blueprint } from './content';
 import { dist, hash, random } from './math';
 import { setVisibility } from './observation';
@@ -260,6 +261,9 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     const single=(blueprint:Blueprint)=>({blueprint,count:1});
     const battleSeed=(seed^Math.imul(depth+1,0x9e3779b1)^Math.imul(choice,0x85ebca6b))>>>0;
     const world=createWorld({mode:'custom',visibility:'open',seed:battleSeed,blue:blue.map(single),red:red.map(single)});
+    // Short crossings can end before a cold bomber deck completes its first
+    // cycle. Both crews ready their opening wave during the jump.
+    stageFirstFlight(world,4);
     const players=world.ships.slice(0,fleet.length),hostiles=world.ships.slice(blue.length);
     const extra=blue.length>fleet.length?world.ships[fleet.length]:undefined;
     const manifest=[...blue,...red];

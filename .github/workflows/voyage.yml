@@ -129,6 +129,41 @@ jobs:
         with:
           name: directed-${{ matrix.starter }}
           path: directed/
+  specialists:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pilot: kite
+            admiral: procession
+          - pilot: flint
+            admiral: shoal
+          - pilot: votive
+            admiral: vigil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Try earned commands on a wider set of routes
+        env:
+          PILOT: ${{ matrix.pilot }}
+          ADMIRAL: ${{ matrix.admiral }}
+        run: |
+          mkdir -p specialists
+          node scripts/voyage-helm-study.cjs --archive --skirmish --starter "$PILOT" --seeds 13,128 --strategy mix > "specialists/keys-$PILOT-mix.json"
+          for route in safe brave
+          do
+            node scripts/voyage-helm-study.cjs --archive --skirmish --starter "$PILOT" --seeds 42,7104,4488 --strategy "$route" > "specialists/keys-$PILOT-$route.json"
+            node scripts/voyage-study.cjs --mode admiral --archive --direct --starter "$ADMIRAL" --seeds 42,7104,4488 --strategy "$route" > "specialists/$ADMIRAL-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: specialists-${{ matrix.pilot }}
+          path: specialists/
   replay:
     runs-on: ubuntu-24.04
     needs: study
