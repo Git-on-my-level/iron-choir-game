@@ -12,7 +12,7 @@ import { icon } from './voyage-art';
 import * as pages from './voyage-pages';
 import { act } from './voyage-pages';
 
-type Page='title'|'modes'|'hangar'|'log'|'run'|'yard'|'pause'|'guide'|'settings'|'abandon'|'credits'|'restore';
+type Page='title'|'modes'|'hangar'|'log'|'run'|'yard'|'plans'|'pause'|'guide'|'settings'|'abandon'|'credits'|'restore';
 type Preferences={sound:boolean;music:number;effects:number;reduced:boolean};
 const prefsKey='iron-choir.preferences.v1';
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
@@ -21,7 +21,7 @@ const localWarning={
     conflict:'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable:'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel:Record<Page,string>={title:'Main menu',modes:'Voyages',hangar:'Hangar',log:'Archive',run:'Voyage',yard:'Wreck',
+const backLabel:Record<Page,string>={title:'Main menu',modes:'Voyages',hangar:'Hangar',log:'Archive',run:'Voyage',yard:'Wreck',plans:'Ship plans',
     pause:'Battle menu',guide:'How to play',credits:'Credits',settings:'Settings',abandon:'Voyage',restore:'Settings'};
 const clampMix=(value:unknown,fallback:number)=>typeof value==='number'&&Number.isFinite(value)?Math.min(1,Math.max(0,value)):fallback;
 
@@ -35,6 +35,7 @@ export class Voyage {
     private starter:Starter=starters[0];
     private routeSeed=0;
     private fork=0;
+    private planIndex=0;
     private formation:Formation='spear';
     private tab='patterns';
     private preview?:{raw:string;profile:Profile};
@@ -103,6 +104,12 @@ export class Voyage {
             return;
         }
         if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+        if(this.page==='plans'&&['ArrowUp','ArrowDown'].includes(e.key)){
+            e.preventDefault();
+            const n=$('ic').querySelectorAll('.ic-berth').length;
+            this.planIndex=(this.planIndex+(e.key==='ArrowUp'?n-1:1))%n;
+            this.draw();return;
+        }
         if(this.page==='pause'&&e.code==='Space'){e.preventDefault();this.resume();}
         if(this.page==='run'&&this.run.phase==='route'&&['ArrowLeft','ArrowRight'].includes(e.key)){
             e.preventDefault();const r=this.run;
@@ -176,6 +183,9 @@ export class Voyage {
     private choose(code:string){
         const [key,arg]=code.split(':');
         const a=this.app;
+        // Accepting a plan uses the ordinary order on the underlying screen,
+        // including the yard's return to the chart after a successful purchase.
+        if(this.page==='plans'&&['take','buy','lead'].includes(key))this.page=this.trail.pop()!;
         if(key!=='sound'&&this.prefs.sound){
             a.score.enable(true);
             if(!a.score.enabled){this.prefs.sound=false;this.warning='Audio unavailable in this browser.';}
@@ -221,6 +231,8 @@ export class Voyage {
             case 'repair':case 'lead':this.commit({type:key,index:Number(arg)});a.score.cue('draft');break;
             case 'take':this.commit({type:'draft',id:arg});a.score.cue('draft');this.fork=0;break;
             case 'yard':this.goto('yard');return;
+            case 'plans':this.planIndex=this.page==='yard'||this.run.phase==='draft'?1:0;this.goto('plans');return;
+            case 'plan':this.planIndex=Number(arg);break;
             case 'buy':
                 this.commit({type:'buy',id:arg});a.score.cue('draft');
                 this.page='run';this.trail.pop();break;
@@ -277,6 +289,12 @@ export class Voyage {
                     r.phase==='draft'?pages.draft(r):pages.mystery(r);break;
             }
             case 'yard':art=pages.artAt(this.run.depth-1);body=pages.yard(this.run);break;
+            case 'plans':{
+                const r=this.run;
+                art=pages.artAt(r.depth-(r.phase==='draft'||previous==='yard'?1:0));
+                label=title(r.mode)+' &nbsp; / &nbsp; '+esc(r.starter.name);
+                body=pages.plans(r,this.planIndex,previous==='yard');break;
+            }
             case 'pause':{
                 const r=this.run,site=encounter(r);
                 art=pages.artAt(r.depth);

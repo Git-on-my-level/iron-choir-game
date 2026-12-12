@@ -41,4 +41,35 @@ test('Changes to fitted hardware survive caching and user-supplied names never e
     assert.equal(anchored.speed,'Fixed');
     assert.equal(anchored.turn,'Fixed');
 });
+test('A preview shows the exact ship the selected pick will build and never changes the run',()=>{
+    const {plans}=require('../dist/modules/web/voyage-pages');
+    const {freshProfile,patterns,startRun,readRun,command,offers,spares}=require('../dist/modules/core/voyage');
+    for(const starter of starters) {
+        const mode=starter.mode;
+        let p=startRun({...freshProfile(),patterns:Object.keys(patterns)},starter.id,42);
+        for(const [index,ship] of starter.fleet.entries()){
+            const page=plans(readRun(p,mode),index,false);
+            assert(page.includes(diagram(ship,true)));
+            assert.doesNotMatch(page,/undefined|NaN/);
+        }
+        p=command(p,mode,{type:'launch',fork:1,formation:'spear'});
+        p=command(p,mode,{type:'result',ticks:95,plates:starter.fleet.map(()=>76),cause:'clear'});
+        for(const yard of [false,true]){
+            const r=readRun(p,mode);
+            const cards=yard?spares(r):offers(r);
+            const initial=JSON.stringify(r);
+            for(const [i,card] of cards.entries()){
+                const action=yard?'buy':'take';
+                const page=plans(r,i+1,yard);
+                const next=readRun(command(p,mode,{type:yard?'buy':'draft',id:card.id}),mode);
+                assert(page.includes(diagram(next.fleet[card.recruit?next.fleet.length-1:0],true)));
+                assert(page.includes('data-action="'+action+':'+card.id+'"'));
+                assert(page.includes((card.recruit?'100':'76')+'% armor'));
+                assert.doesNotMatch(page,/undefined|NaN/);
+                assert.equal(JSON.stringify(r),initial);
+            }
+            if(!yard)p=command(p,mode,{type:'draft',id:cards[0].id});
+        }
+    }
+});
 done();

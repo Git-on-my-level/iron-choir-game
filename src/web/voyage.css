@@ -123,6 +123,20 @@
 #ic .ic-stats div:first-child { border:0; }
 #ic .ic-stats small,#ic .ic-plate span { font:400 .78em/1.45 var(--mono); letter-spacing:.06em; color:#aabdc8; text-transform:uppercase; }
 #ic .ic-stats b { display:block; margin-top:.25em; }
+#ic .ic-stats span { color:var(--sub); font-size:.8em; display:block; margin-top:.2em; }
+#ic .ic-changed { color:var(--sun); }
+#ic .ic-plans .ic-berths { grid-template-rows:none; grid-auto-rows:minmax(0,1fr); align-content:start; }
+#ic .ic-plans .ic-berth { padding:.7em 1em; gap:1em; max-height:8.5em; }
+#ic .ic-plans .ic-solo-plan { grid-auto-rows:auto; }
+#ic .ic-ship-log { display:grid; gap:.6em; padding:1.4em .5em; line-height:1.5; }
+#ic .ic-ship-log p { margin:.9em 0 0; }
+#ic .ic-plans .ic-scheme { height:min(20vh,250px); }
+#ic .ic-plans .ic-blueprint { gap:.8em; }
+#ic .ic-plans .ic-stats { padding:.75em 0; }
+#ic .ic-plans .ic-foot>small { text-align:center; }
+#ic .ic-machinery { display:grid; grid-template-columns:repeat(3,1fr); gap:.65em 1em; font-size:.94em; }
+#ic .ic-machinery small { margin-bottom:.08em; }
+#ic .ic-machinery b { font-weight:500; }
 #ic .ic-seed { gap:.6em; color:var(--sub); }
 #ic .ic-seed input { width:10.8em; padding:.78em .95em; font:400 1em var(--mono); color:#dfe9ef; border:1px solid var(--rule); background:var(--plate); }
 #ic-seed-error { color:#ffac93; }
@@ -171,6 +185,7 @@
 #ic .ic-spares .ic-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr)); }
 #ic .ic-spares { max-width:970px; }
 #ic .ic-mast>.ic-plain { padding:0; margin-left:auto; min-height:0; }
+#ic .ic-mast>.ic-plain+.ic-plain { margin-left:0; }
 #ic .ic-formation { display:flex; gap:.4em; }
 #ic .ic-chip { font-size:.9em; padding:.35em 1em; min-height:32px; color:#bfd1de; text-transform:capitalize; }
 #ic .ic-chip[aria-pressed=true] { border-color:#92cbce77; color:var(--mist); background:#163341; }

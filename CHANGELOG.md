@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 · The Returning Call · 2026-12-11
+
+Follow a distress call across nine jumps in **Pilot** or **Admiral**. Each seat has its own voyage, a choice of five starting commands and an emergency restart at the result screen. The two share 14 discoverable blueprints, a voyage log and three possible endings. Open Sandbox at any time to use the whole shipyard.
+
+- Pick a route through 27 encounters. Guard a vault, break a patrol, hold a relay, protect a wreck, attack a marked ship or face a guardian. Listen to all three transmissions to reveal another way through the last encounter.
+- Choose salvage after each of the first eight victories. Trade scrap for armor, another hand or a second pick. Take hardware into battle on the actual ship. Surviving escorts can lead a fleet. Lost ships stay behind.
+- Fly with ship-relative thrust, coasting, two skills and automatic gunners. Command in tactical pause with visible orders, fleet tracking and deck status. The last impact stays visible until you continue.
+- Ten illustrations, a reactive synthesized score, volume and motion controls, local archive backup and verified restore. Training, Blackwake and the Passage keep their own saves.
+- Distribute a [single offline HTML, player ZIP, web upload and storefront gallery](docs/PUBLISHING.md). See the [release checks](docs/VERIFICATION.md) and [paired voyage studies](docs/playtests/2026-12-11-returning-call.md).
+
 ## 0.18.0-preview.2 · Inertial helm · 2026-12-11
 
 Ship-relative thrust and coasting now default on every hull. A/D turn, W/S thrust or reverse, Q/E strafe and Shift brakes. Added live input feedback and a dedicated flight dock. C retains the earlier screen steering option.

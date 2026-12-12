@@ -19,7 +19,7 @@ const localWarning = {
     conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck',
+const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
     pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
 const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 class Voyage {
@@ -32,6 +32,7 @@ class Voyage {
         this.starter = voyage_fits_1.starters[0];
         this.routeSeed = 0;
         this.fork = 0;
+        this.planIndex = 0;
         this.formation = 'spear';
         this.tab = 'patterns';
         this.warning = '';
@@ -133,6 +134,13 @@ class Voyage {
         }
         if (e.altKey || e.ctrlKey || e.metaKey || e.repeat)
             return;
+        if (this.page === 'plans' && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
+            e.preventDefault();
+            const n = (0, dom_1.$)('ic').querySelectorAll('.ic-berth').length;
+            this.planIndex = (this.planIndex + (e.key === 'ArrowUp' ? n - 1 : 1)) % n;
+            this.draw();
+            return;
+        }
         if (this.page === 'pause' && e.code === 'Space') {
             e.preventDefault();
             this.resume();
@@ -230,6 +238,10 @@ class Voyage {
     choose(code) {
         const [key, arg] = code.split(':');
         const a = this.app;
+        // Accepting a plan uses the ordinary order on the underlying screen,
+        // including the yard's return to the chart after a successful purchase.
+        if (this.page === 'plans' && ['take', 'buy', 'lead'].includes(key))
+            this.page = this.trail.pop();
         if (key !== 'sound' && this.prefs.sound) {
             a.score.enable(true);
             if (!a.score.enabled) {
@@ -339,6 +351,13 @@ class Voyage {
             case 'yard':
                 this.goto('yard');
                 return;
+            case 'plans':
+                this.planIndex = this.page === 'yard' || this.run.phase === 'draft' ? 1 : 0;
+                this.goto('plans');
+                return;
+            case 'plan':
+                this.planIndex = Number(arg);
+                break;
             case 'buy':
                 this.commit({ type: 'buy', id: arg });
                 a.score.cue('draft');
@@ -445,6 +464,13 @@ class Voyage {
                 art = pages.artAt(this.run.depth - 1);
                 body = pages.yard(this.run);
                 break;
+            case 'plans': {
+                const r = this.run;
+                art = pages.artAt(r.depth - (r.phase === 'draft' || previous === 'yard' ? 1 : 0));
+                label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
+                body = pages.plans(r, this.planIndex, previous === 'yard');
+                break;
+            }
             case 'pause': {
                 const r = this.run, site = (0, voyage_1.encounter)(r);
                 art = pages.artAt(r.depth);

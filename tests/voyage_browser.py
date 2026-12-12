@@ -150,6 +150,12 @@ def run(page, log):
     check(ticket["seed"] == 42 and ticket["starter"] == "tern", f"Wrong route {ticket}")
     chart = find(".ic-brief").inner_text()
     capture("04-chart")
+    action("plans")
+    capture("04b-ship-plan")
+    check(find(".ic-machinery").is_visible() and find(".ic-plans .ic-berth").count() == 1,
+          "Ship plan is missing its installed components")
+    key("Escape")
+    check(profile()["runs"]["pilot"] == ticket, "Inspection changed the departure")
     reload_menu()
     action("continue:pilot")
     check(find(".ic-brief").inner_text() == chart and profile()["runs"]["pilot"] == ticket,
@@ -216,6 +222,14 @@ def run(page, log):
     assisted_result(0, "08-assisted-aftermath")
     capture("09-assisted-salvage")
     card = find(".ic-card").first.get_attribute("data-action")
+    before_preview = profile()
+    action("plans")
+    capture("09b-compare")
+    check(find(".ic-plans .ic-main").get_attribute("data-action") == card, "Preview does not match draft")
+    key("ArrowUp")
+    check(not find(".ic-plans .ic-main").count(), "Current fitting offered for sale")
+    key("ArrowDown")
+    check(profile() == before_preview, "Browsing potential refits spent the reward")
     action(card)
     check(profile()["runs"]["pilot"]["orders"][-1] == {"type":"draft", "id":card.split(":")[1]},
           "Selected salvage was not recorded")
@@ -232,6 +246,9 @@ def run(page, log):
     action("yard")
     check(options == find(".ic-card").evaluate_all("cards=>cards.map(c=>c.dataset.action)"),
           "Back changed the remaining stock")
+    action("plans")
+    check(find(".ic-plans .ic-main").get_attribute("data-action") == options[0],
+          "Preview does not match paid salvage")
     action(options[0])
     check(profile()["runs"]["pilot"]["orders"][-1]["type"] == "buy" and not find(".ic-yard").count(),
           "Paid pick did not exhaust this wreck")
@@ -262,6 +279,17 @@ def run(page, log):
     action("start")
     action("formation:line")
     capture("14-compact-chart")
+    fleet_before = profile()
+    action("plans")
+    action("plan:1")
+    capture("14b-compact-crew")
+    check("Pip" in find(".ic-plan h3").inner_text() and profile() == fleet_before,
+          "Inspecting an escort promoted the wrong captain")
+    action("lead:1")
+    check("Pip" in find(".ic-crew .ic-flag").first.inner_text() and
+          find('[data-action="formation:line"]').get_attribute("aria-pressed") == "true",
+          "Promotion did not preserve formation")
+    action("lead:1")
     action("launch")
     check(profile()["runs"]["pilot"] == saved["runs"]["pilot"], "Admiral overwrote Pilot")
     check(not js("!!ironChoir.app.view.hero") and find("#voyage-roster").is_visible(),
