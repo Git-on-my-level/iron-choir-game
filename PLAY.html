@@ -158,7 +158,8 @@
 #clear-plan{pointer-events:auto;font-size:11px;margin-top:8px;padding:4px 12px}
 .planning .order-controls button.planned{background:#504736;color:#ffe3a6;box-shadow:inset 0 -2px var(--gold)}
 .mission-over :is(.bottom-dock,.command-line,.view-controls,.center-notice,.hero-indicator,.event-feed,.inspector,.selection-strip,.fleet-panel,.sensor-legend,.minimap,.panel-switches){display:none!important}
-#aftermath{bottom:28px;gap:38px;padding:14px 18px;z-index:5;border-left:3px solid var(--red)}
+#aftermath{bottom:28px;gap:38px;padding:14px 18px;z-index:5;border-left:3px solid var(--red);width:max-content;max-width:calc(100% - 24px)}
+#see-debrief{white-space:nowrap}
 #aftermath.won{border-left-color:var(--cyan)}
 #aftermath strong{display:block;font-size:18px;font-weight:500}
 #aftermath span{display:block;color:#9eb4c4;font:11px var(--mono);margin-top:5px}
@@ -1028,7 +1029,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="aef8f6e255d0702d8d86ff50734d80fffd1e4a430a24f37e01195c2e53922315"></head>
+</style><meta name="iron-choir-source" content="ad6eef1d3e364c22eb86efd22481588f5c54b579c7d6974cc1a272b373410b0d"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -1200,7 +1201,7 @@ function pilotSkills(w, s) {
             }];
     const bank = forwardBank(s);
     return [drive, { id: 'salvo', name: 'Heavy salvo', key: '2', cooldown: 10, remaining: remaining('salvo'),
-            detail: 'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
+            detail: 'Fire straight ahead from each powered bow gun. Multiple barrels combine into one round. No lock required.',
             active: false, speed: bank.length ? heavySpeed(bank[0].stats.speed) : undefined, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
@@ -1224,14 +1225,20 @@ function activateAbility(w, s, id) {
             const speed = heavySpeed(stats.speed), scale = p.weaponScale || 1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
+            // A rack spends its whole pattern on one skill shot. Discount the
+            // extra barrels because the fire is concentrated instead of spread.
+            const charge = Math.sqrt(stats.pattern?.count ?? 1);
             w.projectiles.push({ id: ++w.nextId, kind: 'railgun', salvo: true, team: s.team, source: s.id, ...origin,
                 px: origin.x, py: origin.y, vx: Math.cos(s.angle) * speed, vy: Math.sin(s.angle) * speed,
-                damage: stats.damage * 3 * Math.min(1, p.supplied * 2) * p.hp / p.maxHp, life: range / speed,
+                damage: stats.damage * 3 * charge * Math.min(1, p.supplied * 2) * p.hp / p.maxHp, life: range / speed,
                 penetration: stats.penetration, caliber: scale, trail: [] });
             w.effects.push({ kind: 'muzzle', ...origin, vx: s.vx, vy: s.vy, life: .35, maxLife: .35,
                 size: Math.max(22, (s.cellSize || 7) * 3), team: s.team, angle: s.angle });
             p.lastShot = s.lastFired = combat.lastVolley = w.time;
-            p.cooldown = Math.max(p.cooldown, stats.cooldown / Math.max(.15, p.supplied));
+            // The auxiliary round has its own reload. Recoil can delay a
+            // normal shot, but never restarts a full heavy battery cycle.
+            const recoil = Math.min(stats.cooldown, skill.cooldown / 4) / Math.max(.15, p.supplied);
+            p.cooldown = Math.max(p.cooldown, recoil);
             combat.shots++;
             combat.primaryShots++;
             w.metrics.shots++;
@@ -10376,8 +10383,9 @@ function ship(hull, name, changes) {
     return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
 }
 const tern = () => ship('cormorant', 'Tern', { reactorType: 'fusion', engine: 1.55, utility: 'repair', armorLayout: 'prow' });
-const kite = () => ship('sundog', 'Kite', {});
-const flint = () => ship('talon', 'Flint', { weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'firecontrol', doctrine: 'siege' });
+const kite = () => ship('sundog', 'Kite', { engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
+const flint = () => ship('talon', 'Flint', { weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
+    defense: 'shield', shieldRadius: 1.02, tileStyle: 'bulkheads', doctrine: 'siege' });
 // The first two entries in each mode are the starting berths.
 exports.starters = [
     { id: 'tern', mode: 'pilot', name: 'Tern', role: 'Rail corvette',
@@ -10388,10 +10396,10 @@ exports.starters = [
         fleet: [ship('lancer', 'Rook', { weapon: 'beam', engine: 1.9, reactorType: 'fusion', utility: 'firecontrol', armor: 1,
                 armorMaterial: 'ceramic', tileStyle: 'plates', doctrine: 'interceptor' })] },
     { id: 'kite', mode: 'pilot', name: 'Kite', role: 'Rocket skirmisher',
-        description: 'Four racks throw 12 guided rockets per volley. Break away to recharge the pulse banks and protect the thin booms.',
+        description: 'Four racks throw 12 guided rockets. Strafe during the reload. A reinforced bow leaves the sides of the booms exposed.',
         fleet: [kite()] },
     { id: 'flint', mode: 'pilot', name: 'Flint', role: 'Lance sniper',
-        description: 'Hold the forked bow steady for 1.1 s to cut through a distant target. A close pass can spoil the shot.',
+        description: 'Hold the forked bow steady for 1.1 s to cut through a distant target. Tight shields protect the lances. A close pass can spoil the shot.',
         fleet: [flint()] },
     { id: 'watch', mode: 'admiral', name: 'Night Watch', role: 'Line patrol',
         description: 'Tern holds the line with four rails. Pip chases stragglers while Lark strips shields at close range.',
@@ -10411,9 +10419,9 @@ exports.starters = [
         description: 'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
         fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] },
     { id: 'votive', mode: 'pilot', name: 'Votive', role: 'Light carrier',
-        description: 'Scramble the first wave or give it four seconds to launch. Keep your thin hull out of reach. Twelve fighters, no shield.',
-        fleet: [ship('petrel', 'Votive', { utility: 'carrier', wing: 'interceptor', weapon: 'beam', defense: 'pd',
-                reactorType: 'fusion', engine: 1.6, armor: .85, doctrine: 'carrier' })] },
+        description: 'Send fighters ahead and line up two slow siege guns. The first launch takes four seconds. Twelve fighters, no shield.',
+        fleet: [ship('censer', 'Votive', { utility: 'carrier', wing: 'interceptor', weapon: 'sabot', batteryLayout: 'axial',
+                defense: 'pd', reactorType: 'fusion', engine: 1.6, armor: .85, doctrine: 'carrier' })] },
     { id: 'vigil', mode: 'admiral', name: 'Last Vigil', role: 'Bomber group',
         description: 'Dusk carries sixteen bombers. The first pair needs four seconds of deck work, then seventeen per wave. Keep the pickets ahead.',
         fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
@@ -10474,6 +10482,9 @@ function canFit(mode, fleet, pick, history) {
         return mode === 'admiral' && fleet.length < 6 && !fleet.some(s => s.name === pick.recruit.name);
     const patch = pick.patch;
     if (!patch || content_1.HULLS[lead.hull].station || content_1.HULLS[lead.hull].anatomy)
+        return false;
+    // The inner belt would sit in the empty aperture of an open ring.
+    if (patch.armorLayout === 'citadel' && content_1.HULLS[lead.hull].shape === 'ring')
         return false;
     if (patch.batteryLayout === 'broadside' && lead.utility === 'carrier')
         return false;
@@ -11006,7 +11017,10 @@ function splitImpact(kind, parts, hit, damage, scale) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Aftermath = void 0;
 exports.vaultPosition = vaultPosition;
+exports.voyageResult = voyageResult;
 const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const simulation_1 = require("../core/simulation");
 const dom_1 = require("./dom");
 // Capture the last known location on friendly hardware. A lost payload need not destroy its carrier.
 function vaultPosition(w) {
@@ -11023,9 +11037,49 @@ function vaultPosition(w) {
         return { x: ship.x + offset.x, y: ship.y + offset.y };
     }
 }
+// Explain the result while the player can still see the field. Read the same
+// public objectives and open-visibility meters as the live HUD, once at commit.
+function voyageResult(w, site) {
+    const o = w.objective, won = w.winner === 0;
+    if (o?.kind === 'control') {
+        const [ours, rival] = o.progress.map(t => t.toFixed(1));
+        const tie = ours === rival && w.time >= o.deadline;
+        return (tie ? 'Relay tied' : 'Relay') + ' · You ' + ours + ' s · Rival ' + rival + ' s';
+    }
+    if (o?.kind === 'extract') {
+        if (won)
+            return 'Vault delivered';
+        const body = w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+        if (!body)
+            return 'Vault destroyed';
+        return 'Vault ' + Math.max(0, Math.ceil((0, math_1.dist)(body, o.point) - o.radius)) + ' m from safety';
+    }
+    if (o?.kind === 'survival')
+        return won ? 'Lastlight escaped' : 'Core defended for ' + Math.floor(w.time) + ' of ' + o.duration + ' s';
+    if (o?.kind === 'rendezvous' && o.beacon && won && (o.arrived ?? 0) >= (o.required ?? 1))
+        return 'Transmitter linked · ' + o.arrived + (o.arrived === 1 ? ' ship' : ' ships') + ' in range';
+    if (w.visibility !== 'open')
+        return '';
+    if (site.kind === 'hunt') {
+        const n = (0, voyage_encounters_1.patrolDisabled)(w, site);
+        if (site.enemies.length === 1)
+            return site.enemies[0] + (n ? ' disabled' : ' still fighting');
+        return n + ' of ' + site.enemies.length + ' hostiles disabled';
+    }
+    if (site.target) {
+        if (!w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0))
+            return site.target + ' disabled';
+        if (site.withdrawal) {
+            const left = Math.ceil((0, voyage_encounters_1.guardianIntegrity)(w) * 100);
+            return won ? site.target + ' withdrew at ' + left + '% hull' : site.target + ' at ' + left + '% · Goal ' + site.withdrawal + '%';
+        }
+        return site.target + ' still fighting';
+    }
+    return '';
+}
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 class Aftermath {
-    constructor(app, w, headline, lastVault) {
+    constructor(app, w, headline, lastVault, site) {
         this.app = app;
         this.first = true;
         this.scene = { ...w, effects: w.effects.map(e => ({ ...e })) };
@@ -11041,7 +11095,8 @@ class Aftermath {
             app.pilot.exit(false);
         app.view.pending = undefined;
         (0, dom_1.$)('outcome-title').textContent = headline;
-        (0, dom_1.$)('outcome-time').textContent = `${w.time.toFixed(1)} s · ${w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw'}`;
+        const detail = site ? voyageResult(w, site) : '';
+        (0, dom_1.$)('outcome-time').textContent = [w.time.toFixed(1) + ' s', w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw', detail].filter(Boolean).join(' · ');
         (0, dom_1.$)('aftermath').classList.toggle('won', w.winner === 0);
         this.position();
     }
@@ -11665,7 +11720,7 @@ class CommandTour {
         a.world.paused = true;
         a.report = a.review.finish(a.world);
         const headline = a.voyage ? this.app.voyage.settle(a.voyage) : a.report.headline;
-        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, headline, a.vault);
+        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, headline, a.vault, a.voyage?.site);
         if (a.voyage)
             return;
         if (a.passage) {
@@ -17947,9 +18002,14 @@ function scene(image, label, headline, text, footer) {
 function endPage(r) {
     const ending = r.ending && voyage_1.endings[r.ending];
     const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
-    const advice = r.cause === 'cargo' ? 'Get ahead of the courier and engage the closest threat. Leave open water on its course.' :
-        r.cause === 'clock' ? 'The objective comes first. Slip past escorts and commit to the marked target.' :
-            r.last?.encounter.hint ?? 'A fresh route waits on the chart.';
+    const site = r.last?.encounter;
+    const advice = r.cause === 'scuttled' ? 'The crew made it back to port. Your discoveries are safe.' :
+        r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
+            site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
+                r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :
+                    r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
+                        r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
+                            site?.hint ?? 'A fresh route waits on the chart.';
     return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
             <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}

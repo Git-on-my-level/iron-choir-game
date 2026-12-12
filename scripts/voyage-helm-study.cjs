@@ -30,7 +30,7 @@ if(build.sourceHash!==sourceHash())throw Error('Build the current source before 
 const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile,patterns}=require('../dist/modules/core/voyage');
 const {starters}=require('../dist/modules/core/voyage-fits');
 if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
-const {encounters}=require('../dist/modules/core/voyage-encounters');
+const {encounters,guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
 const {helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
 const {issue,winningIntent}=require('../dist/modules/core/permissions');
@@ -180,8 +180,15 @@ function fly(d,entry) {
     }
     assertWorld(w);
     const s=flagship();
+    // Terminal diagnostics only. Steering above has no access to this report.
+    const damage=ships=>Object.fromEntries(['primaryShots','secondaryShots','shieldDamage','hullDamage']
+        .map(key=>[key,Math.round(ships.reduce((n,b)=>n+(b.combat?.[key]||0),0))]));
+    const home=w.ships.filter(b=>b.team===0);
     Object.assign(entry,{ticks:w.tick,seconds:seconds(w.tick),battleSeed:w.seed,
         fleetShots:w.metrics.shots,collisions:w.metrics.collisions,progress:w.objective?.progress,
+        player:damage(home.filter(b=>b.root===roots[0])),wing:damage(home.filter(b=>b.sortie)),
+        launches:w.metrics.craftLaunched||0,
+        targetIntegrity:site.target||site.enemies.length===1?Math.round(1000*guardianIntegrity(w))/10:undefined,
         contested:w.objective?.contested,transmitter:w.objective?.beacon?{arrived:w.objective.arrived,required:w.objective.required}:undefined,
         flagship:{reason:s?.trace,shots:s?.combat?.shots,
             guns:s?.cap.armed,engines:s?.cap.engines,integrity:s?.cap.integrity}});

@@ -298,9 +298,14 @@ export function scene(image:string,label:string,headline:string,text:string,foot
 export function endPage(r:Run) {
     const ending=r.ending&&endings[r.ending];
     const label=`${title(r.mode)} &nbsp; / &nbsp; ${ending?'Voyage complete':'Voyage lost'}`;
-    const advice=r.cause==='cargo'?'Get ahead of the courier and engage the closest threat. Leave open water on its course.':
-        r.cause==='clock'?'The objective comes first. Slip past escorts and commit to the marked target.':
-        r.last?.encounter.hint??'A fresh route waits on the chart.';
+    const site=r.last?.encounter;
+    const advice=r.cause==='scuttled'?'The crew made it back to port. Your discoveries are safe.':
+        r.cause==='cargo'?'Fly ahead of the courier to draw fire. Keep its path to the beacon open.':
+        site?.kind==='control'?'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.':
+        r.cause==='clock'&&site?.kind==='convoy'?'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.':
+        r.cause==='clock'&&site?.kind==='hunt'?'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.':
+        r.cause==='clock'&&site?.kind==='raid'?'Slip past the escorts and focus on '+site.target+'. The guards can be left behind.':
+        site?.hint??'A fresh route waits on the chart.';
     return scene(ending?'ending':artAt(r.depth),label,ending?ending.name:reason[r.cause],ending?ending.story:advice,
         `<div class="ic-run-stats">
             <strong>${esc(r.starter.name)} · ${r.depth} / 9 clear · ${clock(r.ticks/30)} in battle</strong>

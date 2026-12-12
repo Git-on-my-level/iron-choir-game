@@ -20,7 +20,7 @@ def main(folder):
         raise AssertionError("Packaging the same material changed the checksums")
     for line in (OUT / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split("  ")
-        path = (ROOT if name == "PLAY.html" else OUT) / name
+        path = OUT / name
         if digest != sha256(path.read_bytes()).hexdigest():
             raise AssertionError("Wrong checksum for " + name)
     with ZipFile(OUT / API["KIT"]) as archive:
@@ -34,6 +34,21 @@ def main(folder):
                 raise AssertionError("Listing hash mismatch")
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp)
+        build = json.loads((ROOT / "dist/build.json").read_bytes())
+        film = json.loads((folder / "report.json").read_bytes())
+        film["video"] = {"frames": 42, "sha256": "0" * 64}
+        (probe / API["MOVIE"]).write_bytes(b"\x00\x00\x00\x18ftyp")
+        for fault, expected in (("movie", "altered preview"), ("build", "exact game")):
+            if fault == "build":
+                film["build"]["artifactHash"] = "0" * 64
+            (probe / "report.json").write_text(json.dumps(film))
+            try:
+                API["preview"](probe, build)
+            except ValueError as err:
+                if expected not in str(err):
+                    raise
+            else:
+                raise AssertionError("Accepted stale preview " + fault)
         for fault, expected in (("repeat", "Incomplete"), ("build", "exact game"), ("image", "altered")):
             report = json.loads((folder / "report.json").read_bytes())
             if fault == "repeat":

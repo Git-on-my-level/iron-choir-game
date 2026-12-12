@@ -4,6 +4,7 @@ const {test,done} = require('./harness.cjs')('voyage-encounters');
 const {buildEncounter,encounters,finishEncounter,guardianIntegrity,patrolDisabled} = require('../dist/modules/core/voyage-encounters');
 const {trackForRoot} = require('../dist/modules/core/observation');
 const {stageFirstFlight} = require('../dist/modules/core/carriers');
+const {voyageResult} = require('../dist/modules/web/aftermath');
 const {issue,winningIntent} = require('../dist/modules/core/permissions');
 const {starters,fit,upgrades} = require('../dist/modules/core/voyage-fits');
 const {assertWorld} = require('../dist/modules/core/invariants');
@@ -102,6 +103,8 @@ test('A battered guardian can withdraw with live escorts and surviving hardware'
     finishEncounter(w,e);
     assert.equal(w.winner,0);
     assert.equal(w.ships.length,before);
+    assert.equal(voyageResult(w,e),'The Facet withdrew at '+Math.ceil(guardianIntegrity(w)*100)+'% hull');
+    assert.equal(voyageResult({...w,visibility:'sensors'},e),'');
     assertWorld(w);
 });
 
@@ -156,6 +159,10 @@ test('A contested relay settles on visible time held. Ordinary capture still req
         Object.assign(w.ships.find(s=>s.id==='r1'),{x:100,y:0});
         w.tick=Math.round(e.deadline/DT);w.time=e.deadline;
         updateObjective(w);assert(o.contested);assert.equal(w.winner,expected);
+        if(lead){
+            const [a,b]=progress.map(t=>t.toFixed(1));
+            assert.equal(voyageResult(w,e),(a===b?'Relay tied':'Relay')+' · You '+a+' s · Rival '+b+' s');
+        }
     }
 });
 test('A patrol breaks after the advertised quota. Two independent targets still need a full defeat',()=>{
@@ -176,6 +183,7 @@ test('A patrol breaks after the advertised quota. Two independent targets still 
     assert.equal(patrolDisabled({...w,ships:w.ships.concat({...fragment,root:'r3'})},e),2);
     assert.equal(patrolDisabled({...w,ships:w.ships.concat({...fragment,sortie:{}})},e),2);
     finishEncounter(w,e);assert(w.ended&&w.winner===0&&combatPower(other)>0);
+    assert.equal(voyageResult(w,e),'2 of 3 hostiles disabled');
     const duel=battle('mirrors');
     assert.equal(duel.e.quota,undefined);
     disableSubsystem(duel.world,'r1','weapons');
@@ -311,6 +319,7 @@ test('The chord reveals another way past the same guardian. Only powered hulls a
             escort.root=root;updateObjective(w);
         }
         assert.equal(w.winner,0);assert.equal(o.outcome,'success');assert.equal(o.arrived,o.required);
+        assert.match(voyageResult(w,encounters(mode,7,8,true)[0]),/^Transmitter linked/);
         assert(Math.abs(guardianIntegrity(w)-1)<1e-8);
     }
 });

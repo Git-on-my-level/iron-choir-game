@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
 const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
 const {pilotSkills}=require('../dist/modules/core/abilities');
+const {mountStats}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
 const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
 const {resolvePower}=require('../dist/modules/core/ships');
@@ -98,6 +99,23 @@ test('Forward volley uses real supplied mounts, independent of contacts, and can
     const lost=arena();
     disableSubsystem(lost,'b1','weapons');
     assert(!press(lost,'salvo').ok);
+    assertWorld(w);
+});
+
+test('A rack pools its pattern into one auxiliary round and preserves ordinary reload progress',()=>{
+    const w=arena('sundog',{weapon:'choir',reactorType:'fusion'}),s=w.ships[0];
+    const racks=s.parts.filter(p=>p.kind==='choir');
+    const busy=racks[0];
+    busy.cooldown=5;
+    assert(press(w,'salvo').ok);
+    assert.equal(w.projectiles.length,racks.length);
+    assert.equal(busy.cooldown,5);
+    const rack=racks[1],stats=mountStats(rack);
+    assert(rack.cooldown>0 && rack.cooldown<stats.cooldown);
+    assert.equal(stats.pattern.count,3);
+    const round=w.projectiles.find(p=>p.salvo);
+    assert(round.damage>stats.damage*3 && round.damage<stats.damage*3*stats.pattern.count);
+    assert.equal(skills(w)[1].remaining,10);
     assertWorld(w);
 });
 

@@ -2,7 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Aftermath = void 0;
 exports.vaultPosition = vaultPosition;
+exports.voyageResult = voyageResult;
 const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const simulation_1 = require("../core/simulation");
 const dom_1 = require("./dom");
 // Capture the last known location on friendly hardware. A lost payload need not destroy its carrier.
 function vaultPosition(w) {
@@ -19,9 +22,49 @@ function vaultPosition(w) {
         return { x: ship.x + offset.x, y: ship.y + offset.y };
     }
 }
+// Explain the result while the player can still see the field. Read the same
+// public objectives and open-visibility meters as the live HUD, once at commit.
+function voyageResult(w, site) {
+    const o = w.objective, won = w.winner === 0;
+    if (o?.kind === 'control') {
+        const [ours, rival] = o.progress.map(t => t.toFixed(1));
+        const tie = ours === rival && w.time >= o.deadline;
+        return (tie ? 'Relay tied' : 'Relay') + ' · You ' + ours + ' s · Rival ' + rival + ' s';
+    }
+    if (o?.kind === 'extract') {
+        if (won)
+            return 'Vault delivered';
+        const body = w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+        if (!body)
+            return 'Vault destroyed';
+        return 'Vault ' + Math.max(0, Math.ceil((0, math_1.dist)(body, o.point) - o.radius)) + ' m from safety';
+    }
+    if (o?.kind === 'survival')
+        return won ? 'Lastlight escaped' : 'Core defended for ' + Math.floor(w.time) + ' of ' + o.duration + ' s';
+    if (o?.kind === 'rendezvous' && o.beacon && won && (o.arrived ?? 0) >= (o.required ?? 1))
+        return 'Transmitter linked · ' + o.arrived + (o.arrived === 1 ? ' ship' : ' ships') + ' in range';
+    if (w.visibility !== 'open')
+        return '';
+    if (site.kind === 'hunt') {
+        const n = (0, voyage_encounters_1.patrolDisabled)(w, site);
+        if (site.enemies.length === 1)
+            return site.enemies[0] + (n ? ' disabled' : ' still fighting');
+        return n + ' of ' + site.enemies.length + ' hostiles disabled';
+    }
+    if (site.target) {
+        if (!w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0))
+            return site.target + ' disabled';
+        if (site.withdrawal) {
+            const left = Math.ceil((0, voyage_encounters_1.guardianIntegrity)(w) * 100);
+            return won ? site.target + ' withdrew at ' + left + '% hull' : site.target + ' at ' + left + '% · Goal ' + site.withdrawal + '%';
+        }
+        return site.target + ' still fighting';
+    }
+    return '';
+}
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 class Aftermath {
-    constructor(app, w, headline, lastVault) {
+    constructor(app, w, headline, lastVault, site) {
         this.app = app;
         this.first = true;
         this.scene = { ...w, effects: w.effects.map(e => ({ ...e })) };
@@ -37,7 +80,8 @@ class Aftermath {
             app.pilot.exit(false);
         app.view.pending = undefined;
         (0, dom_1.$)('outcome-title').textContent = headline;
-        (0, dom_1.$)('outcome-time').textContent = `${w.time.toFixed(1)} s · ${w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw'}`;
+        const detail = site ? voyageResult(w, site) : '';
+        (0, dom_1.$)('outcome-time').textContent = [w.time.toFixed(1) + ' s', w.winner === 0 ? 'Victory' : w.winner === 1 ? 'Defeat' : 'Draw', detail].filter(Boolean).join(' · ');
         (0, dom_1.$)('aftermath').classList.toggle('won', w.winner === 0);
         this.position();
     }

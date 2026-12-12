@@ -1,5 +1,7 @@
 import type {Vec, World} from '../core/types';
-import {rotate} from '../core/math';
+import {dist, rotate} from '../core/math';
+import {Encounter, guardianIntegrity, patrolDisabled} from '../core/voyage-encounters';
+import {combatPower} from '../core/simulation';
 import type {GameApp} from './main';
 import {$} from './dom';
 
@@ -16,12 +18,47 @@ export function vaultPosition(w:World):Vec|undefined {
     }
 }
 
+// Explain the result while the player can still see the field. Read the same
+// public objectives and open-visibility meters as the live HUD, once at commit.
+export function voyageResult(w:World,site:Encounter):string {
+    const o=w.objective, won=w.winner===0;
+    if(o?.kind==='control'){
+        const [ours,rival]=o.progress.map(t=>t.toFixed(1));
+        const tie=ours===rival&&w.time>=o.deadline;
+        return (tie?'Relay tied':'Relay')+' · You '+ours+' s · Rival '+rival+' s';
+    }
+    if(o?.kind==='extract'){
+        if(won)return 'Vault delivered';
+        const body=w.ships.find(s=>s.team===0&&s.root===o.targetRoot&&s.parts.some(p=>p.id===o.payloadId&&p.hp>0));
+        if(!body)return 'Vault destroyed';
+        return 'Vault '+Math.max(0,Math.ceil(dist(body,o.point)-o.radius))+' m from safety';
+    }
+    if(o?.kind==='survival')return won?'Lastlight escaped':'Core defended for '+Math.floor(w.time)+' of '+o.duration+' s';
+    if(o?.kind==='rendezvous'&&o.beacon&&won&&(o.arrived??0)>=(o.required??1))
+        return 'Transmitter linked · '+o.arrived+(o.arrived===1?' ship':' ships')+' in range';
+    if(w.visibility!=='open')return '';
+    if(site.kind==='hunt'){
+        const n=patrolDisabled(w,site);
+        if(site.enemies.length===1)return site.enemies[0]+(n?' disabled':' still fighting');
+        return n+' of '+site.enemies.length+' hostiles disabled';
+    }
+    if(site.target){
+        if(!w.ships.some(s=>s.root==='r1'&&combatPower(s)>0))return site.target+' disabled';
+        if(site.withdrawal){
+            const left=Math.ceil(guardianIntegrity(w)*100);
+            return won?site.target+' withdrew at '+left+'% hull':site.target+' at '+left+'% · Goal '+site.withdrawal+'%';
+        }
+        return site.target+' still fighting';
+    }
+    return '';
+}
+
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 export class Aftermath {
     private scene:World;
     private marker?:Vec;
     private first=true;
-    constructor(private app:GameApp,w:World,headline:string,lastVault?:Vec) {
+    constructor(private app:GameApp,w:World,headline:string,lastVault?:Vec,site?:Encounter) {
         this.scene={...w,effects:w.effects.map(e=>({...e}))};
         if(w.objective?.kind==='extract' && lastVault && !vaultPosition(w)) {
             this.marker=lastVault;
@@ -33,7 +70,8 @@ export class Aftermath {
         if(app.view.hero)app.pilot.exit(false);
         app.view.pending=undefined;
         $('outcome-title').textContent=headline;
-        $('outcome-time').textContent=`${w.time.toFixed(1)} s · ${w.winner===0?'Victory':w.winner===1?'Defeat':'Draw'}`;
+        const detail=site?voyageResult(w,site):'';
+        $('outcome-time').textContent=[w.time.toFixed(1)+' s',w.winner===0?'Victory':w.winner===1?'Defeat':'Draw',detail].filter(Boolean).join(' · ');
         $('aftermath').classList.toggle('won',w.winner===0);
         this.position();
     }

@@ -97,6 +97,9 @@ def trial(browser, game, seat, report):
         check(metrics["speed"] == 1 and metrics["shots"] > 0 and metrics["sampledFrames"] > 0,
               f"Expected live 1× combat {metrics}")
         snap("impact")
+        log["debrief"] = page.locator("#outcome-time").inner_text()
+        check(("Rustjack" if pilot else "of 3 hostiles disabled") in log["debrief"],
+              "The battlefield did not explain how the encounter ended")
         before = page.evaluate(READ_PROFILE)
         order = before["runs"][seat]["orders"][-1]
         check(order["type"] == "result" and order["ticks"] == metrics["ticks"] and

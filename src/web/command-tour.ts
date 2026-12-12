@@ -187,7 +187,7 @@ export class CommandTour {
         a.world.paused=true;
         a.report=a.review.finish(a.world);
         const headline=a.voyage?this.app.voyage.settle(a.voyage):a.report.headline;
-        a.aftermath=new Aftermath(this.app,a.world,headline,a.vault);
+        a.aftermath=new Aftermath(this.app,a.world,headline,a.vault,a.voyage?.site);
         if(a.voyage)return;
         if(a.passage){this.passage.finish(a.world);return;}
         if(a.plan){this.campaign.record(a.world,a.plan);return;}

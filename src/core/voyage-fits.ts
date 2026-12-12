@@ -18,8 +18,9 @@ function ship(hull:HullId,name:string,changes:Refit):Blueprint {
     return validateBlueprint(blueprint(hull,{name,...changes}));
 }
 const tern = () => ship('cormorant','Tern',{reactorType:'fusion',engine:1.55,utility:'repair',armorLayout:'prow'});
-const kite = () => ship('sundog','Kite',{});
-const flint = () => ship('talon','Flint',{weapon:'lance',reactorType:'fusion',engine:1.6,utility:'firecontrol',doctrine:'siege'});
+const kite = () => ship('sundog','Kite',{engine:1.8,reactorType:'fusion',reactor:1.2,armorLayout:'prow'});
+const flint = () => ship('talon','Flint',{weapon:'lance',reactorType:'fusion',engine:1.6,utility:'resonator',
+    defense:'shield',shieldRadius:1.02,tileStyle:'bulkheads',doctrine:'siege'});
 
 // The first two entries in each mode are the starting berths.
 export const starters:Starter[] = [
@@ -31,10 +32,10 @@ export const starters:Starter[] = [
         fleet:[ship('lancer','Rook',{weapon:'beam',engine:1.9,reactorType:'fusion',utility:'firecontrol',armor:1,
             armorMaterial:'ceramic',tileStyle:'plates',doctrine:'interceptor'})]},
     {id:'kite',mode:'pilot',name:'Kite',role:'Rocket skirmisher',
-        description:'Four racks throw 12 guided rockets per volley. Break away to recharge the pulse banks and protect the thin booms.',
+        description:'Four racks throw 12 guided rockets. Strafe during the reload. A reinforced bow leaves the sides of the booms exposed.',
         fleet:[kite()]},
     {id:'flint',mode:'pilot',name:'Flint',role:'Lance sniper',
-        description:'Hold the forked bow steady for 1.1 s to cut through a distant target. A close pass can spoil the shot.',
+        description:'Hold the forked bow steady for 1.1 s to cut through a distant target. Tight shields protect the lances. A close pass can spoil the shot.',
         fleet:[flint()]},
     {id:'watch',mode:'admiral',name:'Night Watch',role:'Line patrol',
         description:'Tern holds the line with four rails. Pip chases stragglers while Lark strips shields at close range.',
@@ -54,9 +55,9 @@ export const starters:Starter[] = [
         description:'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
         fleet:[kite(),ship('petrel','Minnow',{}),ship('needle','Brine',{weapon:'beam',reactorType:'fusion',engine:1.8})]},
     {id:'votive',mode:'pilot',name:'Votive',role:'Light carrier',
-        description:'Scramble the first wave or give it four seconds to launch. Keep your thin hull out of reach. Twelve fighters, no shield.',
-        fleet:[ship('petrel','Votive',{utility:'carrier',wing:'interceptor',weapon:'beam',defense:'pd',
-            reactorType:'fusion',engine:1.6,armor:.85,doctrine:'carrier'})]},
+        description:'Send fighters ahead and line up two slow siege guns. The first launch takes four seconds. Twelve fighters, no shield.',
+        fleet:[ship('censer','Votive',{utility:'carrier',wing:'interceptor',weapon:'sabot',batteryLayout:'axial',
+            defense:'pd',reactorType:'fusion',engine:1.6,armor:.85,doctrine:'carrier'})]},
     {id:'vigil',mode:'admiral',name:'Last Vigil',role:'Bomber group',
         description:'Dusk carries sixteen bombers. The first pair needs four seconds of deck work, then seventeen per wave. Keep the pickets ahead.',
         fleet:[ship('leviathan','Dusk',{utility:'carrier',wing:'bomber',weapon:'plasma',reactorType:'fusion',
@@ -184,6 +185,8 @@ export function canFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade,history:strin
     if(pick.recruit)return mode==='admiral' && fleet.length<6 && !fleet.some(s=>s.name===pick.recruit!.name);
     const patch=pick.patch;
     if(!patch || HULLS[lead.hull].station || HULLS[lead.hull].anatomy)return false;
+    // The inner belt would sit in the empty aperture of an open ring.
+    if(patch.armorLayout==='citadel' && HULLS[lead.hull].shape==='ring')return false;
     if(patch.batteryLayout==='broadside' && lead.utility==='carrier')return false;
     if(patch.utility==='carrier' && lead.batteryLayout==='broadside')return false;
     // A different armor-layer count can be meaningful even if the layout is unchanged.

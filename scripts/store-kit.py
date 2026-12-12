@@ -12,6 +12,7 @@ from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = "IRON-CHOIR-store-kit.zip"
+MOVIE = "IRON-CHOIR-preview.mp4"
 SHOTS = (
     ("01-pilot", r"pilot-04-[a-z]+-[0-9]{4}"),
     ("02-admiral", r"admiral-03-[a-z]+-[0-9]{4}"),
@@ -93,7 +94,18 @@ def kit(entries):
     return out.getvalue()
 
 
-def package(root, captures):
+def preview(directory, build):
+    report = json.loads((directory / "report.json").read_text(encoding="utf8"))
+    require(report["passed"] and report["build"] == build and not report["requests"] and not report["errors"]
+            and all(report[seat]["verified"] and len(report[seat]["battles"]) == 9
+                    for seat in ("pilot", "admiral")), "Use the verified preview for this exact game build")
+    movie = (directory / MOVIE).read_bytes()
+    require(report["video"]["frames"] > 0 and movie[4:8] == b"ftyp"
+            and digest(movie) == report["video"]["sha256"], "Stale or altered preview")
+    return movie
+
+
+def package(root, captures, film=None):
     release = root / "release"
     build = json.loads((root / "dist/build.json").read_bytes())
     assets = editions(root, build)
@@ -104,12 +116,18 @@ def package(root, captures):
                   "sha256": {k: digest(data) for k, data in sorted(entries.items())}}
     entries["credits-and-hashes.json"] = (json.dumps(provenance, indent=2) + "\n").encode()
     assets[KIT] = kit(entries)
+    if film is not None:
+        assets[MOVIE] = preview(film, build)
     sums = "".join(f"{digest(data)}  {name}\n" for name, data in sorted(assets.items()))
+    outputs = [KIT, "PLAY.html"]
+    if film is not None:
+        outputs.append(MOVIE)
     with TemporaryDirectory(dir=release) as tmp:
         stage = Path(tmp)
-        (stage / KIT).write_bytes(assets[KIT])
+        for name in outputs:
+            (stage / name).write_bytes(assets[name])
         (stage / "SHA256SUMS").write_bytes(sums.encode())
-        for name in (KIT, "SHA256SUMS"):
+        for name in outputs + ["SHA256SUMS"]:
             (stage / name).replace(release / name)
     return sums
 
@@ -117,4 +135,6 @@ def package(root, captures):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("captures", type=Path, help="Extracted natural-voyage-replays artifact")
-    print(package(ROOT, parser.parse_args().captures), end="")
+    parser.add_argument("--preview", type=Path, help="Extracted game-preview artifact for this build")
+    args = parser.parse_args()
+    print(package(ROOT, args.captures, args.preview), end="")

@@ -40,6 +40,16 @@ test('Starters deploy complete crews and powered pilot actions on ordinary ships
     }
 });
 
+test('A ring can reinforce its rim but cannot waste a reward on an empty inner citadel',()=>{
+    const {fleet,mode}=starters.find(s=>s.id==='votive');
+    assert(!canFit(mode,fleet,card('citadel'),[]));
+    assert.throws(()=>fit(mode,fleet,card('citadel')));
+    const carrier=build(fleet[0]);
+    assert.equal(carrier.cap.reserveCraft,12);
+    assert.equal(carrier.parts.filter(p=>p.kind==='sabot'&&p.connected).length,2);
+    assert(build(fit(mode,fleet,card('double'))[0]).cap.mass>carrier.cap.mass);
+});
+
 test('Every offered refit changes physical hardware without mutating or renaming its roster',()=>{
     assert.equal(new Set(upgrades.map(u=>u.id)).size,upgrades.length);
     assert(upgrades.filter(u=>u.rare).length>=6);
