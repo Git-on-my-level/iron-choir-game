@@ -95,7 +95,7 @@ def winning_trace(directory, mode):
         -pair[1]["ticks"]))
 
 
-def play(browser, directory, mode, report, repeat=False):
+def play(browser, directory, mode, report, repeat=False, capture_batch=None):
     source, run = winning_trace(directory, mode)
     row = report[mode+("-repeat" if repeat else "")] = {
         "trace": source, "starter": run["starter"], "seed": run["seed"],
@@ -174,7 +174,10 @@ def play(browser, directory, mode, report, repeat=False):
             applied = 0
             for stop in marks:
                 inputs = [o for o in site["orders"] if last <= o["tick"] < stop]
-                actual = page.evaluate(DRIVE, {"orders": inputs, "stop": stop})
+                if capture_batch:
+                    actual = capture_batch(page, mode, n, last, stop, inputs)
+                else:
+                    actual = page.evaluate(DRIVE, {"orders": inputs, "stop": stop})
                 applied += actual["orders"]
                 check(not actual["errors"] and actual["orders"] == sum(o["tick"]<actual["tick"] for o in inputs)
                       and (actual["tick"] == stop or actual["ended"]), f"{label} bad input batch {actual}")

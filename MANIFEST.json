@@ -22,6 +22,11 @@
       "sha256": "34ae1695a85570bf351cbf04f2363817fb81257057195cc69bee46046a87e5a7",
       "mode": "0o644"
     },
+    ".github/workflows/preview.yml": {
+      "bytes": 1333,
+      "sha256": "cc6388b6e2a70490b5b487457e92e50e16b571d6de5152aeb99454e7048ac7f6",
+      "mode": "0o644"
+    },
     ".github/workflows/voyage.yml": {
       "bytes": 5383,
       "sha256": "fccb8aee57205db818a794c57ad14d8d4459e8fd24da1a3bbbf46adc5745a555",
@@ -1757,6 +1762,11 @@
       "sha256": "a6ec4c2aff5c5f38030b395faf874f088c3caca4659b4f0a82c6a63295a52187",
       "mode": "0o644"
     },
+    "scripts/store-preview.py": {
+      "bytes": 10959,
+      "sha256": "7f554062863c3592d069c0fec0993301a0f59d83bcd90e2469cc672bc4e69498",
+      "mode": "0o644"
+    },
     "scripts/test-content-exhaustive.cjs": {
       "bytes": 945,
       "sha256": "6ec2470c69394c81ae43b393abf9113ec4c8dacb6edc287b07f7eb0ac3081257",
@@ -3083,8 +3093,8 @@
       "mode": "0o644"
     },
     "tests/voyage_replay.py": {
-      "bytes": 14850,
-      "sha256": "3bbf02023cec04d369dab90e96a0566938885c34e5c9d593a2c19fe4ce195e40",
+      "bytes": 15008,
+      "sha256": "07e3b5386b1f8fe41c2e8fcc8fd2d578d33b6a5df2f67e4e46c36e98a019032d",
       "mode": "0o644"
     },
     "tsconfig.json": {
