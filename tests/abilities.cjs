@@ -3,10 +3,10 @@ const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
 const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
 const {pilotSkills}=require('../dist/modules/core/abilities');
-const {mountStats}=require('../dist/modules/core/fire-control');
+const {mountStats,mountHasLine}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
 const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
-const {resolvePower}=require('../dist/modules/core/ships');
+const {resolvePower,damagePart}=require('../dist/modules/core/ships');
 const {assertWorld}=require('../dist/modules/core/invariants');
 const {updateCarriers}=require('../dist/modules/core/carriers');
 const measures={};
@@ -100,6 +100,25 @@ test('Forward volley uses real supplied mounts, independent of contacts, and can
     disableSubsystem(lost,'b1','weapons');
     assert(!press(lost,'salvo').ok);
     assertWorld(w);
+});
+
+test('Axial fork guns retain a working pair after both tips are lost, with real cover inside the gap',()=>{
+    for(const hull of ['sundog','talon','saros']){
+        const w=arena(hull,{batteryLayout:'axial',reactorType:'fusion'}),s=w.ships[0];
+        const bank=s.parts.filter(p=>p.primary);
+        const inner=bank.filter(p=>p.x<0),outer=bank.filter(p=>p.x>0);
+        assert.equal(inner.length,2);
+        assert.equal(outer.length,2);
+        assert(bank.every(p=>mountHasLine(s,p,{x:s.x+5000,y:s.y+p.y})));
+        assert(inner.some(p=>!mountHasLine(s,p,{x:s.x+5000,y:s.y+p.y+2000})));
+        for(const p of outer)damagePart(w,s,p,p.maxHp*2);
+        step(w);
+        assert(inner.every(p=>p.hp>0&&p.connected&&p.supplied>0));
+        const before=w.projectiles.filter(p=>p.salvo).length;
+        assert(press(w,'salvo').ok);
+        assert.equal(w.projectiles.filter(p=>p.salvo).length-before,2);
+        assertWorld(w);
+    }
 });
 
 test('A rack pools its pattern into one auxiliary round and preserves ordinary reload progress',()=>{

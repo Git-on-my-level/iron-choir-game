@@ -2,7 +2,7 @@
 
 ## Two ways to fly
 
-Build once. Run the following from the repository root with Python, Playwright Chromium and Node 20 or newer. The two browser tests answer different questions.
+Build once. Run the following from the repository root with Python, Playwright Chromium and Node 20 or newer. The three browser tests answer different questions.
 
 ```sh
 python3 tests/voyage_browser.py

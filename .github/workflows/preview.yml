@@ -2,6 +2,7 @@ name: store-preview
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - 'PLAY.html'
       - 'scripts/store-preview.py'

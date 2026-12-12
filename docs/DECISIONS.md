@@ -92,3 +92,7 @@ A heavy salvo previously treated a rack as one pellet and could push a slow gun 
 ## 2026-12-11 · Show the proposed ship before taking a reward
 
 A short description can hide the cost of changing a reactor, losing a shield or replacing a carrier bay. Offer a side-by-side list and a full-sized plan of the selected fitting with changed ratings and the previous values. Use the same validated recipe as the purchase. Inspecting another captain never changes who commands. Promotion remains a separate choice. Show the actual patrol count, public relay readings, cargo distance or guardian state alongside the closing battlefield.
+
+## 2026-12-11 · Give forked bows a reserve firing line
+
+The [specialist trial](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48924645372) exposed ships losing every gun while still able to steer. On an axial fork the shipyard placed two adjacent mounts on each exposed tip. Move the second pair to the rear of the open channel. The spars now shield this pair and limit its angle of fire. The same placement applies to both teams and custom ships. A regression severs both tip batteries and fires the surviving pair, then checks that a spar blocks oblique fire. Report the loss of the last working weapon separately in the voyage log. A captain ordered to ram can still pose a threat.

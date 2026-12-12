@@ -55,7 +55,8 @@ const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
 exports.title = title;
 exports.reason = {
     clear: 'Passage secured', adrift: 'Your ship went dark', lost: 'The fleet fell silent', clock: 'The passage closed',
-    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark', scuttled: 'You broke off the voyage'
+    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark',
+    disarmed: 'No working weapons left', scuttled: 'You broke off the voyage'
 };
 const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, records: [], victories: 0, defeats: 0, cleared: 0 });
 exports.freshProfile = freshProfile;
@@ -396,6 +397,6 @@ function receipt(d) {
     });
     const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
         w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
-            d.mode === 'pilot' ? 'adrift' : 'lost';
+            !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
     return { type: 'result', ticks: w.tick, plates, cause };
 }

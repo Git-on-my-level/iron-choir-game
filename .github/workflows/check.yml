@@ -1,5 +1,8 @@
 name: mechanics-and-rendering
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
 jobs:
   check:
     # Playwright 1.57 cannot install Chromium dependencies on Ubuntu 26.04.

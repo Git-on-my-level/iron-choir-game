@@ -44,10 +44,11 @@ export const patternName=(id:string)=>starters.find(s=>s.id===id)?.name??upgrade
 export const title=(m:Mode)=>m==='pilot'?'Pilot':'Admiral';
 
 export type Phase='route'|'deployed'|'draft'|'signal'|'choice'|'lost'|'won';
-export type Cause='clear'|'adrift'|'lost'|'clock'|'cargo'|'relay'|'tender'|'scuttled';
+export type Cause='clear'|'adrift'|'lost'|'disarmed'|'clock'|'cargo'|'relay'|'tender'|'scuttled';
 export const reason:Record<Cause,string>={
     clear:'Passage secured',adrift:'Your ship went dark',lost:'The fleet fell silent',clock:'The passage closed',
-    cargo:'The courier lost its vault',relay:'The enemy took the ring',tender:'Lastlight’s core went dark',scuttled:'You broke off the voyage'
+    cargo:'The courier lost its vault',relay:'The enemy took the ring',tender:'Lastlight’s core went dark',
+    disarmed:'No working weapons left',scuttled:'You broke off the voyage'
 };
 type Battle={type:'result';ticks:number;plates:number[];cause:Cause};
 export type Order=
@@ -342,6 +343,6 @@ export function receipt(d:Deployment):Battle {
     });
     const cause:Cause=w.winner===0&&plates.some(Boolean)?'clear':!plates.some(Boolean)?d.mode==='pilot'?'adrift':'lost':
         w.time>=d.site.deadline?'clock':d.site.kind==='convoy'?'cargo':d.site.kind==='control'?'relay':d.site.kind==='survive'?'tender':
-        d.mode==='pilot'?'adrift':'lost';
+        !w.ships.some(s=>s.team===0&&combatPower(s)>0)?'disarmed':d.mode==='pilot'?'adrift':'lost';
     return {type:'result',ticks:w.tick,plates,cause};
 }

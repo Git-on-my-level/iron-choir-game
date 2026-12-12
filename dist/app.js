@@ -6356,6 +6356,11 @@ function makeShip(input, id, team, x, y, angle = 0) {
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = .92;
             }
+            else if (h.shape === 'fork' && bp.batteryLayout === 'axial' && (i === 2 || i === 3)) {
+                // Keep the outer pair on the tips. Give the second pair a shorter,
+                // narrower lane down the open channel, independent of the exposed spars.
+                surface(bp.weapon, -hx * .15, side * Math.max(1, Math.floor(hy * .18)), 0);
+            }
             else {
                 const p = (h.shape || bp.weapon === 'claw') ? surface(bp.weapon, hx * .99, side * hy * .62, 0) : place(bp.weapon, hx * .68 - Math.floor(i / 2) * Math.max(3, hx * .9 / Math.max(1, guns / 2)), side * Math.max(1, hy * .38));
                 if (bp.batteryLayout === 'distributed')
@@ -9550,7 +9555,8 @@ const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
 exports.title = title;
 exports.reason = {
     clear: 'Passage secured', adrift: 'Your ship went dark', lost: 'The fleet fell silent', clock: 'The passage closed',
-    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark', scuttled: 'You broke off the voyage'
+    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark',
+    disarmed: 'No working weapons left', scuttled: 'You broke off the voyage'
 };
 const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, records: [], victories: 0, defeats: 0, cleared: 0 });
 exports.freshProfile = freshProfile;
@@ -9891,7 +9897,7 @@ function receipt(d) {
     });
     const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
         w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
-            d.mode === 'pilot' ? 'adrift' : 'lost';
+            !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
     return { type: 'result', ticks: w.tick, plates, cause };
 }
 
@@ -16939,12 +16945,13 @@ function endPage(r) {
     const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
     const site = r.last?.encounter;
     const advice = r.cause === 'scuttled' ? 'The crew made it back to port. Your discoveries are safe.' :
-        r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
-            site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
-                r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :
-                    r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
-                        r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
-                            site?.hint ?? 'A fresh route waits on the chart.';
+        r.cause === 'disarmed' ? 'The engines survived, but the last battery went silent. Turn a damaged side away from the next volley.' :
+            r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
+                site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
+                    r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :
+                        r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
+                            r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
+                                site?.hint ?? 'A fresh route waits on the chart.';
     return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
             <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}

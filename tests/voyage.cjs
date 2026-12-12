@@ -4,7 +4,9 @@ const {test,done}=require('./harness.cjs')('voyage');
 const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,spares,spareCost,patterns,endingAvailable}=require('../dist/modules/core/voyage');
 const {starters,upgrades}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
-const {step}=require('../dist/modules/core/simulation');
+const {step,disableSubsystem}=require('../dist/modules/core/simulation');
+const {issue}=require('../dist/modules/core/permissions');
+const {helm}=require('../dist/modules/web/pilot');
 const {assertWorld}=require('../dist/modules/core/invariants');
 const load=p=>parseProfile(JSON.stringify(p));
 const run=p=>readRun(p,p.last);
@@ -92,6 +94,21 @@ test('An interrupted deployment repeats the same battle, never an already claime
     const retry=startRun(finished,'hook',178);assert.equal(run(retry).depth,0);assert.equal(run(retry).scrap,1);
     assert.deepEqual(run(retry).fleet,run(p).fleet);
     assert.throws(()=>order(finished,{type:'abandon'}));
+});
+test('A ship under power that loses its last battery gets a disarmament report in the archive',()=>{
+    const p=launch(start()),d=sail(run(p)),w=d.world;
+    disableSubsystem(w,d.roots[0],'weapons');
+    assert(w.ships[0].cap.engines>0);
+    for(let i=0;i<180&&!w.ended;i++){
+        // Stay on the helm. An autonomous captain can still try to ram.
+        issue(w,'player',{ships:d.roots,type:'manual',manual:helm('inertial',new Set(),w.ships[0].angle)});
+        step(w);endTick(d);
+    }
+    assert.equal(w.winner,1);
+    const result=receipt(d);
+    assert(result.plates[0]>0);
+    assert.equal(result.cause,'disarmed');
+    assert.equal(order(p,result).records[0].cause,'disarmed');
 });
 test('The courier and its escort are different crews. Auxiliary survival cannot rescue a lost player',()=>{
     const p=launch(take(result(launch(start()))));

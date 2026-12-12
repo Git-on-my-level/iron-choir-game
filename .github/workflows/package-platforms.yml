@@ -2,6 +2,7 @@ name: package-platforms
 on:
   workflow_dispatch:
   push:
+    branches: ['**']
     paths:
       - 'tests/package_browser.py'
       - 'scripts/package-game.cjs'

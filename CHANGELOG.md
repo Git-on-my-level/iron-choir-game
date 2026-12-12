@@ -8,6 +8,7 @@ Follow a distress call across nine jumps in **Pilot** or **Admiral**. Each seat 
 - Choose salvage after each of the first eight victories. Trade scrap for armor, another hand or a second pick. Take hardware into battle on the actual ship. Surviving escorts can lead a fleet. Lost ships stay behind.
 - Fly with ship-relative thrust, coasting, two skills and automatic gunners. Command in tactical pause with visible orders, fleet tracking and deck status. The last impact stays visible until you continue.
 - Compare the actual ship plans before committing a refit. A flight deck gets a head start on its first wave in transit. Rack weapons concentrate their pattern for the heavy salvo. Slow weapons keep the progress of a longer reload.
+- A forked bow can keep firing through its central channel after losing both tips. The voyage log now distinguishes a disarmed ship with working engines from a dead ship.
 - Ten illustrations, a reactive synthesized score, volume and motion controls, local archive backup and verified restore. Training, Blackwake and the Passage keep their own saves.
 - Distribute a [single offline HTML, player ZIP, web upload, storefront gallery and trailer](docs/PUBLISHING.md). See the [release checks](docs/VERIFICATION.md) and [paired voyage studies](docs/playtests/2026-12-11-returning-call.md).
 

@@ -1,6 +1,7 @@
 name: voyage-balance
 on:
   push:
+    branches: ['**']
     paths:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'

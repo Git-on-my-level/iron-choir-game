@@ -300,6 +300,7 @@ export function endPage(r:Run) {
     const label=`${title(r.mode)} &nbsp; / &nbsp; ${ending?'Voyage complete':'Voyage lost'}`;
     const site=r.last?.encounter;
     const advice=r.cause==='scuttled'?'The crew made it back to port. Your discoveries are safe.':
+        r.cause==='disarmed'?'The engines survived, but the last battery went silent. Turn a damaged side away from the next volley.':
         r.cause==='cargo'?'Fly ahead of the courier to draw fire. Keep its path to the beacon open.':
         site?.kind==='control'?'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.':
         r.cause==='clock'&&site?.kind==='convoy'?'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.':
