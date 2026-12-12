@@ -1046,7 +1046,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="4895793dd4751e813b88ceb49e378350e3d86f6097d17a5e464102f776cc1ea8"></head>
+</style><meta name="iron-choir-source" content="bec23262310f34096186ca6f75939dc843ba84fb361106d4d8e1cd4e4825c8ce"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -5178,22 +5178,28 @@ function avoidTraffic(w, s, desired, candidates) {
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
         // When it overtakes us, braking the approach alone cannot help.
-        // Treat the collision as inelastic to estimate the change in our speed.
-        // Below the same 1 m/s resolution as the lookahead, stay on course.
-        // Capital ships must not swerve to dodge a single loose plate.
+        // Even a light, fast chip can damage a local fitting with very little
+        // change in the victim's speed. Use closing speed, not transferred drift.
         const impactSpeed = actual.x * n.x + actual.y * n.y;
         const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
             s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
-            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent &&
-            impactSpeed * o.body.cap.mass / (s.cap.mass + o.body.cap.mass) > 1;
+            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent;
         if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.
             if (Math.hypot(desired.x, desired.y) > 5) {
-                const toward = velocity.x * n.x + velocity.y * n.y;
-                if (toward > 0) {
-                    velocity.x -= n.x * toward * threat;
-                    velocity.y -= n.y * toward * threat;
+                // A contact attacker must keep pace with a screen drifting
+                // away from it. Braking to zero in world space can pin a
+                // whole pursuit behind one disabled escort. Close the last
+                // gap slowly, then match the screen without pushing it.
+                const follow = closingForContact && rightOfWay && o.body && !o.body.neutral &&
+                    o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
+                const pace = follow ? Math.max(0, o.vx * n.x + o.vy * n.y +
+                    (0, math_1.clamp)((d - extent) / 2, 0, collisions_1.IMPACT.harmlessSpeed * .5)) : 0;
+                const excess = velocity.x * n.x + velocity.y * n.y - pace;
+                if (excess > 0) {
+                    velocity.x -= n.x * excess * threat;
+                    velocity.y -= n.y * excess * threat;
                 }
             }
             continue;
@@ -10005,7 +10011,10 @@ const foes = {
     rake: (0, content_1.blueprint)('needle', { name: 'Rake', weapon: 'railgun', defense: 'none', armor: .7 }),
     skiff: (0, content_1.blueprint)('fulmar', { name: 'Red Skiff' }),
     hook: (0, content_1.blueprint)('lancer', { name: 'Grapnel', weapon: 'torpedo', armor: .85, doctrine: 'aggressive' }),
-    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', armorLayout: 'prow', armor: 1.2, reactorType: 'fusion' }),
+    // Old Iron can be worn down over several passes. The next guardian
+    // tests a different skill, keeping fire on a single shield sector.
+    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', defense: 'none', armorLayout: 'prow',
+        armorLayers: 2, armor: 1.4, tileStyle: 'bulkheads', reactorType: 'fusion' }),
     kite: (0, content_1.blueprint)('crescent', { name: 'Shard Kite', weapon: 'shard', armor: .7, engine: 1.45, doctrine: 'interceptor' }),
     glint: (0, content_1.blueprint)('crescent', { name: 'Glint', weapon: 'beam', armor: .75, shieldRadius: 1.4 }),
     foil: (0, content_1.blueprint)('petrel', { name: 'Foil', defense: 'shield', weapon: 'siphon', doctrine: 'interceptor' }),
@@ -10047,7 +10056,7 @@ const routes = [
     ],
     [{ id: 'iron', title: 'Old Iron', kind: 'guardian', risk: 3, field: 'gate', pilot: ['iron'], admiral: ['iron', 'rust', 'nail', 'rake'],
             story: 'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
-            hint: 'Watch for the mortar windup. Slip past the armored bow and hit a flank.' }],
+            hint: 'No shields. Dodge the mortars, then cross behind the heavy bow. One layer of steel protects the stern.' }],
     [
         { id: 'shoals', title: 'Silver Shoals', kind: 'control', risk: 1, field: 'shoal', seconds: 15, pilot: ['kite'], admiral: ['kite', 'glint', 'foil'],
             story: 'Every shard reflects a different sky. The relay at their center shows the way home.',

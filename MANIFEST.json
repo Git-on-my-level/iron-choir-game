@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": {
     "version": "1.0.0",
-    "sourceHash": "4895793dd4751e813b88ceb49e378350e3d86f6097d17a5e464102f776cc1ea8",
-    "artifactHash": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d"
+    "sourceHash": "bec23262310f34096186ca6f75939dc843ba84fb361106d4d8e1cd4e4825c8ce",
+    "artifactHash": "fff1059333bd47e76d6293917fab05f4aa9b59a3ed76ecf4d3966a2543ea8f96"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -53,8 +53,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 3833880,
-      "sha256": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d",
+      "bytes": 3834638,
+      "sha256": "fff1059333bd47e76d6293917fab05f4aa9b59a3ed76ecf4d3966a2543ea8f96",
       "mode": "0o644"
     },
     "README.md": {
@@ -133,13 +133,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 1104264,
-      "sha256": "1af18fae20557659c27588694d8d589728adba73d32a73fc6685ceb992c5339d",
+      "bytes": 1105022,
+      "sha256": "bd99783db7c02c9b0477acc66581e39db78c556425128c090cec3a4932cb576b",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 194,
-      "sha256": "2c1e21d6d8035e9747928c3409d32bbbef6ec4aade926651fdb30c53bd7d56d8",
+      "sha256": "4dc25c056ea59dc8cfce48b5a6e535ec536da4e0bf2ff260baa1491808402208",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -153,8 +153,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 3833880,
-      "sha256": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d",
+      "bytes": 3834638,
+      "sha256": "fff1059333bd47e76d6293917fab05f4aa9b59a3ed76ecf4d3966a2543ea8f96",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -308,8 +308,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/navigation.js": {
-      "bytes": 19113,
-      "sha256": "c5388764b4158b7140d008c5114a23fae55f821003a74e8320878a7352175fdd",
+      "bytes": 19631,
+      "sha256": "dca829cf52029e15a984ab26d4a3d994bdc5b71a2caacbdcb23bb088a2834cd1",
       "mode": "0o644"
     },
     "dist/modules/core/observation.js": {
@@ -423,8 +423,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/voyage-encounters.js": {
-      "bytes": 30188,
-      "sha256": "29083494b538390e622b6e80bf50c1ef4f3640ee0380660b3232fefd53cb4158",
+      "bytes": 30428,
+      "sha256": "f0e402370b125a656914008f9e3d5a95caf4db359d9bc9406b37fe26e7ca102c",
       "mode": "0o644"
     },
     "dist/modules/core/voyage-fits.js": {
@@ -1968,8 +1968,8 @@
       "mode": "0o644"
     },
     "src/core/navigation.ts": {
-      "bytes": 16436,
-      "sha256": "6e216af81c63dbfa65f15e1263e98b5d97ff6c0a897e862272a39f55dd197c2b",
+      "bytes": 16944,
+      "sha256": "eb12af02369e316f473442baf3bf52d199a96b60c29ee140eb322556e5b66ef5",
       "mode": "0o644"
     },
     "src/core/observation.ts": {
@@ -2083,8 +2083,8 @@
       "mode": "0o644"
     },
     "src/core/voyage-encounters.ts": {
-      "bytes": 28054,
-      "sha256": "1730354a0e74cc5175c5330244f3791a3f438986eb9bde402619c7b6f46d7778",
+      "bytes": 28289,
+      "sha256": "a364f34c9282e8fa1a5268ae952b0bd9a5ce035a459cafd808573bc7dbf647b6",
       "mode": "0o644"
     },
     "src/core/voyage-fits.ts": {
@@ -3023,8 +3023,8 @@
       "mode": "0o644"
     },
     "tests/pursuit.cjs": {
-      "bytes": 5247,
-      "sha256": "14418bc74ce865f3133fa859072f47f11e47b23bfc9698f2b58866f1a0153ab0",
+      "bytes": 5828,
+      "sha256": "dba44890228d07c46eeda219d607db657f84f051f334ad1a878003c9aa5e587d",
       "mode": "0o644"
     },
     "tests/ram-command.cjs": {
@@ -3088,8 +3088,8 @@
       "mode": "0o644"
     },
     "tests/voyage-encounters.cjs": {
-      "bytes": 16686,
-      "sha256": "f6ebc45ae76db8fcce277e6ca128c7e32833a5080ed439d084b193db74df91e9",
+      "bytes": 17381,
+      "sha256": "297cf25c9ec5cb8ce313ef6cdb243cec6897ad8323a6b04f19fa196dd37ad239",
       "mode": "0o644"
     },
     "tests/voyage-fits.cjs": {

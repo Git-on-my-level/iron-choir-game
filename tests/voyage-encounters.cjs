@@ -65,6 +65,19 @@ test('All 27 sites at both scales match the chart, physical cargo and observed d
         }
     }
 });
+test('The three guardians expose different physical defenses in both seats',()=>{
+    for(const mode of ['pilot','admiral']){
+        const guardian=id=>battle(id,mode).world.ships.find(s=>s.id==='r1');
+        const iron=guardian('iron');
+        assert.equal(iron.parts.some(p=>p.kind==='shield'),false);
+        const layers=side=>Math.max(...iron.parts.filter(p=>p.kind==='armor'&&p.gx*side>7).map(p=>p.layer+1));
+        assert.equal(layers(-1),1);
+        assert(layers(1)>layers(-1));
+        assert(iron.parts.some(p=>p.kind==='bell'&&p.primary));
+        assert(guardian('facet').parts.some(p=>p.kind==='shield'&&p.connected));
+        assert(guardian('voice').cap.brains>0);
+    }
+});
 test('New seeds change either lane without moving story gates or scaling encounters against a fit',()=>{
     for(const mode of ['pilot','admiral'])for(let depth=0;depth<9;depth++){
         const rows=Array.from({length:128},(_,seed)=>encounters(mode,seed,depth));

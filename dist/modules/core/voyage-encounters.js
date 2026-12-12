@@ -25,7 +25,10 @@ const foes = {
     rake: (0, content_1.blueprint)('needle', { name: 'Rake', weapon: 'railgun', defense: 'none', armor: .7 }),
     skiff: (0, content_1.blueprint)('fulmar', { name: 'Red Skiff' }),
     hook: (0, content_1.blueprint)('lancer', { name: 'Grapnel', weapon: 'torpedo', armor: .85, doctrine: 'aggressive' }),
-    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', armorLayout: 'prow', armor: 1.2, reactorType: 'fusion' }),
+    // Old Iron can be worn down over several passes. The next guardian
+    // tests a different skill, keeping fire on a single shield sector.
+    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', defense: 'none', armorLayout: 'prow',
+        armorLayers: 2, armor: 1.4, tileStyle: 'bulkheads', reactorType: 'fusion' }),
     kite: (0, content_1.blueprint)('crescent', { name: 'Shard Kite', weapon: 'shard', armor: .7, engine: 1.45, doctrine: 'interceptor' }),
     glint: (0, content_1.blueprint)('crescent', { name: 'Glint', weapon: 'beam', armor: .75, shieldRadius: 1.4 }),
     foil: (0, content_1.blueprint)('petrel', { name: 'Foil', defense: 'shield', weapon: 'siphon', doctrine: 'interceptor' }),
@@ -67,7 +70,7 @@ const routes = [
     ],
     [{ id: 'iron', title: 'Old Iron', kind: 'guardian', risk: 3, field: 'gate', pilot: ['iron'], admiral: ['iron', 'rust', 'nail', 'rake'],
             story: 'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
-            hint: 'Watch for the mortar windup. Slip past the armored bow and hit a flank.' }],
+            hint: 'No shields. Dodge the mortars, then cross behind the heavy bow. One layer of steel protects the stern.' }],
     [
         { id: 'shoals', title: 'Silver Shoals', kind: 'control', risk: 1, field: 'shoal', seconds: 15, pilot: ['kite'], admiral: ['kite', 'glint', 'foil'],
             story: 'Every shard reflects a different sky. The relay at their center shows the way home.',
