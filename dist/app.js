@@ -8830,6 +8830,851 @@ function validateScenario(value) {
 }
 
 },
+"core/voyage-encounters":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.encounters = encounters;
+exports.buildEncounter = buildEncounter;
+exports.guardianIntegrity = guardianIntegrity;
+exports.finishEncounter = finishEncounter;
+/** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
+ * previous victories or damage to decide what the opposition gets. */
+const asteroids_1 = require("./asteroids");
+const content_1 = require("./content");
+const math_1 = require("./math");
+const observation_1 = require("./observation");
+const permissions_1 = require("./permissions");
+const ships_1 = require("./ships");
+const simulation_1 = require("./simulation");
+const foes = {
+    rust: (0, content_1.blueprint)('lancer', { name: 'Rustjack', weapon: 'plasma', armor: .8 }),
+    nail: (0, content_1.blueprint)('needle', { name: 'Nail', weapon: 'beam', engine: 1.35 }),
+    rake: (0, content_1.blueprint)('needle', { name: 'Rake', weapon: 'railgun', defense: 'none', armor: .7 }),
+    skiff: (0, content_1.blueprint)('fulmar', { name: 'Red Skiff' }),
+    hook: (0, content_1.blueprint)('lancer', { name: 'Grapnel', weapon: 'torpedo', armor: .85, doctrine: 'aggressive' }),
+    iron: (0, content_1.blueprint)('cormorant', { name: 'Old Iron', weapon: 'bell', armorLayout: 'prow', armor: 1.2, reactorType: 'fusion' }),
+    kite: (0, content_1.blueprint)('crescent', { name: 'Shard Kite', weapon: 'shard', armor: .7, engine: 1.45, doctrine: 'interceptor' }),
+    glint: (0, content_1.blueprint)('crescent', { name: 'Glint', weapon: 'beam', armor: .75, shieldRadius: 1.4 }),
+    foil: (0, content_1.blueprint)('petrel', { name: 'Foil', defense: 'shield', weapon: 'siphon', doctrine: 'interceptor' }),
+    split: (0, content_1.blueprint)('talon', { name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
+    iris: (0, content_1.blueprint)('chime', { name: 'Iris', defense: 'shield', shieldRadius: 1.6, doctrine: 'balanced' }),
+    facet: (0, content_1.blueprint)('talon', { name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
+    tooth: (0, content_1.blueprint)('gnath', { name: 'Milk Tooth', armor: .65, engine: 1 }),
+    gnath: (0, content_1.blueprint)('gnath', { name: 'Rend' }),
+    echo: (0, content_1.blueprint)('gnath', { name: 'Echo', weapon: 'siphon', armor: .8, doctrine: 'aggressive' }),
+    bell: (0, content_1.blueprint)('crescent', { name: 'Bone Bell', weapon: 'spore', armor: .75, doctrine: 'aggressive' }),
+    voice: (0, content_1.blueprint)('gnath', { name: 'First Voice', armor: 1.35, reactor: 1.7, engine: 1.8 }),
+    chorus: (0, content_1.blueprint)('vesper', { name: 'First Voice', armor: .85, doctrine: 'aggressive' })
+};
+// Left-hand passage, one of two seeded alternatives, then a single named guardian.
+// Enemy zero is always the marked ship. Other captains can fight on after it breaks.
+const routes = [
+    [
+        { id: 'toll', title: 'The Rust Toll', kind: 'hunt', risk: 1, field: 'cut', pilot: ['rust'], admiral: ['rust', 'nail', 'rake'],
+            story: 'The salvagers want a third of every wreck you tow. Your name is already on their ledger.',
+            hint: 'Keep a clear line down the middle. Rustjack’s plasma eats shields up close.' },
+        { id: 'ledger', title: 'Stolen Frequencies', kind: 'control', risk: 2, field: 'gate', seconds: 12, pilot: ['nail'], admiral: ['skiff', 'nail', 'rake'],
+            story: 'A pirate relay is reading the names of missing crews. One name belongs to your navigator.',
+            hint: 'Brake inside the ring. Both clocks stop when the other side gets in.' },
+        { id: 'claim', title: 'Jump the Claim', kind: 'raid', risk: 2, field: 'wake', pilot: ['skiff', 'rake'], admiral: ['skiff', 'rust', 'rake', 'nail'],
+            story: 'A red skiff marks each drifting ship for salvage, even the ones with warm cabins.',
+            hint: 'Hit Red Skiff first. Its light frame trades armor for speed.' }
+    ],
+    [
+        { id: 'letter', title: 'Dead Letter', kind: 'convoy', risk: 1, field: 'wake', pilot: ['nail', 'rake'], admiral: ['rust', 'skiff', 'hook'],
+            story: 'The mail boat carries a sealed recording. From inside the vault comes a knock, then two more.',
+            hint: 'The courier flies east. Pass above or below it to keep the lane clear.' },
+        { id: 'shunt', title: 'Breaker Yard', kind: 'raid', risk: 2, field: 'teeth', pilot: ['hook', 'rake'], admiral: ['hook', 'rust', 'nail', 'skiff'],
+            story: 'Grapnel has been stripping the bells out of wrecks. Its hold rings in perfect time.',
+            hint: 'Grapnel fires slow torpedoes. Move sideways after launch.' },
+        { id: 'kindle', title: 'One Warm Light', kind: 'survive', risk: 2, field: 'shoal', seconds: 35, pilot: ['hook', 'nail'], admiral: ['hook', 'rust', 'nail', 'rake'],
+            story: 'A repair boat flickers among the scrap. Its crew needs one last burn to get clear.',
+            hint: 'Cover Lastlight from the east. Intercept the torpedo ship first.' }
+    ],
+    [{ id: 'iron', title: 'Old Iron', kind: 'guardian', risk: 3, field: 'gate', pilot: ['iron'], admiral: ['iron', 'rust', 'nail', 'rake'],
+            story: 'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
+            hint: 'Watch for the mortar windup. Slip past the armored bow and hit a flank.' }],
+    [
+        { id: 'shoals', title: 'Silver Shoals', kind: 'control', risk: 1, field: 'shoal', seconds: 15, pilot: ['kite'], admiral: ['kite', 'glint', 'foil'],
+            story: 'Every shard reflects a different sky. The relay at their center shows the way home.',
+            hint: 'Get inside the ring before the crescent settles there. Brake near the center.' },
+        { id: 'iris', title: 'Through the Eye', kind: 'raid', risk: 2, field: 'spiral', pilot: ['iris', 'foil'], admiral: ['iris', 'foil', 'kite', 'glint'],
+            story: 'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
+            hint: 'Iris has an open center. Aim for a rim or get inside its shield.' },
+        { id: 'mirrors', title: 'Twin Mirrors', kind: 'hunt', risk: 2, field: 'cut', pilot: ['glint', 'kite'], admiral: ['glint', 'kite', 'split', 'foil'],
+            story: 'Two crescents return your hail in your own voice. They finish the sentence before you do.',
+            hint: 'Keep both crescents on one side. Focus fire until the first breaks.' }
+    ],
+    [
+        { id: 'sleeper', title: 'The Glass Diver', kind: 'survive', risk: 1, field: 'teeth', seconds: 40, pilot: ['split', 'foil'], admiral: ['split', 'foil', 'glint', 'kite'],
+            story: 'Lastlight is hauling a diver out of the mirror sea. Her suit is full of stars.',
+            hint: 'Keep the shield drain off Lastlight. Run down Foil before the others close.' },
+        { id: 'map', title: 'A Map of Sound', kind: 'convoy', risk: 2, field: 'gate', pilot: ['kite', 'glint'], admiral: ['split', 'iris', 'kite', 'foil'],
+            story: 'The courier carries a chart etched in glass. Every line on it bends toward the same dark point.',
+            hint: 'Clear the eastern gate. The courier needs room to brake at the beacon.' },
+        { id: 'prism', title: 'Prism Lock', kind: 'control', risk: 2, field: 'jaw', seconds: 17, pilot: ['glint', 'foil'], admiral: ['iris', 'split', 'glint', 'foil'],
+            story: 'The lock opens to a single sustained note. A second voice cancels the first.',
+            hint: 'Force the other ships outside the circle. Even a working sensor can contest it.' }
+    ],
+    [{ id: 'facet', title: 'The Facet', kind: 'guardian', risk: 3, field: 'spiral', pilot: ['facet', 'foil'], admiral: ['facet', 'iris', 'kite', 'glint'],
+            story: 'A fork of crystal unfolds around the dark point. Between its arms you see the sea pouring into a mouth.',
+            hint: 'The fork has thin joints. Work one side of the shield and shear off a boom.' }],
+    [
+        { id: 'molars', title: 'Between Teeth', kind: 'survive', risk: 1, field: 'jaw', seconds: 44, pilot: ['tooth', 'bell'], admiral: ['gnath', 'tooth', 'bell', 'foil'],
+            story: 'The rocks come in pairs. Lastlight’s engineer says the whole passage is chewing.',
+            hint: 'Draw the claws away from Lastlight. Stay out of reach while the core charges.' },
+        { id: 'brood', title: 'Nursery Drift', kind: 'hunt', risk: 2, field: 'teeth', pilot: ['tooth', 'echo'], admiral: ['gnath', 'tooth', 'echo', 'bell'],
+            story: 'The small shapes peel off the walls to follow you. They have learned the sound of engines.',
+            hint: 'Keep moving. Finish one body before it mends and grows new claws.' },
+        { id: 'borrowed', title: 'Borrowed Mouth', kind: 'raid', risk: 2, field: 'cut', pilot: ['bell', 'tooth'], admiral: ['bell', 'gnath', 'echo', 'glint'],
+            story: 'A glass ship sprouts spore sacs. Its distress call changes to a lullaby when you approach.',
+            hint: 'Break Bone Bell before the claws reach you. The other bodies can be left behind.' }
+    ],
+    [
+        { id: 'pulse', title: 'Second Pulse', kind: 'control', risk: 2, field: 'spiral', seconds: 18, pilot: ['echo', 'bell'], admiral: ['echo', 'bell', 'gnath', 'foil'],
+            story: 'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
+            hint: 'Stay in the ring and keep turning toward the attackers. Break the nearest one first.' },
+        { id: 'names', title: 'The Names We Carry', kind: 'convoy', risk: 3, field: 'wake', pilot: ['gnath', 'bell'], admiral: ['gnath', 'tooth', 'echo', 'bell', 'kite'],
+            story: 'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
+            hint: 'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.' },
+        { id: 'refrain', title: 'The Last Refrain', kind: 'raid', risk: 3, field: 'shoal', pilot: ['echo', 'tooth', 'foil'], admiral: ['echo', 'tooth', 'gnath', 'bell', 'foil'],
+            story: 'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
+            hint: 'Silence Echo first. Aim for its brain before the tissue closes.' }
+    ],
+    [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'gnath', 'tooth', 'bell'],
+            story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
+            hint: 'Concentrate damage. Split the body or silence the brain before the tissue regrows.' }]
+];
+function choices(seed, depth) {
+    if (!Number.isInteger(depth) || !routes[depth])
+        throw Error('Invalid voyage depth');
+    const row = routes[depth];
+    return row.length === 1 ? row : [row[0], row[(0, math_1.hash)(seed + depth * 73) < .5 ? 1 : 2]];
+}
+function describe(mode, depth, site) {
+    const { id, title, kind, risk, hint, story, seconds } = site;
+    const enemies = site[mode].map(key => foes[key].name);
+    const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
+    const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : 100;
+    const objective = {
+        hunt: 'Disable all hostile ships.',
+        raid: `Disable ${target}. Ignore the escorts.`,
+        guardian: `Break ${target} to 60% integrity or disable it.`,
+        convoy: 'Escort the vault to the eastern beacon.',
+        survive: `Protect Lastlight’s core for ${seconds}s.`,
+        control: `Hold the ring uncontested for ${seconds}s.`
+    }[kind];
+    return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
+        hint, story, risk, enemies, target, deadline };
+}
+function encounters(mode, seed, depth) {
+    return choices(seed, depth).map(s => describe(mode, depth, s));
+}
+// A clear axial firing lane, with alternate cover above and below. The entire
+// pattern can mirror across the lane. A seed only jitters rocks within safe limits.
+const fields = {
+    cut: [[-245, -420, 113], [120, -540, 72], [300, 370, 128], [-140, 510, 65]],
+    gate: [[-40, -515, 145], [40, 515, 145], [310, -750, 58], [-310, 750, 58]],
+    teeth: [[-360, -470, 85], [-110, -325, 64], [135, -510, 123], [385, 560, 60], [90, 320, 88], [-205, 480, 95]],
+    wake: [[-550, -760, 78], [-220, -550, 122], [85, -410, 62], [420, -290, 74], [660, 600, 142], [-60, 710, 94]],
+    shoal: [[-25, -760, 123], [-310, -450, 53], [270, -370, 87], [70, 430, 70], [-140, 565, 85], [380, 735, 150]],
+    spiral: [[-520, -650, 66], [-250, -435, 84], [15, -345, 54], [300, -550, 126], [500, 720, 72], [260, 480, 95], [-20, 330, 65], [-320, 490, 139]],
+    jaw: [[-410, -650, 160], [0, -495, 121], [410, -650, 160], [-410, 650, 160], [0, 495, 121], [410, 650, 160]]
+};
+function position(s, x, y) {
+    s.x = x;
+    s.y = y;
+    s.home = { x, y };
+    s.desired = { x, y };
+    s.angle = s.desiredAngle = y === 0 ? (s.team === 0 ? 0 : Math.PI) : Math.atan2(-y, -x);
+}
+function deploy(fleet, front, formation, mirror) {
+    // Leave room for the largest hull on either flank, even after recruiting.
+    const spacing = Math.max(235, ...fleet.map(s => s.radius * 2 + 54));
+    for (const [i, s] of fleet.entries()) {
+        const rank = Math.ceil(i / 2);
+        const offset = formation === 'line' ? 0 : formation === 'screen' ? (rank ? -180 : 110) : rank * 145;
+        position(s, (s.team === 0 ? -1 : 1) * (front + offset), mirror * (i % 2 ? -1 : 1) * rank * spacing);
+    }
+}
+function command(w, s, mission) {
+    const r = (0, permissions_1.issue)(w, s.team === 0 ? 'player' : 'opponent', { type: 'mission', ships: [s.id], mission, priority: 15, note: 'Opening orders' });
+    if (!r.ok)
+        throw Error(r.message);
+}
+function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
+    const site = choices(seed, depth)[choice];
+    if (!site)
+        throw Error('Invalid voyage fork');
+    const e = describe(mode, depth, site);
+    const blue = fleet.slice(), red = site[mode].map(k => foes[k]);
+    if (site.kind === 'convoy')
+        blue.push((0, content_1.blueprint)('tender', { name: 'Courier', utility: 'cargo', armor: 1.5, engine: 1.8, weapon: 'beam' }));
+    if (site.kind === 'survive')
+        blue.push((0, content_1.blueprint)('tender', { name: 'Lastlight', armor: 1.6, utility: 'repair', weapon: 'beam', doctrine: 'sentry' }));
+    const single = (blueprint) => ({ blueprint, count: 1 });
+    const battleSeed = (seed ^ Math.imul(depth + 1, 0x9e3779b1) ^ Math.imul(choice, 0x85ebca6b)) >>> 0;
+    const world = (0, simulation_1.createWorld)({ mode: 'custom', visibility: 'open', seed: battleSeed, blue: blue.map(single), red: red.map(single) });
+    const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length);
+    const extra = blue.length > fleet.length ? world.ships[fleet.length] : undefined;
+    const manifest = [...blue, ...red];
+    world.ships.forEach((s, i) => s.name = s.initial.name = manifest[i].name);
+    const mirror = (0, math_1.random)(world) < .5 ? 1 : -1;
+    const front = site.kind === 'control' ? 510 : site.kind === 'guardian' ? 665 : 560;
+    deploy(players, front, formation, mirror);
+    deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), site.kind === 'raid' ? 'screen' : 'spear', -mirror);
+    if (extra)
+        position(extra, -1120, 0);
+    if (site.kind === 'convoy') {
+        // Keep the autopilot's path clear. An escort directly in front forces the
+        // tender to choose a side before it can see how the attack will develop.
+        for (const [i, s] of players.entries()) {
+            const lane = (i % 2 ? -1 : 1) * mirror;
+            position(s, s.x, lane * (345 + Math.floor(i / 2) * 330));
+            s.angle = s.desiredAngle = Math.atan2(-s.y, hostiles[0].x - s.x);
+        }
+    }
+    for (const [i, [x, y, radius]] of fields[site.field].entries()) {
+        const rock = { id: `${site.id}-${i}`, kind: 'asteroid', radius, seed: Math.floor((0, math_1.random)(world) * 100000),
+            x: x + ((0, math_1.random)(world) - .5) * 62, y: y * mirror + ((0, math_1.random)(world) - .5) * 52 };
+        if (site.kind === 'convoy' && Math.abs(rock.y) - radius < 425)
+            continue;
+        if (world.ships.some(s => (0, math_1.dist)(s, rock) < s.radius + radius + 70) ||
+            world.terrain.some(t => (0, math_1.dist)(t, rock) < t.radius + radius + 18))
+            continue;
+        (0, asteroids_1.prepareRock)(rock);
+        world.terrain.push(rock);
+    }
+    // Drop observations earned during the temporary custom-scenario deployment.
+    (0, observation_1.setVisibility)(world, 'open');
+    // The opening toll collector keeps its firing order even if disarmed.
+    // Later autonomous opponents may switch to a desperate collision course.
+    if (site.id === 'toll')
+        command(world, hostiles[0], { kind: 'engage' });
+    const base = { title: e.title, progress: [0, 0], contested: false, deadline: e.deadline };
+    if (site.kind === 'control') {
+        world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds };
+        // Only the first pair takes stations. The rest choose their own attack runs.
+        for (const side of [players, hostiles])
+            for (const [i, s] of side.slice(0, 2).entries()) {
+                command(world, s, { kind: 'move', point: { x: s.team === 0 ? -145 : 145, y: (i ? 1 : -1) * mirror * 118 } });
+            }
+    }
+    else if (extra) {
+        const escort = site.kind === 'convoy';
+        const payload = extra.parts.find(p => p.kind === (escort ? 'cargo' : 'reactor'));
+        const point = escort ? { x: 1070, y: 0 } : { x: extra.x, y: extra.y };
+        world.objective = { ...base, kind: escort ? 'extract' : 'survival', point, radius: escort ? 230 : 145,
+            targetRoot: extra.root, payloadId: payload.id, duration: escort ? 1 : e.deadline };
+        command(world, extra, escort ? { kind: 'move', point: { ...point } } : { kind: 'hold' });
+        // Interception is an ordinary, overridable order on an observed contact.
+        for (const s of hostiles.slice(0, mode === 'admiral' ? 2 : 1))
+            command(world, s, { kind: 'engage', target: extra.id });
+    }
+    (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective} · ${e.deadline}s`, 0);
+    return { world, roots: players.map(s => s.root) };
+}
+/** Fraction of the original structure still healthy in a single coherent body.
+ * A sister fragment has its own originalMass and cannot reset the boss meter. */
+function guardianIntegrity(w) {
+    const start = w.ships.find(s => s.id === 'r1')?.originalMass;
+    if (!start)
+        return 0;
+    let largest = 0;
+    for (const s of w.ships)
+        if (s.root === 'r1') {
+            const healthy = s.parts.reduce((v, p) => v + p.mass * Math.max(0, p.hp) / p.maxHp, 0);
+            largest = Math.max(largest, healthy);
+        }
+    return Math.min(1, largest / start);
+}
+/** Call at committed simulation boundaries. No damage, healing or ship removal
+ * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
+function finishEncounter(w, e) {
+    if (w.ended)
+        return;
+    const finish = (won, reason) => {
+        w.ended = true;
+        w.winner = won ? 0 : 1;
+        if (w.objective)
+            w.objective.outcome = won ? 'success' : 'failure';
+        (0, ships_1.event)(w, 'system', reason, 0);
+    };
+    if (e.kind === 'survive') {
+        const o = w.objective;
+        const body = w.ships.find(s => s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+        if (!body)
+            return finish(false, 'Lastlight’s core was destroyed.');
+        o.point = { x: body.x, y: body.y };
+        if (w.time >= e.deadline)
+            return finish(true, 'Lastlight jumped clear.');
+    }
+    if (e.kind === 'raid' || e.kind === 'guardian') {
+        const broken = e.kind === 'guardian' && guardianIntegrity(w) <= .60;
+        if (broken || !w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0)) {
+            const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
+            if (alive && e.id === 'voice') {
+                // Visual coda only. The final pulse does no blast damage, and
+                // disconnected bodies, escorts and their stores are left intact.
+                const voice = w.ships.find(s => s.id === 'r1');
+                const { x, y, vx, vy } = voice;
+                const span = Math.max(100, voice.radius);
+                for (const scale of [1, 1.8, 3.1]) {
+                    const life = .65 + scale * .35;
+                    w.effects.push({ kind: 'ion', x, y, vx, vy, life, maxLife: life, size: span * scale, team: 1 });
+                }
+                w.effects.push({ kind: 'blast', x, y, vx, vy, life: .92, maxLife: .92, size: span * .85, team: 1 });
+                return finish(true, 'First Voice falls silent. Across the throat, the echoes die away.');
+            }
+            return finish(alive, alive ? `${e.target} has fallen silent.` : 'Both commands went silent.');
+        }
+    }
+    if (w.time >= e.deadline)
+        finish(false, 'The passage closed before the objective was secured.');
+}
+
+},
+"core/voyage-fits":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.upgrades = exports.starters = void 0;
+exports.canFit = canFit;
+exports.fit = fit;
+exports.fitHint = fitHint;
+/** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
+const content_1 = require("./content");
+const validation_1 = require("./validation");
+function ship(hull, name, changes) {
+    return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
+}
+const tern = () => ship('cormorant', 'Tern', { reactorType: 'fusion', engine: 1.55, utility: 'repair', armorLayout: 'prow' });
+const kite = () => ship('sundog', 'Kite', {});
+const flint = () => ship('talon', 'Flint', { weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'firecontrol', doctrine: 'siege' });
+// The first two entries in each mode are the starting berths.
+exports.starters = [
+    { id: 'tern', mode: 'pilot', name: 'Tern', role: 'Rail corvette',
+        description: 'Keep the thick bow on target. Four rails punch through plates while a fabricator patches surviving parts.',
+        fleet: [tern()] },
+    { id: 'rook', mode: 'pilot', name: 'Rook', role: 'Beam racer',
+        description: 'Slip inside 510 m and stay on a flank. Four beams fire on sight, but the light frame hates a collision.',
+        fleet: [ship('lancer', 'Rook', { weapon: 'beam', engine: 1.9, reactorType: 'fusion', utility: 'firecontrol', armor: .85,
+                armorMaterial: 'ceramic', tileStyle: 'truss', doctrine: 'interceptor' })] },
+    { id: 'kite', mode: 'pilot', name: 'Kite', role: 'Rocket skirmisher',
+        description: 'Four racks throw 12 guided rockets per volley. Break away to recharge the pulse banks and protect the thin booms.',
+        fleet: [kite()] },
+    { id: 'flint', mode: 'pilot', name: 'Flint', role: 'Lance sniper',
+        description: 'Hold the forked bow steady for 1.1 s to cut through a distant target. A close pass can spoil the shot.',
+        fleet: [flint()] },
+    { id: 'watch', mode: 'admiral', name: 'Night Watch', role: 'Line patrol',
+        description: 'Tern holds the line with four rails. Pip chases stragglers while Lark strips shields at close range.',
+        fleet: [tern(), ship('crescent', 'Pip', { weapon: 'beam', engine: 1.6, reactorType: 'fusion', doctrine: 'interceptor' }),
+            ship('fulmar', 'Lark', {})] },
+    { id: 'hook', mode: 'admiral', name: 'Fishhook', role: 'Flanking pack',
+        description: 'Hook takes a crossing shot with plasma. Moss launches torpedoes from behind a beam picket called Wick.',
+        fleet: [ship('talon', 'Hook', { weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
+            ship('crescent', 'Moss', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }),
+            ship('needle', 'Wick', { weapon: 'beam', engine: 1.8, reactorType: 'fusion', defense: 'pd', doctrine: 'picket' })] },
+    { id: 'procession', mode: 'admiral', name: 'Procession', role: 'Mortar convoy',
+        description: 'Cairn braces to lob shells. Two light escorts guard the slow monitor against rushing craft and guided fire.',
+        fleet: [ship('cairn', 'Cairn', { engine: 1.35 }),
+            ship('needle', 'Rill', { weapon: 'beam', reactorType: 'fusion', engine: 1.65, doctrine: 'escort' }),
+            ship('needle', 'Toll', { weapon: 'shard', defense: 'pd', reactorType: 'fusion', engine: 1.65, doctrine: 'picket' })] },
+    { id: 'shoal', mode: 'admiral', name: 'Silver Shoal', role: 'Guided salvo',
+        description: 'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
+        fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] }
+];
+function refit(group, id, name, summary, detail, patch, rare = false, admiralOnly = false) {
+    return { group, id, name, summary, detail, patch, rare, admiralOnly };
+}
+function recruit(id, vessel, summary, detail, rare = false) {
+    return { id, name: vessel.name, summary, detail, group: 'crew', rare, recruit: vessel, admiralOnly: true };
+}
+exports.upgrades = [
+    refit('drive', 'flywheel', 'Flywheel', 'Pulse plant and size 2 drives', 'Banks store 12× standard charge but generation falls to 0.72× fission. Break contact between burns.', { reactorType: 'pulse', engine: 2 }),
+    refit('drive', 'keel', 'Deep keel', 'Fusion plant and bulkheads', 'Heavy beams brace the hull. Fusion delivers 3.2× fission output, with more mass and a wider breach.', { reactorType: 'fusion', tileStyle: 'bulkheads' }),
+    refit('drive', 'skiff', 'Bare ribs', 'Size 2 drives on a truss frame', 'Strip down the frame to turn faster. Truss links have less than half the health of standard structure.', { engine: 2, tileStyle: 'truss' }),
+    refit('drive', 'furnace', 'Red sun', 'Antimatter plant', 'Get 6× fission output from a fragile core. A breach can split the ship and catch nearby allies.', { reactorType: 'volatile' }, true),
+    refit('battery', 'rail', 'Rivet gun', 'Rail battery · 770 m', 'Fast rounds pierce up to 4 layers. Lead the target and keep the bank facing it.', { weapon: 'railgun' }),
+    refit('battery', 'beam', 'Sunwire', 'Beam emitters · 510 m', 'Instant hits on a 0.68 s base cycle. Close the gap before trying to peel off armor.', { weapon: 'beam' }),
+    refit('battery', 'plasma', 'Blue fire', 'Plasma bolts · 640 m', 'Drain shields at 2.2× damage. The slow bolts are easy to dodge and weak against armor.', { weapon: 'plasma' }),
+    refit('battery', 'torpedo', 'Undertow', 'Guided torpedoes · 1,150 m', 'Large blasts on a 9 s base cycle. Slow turns and interception make a straight approach risky.', { weapon: 'torpedo' }),
+    refit('battery', 'fan', 'Needle rain', 'Flechette fans · 390 m', 'Each mount scatters 7 darts. Catch small craft on a crossing pass. Heavy armor shrugs off the spread.', { weapon: 'flechette' }),
+    refit('battery', 'missile', 'Bloodhound', 'Homing missiles · 950 m', 'Keep a fresh track for tight turns. Point defense can pick off single missiles.', { weapon: 'missile' }),
+    refit('battery', 'choir', 'Roundelay', 'Triple rocket racks · 1,030 m', 'Three rockets spread from each rack and turn back onto the track. Survive the 5.8 s base reload.', { weapon: 'choir' }, true),
+    refit('battery', 'lance', 'Glass needle', 'Focused lances · 1,050 m', 'Hold a narrow line for 1.1 s to fire a penetrating beam. Losing the angle cancels the charge.', { weapon: 'lance' }, true),
+    refit('battery', 'sabot', 'Door knocker', 'Siege sabots · 1,320 m', 'Pierce up to 8 layers with one slug. Poor shield damage and an 8.5 s base reload reward careful aim.', { weapon: 'sabot' }, true),
+    refit('battery', 'bell', 'Death knell', 'Bell mortars · 885 m', 'Track for 0.8 s to lob a shell with a 48 m blast. Point defense can stop it.', { weapon: 'bell' }, true),
+    refit('battery', 'spore', 'Hatchling', 'Guided spore cysts · 730 m', 'Cysts burst in a 22 m splash. Launch often, but expect fast targets to outrun them.', { weapon: 'spore' }, true),
+    refit('battery', 'broadside', 'Cross the T', 'Move the main guns to both flanks', 'Fit 50% more mounts and turn side-on to fire. Only one bank bears at a time. Lose the bow salvo.', { batteryLayout: 'broadside' }, false, true),
+    refit('battery', 'chase', 'Bow chasers', 'Concentrate the battery forward', 'Give up flank mounts for a single bow volley. Keep the nose on target and the stern out of reach.', { batteryLayout: 'axial' }, false, true),
+    refit('armor', 'prow', 'Icebreaker', 'Two belts and a reinforced bow', 'Stack 2 extra layers at the bow. Only one layer guards the engines from behind.', { armorLayout: 'prow', armorLayers: 2 }),
+    refit('armor', 'citadel', 'Black box', 'Internal armored citadel', 'Put a second wall around the core and keep one outer belt. The ends stay exposed.', { armorLayout: 'citadel', armorLayers: 1 }),
+    refit('armor', 'double', 'Double skin', 'Two full belts of armor', 'Wrap the stern as deeply as the bow. Extra mass slows the turn, but either flank can take a hit.', { armorLayout: 'uniform', armorLayers: 2 }),
+    refit('armor', 'ceramic', 'Porcelain', 'Ceramic laminate', 'Kinetic hits deal 0.72× damage to plates. Save mass but lose plate health and take more energy damage.', { armorMaterial: 'ceramic' }),
+    refit('armor', 'ablative', 'Cinder coat', 'Ablative plating', 'Energy hits deal 0.65× damage to plates. The thicker coat weighs more and takes extra kinetic damage.', { armorMaterial: 'ablative' }),
+    refit('tech', 'ballast', 'Second wind', 'Capacitor and field repairs', 'A spare bank feeds bursts. Spend 220 repair stock on surviving parts. A charged bank can explode.', { utility: 'ballast' }),
+    refit('tech', 'repair', 'Stitchers', 'Repair fabricators', 'Each fabricator carries 220 stock. Mend surviving parts under fire, but lost hardware stays lost.', { utility: 'repair' }),
+    refit('tech', 'sentinel', 'Cold snap', 'Point defense and Sentinel suite', 'Fit cooled point defense and fire control. No shields remain to stop beams or rails.', { utility: 'sentinel', defense: 'pd' }),
+    refit('tech', 'flak', 'Fire curtain', 'Flak screen and tracking computers', 'Replace the defensive fit with guns that intercept first and fire on nearby hulls second. No shields.', { defense: 'flak', utility: 'firecontrol' }),
+    refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
+    refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
+    refit('tech', 'scope', 'Long ear', 'Deep scanner and relay', 'Spot distant ships and share tracks beyond ordinary radio range. Rocks still block the scan.', { utility: 'lookout' }),
+    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'Carry up to 4 active fighters per deck. Heavy reserves slow turns. Two side beams replace some main guns.', { utility: 'carrier', wing: 'interceptor' }),
+    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'Launch up to 3 bombers per deck. Slow cycles and heavy reserves buy close strikes. Trade main guns for side beams.', { utility: 'carrier', wing: 'bomber' }, true),
+    recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
+    recruit('opal', ship('fulmar', 'Opal', {}), 'Recruit a shield cutter', 'Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
+    recruit('gull', ship('crescent', 'Gull', { weapon: 'beam', utility: 'nanoforge', engine: 1.65, reactorType: 'fusion', doctrine: 'triage' }), 'Recruit a repair tender', 'Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
+    recruit('yew', ship('crescent', 'Yew', { weapon: 'beam', defense: 'pd', utility: 'sentinel', engine: 1.7, reactorType: 'fusion', doctrine: 'picket' }), 'Recruit an interception picket', 'Yew brings 4 cooled defense posts and a pair of beams. No shield covers the wings.'),
+    recruit('wisp', ship('needle', 'Wisp', { weapon: 'bomb', engine: 1.95, armor: .75, reactorType: 'fusion', doctrine: 'bomber' }), 'Recruit a breach bomber', 'Wisp dives under shields to drop charges. The light hull has to survive an 18 s reload.'),
+    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.', true)
+];
+function canFit(mode, fleet, pick, history) {
+    const lead = fleet[0];
+    if (!lead || history.includes(pick.id) || (pick.admiralOnly && mode !== 'admiral'))
+        return false;
+    if (pick.recruit)
+        return mode === 'admiral' && fleet.length < 6 && !fleet.some(s => s.name === pick.recruit.name);
+    const patch = pick.patch;
+    if (!patch || content_1.HULLS[lead.hull].station || content_1.HULLS[lead.hull].anatomy)
+        return false;
+    if (patch.batteryLayout === 'broadside' && lead.utility === 'carrier')
+        return false;
+    if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
+        return false;
+    // A different armor-layer count can be meaningful even if the layout is unchanged.
+    return Object.keys(patch).some(key => lead[key] !== patch[key]);
+}
+function fit(mode, fleet, pick) {
+    if (!canFit(mode, fleet, pick, []))
+        throw Error('Incompatible voyage fitting.');
+    const next = fleet.map(bp => ({ ...bp }));
+    if (pick.recruit)
+        next.push((0, validation_1.validateBlueprint)(pick.recruit));
+    else {
+        const lead = next[0];
+        const wasCarrier = lead.utility === 'carrier';
+        Object.assign(lead, pick.patch);
+        if (lead.utility === 'carrier')
+            lead.doctrine = 'carrier';
+        else if (wasCarrier) {
+            lead.wing = 'interceptor';
+            lead.flightMode = 'auto';
+            lead.doctrine = 'balanced';
+        }
+        if (pick.patch?.batteryLayout)
+            lead.doctrine = lead.batteryLayout === 'broadside' ? 'broadside' : 'balanced';
+        next[0] = (0, validation_1.validateBlueprint)(lead);
+    }
+    return next;
+}
+/** Describe what this specific ship gives up, including the change of pilot action. */
+function fitHint(mode, fleet, pick) {
+    if (!canFit(mode, fleet, pick, []))
+        return 'Unavailable for this fleet.';
+    if (pick.recruit)
+        return content_1.HULLS[pick.recruit.hull].name + ' · berth ' + (fleet.length + 1) + ' of 6';
+    const old = fleet[0], next = fit(mode, fleet, pick)[0];
+    const changes = [];
+    if (next.weapon !== old.weapon)
+        changes.push('replaces ' + content_1.WEAPONS[old.weapon].label);
+    if (next.reactorType !== old.reactorType)
+        changes.push('replaces ' + old.reactorType + ' plant');
+    if (next.tileStyle !== old.tileStyle)
+        changes.push('replaces ' + old.tileStyle);
+    if (next.armorMaterial !== old.armorMaterial)
+        changes.push('replaces ' + old.armorMaterial);
+    if (next.armorLayout !== old.armorLayout || next.armorLayers !== old.armorLayers)
+        changes.push('replaces ' + old.armorLayout + ' ×' + old.armorLayers);
+    if (next.defense !== old.defense)
+        changes.push('replaces ' + (old.defense === 'pd' ? 'point defense' : old.defense));
+    if (next.utility !== old.utility && old.utility && old.utility !== 'standard')
+        changes.push('removes ' + content_1.UTILITIES[old.utility].label);
+    if (next.utility !== old.utility && old.utility === 'standard' && pick.group !== 'wing')
+        changes.push('fills utility bay');
+    if (pick.group === 'wing') {
+        changes.push((0, content_1.carrierBayCount)(next) * content_1.WINGS[next.wing].stock + ' craft');
+        if (mode === 'pilot' && old.utility !== 'carrier')
+            changes.push('Scramble replaces Heavy salvo');
+    }
+    if (mode === 'pilot' && old.utility === 'carrier' && next.utility !== 'carrier')
+        changes.push('Heavy salvo returns');
+    if (next.engine !== old.engine)
+        changes.push('drive ' + old.engine + ' → ' + next.engine);
+    if (!changes.length && next.shieldRadius !== old.shieldRadius)
+        changes.push('radius ' + old.shieldRadius + '× → ' + next.shieldRadius + '×');
+    if (next.batteryLayout !== old.batteryLayout)
+        changes.push('replaces ' + (old.batteryLayout === 'broadside' ? 'flank banks' : 'bow guns'));
+    return [old.name, ...changes].join(' · ');
+}
+
+},
+"core/voyage":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.endingAvailable = exports.salvage = exports.encounter = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.startRun = startRun;
+exports.offers = offers;
+exports.readRun = readRun;
+exports.command = command;
+exports.parseProfile = parseProfile;
+exports.sail = sail;
+exports.endTick = endTick;
+exports.receipt = receipt;
+/** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
+ * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
+const voyage_encounters_1 = require("./voyage-encounters");
+const voyage_fits_1 = require("./voyage-fits");
+const math_1 = require("./math");
+const ships_1 = require("./ships");
+const observation_1 = require("./observation");
+const simulation_1 = require("./simulation");
+exports.sectors = ['Red Wake', 'Glass Sea', 'The Throat'];
+exports.tracks = ['pilot', 'admiral'];
+exports.formations = {
+    spear: 'Flagship leads. Keep light ships behind its armor.',
+    line: 'Start abreast. Bring every battery to bear at once.',
+    screen: 'Send the escorts ahead. Shelter a long-range flagship.'
+};
+exports.kindName = {
+    hunt: 'Hunt', control: 'Capture', raid: 'Strike', survive: 'Hold out', convoy: 'Escort', guardian: 'Guardian'
+};
+exports.signals = {
+    2: { name: 'A little black box', story: 'It came out of the wreck still warm. Nine holes along the spine. A child on the other end counts them, slowly, in your voice.',
+        take: 'Put it to your ear', leave: 'Strip it for wire', pattern: 'choir' },
+    4: { name: 'The drowned observatory', story: 'A lens miles wide. No stars behind it, only the floor of a hospital ward. Someone has drawn your ship in the dust.',
+        take: 'Look through the glass', leave: 'Salvage the silver', pattern: 'lance' },
+    7: { name: 'The hollow diver', story: 'The suit swims to your airlock. There is no one inside. Its throat is a tiny copy of the sea you just crossed.',
+        take: 'Let it sing', leave: 'Cut the tether', pattern: 'spore' }
+};
+exports.endings = {
+    warn: { name: 'Nine years early', choice: 'Send the warning', story: 'You wire the distress call into the oldest bone in the room. Nine years away, your younger hands reach for the receiver. This time you include a map.' },
+    sever: { name: 'A quiet sky', choice: 'Sever the line', story: 'The singing stops. Past the last reef something enormous rolls over in its sleep. At home, an empty frequency is given your name.' },
+    open: { name: 'The tenth voice', choice: 'Answer in harmony', story: 'The three notes make a door. Behind it are all the ships that never answered. For the first time in nine years the rescue channel is full of ordinary voices.' }
+};
+exports.patterns = {
+    kite: 'Win your first fight as Pilot.', flint: 'Break the Facet as Pilot.',
+    procession: 'Win your first fight as Admiral.', shoal: 'Break the Facet as Admiral.',
+    furnace: 'Take the more dangerous fork and win.', choir: 'Listen to the black box.',
+    lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
+    bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
+};
+const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? id;
+exports.patternName = patternName;
+const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
+exports.title = title;
+exports.reason = {
+    clear: 'Passage secured', adrift: 'Your ship went dark', lost: 'The fleet fell silent', clock: 'The passage closed',
+    cargo: 'The courier lost its vault', relay: 'The enemy took the ring', tender: 'Lastlight’s core went dark', scuttled: 'You broke off the voyage'
+};
+const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, records: [], victories: 0, defeats: 0, cleared: 0 });
+exports.freshProfile = freshProfile;
+const finished = (r) => r.phase === 'won' || r.phase === 'lost';
+exports.finished = finished;
+const encounter = (r) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth)[r.path[r.depth]];
+exports.encounter = encounter;
+const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
+exports.salvage = salvage;
+const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
+exports.endingAvailable = endingAvailable;
+const check = (ok) => { if (!ok)
+    throw Error('Invalid voyage record.'); };
+const int = (v, high, low = 0) => Number.isInteger(v) && v >= low && v <= high;
+const has = (set, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(set, v);
+const prefix = (xs, max, all) => Array.isArray(xs) && xs.length <= max && new Set(xs).size === xs.length && xs.every(x => typeof x === 'string' && all(x));
+function startRun(p, id, seed) {
+    const starter = voyage_fits_1.starters.find(s => s.id === id);
+    if (!starter || !int(seed, 0xffffffff) || (has(exports.patterns, id) && !p.patterns.includes(id)))
+        throw Error('Unavailable departure.');
+    const mode = starter.mode;
+    const prev = readRun(p, mode);
+    if (prev && !(0, exports.finished)(prev))
+        throw Error('Voyage already underway.');
+    return { ...p, last: mode, runs: { ...p.runs, [mode]: { starter: id, seed, known: [...p.patterns], orders: [] } } };
+}
+function learn(r, id) {
+    if (!r.known.includes(id)) {
+        r.known.push(id);
+        r.unlocks.push(id);
+        if (r.last)
+            r.last.gains.push(id);
+    }
+}
+// One combat option, one systems option, one wild berth. The two modes can
+// discover each other's patterns, but a discovery never changes a pending hand.
+function offers(r) {
+    if (r.phase !== 'draft')
+        return [];
+    const available = voyage_fits_1.upgrades.filter(x => (!x.rare || r.known.includes(x.id)) && (0, voyage_fits_1.canFit)(r.mode, r.fleet, x, r.picks));
+    const salt = (r.seed ^ Math.imul(r.depth, 0x7f4a7c15) ^ Math.imul(r.path[r.depth - 1] + 1, 0x3087e1a3)) >>> 0;
+    const rank = (u) => (0, math_1.hash)(salt + Math.imul(voyage_fits_1.upgrades.indexOf(u) + 1, 0x9e3779b1));
+    const pool = available.sort((a, b) => rank(a) - rank(b));
+    let hand = [];
+    for (let cycle = 0; cycle <= r.rerolls; cycle++) {
+        hand = [];
+        const take = (predicate) => {
+            const at = pool.findIndex(predicate);
+            if (at !== -1)
+                hand.push(...pool.splice(at, 1));
+        };
+        if (!cycle && r.last?.gains.length)
+            take(x => r.last.gains.includes(x.id));
+        if (r.mode === 'admiral' && (r.fleet.length < 3 || (r.depth + cycle) % 2 === 1) && !hand.some(x => x.recruit))
+            take(x => !!x.recruit);
+        if (!hand.some(x => x.group === 'battery'))
+            take(x => x.group === 'battery');
+        if (hand.length < 3)
+            take(x => x.group !== 'battery' && !x.recruit);
+        while (hand.length < 3 && pool.length)
+            take(() => true);
+    }
+    return hand;
+}
+function update(r, a) {
+    check(a && typeof a === 'object' && !(0, exports.finished)(r));
+    const chart = r.phase === 'route', draft = r.phase === 'draft';
+    switch (a.type) {
+        case 'launch': {
+            check(chart && has(exports.formations, a.formation) && (r.mode === 'admiral' || a.formation === 'spear'));
+            check(int(a.fork, (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length - 1));
+            r.path.push(a.fork);
+            r.formation = a.formation;
+            r.phase = 'deployed';
+            break;
+        }
+        case 'abandon': {
+            check(r.phase !== 'choice');
+            r.phase = 'lost';
+            r.cause = 'scuttled';
+            break;
+        }
+        case 'result': {
+            check(r.phase === 'deployed');
+            const target = (0, exports.encounter)(r);
+            check(int(a.ticks, target.deadline * 30 + 1, 1) && has(exports.reason, a.cause) && a.cause !== 'scuttled');
+            check(Array.isArray(a.plates) && a.plates.length === r.fleet.length && a.plates.every(hp => hp === 0 || int(hp, 100, 40)));
+            const lost = r.fleet.filter((_, i) => !a.plates[i]).map(s => s.name);
+            r.last = { encounter: target, ticks: a.ticks, gains: [], lost, bounty: a.cause === 'clear' ? (0, exports.salvage)(target) : 0 };
+            r.ticks += a.ticks;
+            r.lost.push(...lost);
+            r.cause = a.cause;
+            r.fleet = r.fleet.filter((_, i) => a.plates[i] > 0);
+            r.armor = a.plates.filter(Boolean);
+            if (a.cause !== 'clear') {
+                r.phase = 'lost';
+                break;
+            }
+            check(r.fleet.length > 0);
+            r.depth++;
+            r.scrap += (0, exports.salvage)(target);
+            r.rerolls = 0;
+            if (r.depth === 1)
+                learn(r, r.mode === 'pilot' ? 'kite' : 'procession');
+            if (target.kind === 'control')
+                learn(r, 'sabot');
+            if (target.kind === 'convoy')
+                learn(r, 'bombers');
+            if (r.path[r.depth - 1] === 1)
+                learn(r, 'furnace');
+            if (r.depth === 3)
+                learn(r, 'bell');
+            if (r.depth === 6) {
+                learn(r, r.mode === 'pilot' ? 'flint' : 'shoal');
+                if (r.mode === 'admiral')
+                    learn(r, 'gnath');
+            }
+            r.phase = r.depth === 9 ? 'choice' : exports.signals[r.depth] ? 'signal' : 'draft';
+            break;
+        }
+        case 'repair':
+            check((chart || draft) && int(a.index, r.fleet.length - 1) && r.armor[a.index] < 100 && r.scrap >= 2);
+            r.scrap -= 2;
+            r.armor[a.index] = 100;
+            break;
+        case 'lead': {
+            check((chart || draft) && r.mode === 'admiral' && int(a.index, r.fleet.length - 1, 1));
+            r.fleet.unshift(r.fleet.splice(a.index, 1)[0]);
+            r.armor.unshift(r.armor.splice(a.index, 1)[0]);
+            break;
+        }
+        case 'signal': {
+            check(r.phase === 'signal' && typeof a.listen === 'boolean');
+            r.signals.push(a.listen);
+            if (a.listen)
+                learn(r, exports.signals[r.depth].pattern);
+            else {
+                r.scrap += 2;
+                r.armor = r.armor.map(h => Math.min(100, h + 20));
+            }
+            r.phase = 'draft';
+            break;
+        }
+        case 'reroll':
+            check(draft && r.rerolls < 2 && r.scrap >= 1 && offers({ ...r, rerolls: r.rerolls + 1 }).length >= 2);
+            r.rerolls++;
+            r.scrap--;
+            break;
+        case 'draft': {
+            check(draft);
+            if (a.id === 'scrap')
+                r.scrap += 2;
+            else {
+                const pick = offers(r).find(u => u.id === a.id);
+                if (!pick)
+                    throw Error('That salvage was not recovered.');
+                r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
+                r.picks.push(pick.id);
+                if (pick.recruit)
+                    r.armor.push(100);
+            }
+            r.phase = 'route';
+            break;
+        }
+        case 'ending':
+            check(r.phase === 'choice' && has(exports.endings, a.id) && (0, exports.endingAvailable)(r, a.id));
+            r.ending = a.id;
+            r.phase = 'won';
+            break;
+        default: throw Error('Unknown voyage order.');
+    }
+}
+function readRun(p, mode) {
+    const t = p.runs[mode];
+    if (t === undefined)
+        return;
+    const s = voyage_fits_1.starters.find(s => s.mode === mode && s.id === t.starter);
+    if (!s || !int(t.seed, 0xffffffff) || !prefix(t.known, 12, id => p.patterns.includes(id)) ||
+        (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 200)
+        throw Error('Unknown voyage.');
+    const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
+        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
+    for (const a of t.orders)
+        update(r, a);
+    return r;
+}
+function command(p, mode, a) {
+    const r = readRun(p, mode), t = p.runs[mode];
+    if (!r || !t)
+        throw Error('No voyage.');
+    // A change of flagship is a selection, not a new roll. Store only the
+    // net permutations actually needed for that particular pause.
+    let orders = t.orders.concat(a);
+    if (a.type === 'lead') {
+        let base = t.orders.length;
+        while (base && t.orders[base - 1].type === 'lead')
+            base--;
+        const prior = readRun({ ...p, runs: { [mode]: { ...t, orders: t.orders.slice(0, base) } } }, mode);
+        const fleet = prior.fleet;
+        update(r, a);
+        orders = t.orders.slice(0, base);
+        for (const b of [...r.fleet].reverse()) {
+            const index = fleet.findIndex(item => item.name === b.name);
+            if (index > 0) {
+                orders.push({ type: 'lead', index });
+                fleet.unshift(fleet.splice(index, 1)[0]);
+            }
+        }
+    }
+    else
+        update(r, a);
+    const next = { ...p, last: mode, runs: { ...p.runs, [mode]: { ...t, orders } },
+        patterns: [...new Set([...p.patterns, ...r.unlocks])] };
+    if (a.type === 'result' && a.cause === 'clear')
+        next.cleared++;
+    if ((0, exports.finished)(r)) {
+        if (r.ending) {
+            next.victories++;
+            next.endings = [...new Set([...p.endings, r.ending])];
+        }
+        else
+            next.defeats++;
+        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ending: r.ending, cause: r.cause, build: r.picks, losses: r.lost };
+        next.records = [entry, ...p.records].slice(0, 12);
+    }
+    return next;
+}
+function parseProfile(raw) {
+    check(typeof raw === 'string' && raw.length > 0 && raw.length <= 160000);
+    const p = JSON.parse(raw);
+    check(p && p.version === 1 && p.runs && typeof p.runs === 'object' && !Array.isArray(p.runs) && Object.keys(p.runs).every(k => exports.tracks.includes(k)));
+    check(prefix(p.patterns, 12, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(exports.endings, id)));
+    check([p.victories, p.defeats, p.cleared].every(i => int(i, 99999999)) && (p.last === undefined || (exports.tracks.includes(p.last) && p.runs[p.last])));
+    check(Array.isArray(p.records) && p.records.length <= 12);
+    const names = voyage_fits_1.starters.flatMap(s => s.fleet.map(b => b.name)).concat(voyage_fits_1.upgrades.filter(u => u.recruit).map(u => u.recruit.name));
+    for (const e of p.records) {
+        check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
+        check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
+        check(prefix(e.build, 8, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
+    }
+    for (const m of exports.tracks) {
+        const run = readRun(p, m);
+        if (run)
+            check(run.unlocks.every(id => p.patterns.includes(id)) && (!run.ending || p.endings.includes(run.ending)));
+    }
+    return p;
+}
+// In port the crew salvages the remaining armor and spreads it over the new
+// shape. All other modules are rebuilt. A missing powered core costs the ship.
+function sail(r) {
+    if (r.phase !== 'deployed')
+        throw Error('No deployment.');
+    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation);
+    const plates = roots.map((id, i) => {
+        const ship = world.ships.find(s => s.id === id);
+        const armor = ship.parts.filter(p => p.kind === 'armor');
+        if (r.armor[i] < 100) {
+            const { damageTaken, lastHullDamage, hitFlash } = ship;
+            for (const p of armor)
+                (0, ships_1.damagePart)(world, ship, p, p.maxHp * (1 - r.armor[i] / 100));
+            Object.assign(ship, { damageTaken, lastHullDamage, hitFlash });
+            (0, ships_1.resolvePower)(ship, 0);
+        }
+        return armor.reduce((n, p) => n + p.maxHp, 0);
+    });
+    (0, observation_1.refreshSensors)(world);
+    return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
+}
+function viable(world, root) {
+    return world.ships.find(s => s.root === root && !s.neutral && s.team === 0 &&
+        (s.morphology ? s.cap.brains : s.cap.generation > 0 || s.cap.stored > 0) &&
+        (s.cap.engines || s.cap.armed || (0, simulation_1.combatPower)(s) > 0));
+}
+function endTick(d) {
+    const w = d.world;
+    (0, voyage_encounters_1.finishEncounter)(w, d.site);
+    // Auxiliary craft, courier and Lastlight are never replacement flagships.
+    if (!d.roots.some(id => viable(w, id))) {
+        if (!w.ended || w.winner === 0)
+            (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
+        w.ended = true;
+        w.winner = 1;
+        if (w.objective)
+            w.objective.outcome = 'failure';
+    }
+}
+function receipt(d) {
+    const w = d.world;
+    if (!w.ended || !w.tick)
+        throw Error('Battle in progress.');
+    const plates = d.roots.map((id, i) => {
+        if (!viable(w, id))
+            return 0;
+        if (!d.plates[i])
+            return 100;
+        let hp = 0;
+        for (const s of w.ships)
+            if (s.root === id)
+                for (const p of s.parts)
+                    if (p.kind === 'armor')
+                        hp += Math.max(0, p.hp);
+        return Math.min(100, Math.max(40, Math.round(100 * hp / d.plates[i])));
+    });
+    const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
+        w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
+            d.mode === 'pilot' ? 'adrift' : 'lost';
+    return { type: 'result', ticks: w.tick, plates, cause };
+}
+
+},
 "core/weapon-primitives":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -9639,6 +10484,293 @@ const clock = (time) => `${Math.floor(time / 60).toString().padStart(2, '0')}:${
 exports.clock = clock;
 function download(name, data) { const blob = new Blob([typeof data === 'string' ? data : JSON.stringify(data, null, 2)], { type: name.endsWith('.json') ? 'application/json' : 'text/plain' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function toast(message) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = message; (0, exports.$)('toasts').appendChild(el); setTimeout(() => el.remove(), 4700); }
+
+},
+"web/firmament":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Firmament = void 0;
+exports.ejecta = ejecta;
+const math_1 = require("../core/math");
+const skies = [
+    { key: 'wake', ink: '#170e17', luminous: '#ff965b', star: '#ffd1a3', stone: '#79514b' },
+    { key: 'glass', ink: '#061421', luminous: '#67e9ef', star: '#bdefff', stone: '#435f70' },
+    { key: 'throat', ink: '#120c20', luminous: '#dc81fb', star: '#f6beff', stone: '#5e4a69' },
+];
+const wrap = (n, range) => n - Math.floor(n / range) * range;
+// Use the very same offline artwork as the voyage chart. Decode outside the
+// render loop. A missing or undecodable plate still leaves a complete starfield.
+function panorama(canvas, key) {
+    const css = getComputedStyle(canvas).getPropertyValue('--art-' + key).trim();
+    if (!css.startsWith('url(') || !css.endsWith(')'))
+        return;
+    const src = css.slice(4, -1).trim().replace(/^['"]|['"]$/g, '');
+    if (!src.startsWith('data:image/'))
+        return;
+    const image = new Image();
+    image.src = src;
+    return image;
+}
+class Firmament {
+    constructor(canvas, depth, guardianRoot) {
+        this.depth = depth;
+        this.guardianRoot = guardianRoot;
+        this.cached = '';
+        this.sky = skies[Math.floor(depth / 3)];
+        this.stage = depth % 3;
+        this.art = panorama(canvas, this.sky.key);
+    }
+    invalidate() { this.cached = ''; }
+    // The distant layer has overscan on all sides. Camera movement only changes
+    // the blit offset, even when the helm follows a ship on every frame.
+    draw(c, plate, w, h, camera, seconds) {
+        const image = this.art?.complete && this.art.naturalWidth ? this.art : undefined;
+        const key = w + '/' + h + '/' + (image?.naturalWidth || 0);
+        if (key !== this.cached) {
+            const scale = Math.min(1, 2048 / w, 1280 / h);
+            plate.width = Math.ceil(w * 1.08 * scale);
+            plate.height = Math.ceil(h * 1.08 * scale);
+            this.paint(plate.getContext('2d'), plate.width, plate.height, image);
+            this.cached = key;
+        }
+        const still = camera.reducedMotion;
+        const x = still ? 0 : Math.tanh(camera.x / 4600), y = still ? 0 : Math.tanh(camera.y / 4600);
+        c.drawImage(plate, -w * (.04 + .038 * x), -h * (.04 + .038 * y), w * 1.08, h * 1.08);
+        const entry = still || seconds >= 1.25 ? 0 : Math.sin(Math.PI * seconds / 1.25) ** 2;
+        c.save();
+        c.fillStyle = this.sky.star;
+        c.strokeStyle = this.sky.star;
+        c.lineWidth = .85;
+        c.beginPath();
+        for (let i = 1; i <= 104; i++) {
+            const k = (0, math_1.hash)(i + 174), speed = .07 + .09 * k;
+            const px = wrap((0, math_1.hash)(383 * i) - x * speed, 1) * w;
+            const py = wrap((0, math_1.hash)(43 * i) - y * speed, 1) * h;
+            const size = .65 + .85 * k;
+            c.globalAlpha = .23 + k * .36;
+            c.fillRect(px, py, size, size);
+            if (entry > 0) {
+                // Trails settle into the exact lights left in the sky.
+                c.moveTo(px, py);
+                c.lineTo(px + (px - w * .5) * entry * k * .27, py + (py - h * .5) * entry * k * .27);
+            }
+        }
+        if (entry > 0) {
+            c.globalAlpha = .32 * Math.sqrt(entry);
+            c.stroke();
+        }
+        c.restore();
+    }
+    paint(c, w, h, image) {
+        const { ink, luminous, star } = this.sky;
+        c.fillStyle = ink;
+        c.fillRect(0, 0, w, h);
+        if (image) {
+            const fit = Math.max(w / image.naturalWidth, h / image.naturalHeight) * (1 + .07 * this.stage);
+            const iw = image.naturalWidth * fit, ih = image.naturalHeight * fit;
+            c.globalAlpha = .48;
+            c.drawImage(image, (w - iw) * (.34 + .16 * this.stage), (h - ih) * .5, iw, ih);
+            c.globalAlpha = 1;
+        }
+        // Keep the central engagement area in shadow and let the painting
+        // breathe along the flanks. Each encounter pushes deeper into the plate.
+        const r = Math.min(w, h);
+        const shade = c.createRadialGradient(w * .5, h * .5, 0, w * .5, h * .5, Math.max(w, h) * .64);
+        shade.addColorStop(0, '#02081395');
+        shade.addColorStop(.62, '#04091632');
+        shade.addColorStop(1, '#04081195');
+        c.fillStyle = shade;
+        c.fillRect(0, 0, w, h);
+        c.save();
+        c.translate(w * (.78 - .055 * this.stage), h * (.24 + .045 * this.stage));
+        c.rotate(-.32);
+        const unit = r * (.15 + .054 * this.stage);
+        const bloom = c.createRadialGradient(0, 0, 0, 0, 0, unit * 1.9);
+        bloom.addColorStop(0, luminous + '30');
+        bloom.addColorStop(1, luminous + '00');
+        c.fillStyle = bloom;
+        c.fillRect(-2 * unit, -2 * unit, 4 * unit, 4 * unit);
+        if (this.sky.key === 'wake') {
+            // The long, broken lanes of an accretion disc.
+            for (let i = 1; i <= 46; i++) {
+                const a = (0, math_1.hash)(i * 57) * math_1.TAU, radius = unit * (.48 + (0, math_1.hash)(i) * 1.8);
+                c.strokeStyle = luminous + (i % 7 ? '20' : '36');
+                c.lineWidth = (0, math_1.hash)(i * 7) * 1.5 + .4;
+                c.beginPath();
+                c.ellipse(0, 0, radius, radius * .25, 0, a, a + (0, math_1.hash)(17 * i) * 1.6);
+                c.stroke();
+            }
+        }
+        else if (this.sky.key === 'glass') {
+            // Splinters of a crystalline orbital ring, lit on a single facet.
+            for (let i = 1; i <= 57; i++) {
+                const x = ((0, math_1.hash)(i * 113) - .5) * w * 1.6, y = ((0, math_1.hash)(i * 19) - .5) * unit;
+                const size = unit * (.015 + (0, math_1.hash)(i) * .13);
+                c.fillStyle = luminous + '15';
+                c.strokeStyle = star + '25';
+                c.lineWidth = .8;
+                c.beginPath();
+                c.moveTo(x, y - size);
+                c.lineTo(x + size * .31, y);
+                c.lineTo(x - size * .2, y + size * 1.6);
+                c.stroke();
+                c.lineTo(x - size * .35, y + size * .23);
+                c.fill();
+            }
+        }
+        else {
+            // Nested tidal folds around a dark pupil.
+            for (let i = 0; i < 23; i++) {
+                const a = i * .114, radius = unit * (.24 + i * .064);
+                c.lineWidth = i % 4 ? 1 : 3;
+                c.strokeStyle = luminous + (i % 4 ? '18' : '10');
+                c.beginPath();
+                c.ellipse(0, 0, radius, radius * .56, a, a, a + 4.8);
+                c.stroke();
+            }
+            c.fillStyle = '#070715a0';
+            c.beginPath();
+            c.ellipse(0, 0, unit * .23, unit * .12, 0, 0, math_1.TAU);
+            c.fill();
+        }
+        c.restore();
+        c.fillStyle = star;
+        for (let i = 1; i <= 560; i++) {
+            c.globalAlpha = .09 + (0, math_1.hash)(i * 173) * .38;
+            const size = .55 + (0, math_1.hash)(i * 17) * .7;
+            c.fillRect((0, math_1.hash)(i * 59) * w, (0, math_1.hash)(i * 73) * h, size, size);
+        }
+        c.globalAlpha = 1;
+    }
+    // Called only on a transparent, isolated ship sprite. Source-atop preserves
+    // every hole, including missing tiles after a fracture. No masks survive a split.
+    enamel(c, r) {
+        c.save();
+        c.globalCompositeOperation = 'source-atop';
+        c.fillStyle = this.sky.luminous + '36';
+        c.fillRect(-r, -r, 2 * r, 2 * r);
+        c.strokeStyle = this.sky.star + 'aa';
+        c.lineWidth = r * .035;
+        for (const side of [-1, 1]) {
+            c.save();
+            c.scale(1, side);
+            c.beginPath();
+            if (this.sky.key === 'wake') {
+                for (let i = 0; i < 3; i++) {
+                    const x = r * (.18 + i * .12);
+                    c.moveTo(x, 0);
+                    c.lineTo(x - r * .55, r);
+                }
+            }
+            else if (this.sky.key === 'glass') {
+                c.moveTo(-r, r * .65);
+                c.lineTo(-r * .28, 0);
+                c.lineTo(r * .92, r * .84);
+                c.moveTo(-r, r * .83);
+                c.lineTo(-r * .28, r * .18);
+                c.lineTo(r * .92, r);
+            }
+            else {
+                for (let i = 0; i < 5; i++) {
+                    const x = r * (.5 - i * .21);
+                    c.moveTo(x, 0);
+                    c.bezierCurveTo(x - r * .65, r * .23, x + r * .1, r * .49, x - r * .42, r);
+                }
+            }
+            c.stroke();
+            c.restore();
+        }
+        c.restore();
+    }
+    // A heraldic marker sits outside the reported body. It never outlines a
+    // supposed collision or shield surface, and detached shards get no crest.
+    crest(c, id, x, y, radius, z, alpha) {
+        if (id !== this.guardianRoot || alpha <= 0)
+            return;
+        c.save();
+        c.translate(x, y - radius - 21 / z);
+        c.scale(1 / z, 1 / z);
+        c.globalAlpha = alpha;
+        c.strokeStyle = this.sky.star;
+        c.fillStyle = this.sky.luminous;
+        c.lineWidth = 1.35;
+        c.lineJoin = 'round';
+        c.beginPath();
+        for (const side of [-1, 1]) {
+            c.moveTo(side * 7, 3);
+            c.lineTo(side * 15, -2);
+            c.lineTo(side * 26, -2);
+            c.moveTo(side * 10, 5);
+            c.lineTo(side * 17, 1);
+        }
+        c.stroke();
+        c.beginPath();
+        if (this.sky.key === 'wake') {
+            c.moveTo(-6, -5);
+            c.lineTo(-3, 0);
+            c.lineTo(0, -9);
+            c.lineTo(3, 0);
+            c.lineTo(6, -5);
+            c.lineTo(4, 4);
+            c.lineTo(0, 7);
+            c.lineTo(-4, 4);
+            c.closePath();
+            c.fill();
+        }
+        else if (this.sky.key === 'glass') {
+            c.moveTo(0, -9);
+            c.lineTo(5, 0);
+            c.lineTo(0, 9);
+            c.lineTo(-5, 0);
+            c.closePath();
+            c.stroke();
+            c.fillRect(-1, -3, 2, 6);
+        }
+        else {
+            c.moveTo(-8, 0);
+            c.quadraticCurveTo(0, -10, 8, 0);
+            c.quadraticCurveTo(0, 10, -8, 0);
+            c.stroke();
+            c.beginPath();
+            c.ellipse(0, 0, 1.6, 4, 0, 0, math_1.TAU);
+            c.fill();
+        }
+        c.restore();
+    }
+}
+exports.Firmament = Firmament;
+// Draw only after the normal sensor and viewport gates. The same event always
+// produces the same spray, including on tactical pause and in the aftermath.
+function ejecta(c, x, y, size, life, z) {
+    const radius = Math.min(130, size * z), age = 1 - life;
+    const seed = Math.floor(size * 73);
+    c.save();
+    c.translate(x, y);
+    c.scale(1 / z, 1 / z);
+    c.globalAlpha = life * .85;
+    c.strokeStyle = '#ffd6a0';
+    c.lineWidth = 1.15;
+    c.beginPath();
+    for (let i = 0; i < 18; i++) {
+        const a = (0, math_1.hash)(seed + 17 * i) * math_1.TAU, dx = Math.cos(a), dy = Math.sin(a);
+        const d = radius * (.24 + 1.58 * Math.sqrt(age)) * (.4 + (0, math_1.hash)(seed + 37 * i) * .84);
+        const trail = d * (.68 + age * .29);
+        c.moveTo(dx * trail, dy * trail);
+        c.lineTo(dx * d, dy * d);
+    }
+    c.stroke();
+    if (age < .48) {
+        const width = radius * (1 + age * 2.5);
+        c.globalAlpha = (1 - age / .48) * .76;
+        const g = c.createLinearGradient(-width, 0, width, 0);
+        g.addColorStop(0, '#ff712100');
+        g.addColorStop(.5, '#fff7d4');
+        g.addColorStop(1, '#ff712100');
+        c.fillStyle = g;
+        c.fillRect(-width, -1, width * 2, 2);
+    }
+    c.restore();
+}
 
 },
 "web/foundry":function(module,exports,require){
@@ -12509,6 +13641,7 @@ exports.Pilot = Pilot;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
+const firmament_1 = require("./firmament");
 const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
@@ -12523,6 +13656,12 @@ const content_1 = require("../core/content");
 const simulation_1 = require("../core/simulation");
 const BLUE = '#79d9df', RED = '#eb9680', GOLD = '#d6b580';
 class Renderer {
+    voyageScene(depth, guardianRoot) {
+        this.firmament = depth !== undefined && Number.isInteger(depth) && depth >= 0 && depth <= 8
+            ? new firmament_1.Firmament(this.canvas, depth, guardianRoot) : undefined;
+        this.backgroundKey = '';
+        this.cache.clear();
+    }
     constructor(canvas, view) {
         this.renderedFrames = 0;
         this.drawnShips = 0;
@@ -12695,7 +13834,7 @@ class Renderer {
         c.stroke();
         c.restore();
     }
-    reset() { this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
+    reset() { this.firmament?.invalidate(); this.cache.clear(); this.contactVisuals.clear(); this.fogKey = ''; this.backgroundKey = ''; this.lastFog = -1; this.lastFogTick = -1; this.lastRenderTime = 0; }
     sensorPolygon(w, s) {
         const range = s.cap.sensors * (0, observation_2.sensorFactor)(w, s), angles = [];
         const blockers = w.terrain.filter(t => t.kind === 'asteroid' && (0, math_1.dist)(s, t) <= range + t.radius);
@@ -12835,6 +13974,8 @@ class Renderer {
             const screen = this.toScreen(x, y), radius = (v.radius + d.uncertainty) * z;
             if (screen.x + radius < 0 || screen.y + radius < 0 || screen.x - radius > this.width || screen.y - radius > this.height)
                 continue;
+            if (t.snapshot && t.quality > .65 && d.age <= .5)
+                this.firmament?.crest(c, t.id, x, y, v.radius, z, acquisition * v.mix * (1 - d.stale));
             c.save();
             c.translate(x, y);
             c.rotate(v.angle);
@@ -12920,7 +14061,10 @@ class Renderer {
         c.globalAlpha = 1;
         c.globalCompositeOperation = 'source-over';
         c.setLineDash([]);
-        this.background(time);
+        if (this.firmament)
+            this.firmament.draw(c, this.backgroundCanvas, this.width, this.height, this.view, w.time);
+        else
+            this.background(time);
         const z = this.view.zoom;
         c.save();
         c.translate(this.width / 2, this.height / 2);
@@ -12975,7 +14119,7 @@ class Renderer {
                 c.translate(t.x, t.y);
                 c.rotate(t.angle || 0);
                 const g = c.createRadialGradient(-t.radius * .4, -t.radius * .5, 0, 0, 0, t.radius);
-                g.addColorStop(0, '#495059');
+                g.addColorStop(0, this.firmament?.sky.stone ?? '#495059');
                 g.addColorStop(1, '#171e29');
                 c.fillStyle = g;
                 c.strokeStyle = '#87918e55';
@@ -13173,6 +14317,7 @@ class Renderer {
         }
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
+        let extraSalvos = 0;
         for (const p of w.projectiles) {
             if (p.x < left || p.x > right || p.y < top || p.y > bottom)
                 continue;
@@ -13184,6 +14329,16 @@ class Renderer {
                 c.rotate(Math.atan2(p.vy, p.vx));
                 c.scale(1 / z, 1 / z);
                 const length = Math.min(94, 24 + Math.hypot(p.vx, p.vy) * z * .04);
+                if (this.firmament && !this.view.reducedMotion && extraSalvos++ < 12) {
+                    c.strokeStyle = '#ffb05f95';
+                    c.lineWidth = 1;
+                    c.beginPath();
+                    for (const side of [-1, 1]) {
+                        c.moveTo(-3, side * 2);
+                        c.quadraticCurveTo(-13, side * 8, -length * .85, side * 4);
+                    }
+                    c.stroke();
+                }
                 const flare = c.createLinearGradient(-length, 0, 0, 0);
                 flare.addColorStop(0, '#ff904400');
                 flare.addColorStop(.7, '#ff9e42a8');
@@ -13285,6 +14440,7 @@ class Renderer {
                 c.fillRect(p.x - 1 / z, p.y - 1 / z, 2 / z, 2 / z);
             }
         }
+        let sprays = 0;
         for (const e of w.effects) {
             if (e.x + e.size < left || e.x - e.size > right || e.y + e.size < top || e.y - e.size > bottom)
                 continue;
@@ -13440,6 +14596,8 @@ class Renderer {
                 c.beginPath();
                 c.arc(e.x, e.y, r * 1.5, 0, math_1.TAU);
                 c.stroke();
+                if (this.firmament && !this.view.reducedMotion && e.size * z >= 10 && sprays++ < 8)
+                    (0, firmament_1.ejecta)(c, e.x, e.y, e.size, a, z);
             }
             else if (e.kind === 'debris') {
                 c.translate(e.x, e.y);
@@ -13512,6 +14670,9 @@ class Renderer {
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic = (0, organic_renderer_1.living)(s);
+        const marked = !internals && s.id === this.firmament?.guardianRoot;
+        const trails = this.firmament && !this.view.reducedMotion && boosting && s.team === 0;
+        let plumes = 0;
         if (s.cap.acceleration > 0) {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
@@ -13527,6 +14688,18 @@ class Renderer {
                 c.lineTo(p.x - len, p.y);
                 c.lineTo(p.x + 1, p.y + (0, tiles_1.tileHeight)(p) * .35);
                 c.fill();
+                if (trails && p.connected && len * z > 7 && plumes++ < 8) {
+                    const jet = Math.min(112 / z, len * 1.5), half = (0, tiles_1.tileHeight)(p) * .18;
+                    c.strokeStyle = '#a2f5ff9c';
+                    c.lineWidth = .85 / z;
+                    c.beginPath();
+                    c.moveTo(p.x, p.y);
+                    c.lineTo(p.x - jet * .32, p.y - half);
+                    c.lineTo(p.x - jet, p.y);
+                    c.lineTo(p.x - jet * .32, p.y + half);
+                    c.closePath();
+                    c.stroke();
+                }
             }
         }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
@@ -13562,7 +14735,7 @@ class Renderer {
             c.closePath();
             c.fill();
         }
-        else if (z > .7 && s.parts.length < 1300) {
+        else if (!marked && z > .7 && s.parts.length < 1300) {
             this.parts(c, s, internals);
         }
         else {
@@ -13575,11 +14748,13 @@ class Renderer {
             const cosmeticDue = cache && cache.revision !== visualRevision && (time - cache.refreshed >= .15 || time < cache.refreshed);
             if (!cache || cache.materialRevision !== materialRevision || cache.control !== control || cosmeticDue) {
                 const r = Math.ceil(s.radius + 5), image = document.createElement('canvas');
-                image.width = image.height = Math.min(768, r * 2);
+                image.width = image.height = Math.min(768, r * (marked ? 6 : 2));
                 const ctx = image.getContext('2d');
                 ctx.translate(image.width / 2, image.height / 2);
                 ctx.scale(image.width / (r * 2), image.height / (r * 2));
                 this.parts(ctx, s, internals);
+                if (marked)
+                    this.firmament?.enamel(ctx, r);
                 cache = { revision: visualRevision, materialRevision, control, refreshed: time, image, radius: r };
                 this.cache.set(cacheKey, cache);
                 if (this.cache.size > 200)
@@ -13617,6 +14792,7 @@ class Renderer {
             c.stroke();
         }
         c.restore();
+        this.firmament?.crest(c, s.id, s.x, s.y, s.radius, z, 1);
         if (selected || this.view.hover === s.id) {
             const r = s.radius + 10 / z;
             c.strokeStyle = selected ? GOLD : color;
@@ -13928,6 +15104,285 @@ class Renderer {
 exports.Renderer = Renderer;
 
 },
+"web/score":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Score = void 0;
+const hz = (key) => 440 * 2 ** ((key - 69) / 12);
+const level = (n) => Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+// D–A–E–F. The last semitone is the answer. Each column is a slowly moving
+// voice over a changing bass. Keep the upper parts close even over large leaps.
+const CALL = [62, 69, 64, 65];
+const TIDE = [
+    [38, 45, 53, 60, 64], [34, 46, 53, 57, 62], [41, 48, 55, 57, 60], [36, 43, 52, 55, 62],
+    [38, 45, 53, 57, 64], [31, 43, 53, 58, 62], [34, 41, 53, 57, 64], [33, 45, 52, 55, 62],
+];
+const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
+const REST = {
+    hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
+    burst: .4, salvo: .48, scramble: .42, hit: .19, fire: .145, fracture: .6,
+};
+class Score {
+    constructor() {
+        this.playing = false;
+        this.track = 'title';
+        this.mix = [.65, .75];
+        this.step = 0;
+        this.next = 0;
+        this.voices = new Set();
+        this.until = new Map();
+        this.variation = 0;
+        this.visibility = () => {
+            const ctx = this.ctx;
+            if (!ctx)
+                return;
+            const active = this.playing && !document.hidden;
+            if (!active) {
+                this.music.gain.value = this.fx.gain.value = 0;
+                this.release();
+                this.until.clear();
+                void ctx.suspend().catch(() => { });
+            }
+            else {
+                this.setMix(this.mix[0], this.mix[1]);
+                this.next = ctx.currentTime + .025;
+                void ctx.resume().catch(() => { });
+            }
+        };
+    }
+    get enabled() { return this.playing; }
+    enable(on) {
+        if (on === this.playing && (!on || this.ctx?.state === 'running'))
+            return;
+        try {
+            if (!this.ctx) {
+                const ctx = new AudioContext();
+                this.ctx = ctx;
+                this.music = ctx.createGain();
+                this.fx = ctx.createGain();
+                this.music.connect(ctx.destination);
+                this.fx.connect(ctx.destination);
+                // Broad vowel with a second, airy peak above the fifth harmonic.
+                const partials = Float32Array.of(0, 1, .38, .22, .06, .025, .09, .065, .02);
+                this.choir = ctx.createPeriodicWave(new Float32Array(partials.length), partials);
+                this.dust = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .85), ctx.sampleRate);
+                const samples = this.dust.getChannelData(0);
+                let seed = 481;
+                for (let i = 0; i < samples.length; i++) {
+                    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+                    samples[i] = seed / 2147483648;
+                }
+                document.addEventListener('visibilitychange', this.visibility);
+            }
+            this.playing = on;
+            this.visibility();
+        }
+        catch {
+            this.playing = false;
+            void this.ctx?.close().catch(() => { });
+            this.ctx = undefined;
+        }
+    }
+    setMix(music, effects) {
+        const wasSilent = !this.mix[0];
+        this.mix = [level(music), level(effects)];
+        if (!this.ctx || !this.playing || document.hidden)
+            return;
+        this.music.gain.value = this.mix[0];
+        this.fx.gain.value = this.mix[1];
+        if (!this.mix[0])
+            this.release(this.music);
+        else if (wasSilent)
+            this.next = this.ctx.currentTime + .025;
+        if (!this.mix[1])
+            this.release(this.fx);
+    }
+    scene(name) {
+        if (name === this.track)
+            return;
+        this.track = name;
+        this.step = 0;
+        if (!this.ctx)
+            return;
+        this.release(this.music, .32);
+        this.next = this.ctx.currentTime + .035;
+    }
+    release(bus, fade = 0) {
+        const now = this.ctx.currentTime;
+        for (const voice of this.voices) {
+            if (bus && bus !== voice.bus)
+                continue;
+            const gain = voice.volume.gain;
+            const current = gain.value;
+            gain.cancelScheduledValues(now);
+            gain.setValueAtTime(fade ? current : 0, now);
+            if (fade)
+                gain.linearRampToValueAtTime(0, now + fade);
+            voice.source.stop(now + fade);
+            if (!fade)
+                this.voices.delete(voice);
+        }
+    }
+    play(source, input, bus, at, length, peak, attack, pan) {
+        const ctx = this.ctx;
+        const volume = ctx.createGain();
+        const voice = { source, volume, bus };
+        // A new GainNode defaults to unity even before its first scheduled event.
+        // Cancelling a future attack during a scene change must leave it silent.
+        volume.gain.value = 0;
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(peak, at + attack);
+        // Hold long vowels before their release. Transients decay immediately.
+        if (attack > .35)
+            volume.gain.linearRampToValueAtTime(peak * .66, at + length * .63);
+        volume.gain.exponentialRampToValueAtTime(.00001, at + length);
+        input.connect(volume);
+        if (pan && ctx.createStereoPanner) {
+            const stereo = ctx.createStereoPanner();
+            stereo.pan.value = pan;
+            volume.connect(stereo).connect(bus);
+        }
+        else
+            volume.connect(bus);
+        this.voices.add(voice);
+        source.onended = () => { this.voices.delete(voice); volume.disconnect(); };
+        source.start(at);
+        source.stop(at + length + .01);
+    }
+    tone(bus, at, freq, length, peak, attack = .009, pan = 0, colour = 'sine', end = freq) {
+        const osc = this.ctx.createOscillator();
+        if (colour === 'choir')
+            osc.setPeriodicWave(this.choir);
+        else
+            osc.type = colour;
+        osc.frequency.setValueAtTime(freq, at);
+        if (freq !== end)
+            osc.frequency.exponentialRampToValueAtTime(end, at + length * .78);
+        this.play(osc, osc, bus, at, length, peak, attack, pan);
+    }
+    breath(at, from, to, length, peak, attack = .006) {
+        const ctx = this.ctx, source = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+        source.buffer = this.dust;
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(from, at);
+        filter.frequency.exponentialRampToValueAtTime(to, at + length);
+        source.connect(filter);
+        this.play(source, filter, this.fx, at, length, peak, attack, 0);
+    }
+    // A short lookahead shields the music from irregular render intervals.
+    // After a stall continue the phrase without replaying missed beats.
+    frame(_t) {
+        const ctx = this.ctx;
+        if (!ctx || !this.playing || !this.mix[0] || document.hidden || ctx.state !== 'running')
+            return;
+        const now = ctx.currentTime;
+        if (this.next > now + .16)
+            return;
+        const boss = this.track === 'guardian', combat = boss || this.track === 'battle';
+        const beat = boss ? .335 : combat ? .4 : .64;
+        const at = Math.max(now + .009, this.next);
+        this.next = at + beat;
+        const bar = Math.floor(this.step / 16), slot = this.step++ % 16;
+        const won = this.track === 'victory', lost = this.track === 'defeat';
+        const offset = this.track === 'map' ? 1 : won ? 2 : lost ? 7 : 0;
+        const chords = boss ? GATE : TIDE;
+        const chord = chords[(bar + offset) % chords.length];
+        const bus = this.music;
+        if (!slot) {
+            chord.forEach((note, i) => {
+                const pitch = hz(note), side = [0, -.22, .41, -.5, .25][i] * (bar % 2 ? -1 : 1);
+                this.tone(bus, at + i * .071, pitch, beat * 23, [.061, .032, .023, .018, .014][i], beat * (2 + i * .56), side, i ? 'choir' : 'sine', pitch * (i % 2 ? 1.003 : .998));
+                if (i === 2 || i === 3)
+                    this.tone(bus, at + .21 * i, pitch * 1.0035, beat * 21, .012, beat * 4, -side, 'choir', pitch * .998);
+            });
+        }
+        if (combat) {
+            // A 3+3+2 figure, with occasional displaced answers from the gate.
+            if ([0, 3, 6, 8, 11, 14].includes(slot) || (boss && (slot === 5 || slot === 15))) {
+                const down = slot % 8 === 0;
+                const pitch = hz(chord[down ? 0 : 1]);
+                this.tone(bus, at, pitch * (down ? 1.55 : 1.1), beat * 2, down ? .085 : .041, .014, 0, 'triangle', pitch * .9);
+                if (boss && down)
+                    this.tone(bus, at, pitch * 2.03, beat * 5, .034, .2, -.28, 'choir', pitch * 1.91);
+            }
+        }
+        // The map only hears fragments. The gate bends the answer down, while
+        // victory allows the phrase to resolve to the high tonic.
+        const index = (won || lost ? [0, 2, 4, 7] : [1, 5, 8, 10]).indexOf(slot);
+        if (index < 0 || bar % 3 === 1 || (combat && bar % 2) || (this.track === 'map' && index === 1))
+            return;
+        const line = won ? [62, 69, 76, 74] : lost ? [62, 57, 52, 50] : boss ? [50, 57, 52, 51] : CALL;
+        const pitch = hz(line[index] + (bar % 3 === 2 ? -12 : 0));
+        const pan = index % 2 ? .3 : -.3;
+        this.tone(bus, at, pitch, beat * 7, .037, .135, pan, 'choir');
+        this.tone(bus, at + beat * .74, pitch * 2.001, beat * 5, .009, .18, -pan);
+    }
+    cue(name) {
+        const ctx = this.ctx;
+        if (!ctx || !this.playing || !this.mix[1] || document.hidden || ctx.state === 'closed')
+            return;
+        const now = ctx.currentTime;
+        if (now < (this.until.get(name) ?? -1))
+            return;
+        this.until.set(name, now + REST[name]);
+        const at = now + .005;
+        const ring = (notes, spacing, length, gain) => notes.forEach((note, i) => this.tone(this.fx, at + i * spacing, hz(note), length, gain, .012, i % 2 ? .23 : -.23));
+        const glide = (from, to, length, gain, delay = 0, attack = .007) => this.tone(this.fx, at + delay, from, length, gain, attack, 0, 'triangle', to);
+        switch (name) {
+            case 'hover':
+                ring([81], 0, .095, .014);
+                break;
+            case 'select':
+                ring([69, 76], .049, .32, .04);
+                break;
+            case 'back':
+                ring([64, 57], .065, .29, .038);
+                break;
+            case 'order':
+                ring([62, 69], .038, .24, .044);
+                break;
+            case 'draft':
+                ring([62, 69, 76], .108, 1.12, .053);
+                break;
+            case 'unlock':
+                ring(CALL, .155, 1.85, .052);
+                ring([50, 74], .93, 2.5, .04);
+                break;
+            case 'jump':
+                this.breath(at, 180, 1420, .8, .085, .43);
+                glide(66, 370, .88, .068, 0, .42);
+                glide(148, 39, 1.5, .1, .44);
+                break;
+            case 'burst':
+                this.breath(at, 1180, 170, .65, .118);
+                glide(85, 203, .43, .077);
+                break;
+            case 'salvo':
+                for (let i = 0; i < 3; i++)
+                    glide(285 - i * 28, 47, .37, .074, i * .088);
+                break;
+            case 'scramble':
+                ring([57, 64, 69, 76], .067, .51, .038);
+                this.breath(at, 340, 1700, .45, .055, .18);
+                break;
+            case 'hit':
+                this.breath(at, 1580, 280, .26, .09);
+                glide(114, 41, .55, .093);
+                break;
+            case 'fire':
+                glide([260, 210, 247, 195][this.variation++ % 4], 63, .19, .045);
+                break;
+            case 'fracture':
+                this.breath(at, 2100, 140, .81, .127);
+                glide(127, 34, 1.15, .118);
+                glide(86, 39, .83, .077, .116);
+                break;
+        }
+    }
+}
+exports.Score = Score;
+
+},
 "web/tactical-hud":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -14176,5 +15631,586 @@ class Trials {
     }
 }
 exports.Trials = Trials;
+
+},
+"web/voyage-diagrams":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.diagram = diagram;
+exports.stats = stats;
+const content_1 = require("../core/content");
+const fire_control_1 = require("../core/fire-control");
+const ships_1 = require("../core/ships");
+// Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
+const plans = new Map();
+function plan(b) {
+    const key = JSON.stringify(b), previous = plans.get(key);
+    if (previous)
+        return previous;
+    const ship = (0, ships_1.makeShip)(b, 'plan', 0, 0, 0);
+    const drawing = draw(ship);
+    if (plans.size >= 48)
+        plans.delete(plans.keys().next().value);
+    plans.set(key, drawing);
+    return drawing;
+}
+function diagram(b, showScale = false) {
+    const drawing = plan(b);
+    return showScale ? drawing.scale : drawing.plain;
+}
+function stats(b) { return { ...plan(b).ratings }; }
+/** Factory condition, default power. The helm's steady yaw target comes from moveShip.
+ * Count installed primary mounts, including deck beams, and quote the longest nominal
+ * reach. Supply, contact quality, line of fire and pilot actions can change delivery. */
+function ratings(s) {
+    const guns = s.parts.filter(p => p.primary && (0, content_1.isWeapon)(p.kind));
+    const range = Math.max(0, ...guns.map(p => (0, fire_control_1.mountStats)(p).range));
+    const hp = s.parts.reduce((n, p) => n + (p.kind === 'armor' ? p.maxHp : 0), 0);
+    const yaw = Math.min(1.35, Math.sqrt(.8 * s.cap.turn)) * 180 / Math.PI;
+    return {
+        speed: s.cap.maxSpeed ? Math.round(s.cap.maxSpeed) + ' m/s' : 'Fixed',
+        turn: yaw ? yaw.toFixed(1) + '°/s' : 'Fixed',
+        range: range ? Math.round(range) + ' m' : '—',
+        guns: String(guns.length), armor: Math.round(hp).toLocaleString('en-US') + ' HP'
+    };
+}
+const ink = '#0a202c', navy = '#163847', teal = '#296171', pale = '#f9efce', gold = '#ffb551', cyan = '#7dfaff';
+const round = (v) => Math.round(v * 10) / 10;
+// One path per ink rather than one DOM node per part. No shared SVG definition IDs.
+function draw(s) {
+    const rows = new Map();
+    let wedges = '';
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    // Work in tenths of a cell. Expand packed tiles back to their physical footprints
+    // before painting runs so a longer truss cannot hide a slot or fill a hollow hull.
+    for (const p of s.parts)
+        for (let j = 0; j < (p.spanY ?? 1); j++) {
+            const y = p.gy + j;
+            let row = rows.get(y);
+            if (!row) {
+                row = new Map();
+                rows.set(y, row);
+            }
+            for (let i = 0; i < (p.spanX ?? 1); i++) {
+                const x = p.gx + i;
+                if (p.shape === 'wedge') {
+                    wedges += 'M' + (x * 10) + ' ' + (y * 10) + (p.wedgeSide === -1 ? 'l10 10h-10Z' : 'h10l-10 10Z');
+                }
+                else
+                    row.set(x, p);
+                left = Math.min(left, x * 10);
+                right = Math.max(right, x * 10 + 10);
+            }
+            top = Math.min(top, y * 10);
+            bottom = Math.max(bottom, y * 10 + 10);
+        }
+    const width = right - left, height = bottom - top;
+    let body = wedges, skin = '', ivory = wedges, shadow = '', edge = '', joints = '', trim = '', lights = '', vents = '', jets = '', cores = '';
+    let sockets = '', rings = '', turrets = '', barrels = '', tips = '', sensors = '', hatches = '', beams = '', racks = '', claws = '';
+    for (const [gy, row] of rows) {
+        const y = gy * 10;
+        let start = 0, previous = -Infinity, plate = false;
+        const run = () => {
+            const x = start * 10, w = (previous - start + 1) * 10;
+            const strip = 'M' + x + ' ' + y + 'h' + w + 'v10h-' + w + 'Z';
+            body += strip;
+            if (plate) {
+                ivory += strip;
+                shadow += 'M' + x + ' ' + (y + 7) + 'h' + w + 'l-2 3H' + x + 'Z';
+                edge += 'M' + (x + 1) + ' ' + (y + 1) + 'h' + (w - 2);
+            }
+            else {
+                const light = gy <= 0;
+                if (light)
+                    skin += strip;
+                // Recessed spine and swept strakes, clipped to this contiguous run.
+                if (w >= 19) {
+                    const sweep = Math.min(7, w / 4);
+                    const panel = 'M' + (x + 1) + ' ' + (y + 8) + 'l' + sweep + ' -7H' + (x + w - 1) + 'l-' + sweep + ' 7Z';
+                    if (gy === 0 || Math.abs(gy) % 4 === 3)
+                        ivory += panel;
+                    else if (gy % 2 === 0)
+                        shadow += panel;
+                    edge += 'M' + (x + 2 + sweep) + ' ' + (y + 1) + 'H' + (x + w - 2);
+                }
+            }
+            if (w > 15) {
+                const step = plate ? 32 : 48;
+                for (let a = x + step - (Math.abs(gy) % 2) * 12; a < x + w - 4; a += step)
+                    joints += 'M' + a + ' ' + (y + 1) + 'l-4 8';
+            }
+        };
+        for (const [gx, p] of [...row].sort((a, b) => a[0] - b[0])) {
+            const armor = p.kind === 'armor';
+            if (gx !== previous + 1 || armor !== plate) {
+                if (Number.isFinite(previous))
+                    run();
+                start = gx;
+                plate = armor;
+            }
+            previous = gx;
+        }
+        if (row.size)
+            run();
+    }
+    for (const p of s.parts) {
+        const x = p.gx * 10 + 5, y = p.gy * 10 + 5;
+        const port = 'M' + (x - 5) + ' ' + (y - 4) + 'h9v8h-9Z';
+        if (p.kind === 'engine') {
+            jets += 'M' + (x - 2) + ' ' + (y - 4) + 'l-27 4 27 4Z';
+            cores += 'M' + (x - 3) + ' ' + (y - 2) + 'l-18 2 18 2Z';
+            sockets += 'M' + (x - 7) + ' ' + (y - 4) + 'h12l3 4 -3 4h-12Z';
+            vents += 'M' + (x - 5) + ' ' + (y - 3) + 'v6m3 -6v6m3 -6v6';
+        }
+        else if (p.primary && (0, content_1.isWeapon)(p.kind)) {
+            // Fixed mount bearing, not a transient turret solution from a running battle.
+            const a = p.mountHeading ?? 0, dx = Math.cos(a), dy = Math.sin(a);
+            turrets += 'M' + (x - 6) + ' ' + y + 'l3 -5h6l3 5 -3 5h-6Z';
+            const point = (along, across) => round(x + along * dx - across * dy) + ' ' + round(y + along * dy + across * dx);
+            const delivery = (0, content_1.weaponDelivery)(p.kind);
+            if (delivery === 'beam') {
+                beams += 'M' + point(-2, 0) + 'L' + point(p.kind === 'lance' ? 14 : 8, 0) + 'M' + point(1, -3) + 'L' + point(1, 3);
+            }
+            else if (delivery === 'contact') {
+                claws += 'M' + point(-2, -3) + 'L' + point(11, 0) + ' ' + point(-2, 3) + ' ' + point(3, 0) + 'Z';
+            }
+            else if ((0, content_1.isGuided)(p.kind) || p.kind === 'bomb' || content_1.WEAPONS[p.kind].pattern) {
+                for (const offset of [-2.5, 0, 2.5])
+                    racks += 'M' + point(-3, offset) + 'L' + point(3, offset);
+            }
+            else {
+                barrels += 'M' + point(0, 0) + 'L' + point(p.kind === 'sabot' ? 14 : 10, 0);
+                tips += 'M' + (x - 2) + ' ' + (y - 2) + 'h4v4h-4Z';
+            }
+        }
+        else if (p.kind === 'shield' || p.kind === 'sensor' || p.kind === 'scanner') {
+            rings += 'M' + (x - 4) + ' ' + y + 'l4 -4 4 4 -4 4Z';
+            sensors += 'M' + (x - 2) + ' ' + y + 'h4';
+        }
+        else if (p.kind === 'brain' || p.kind === 'reactor' || p.kind === 'hangar') {
+            sockets += port;
+            trim += 'M' + (x - 3) + ' ' + (y + 2) + 'l2 -4m1 4 2 -4';
+            if (p.kind === 'hangar')
+                hatches += 'M' + (x - 4) + ' ' + (y - 4) + 'h8v8h-8Z';
+        }
+        else if (p.kind === 'pd' || p.kind === 'thruster' || p.kind === 'repair' || p.kind === 'nanoforge') {
+            lights += 'M' + (x - 2) + ' ' + y + 'h4';
+        }
+    }
+    const path = (d, fill, stroke = 'none', weight = 0, opacity = 1) => d ?
+        '<path d="' + d + '" fill="' + fill + '"' + (weight ? ' stroke="' + stroke + '" stroke-width="' + weight + '"' : '') +
+            (opacity === 1 ? '' : ' opacity="' + opacity + '"') + '/>' : '';
+    const line = (d, color, weight, opacity = 1) => path(d, 'none', color, weight, opacity);
+    const plate = s.morphology ? '#ffe3be' : s.initial.armorMaterial === 'ablative' ? '#e9ba84' :
+        s.initial.armorMaterial === 'ceramic' ? '#d3f2f3' : pale;
+    const art = path(body, navy, ink, 3) + path(skin, s.morphology ? '#804945' : teal) + path(ivory, plate) + path(shadow, '#90aaa9') +
+        line(edge, '#fff8dd', .8, .67) + line(joints, ink, .8, .65) + path(jets, '#5edbff', 'none', 0, .44) +
+        path(cores, cyan) + path(sockets, ink, '#84b5b6', .85) + line(vents, cyan, 1.4) + line(trim, gold, 1.6) +
+        line(hatches, pale, 1) + path(rings, ink, '#66c8cd', 1.25) + line(sensors, cyan, 2) + line(lights, cyan, 1.8) +
+        path(turrets, ink, gold, 1.3) + line(barrels, ink, 4) + line(barrels, pale, 1.7) + path(tips, gold) +
+        line(beams, ink, 4) + line(beams, cyan, 1.8) + line(racks, gold, 1.4) + path(claws, pale, ink, 1);
+    const svg = (scale) => {
+        const margin = scale ? 19 : 11, back = s.cap.engines ? 26 : 11;
+        let guides = '';
+        if (scale) {
+            let ticks = 'M' + left + ' ' + (bottom + 10) + 'H' + right + 'M' + (right + 12) + ' ' + top + 'V' + bottom;
+            for (let a = 0; a <= width; a += 10)
+                ticks += 'M' + (left + a) + ' ' + (bottom + 10) + 'v' + (a % 50 ? 2 : 5);
+            for (let a = 0; a <= height; a += 10)
+                ticks += 'M' + (right + 12) + ' ' + (top + a) + 'h' + (a % 50 ? 2 : 5);
+            guides = line(ticks, '#98c6ca', .8, .6) +
+                '<path d="M' + (left - back) + ' 5H' + (right + 10) + 'M5 ' + (top - 9) + 'V' + (bottom + 6) +
+                '" fill="none" stroke="#9cd4dc" stroke-width=".7" stroke-dasharray="5 4" opacity=".45"/>';
+        }
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" ' +
+            'preserveAspectRatio="xMidYMid meet" viewBox="' + [left - back, top - margin, width + back + Math.max(13, margin), height + margin * 2].join(' ') +
+            '" stroke-linejoin="round">' + guides + art + '</svg>';
+    };
+    return { ratings: ratings(s), plain: svg(false), scale: svg(true) };
+}
+
+},
+"web/voyage-hud":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageHud = void 0;
+const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const dom_1 = require("./dom");
+const pilot_1 = require("./pilot");
+function write(node, value) {
+    if (node.textContent !== value)
+        node.textContent = value;
+}
+function level(node, value) {
+    const width = Math.round((0, math_1.clamp)(value, 0, 1) * 100) + '%';
+    if (node.style.width !== width)
+        node.style.width = width;
+}
+const distance = (meters) => meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km';
+const sum = (values) => values.reduce((n, v) => n + v, 0);
+function capability(s) {
+    if (s.cap.brains === 0)
+        return 'Neural link lost';
+    if (!s.cap.generation && !s.cap.stored)
+        return 'Power lost';
+    if (!s.cap.acceleration)
+        return 'Drive offline';
+    if (!s.cap.turn)
+        return 'Turn offline';
+    if (!s.cap.armed && s.cap.hangars)
+        return (s.cap.reserveCraft || 0) + ' craft in reserve';
+    return s.cap.armed + '/' + s.cap.weapons + ' mounts linked';
+}
+// Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
+// and skills keep their existing owners and input paths throughout the battle.
+class VoyageHud {
+    constructor(app, onMenu) {
+        this.app = app;
+        this.onMenu = onMenu;
+        this.expanded = false;
+        this.rows = new Map();
+    }
+    begin(data) {
+        this.end();
+        this.brief = data;
+        this.expanded = this.app.deck.expanded;
+        if (this.expanded)
+            this.app.deck.layout(false);
+        document.body.classList.add('voyage-battle');
+        document.body.classList.toggle('voyage-pilot', data.mode === 'pilot');
+        const hud = document.createElement('div');
+        hud.id = 'voyage-hud';
+        hud.classList.toggle('v-guardian', data.guardian);
+        hud.innerHTML = `
+          <section class="v-brief" aria-label="Battle objective">
+            <div class="v-kicker"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 1 18 10 27 14 18 18 14 27 10 18 1 14 10 10Z M14 8 11 14 14 20 17 14Z" fill="currentColor" fill-rule="evenodd"/>
+              <circle cx="14" cy="14" r="11" stroke="currentColor" fill="none" opacity=".55"/></svg>
+              ${String(data.depth + 1).padStart(2, '0')} / 09 <span>·</span> ${(0, dom_1.esc)(data.zone)}${data.guardian ? ' · Guardian' : ''}</div>
+            <h2>${(0, dom_1.esc)(data.title)}</h2>
+            <div id="voyage-objective">${(0, dom_1.esc)(data.objective)}</div>
+            <div id="voyage-progress"></div>
+            <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
+            <button id="voyage-waypoint" hidden></button>
+            <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
+              <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
+              <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
+            <p id="voyage-hint">${(0, dom_1.esc)(data.hint)}</p>
+          </section>
+          <aside class="v-wing" aria-label="Battle controls">
+            <div class="v-controls">
+              <time id="voyage-clock" aria-label="Time remaining"></time>
+              <button id="voyage-toggle"><span></span> <kbd>Space</kbd></button>
+              <button id="voyage-menu" aria-label="Battle menu" title="Briefing and settings">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3H15M1 8H15M1 13H15" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+            </div>
+            <div id="voyage-roster">
+              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame chart and known contacts [V]">Map</button></div>
+              <div id="voyage-ships"></div>
+              <small>Shift-click to combine ships</small>
+            </div>
+            <div id="voyage-vitals">
+              <div><span>Hull</span><b id="voyage-hull"></b></div>
+              <div class="v-gauge"><i id="voyage-integrity"></i></div>
+              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
+              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <small id="voyage-capability"></small>
+            </div>
+          </aside>
+          <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
+        (0, dom_1.$)('battlefield').append(hud);
+        (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
+        (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
+        (0, dom_1.$)('voyage-map').onclick = () => this.app.frameMap();
+        (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
+        (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
+        for (const root of data.roots) {
+            const row = document.createElement('button');
+            row.dataset.voyageRoot = root;
+            row.innerHTML = '<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.onclick = e => {
+                const s = this.fleet().find(s => s.root === root);
+                if (!s)
+                    return;
+                const ids = new Set(e.shiftKey ? this.app.view.selected : []);
+                if (ids.has(s.id))
+                    ids.delete(s.id);
+                else
+                    ids.add(s.id);
+                this.app.select([...ids]);
+            };
+            (0, dom_1.$)('voyage-ships').append(row);
+            this.rows.set(root, row);
+        }
+        this.render();
+    }
+    end() {
+        if (!this.brief)
+            return;
+        this.brief = undefined;
+        this.rows.clear();
+        document.getElementById('voyage-hud')?.remove();
+        document.body.classList.remove('voyage-battle', 'voyage-pilot');
+        if (this.expanded)
+            this.app.deck.layout(true);
+    }
+    fleet() {
+        // The main body keeps its id after a split. Never grant a sister fragment
+        // or an allied mission transport a second slot on the command roster.
+        return this.app.world.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length && s.id === s.root && this.rows.has(s.root));
+    }
+    payload() {
+        const w = this.app.world, o = w.objective;
+        if (!o?.targetRoot)
+            return;
+        return w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+    }
+    waypoint() {
+        const a = this.app, o = a.world.objective;
+        if (a.view.hero || a.world.ended || !a.selected().length)
+            return;
+        if (!o) {
+            const contact = a.world.contacts[0].get('r1');
+            if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5)
+                a.issueMission('engage', contact.id);
+            return;
+        }
+        if (o.kind === 'control' || o.kind === 'rendezvous')
+            a.issueMission('move', undefined, { ...o.point });
+        else {
+            const ally = this.payload();
+            if (ally && !a.view.selected.has(ally.id))
+                a.issueMission('escort', ally.id);
+        }
+    }
+    render() {
+        const b = this.brief;
+        if (!b)
+            return;
+        const a = this.app, w = a.world, o = w.objective;
+        (0, dom_1.$)('voyage-hud').hidden = w.ended || a.modalOpen;
+        if (w.ended || a.modalOpen)
+            return;
+        const remaining = Math.max(0, Math.ceil(b.deadline - w.time));
+        const timer = (0, dom_1.$)('voyage-clock');
+        write(timer, (0, dom_1.clock)(remaining));
+        timer.classList.toggle('v-urgent', remaining <= 15);
+        write((0, dom_1.$)('voyage-toggle').querySelector('span'), w.paused ? w.tick ? 'Resume' : 'Start' : 'Pause');
+        (0, dom_1.$)('voyage-toggle').classList.toggle('v-paused', w.paused);
+        (0, dom_1.$)('voyage-hint').hidden = !w.paused || !b.hint;
+        (0, dom_1.$)('voyage-guide').hidden = !!a.view.hero || (!w.paused && w.time > 10);
+        const hero = w.ships.find(s => s.team === 0 && s.id === a.view.hero);
+        (0, dom_1.$)('voyage-roster').hidden = !!hero || b.mode === 'pilot';
+        (0, dom_1.$)('voyage-vitals').hidden = !hero;
+        if (hero)
+            this.instruments(hero);
+        else if (b.mode === 'admiral')
+            this.roster(this.fleet());
+        const ally = this.payload();
+        const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
+        const marked = b.guardian || b.kind === 'raid';
+        const target = tracks.find(c => c.id === 'r1');
+        let progress = '', action = '', fill, rival = 0;
+        if (o?.kind === 'control') {
+            fill = o.progress[0] / o.duration;
+            rival = o.progress[1] / o.duration;
+            progress = (o.contested ? 'Contested' : 'Relay') + ' · ' + o.progress[0].toFixed(1) + ' / ' + o.duration + ' s · Rival ' + o.progress[1].toFixed(1) + ' s';
+            action = 'Move to relay';
+        }
+        else if (o?.kind === 'extract') {
+            fill = o.progress[0];
+            progress = ally ? 'Cargo · ' + distance(Math.max(0, (0, math_1.dist)(ally, o.point) - o.radius)) + ' to safety' : 'Cargo lost';
+            action = 'Escort cargo';
+        }
+        else if (o?.kind === 'survival') {
+            fill = w.time / b.deadline;
+            progress = ally ? 'Core intact · ' + (0, dom_1.clock)(w.time) + ' held' : 'Core lost';
+            action = 'Protect core';
+        }
+        else if (o?.kind === 'rendezvous') {
+            fill = (o.arrived || 0) / (o.required || 1);
+            progress = 'In ring · ' + (o.arrived || 0) + ' / ' + o.required;
+            action = 'Move to beacon';
+        }
+        else if (b.guardian && target && w.visibility === 'open') {
+            fill = (0, voyage_encounters_1.guardianIntegrity)(w);
+            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal 60%';
+        }
+        else if (marked)
+            progress = target ? 'Flagship tracked' : 'Seeking flagship';
+        else
+            progress = tracks.length + ' live contact' + (tracks.length === 1 ? '' : 's');
+        if (!o && marked && target)
+            action = 'Engage flagship';
+        write((0, dom_1.$)('voyage-progress'), progress);
+        (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
+        if (fill !== undefined)
+            level((0, dom_1.$)('voyage-fill'), fill);
+        level((0, dom_1.$)('voyage-rival'), rival);
+        const waypoint = (0, dom_1.$)('voyage-waypoint');
+        waypoint.hidden = !!hero || !action || b.mode === 'pilot';
+        if (!waypoint.hidden) {
+            write(waypoint, action + ' ↗');
+            waypoint.disabled = !a.selected().length || ((o?.kind === 'survival' || o?.kind === 'extract') && (!ally || a.view.selected.has(ally.id)));
+        }
+        const nearest = hero ? tracks.reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
+        const point = ally || o?.point || (marked ? target : nearest);
+        (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
+        if (hero && point)
+            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
+    }
+    bearing(hero, point, label) {
+        const node = (0, dom_1.$)('voyage-bearing');
+        const angle = Math.atan2(point.y - hero.y, point.x - hero.x) * 180 / Math.PI;
+        node.querySelector('path').setAttribute('transform', 'rotate(' + angle.toFixed(1) + ')');
+        write(node.querySelector('span'), label + ' · ' + distance((0, math_1.dist)(hero, point)));
+    }
+    instruments(ship) {
+        const cap = ship.cap, max = sum(cap.shieldMax), charge = sum(ship.shields);
+        const organic = cap.brains !== undefined;
+        write((0, dom_1.$)('voyage-hull'), Math.round(cap.integrity * 100) + '%');
+        level((0, dom_1.$)('voyage-integrity'), cap.integrity);
+        (0, dom_1.$)('voyage-integrity').classList.toggle('v-danger', cap.integrity < .35);
+        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
+        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
+        level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
+        write((0, dom_1.$)('voyage-capability'), capability(ship) + (cap.armed ? ' · Auto fire' : ''));
+    }
+    roster(fleet) {
+        const selected = this.app.view.selected;
+        write((0, dom_1.$)('voyage-selected'), this.app.selected().length + ' selected');
+        for (const [root, row] of this.rows) {
+            const ship = fleet.find(s => s.root === root);
+            row.disabled = !ship;
+            row.setAttribute('aria-pressed', String(!!ship && selected.has(ship.id)));
+            if (ship)
+                write(row.querySelector('b'), ship.name);
+            const integrity = ship?.cap.integrity || 0;
+            write(row.querySelector('strong'), ship ? Math.round(integrity * 100) + '%' : 'Lost');
+            const meter = row.querySelector('i');
+            level(meter, integrity);
+            meter.classList.toggle('v-danger', integrity < .35);
+            const max = ship && sum(ship.cap.shieldMax);
+            write(row.querySelector('small'), ship ? capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '') : '');
+        }
+    }
+}
+exports.VoyageHud = VoyageHud;
+
+},
+"web/voyage-store":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageStore = void 0;
+const key = 'iron-choir.profile.v1';
+/** One tab owns a local draft. Never silently adopt a different tab's checkpoint. */
+class VoyageStore {
+    constructor(parse, fresh, storage) {
+        this.parse = parse;
+        this.storage = storage;
+        this.result = 'saved';
+        this.snapshot = null;
+        this.damaged = null;
+        this.draft = fresh();
+        try {
+            this.snapshot = this.port.getItem(key);
+        }
+        catch {
+            this.result = 'temporary';
+            return;
+        }
+        if (this.snapshot !== null) {
+            try {
+                this.draft = parse(this.snapshot);
+            }
+            catch {
+                this.damaged = this.snapshot;
+                this.result = 'unreadable';
+            }
+        }
+    }
+    get port() { return this.storage ?? localStorage; }
+    get data() { return this.draft; }
+    get status() { return this.result; }
+    backup() { return JSON.stringify(this.draft); }
+    original() { return this.damaged; }
+    save(next) {
+        this.draft = next;
+        return this.persist(false);
+    }
+    /** The caller must confirm replacement with the player before calling import. */
+    import(raw) {
+        if (this.result === 'conflict')
+            return false;
+        let restored;
+        try {
+            restored = this.parse(raw);
+        }
+        catch {
+            return false;
+        }
+        const before = this.draft;
+        this.draft = restored;
+        const saved = this.persist(true);
+        if (this.status === 'conflict')
+            this.draft = before;
+        return saved;
+    }
+    fail(status) {
+        this.result = status;
+        return false;
+    }
+    accept(raw) {
+        this.snapshot = raw;
+        this.damaged = null;
+        this.pending = undefined;
+        this.result = 'saved';
+    }
+    persist(confirmed) {
+        if (this.result === 'conflict')
+            return false;
+        let raw, current;
+        try {
+            raw = this.backup();
+            this.parse(raw);
+            current = this.port.getItem(key);
+        }
+        catch {
+            return this.fail('temporary');
+        }
+        // Synchronous localStorage has no atomic compare-and-swap. Check on both sides.
+        if (current === this.pending)
+            this.accept(current);
+        else if (current !== this.snapshot)
+            return this.fail('conflict');
+        this.pending = undefined;
+        if (this.damaged !== null && !confirmed)
+            return this.fail('unreadable');
+        if (raw === current) {
+            this.accept(raw);
+            return true;
+        }
+        this.pending = raw;
+        try {
+            this.port.setItem(key, raw);
+        }
+        catch { /* Inspect what actually survived before retrying or reporting failure. */ }
+        let observed;
+        try {
+            observed = this.port.getItem(key);
+        }
+        catch {
+            return this.fail('temporary');
+        }
+        this.pending = undefined;
+        if (observed !== raw)
+            return this.fail(observed === this.snapshot ? 'temporary' : 'conflict');
+        this.accept(raw);
+        return true;
+    }
+}
+exports.VoyageStore = VoyageStore;
 
 }};const C={};function load(id){if(C[id])return C[id].exports;if(!M[id])throw Error('Missing module '+id);const m=C[id]={exports:{}};M[id](m,m.exports,(p)=>{const base=id.split('/').slice(0,-1);for(const bit of p.split('/')){if(bit==='..')base.pop();else if(bit!=='.')base.push(bit);}return load(base.join('/').replace(/\.js$/,''));});return m.exports;}load('web/main');})();

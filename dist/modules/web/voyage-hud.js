@@ -1,0 +1,267 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageHud = void 0;
+const math_1 = require("../core/math");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const dom_1 = require("./dom");
+const pilot_1 = require("./pilot");
+function write(node, value) {
+    if (node.textContent !== value)
+        node.textContent = value;
+}
+function level(node, value) {
+    const width = Math.round((0, math_1.clamp)(value, 0, 1) * 100) + '%';
+    if (node.style.width !== width)
+        node.style.width = width;
+}
+const distance = (meters) => meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km';
+const sum = (values) => values.reduce((n, v) => n + v, 0);
+function capability(s) {
+    if (s.cap.brains === 0)
+        return 'Neural link lost';
+    if (!s.cap.generation && !s.cap.stored)
+        return 'Power lost';
+    if (!s.cap.acceleration)
+        return 'Drive offline';
+    if (!s.cap.turn)
+        return 'Turn offline';
+    if (!s.cap.armed && s.cap.hangars)
+        return (s.cap.reserveCraft || 0) + ' craft in reserve';
+    return s.cap.armed + '/' + s.cap.weapons + ' mounts linked';
+}
+// Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
+// and skills keep their existing owners and input paths throughout the battle.
+class VoyageHud {
+    constructor(app, onMenu) {
+        this.app = app;
+        this.onMenu = onMenu;
+        this.expanded = false;
+        this.rows = new Map();
+    }
+    begin(data) {
+        this.end();
+        this.brief = data;
+        this.expanded = this.app.deck.expanded;
+        if (this.expanded)
+            this.app.deck.layout(false);
+        document.body.classList.add('voyage-battle');
+        document.body.classList.toggle('voyage-pilot', data.mode === 'pilot');
+        const hud = document.createElement('div');
+        hud.id = 'voyage-hud';
+        hud.classList.toggle('v-guardian', data.guardian);
+        hud.innerHTML = `
+          <section class="v-brief" aria-label="Battle objective">
+            <div class="v-kicker"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 1 18 10 27 14 18 18 14 27 10 18 1 14 10 10Z M14 8 11 14 14 20 17 14Z" fill="currentColor" fill-rule="evenodd"/>
+              <circle cx="14" cy="14" r="11" stroke="currentColor" fill="none" opacity=".55"/></svg>
+              ${String(data.depth + 1).padStart(2, '0')} / 09 <span>·</span> ${(0, dom_1.esc)(data.zone)}${data.guardian ? ' · Guardian' : ''}</div>
+            <h2>${(0, dom_1.esc)(data.title)}</h2>
+            <div id="voyage-objective">${(0, dom_1.esc)(data.objective)}</div>
+            <div id="voyage-progress"></div>
+            <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
+            <button id="voyage-waypoint" hidden></button>
+            <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
+              <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
+              <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
+            <p id="voyage-hint">${(0, dom_1.esc)(data.hint)}</p>
+          </section>
+          <aside class="v-wing" aria-label="Battle controls">
+            <div class="v-controls">
+              <time id="voyage-clock" aria-label="Time remaining"></time>
+              <button id="voyage-toggle"><span></span> <kbd>Space</kbd></button>
+              <button id="voyage-menu" aria-label="Battle menu" title="Briefing and settings">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3H15M1 8H15M1 13H15" stroke="currentColor" stroke-width="1.5"/></svg>
+              </button>
+            </div>
+            <div id="voyage-roster">
+              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame chart and known contacts [V]">Map</button></div>
+              <div id="voyage-ships"></div>
+              <small>Shift-click to combine ships</small>
+            </div>
+            <div id="voyage-vitals">
+              <div><span>Hull</span><b id="voyage-hull"></b></div>
+              <div class="v-gauge"><i id="voyage-integrity"></i></div>
+              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
+              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <small id="voyage-capability"></small>
+            </div>
+          </aside>
+          <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
+        (0, dom_1.$)('battlefield').append(hud);
+        (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
+        (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
+        (0, dom_1.$)('voyage-map').onclick = () => this.app.frameMap();
+        (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
+        (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
+        for (const root of data.roots) {
+            const row = document.createElement('button');
+            row.dataset.voyageRoot = root;
+            row.innerHTML = '<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.onclick = e => {
+                const s = this.fleet().find(s => s.root === root);
+                if (!s)
+                    return;
+                const ids = new Set(e.shiftKey ? this.app.view.selected : []);
+                if (ids.has(s.id))
+                    ids.delete(s.id);
+                else
+                    ids.add(s.id);
+                this.app.select([...ids]);
+            };
+            (0, dom_1.$)('voyage-ships').append(row);
+            this.rows.set(root, row);
+        }
+        this.render();
+    }
+    end() {
+        if (!this.brief)
+            return;
+        this.brief = undefined;
+        this.rows.clear();
+        document.getElementById('voyage-hud')?.remove();
+        document.body.classList.remove('voyage-battle', 'voyage-pilot');
+        if (this.expanded)
+            this.app.deck.layout(true);
+    }
+    fleet() {
+        // The main body keeps its id after a split. Never grant a sister fragment
+        // or an allied mission transport a second slot on the command roster.
+        return this.app.world.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length && s.id === s.root && this.rows.has(s.root));
+    }
+    payload() {
+        const w = this.app.world, o = w.objective;
+        if (!o?.targetRoot)
+            return;
+        return w.ships.find(s => s.team === 0 && s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
+    }
+    waypoint() {
+        const a = this.app, o = a.world.objective;
+        if (a.view.hero || a.world.ended || !a.selected().length)
+            return;
+        if (!o) {
+            const contact = a.world.contacts[0].get('r1');
+            if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5)
+                a.issueMission('engage', contact.id);
+            return;
+        }
+        if (o.kind === 'control' || o.kind === 'rendezvous')
+            a.issueMission('move', undefined, { ...o.point });
+        else {
+            const ally = this.payload();
+            if (ally && !a.view.selected.has(ally.id))
+                a.issueMission('escort', ally.id);
+        }
+    }
+    render() {
+        const b = this.brief;
+        if (!b)
+            return;
+        const a = this.app, w = a.world, o = w.objective;
+        (0, dom_1.$)('voyage-hud').hidden = w.ended || a.modalOpen;
+        if (w.ended || a.modalOpen)
+            return;
+        const remaining = Math.max(0, Math.ceil(b.deadline - w.time));
+        const timer = (0, dom_1.$)('voyage-clock');
+        write(timer, (0, dom_1.clock)(remaining));
+        timer.classList.toggle('v-urgent', remaining <= 15);
+        write((0, dom_1.$)('voyage-toggle').querySelector('span'), w.paused ? w.tick ? 'Resume' : 'Start' : 'Pause');
+        (0, dom_1.$)('voyage-toggle').classList.toggle('v-paused', w.paused);
+        (0, dom_1.$)('voyage-hint').hidden = !w.paused || !b.hint;
+        (0, dom_1.$)('voyage-guide').hidden = !!a.view.hero || (!w.paused && w.time > 10);
+        const hero = w.ships.find(s => s.team === 0 && s.id === a.view.hero);
+        (0, dom_1.$)('voyage-roster').hidden = !!hero || b.mode === 'pilot';
+        (0, dom_1.$)('voyage-vitals').hidden = !hero;
+        if (hero)
+            this.instruments(hero);
+        else if (b.mode === 'admiral')
+            this.roster(this.fleet());
+        const ally = this.payload();
+        const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
+        const marked = b.guardian || b.kind === 'raid';
+        const target = tracks.find(c => c.id === 'r1');
+        let progress = '', action = '', fill, rival = 0;
+        if (o?.kind === 'control') {
+            fill = o.progress[0] / o.duration;
+            rival = o.progress[1] / o.duration;
+            progress = (o.contested ? 'Contested' : 'Relay') + ' · ' + o.progress[0].toFixed(1) + ' / ' + o.duration + ' s · Rival ' + o.progress[1].toFixed(1) + ' s';
+            action = 'Move to relay';
+        }
+        else if (o?.kind === 'extract') {
+            fill = o.progress[0];
+            progress = ally ? 'Cargo · ' + distance(Math.max(0, (0, math_1.dist)(ally, o.point) - o.radius)) + ' to safety' : 'Cargo lost';
+            action = 'Escort cargo';
+        }
+        else if (o?.kind === 'survival') {
+            fill = w.time / b.deadline;
+            progress = ally ? 'Core intact · ' + (0, dom_1.clock)(w.time) + ' held' : 'Core lost';
+            action = 'Protect core';
+        }
+        else if (o?.kind === 'rendezvous') {
+            fill = (o.arrived || 0) / (o.required || 1);
+            progress = 'In ring · ' + (o.arrived || 0) + ' / ' + o.required;
+            action = 'Move to beacon';
+        }
+        else if (b.guardian && target && w.visibility === 'open') {
+            fill = (0, voyage_encounters_1.guardianIntegrity)(w);
+            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal 60%';
+        }
+        else if (marked)
+            progress = target ? 'Flagship tracked' : 'Seeking flagship';
+        else
+            progress = tracks.length + ' live contact' + (tracks.length === 1 ? '' : 's');
+        if (!o && marked && target)
+            action = 'Engage flagship';
+        write((0, dom_1.$)('voyage-progress'), progress);
+        (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
+        if (fill !== undefined)
+            level((0, dom_1.$)('voyage-fill'), fill);
+        level((0, dom_1.$)('voyage-rival'), rival);
+        const waypoint = (0, dom_1.$)('voyage-waypoint');
+        waypoint.hidden = !!hero || !action || b.mode === 'pilot';
+        if (!waypoint.hidden) {
+            write(waypoint, action + ' ↗');
+            waypoint.disabled = !a.selected().length || ((o?.kind === 'survival' || o?.kind === 'extract') && (!ally || a.view.selected.has(ally.id)));
+        }
+        const nearest = hero ? tracks.reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
+        const point = ally || o?.point || (marked ? target : nearest);
+        (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
+        if (hero && point)
+            this.bearing(hero, point, ally ? o?.kind === 'extract' ? 'Cargo' : 'Core' : o ? 'Relay' : marked ? 'Flagship' : 'Nearest');
+    }
+    bearing(hero, point, label) {
+        const node = (0, dom_1.$)('voyage-bearing');
+        const angle = Math.atan2(point.y - hero.y, point.x - hero.x) * 180 / Math.PI;
+        node.querySelector('path').setAttribute('transform', 'rotate(' + angle.toFixed(1) + ')');
+        write(node.querySelector('span'), label + ' · ' + distance((0, math_1.dist)(hero, point)));
+    }
+    instruments(ship) {
+        const cap = ship.cap, max = sum(cap.shieldMax), charge = sum(ship.shields);
+        const organic = cap.brains !== undefined;
+        write((0, dom_1.$)('voyage-hull'), Math.round(cap.integrity * 100) + '%');
+        level((0, dom_1.$)('voyage-integrity'), cap.integrity);
+        (0, dom_1.$)('voyage-integrity').classList.toggle('v-danger', cap.integrity < .35);
+        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
+        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
+        level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
+        write((0, dom_1.$)('voyage-capability'), capability(ship) + (cap.armed ? ' · Auto fire' : ''));
+    }
+    roster(fleet) {
+        const selected = this.app.view.selected;
+        write((0, dom_1.$)('voyage-selected'), this.app.selected().length + ' selected');
+        for (const [root, row] of this.rows) {
+            const ship = fleet.find(s => s.root === root);
+            row.disabled = !ship;
+            row.setAttribute('aria-pressed', String(!!ship && selected.has(ship.id)));
+            if (ship)
+                write(row.querySelector('b'), ship.name);
+            const integrity = ship?.cap.integrity || 0;
+            write(row.querySelector('strong'), ship ? Math.round(integrity * 100) + '%' : 'Lost');
+            const meter = row.querySelector('i');
+            level(meter, integrity);
+            meter.classList.toggle('v-danger', integrity < .35);
+            const max = ship && sum(ship.cap.shieldMax);
+            write(row.querySelector('small'), ship ? capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '') : '');
+        }
+    }
+}
+exports.VoyageHud = VoyageHud;

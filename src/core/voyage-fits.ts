@@ -1,0 +1,227 @@
+/** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
+import { blueprint, carrierBayCount, HULLS, UTILITIES, WEAPONS, WINGS } from './content';
+import type { Blueprint, HullId } from './types';
+import { validateBlueprint } from './validation';
+
+export type FitMode = 'pilot' | 'admiral';
+export interface Starter {
+    id:string;
+    name:string;
+    role:string;
+    description:string;
+    mode:FitMode;
+    fleet:Blueprint[];
+}
+
+type Refit = Partial<Omit<Blueprint,'name'|'hull'>>;
+function ship(hull:HullId,name:string,changes:Refit):Blueprint {
+    return validateBlueprint(blueprint(hull,{name,...changes}));
+}
+const tern = () => ship('cormorant','Tern',{reactorType:'fusion',engine:1.55,utility:'repair',armorLayout:'prow'});
+const kite = () => ship('sundog','Kite',{});
+const flint = () => ship('talon','Flint',{weapon:'lance',reactorType:'fusion',engine:1.6,utility:'firecontrol',doctrine:'siege'});
+
+// The first two entries in each mode are the starting berths.
+export const starters:Starter[] = [
+    {id:'tern',mode:'pilot',name:'Tern',role:'Rail corvette',
+        description:'Keep the thick bow on target. Four rails punch through plates while a fabricator patches surviving parts.',
+        fleet:[tern()]},
+    {id:'rook',mode:'pilot',name:'Rook',role:'Beam racer',
+        description:'Slip inside 510 m and stay on a flank. Four beams fire on sight, but the light frame hates a collision.',
+        fleet:[ship('lancer','Rook',{weapon:'beam',engine:1.9,reactorType:'fusion',utility:'firecontrol',armor:.85,
+            armorMaterial:'ceramic',tileStyle:'truss',doctrine:'interceptor'})]},
+    {id:'kite',mode:'pilot',name:'Kite',role:'Rocket skirmisher',
+        description:'Four racks throw 12 guided rockets per volley. Break away to recharge the pulse banks and protect the thin booms.',
+        fleet:[kite()]},
+    {id:'flint',mode:'pilot',name:'Flint',role:'Lance sniper',
+        description:'Hold the forked bow steady for 1.1 s to cut through a distant target. A close pass can spoil the shot.',
+        fleet:[flint()]},
+    {id:'watch',mode:'admiral',name:'Night Watch',role:'Line patrol',
+        description:'Tern holds the line with four rails. Pip chases stragglers while Lark strips shields at close range.',
+        fleet:[tern(),ship('crescent','Pip',{weapon:'beam',engine:1.6,reactorType:'fusion',doctrine:'interceptor'}),
+            ship('fulmar','Lark',{})]},
+    {id:'hook',mode:'admiral',name:'Fishhook',role:'Flanking pack',
+        description:'Hook takes a crossing shot with plasma. Moss launches torpedoes from behind a beam picket called Wick.',
+        fleet:[ship('talon','Hook',{weapon:'plasma',engine:1.7,reactorType:'fusion',utility:'ballast',doctrine:'crossfire'}),
+            ship('crescent','Moss',{weapon:'torpedo',engine:1.5,reactorType:'fusion',doctrine:'artillery'}),
+            ship('needle','Wick',{weapon:'beam',engine:1.8,reactorType:'fusion',defense:'pd',doctrine:'picket'})]},
+    {id:'procession',mode:'admiral',name:'Procession',role:'Mortar convoy',
+        description:'Cairn braces to lob shells. Two light escorts guard the slow monitor against rushing craft and guided fire.',
+        fleet:[ship('cairn','Cairn',{engine:1.35}),
+            ship('needle','Rill',{weapon:'beam',reactorType:'fusion',engine:1.65,doctrine:'escort'}),
+            ship('needle','Toll',{weapon:'shard',defense:'pd',reactorType:'fusion',engine:1.65,doctrine:'picket'})]},
+    {id:'shoal',mode:'admiral',name:'Silver Shoal',role:'Guided salvo',
+        description:'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
+        fleet:[kite(),ship('petrel','Minnow',{}),ship('needle','Brine',{weapon:'beam',reactorType:'fusion',engine:1.8})]}
+];
+
+export interface Upgrade {
+    id:string;
+    name:string;
+    summary:string;
+    detail:string;
+    group:'drive'|'battery'|'armor'|'tech'|'wing'|'crew';
+    rare:boolean;
+    patch?:Refit;
+    recruit?:Blueprint;
+    admiralOnly?:boolean;
+}
+function refit(group:Upgrade['group'],id:string,name:string,summary:string,detail:string,patch:Refit,
+               rare=false,admiralOnly=false):Upgrade {
+    return {group,id,name,summary,detail,patch,rare,admiralOnly};
+}
+function recruit(id:string,vessel:Blueprint,summary:string,detail:string,rare=false):Upgrade {
+    return {id,name:vessel.name,summary,detail,group:'crew',rare,recruit:vessel,admiralOnly:true};
+}
+
+export const upgrades:Upgrade[] = [
+    refit('drive','flywheel','Flywheel','Pulse plant and size 2 drives',
+        'Banks store 12× standard charge but generation falls to 0.72× fission. Break contact between burns.',
+        {reactorType:'pulse',engine:2}),
+    refit('drive','keel','Deep keel','Fusion plant and bulkheads',
+        'Heavy beams brace the hull. Fusion delivers 3.2× fission output, with more mass and a wider breach.',
+        {reactorType:'fusion',tileStyle:'bulkheads'}),
+    refit('drive','skiff','Bare ribs','Size 2 drives on a truss frame',
+        'Strip down the frame to turn faster. Truss links have less than half the health of standard structure.',
+        {engine:2,tileStyle:'truss'}),
+    refit('drive','furnace','Red sun','Antimatter plant',
+        'Get 6× fission output from a fragile core. A breach can split the ship and catch nearby allies.',
+        {reactorType:'volatile'},true),
+    refit('battery','rail','Rivet gun','Rail battery · 770 m',
+        'Fast rounds pierce up to 4 layers. Lead the target and keep the bank facing it.',{weapon:'railgun'}),
+    refit('battery','beam','Sunwire','Beam emitters · 510 m',
+        'Instant hits on a 0.68 s base cycle. Close the gap before trying to peel off armor.',{weapon:'beam'}),
+    refit('battery','plasma','Blue fire','Plasma bolts · 640 m',
+        'Drain shields at 2.2× damage. The slow bolts are easy to dodge and weak against armor.',{weapon:'plasma'}),
+    refit('battery','torpedo','Undertow','Guided torpedoes · 1,150 m',
+        'Large blasts on a 9 s base cycle. Slow turns and interception make a straight approach risky.',{weapon:'torpedo'}),
+    refit('battery','fan','Needle rain','Flechette fans · 390 m',
+        'Each mount scatters 7 darts. Catch small craft on a crossing pass. Heavy armor shrugs off the spread.',
+        {weapon:'flechette'}),
+    refit('battery','missile','Bloodhound','Homing missiles · 950 m',
+        'Keep a fresh track for tight turns. Point defense can pick off single missiles.',{weapon:'missile'}),
+    refit('battery','choir','Roundelay','Triple rocket racks · 1,030 m',
+        'Three rockets spread from each rack and turn back onto the track. Survive the 5.8 s base reload.',{weapon:'choir'},true),
+    refit('battery','lance','Glass needle','Focused lances · 1,050 m',
+        'Hold a narrow line for 1.1 s to fire a penetrating beam. Losing the angle cancels the charge.',{weapon:'lance'},true),
+    refit('battery','sabot','Door knocker','Siege sabots · 1,320 m',
+        'Pierce up to 8 layers with one slug. Poor shield damage and an 8.5 s base reload reward careful aim.',
+        {weapon:'sabot'},true),
+    refit('battery','bell','Death knell','Bell mortars · 885 m',
+        'Track for 0.8 s to lob a shell with a 48 m blast. Point defense can stop it.',{weapon:'bell'},true),
+    refit('battery','spore','Hatchling','Guided spore cysts · 730 m',
+        'Cysts burst in a 22 m splash. Launch often, but expect fast targets to outrun them.',{weapon:'spore'},true),
+    refit('battery','broadside','Cross the T','Move the main guns to both flanks',
+        'Fit 50% more mounts and turn side-on to fire. Only one bank bears at a time. Lose the bow salvo.',
+        {batteryLayout:'broadside'},false,true),
+    refit('battery','chase','Bow chasers','Concentrate the battery forward',
+        'Give up flank mounts for a single bow volley. Keep the nose on target and the stern out of reach.',
+        {batteryLayout:'axial'},false,true),
+    refit('armor','prow','Icebreaker','Two belts and a reinforced bow',
+        'Stack 2 extra layers at the bow. Only one layer guards the engines from behind.',{armorLayout:'prow',armorLayers:2}),
+    refit('armor','citadel','Black box','Internal armored citadel',
+        'Put a second wall around the core and keep one outer belt. The ends stay exposed.',{armorLayout:'citadel',armorLayers:1}),
+    refit('armor','double','Double skin','Two full belts of armor',
+        'Wrap the stern as deeply as the bow. Extra mass slows the turn, but either flank can take a hit.',
+        {armorLayout:'uniform',armorLayers:2}),
+    refit('armor','ceramic','Porcelain','Ceramic laminate',
+        'Kinetic hits deal 0.72× damage to plates. Save mass but lose plate health and take more energy damage.',
+        {armorMaterial:'ceramic'}),
+    refit('armor','ablative','Cinder coat','Ablative plating',
+        'Energy hits deal 0.65× damage to plates. The thicker coat weighs more and takes extra kinetic damage.',
+        {armorMaterial:'ablative'}),
+    refit('tech','ballast','Second wind','Capacitor and field repairs',
+        'A spare bank feeds bursts. Spend 220 repair stock on surviving parts. A charged bank can explode.',{utility:'ballast'}),
+    refit('tech','repair','Stitchers','Repair fabricators',
+        'Each fabricator carries 220 stock. Mend surviving parts under fire, but lost hardware stays lost.',{utility:'repair'}),
+    refit('tech','sentinel','Cold snap','Point defense and Sentinel suite',
+        'Fit cooled point defense and fire control. No shields remain to stop beams or rails.',
+        {utility:'sentinel',defense:'pd'}),
+    refit('tech','flak','Fire curtain','Flak screen and tracking computers',
+        'Replace the defensive fit with guns that intercept first and fire on nearby hulls second. No shields.',
+        {defense:'flak',utility:'firecontrol'}),
+    refit('tech','glass','Glass house','Tight shields and resonance vanes',
+        'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.',
+        {defense:'shield',shieldRadius:1.02,utility:'resonator'}),
+    refit('tech','halo','Wide halo','Expand shields to 1.55× hull radius',
+        'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.',
+        {defense:'shield',shieldRadius:1.55}),
+    refit('tech','scope','Long ear','Deep scanner and relay',
+        'Spot distant ships and share tracks beyond ordinary radio range. Rocks still block the scan.',{utility:'lookout'}),
+    refit('wing','motes','Moth nest','12 interceptors per deck',
+        'Carry up to 4 active fighters per deck. Heavy reserves slow turns. Two side beams replace some main guns.',
+        {utility:'carrier',wing:'interceptor'}),
+    refit('wing','bombers','Widow maker','8 bombers per deck',
+        'Launch up to 3 bombers per deck. Slow cycles and heavy reserves buy close strikes. Trade main guns for side beams.',
+        {utility:'carrier',wing:'bomber'},true),
+    recruit('sable',ship('lancer','Sable',{weapon:'torpedo',engine:1.5,reactorType:'fusion',doctrine:'artillery'}),
+        'Recruit a torpedo boat','Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
+    recruit('opal',ship('fulmar','Opal',{}),
+        'Recruit a shield cutter','Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
+    recruit('gull',ship('crescent','Gull',{weapon:'beam',utility:'nanoforge',engine:1.65,reactorType:'fusion',doctrine:'triage'}),
+        'Recruit a repair tender','Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
+    recruit('yew',ship('crescent','Yew',{weapon:'beam',defense:'pd',utility:'sentinel',engine:1.7,reactorType:'fusion',doctrine:'picket'}),
+        'Recruit an interception picket','Yew brings 4 cooled defense posts and a pair of beams. No shield covers the wings.'),
+    recruit('wisp',ship('needle','Wisp',{weapon:'bomb',engine:1.95,armor:.75,reactorType:'fusion',doctrine:'bomber'}),
+        'Recruit a breach bomber','Wisp dives under shields to drop charges. The light hull has to survive an 18 s reload.'),
+    recruit('gnath',ship('gnath','Thorn',{}),
+        'Recruit a living Gnath','Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.',true)
+];
+
+export function canFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade,history:string[]):boolean {
+    const lead=fleet[0];
+    if(!lead || history.includes(pick.id) || (pick.admiralOnly && mode!=='admiral'))return false;
+    if(pick.recruit)return mode==='admiral' && fleet.length<6 && !fleet.some(s=>s.name===pick.recruit!.name);
+    const patch=pick.patch;
+    if(!patch || HULLS[lead.hull].station || HULLS[lead.hull].anatomy)return false;
+    if(patch.batteryLayout==='broadside' && lead.utility==='carrier')return false;
+    if(patch.utility==='carrier' && lead.batteryLayout==='broadside')return false;
+    // A different armor-layer count can be meaningful even if the layout is unchanged.
+    return (Object.keys(patch) as (keyof Refit)[]).some(key=>lead[key]!==patch[key]);
+}
+
+export function fit(mode:FitMode,fleet:Blueprint[],pick:Upgrade):Blueprint[] {
+    if(!canFit(mode,fleet,pick,[]))throw Error('Incompatible voyage fitting.');
+    const next=fleet.map(bp=>({...bp}));
+    if(pick.recruit)next.push(validateBlueprint(pick.recruit));
+    else {
+        const lead=next[0];
+        const wasCarrier=lead.utility==='carrier';
+        Object.assign(lead,pick.patch);
+        if(lead.utility==='carrier')lead.doctrine='carrier';
+        else if(wasCarrier){
+            lead.wing='interceptor';
+            lead.flightMode='auto';
+            lead.doctrine='balanced';
+        }
+        if(pick.patch?.batteryLayout)lead.doctrine=lead.batteryLayout==='broadside'?'broadside':'balanced';
+        next[0]=validateBlueprint(lead);
+    }
+    return next;
+}
+
+/** Describe what this specific ship gives up, including the change of pilot action. */
+export function fitHint(mode:FitMode,fleet:Blueprint[],pick:Upgrade):string {
+    if(!canFit(mode,fleet,pick,[]))return 'Unavailable for this fleet.';
+    if(pick.recruit)return HULLS[pick.recruit.hull].name+' · berth '+(fleet.length+1)+' of 6';
+    const old=fleet[0], next=fit(mode,fleet,pick)[0];
+    const changes:string[]=[];
+    if(next.weapon!==old.weapon)changes.push('replaces '+WEAPONS[old.weapon].label);
+    if(next.reactorType!==old.reactorType)changes.push('replaces '+old.reactorType+' plant');
+    if(next.tileStyle!==old.tileStyle)changes.push('replaces '+old.tileStyle);
+    if(next.armorMaterial!==old.armorMaterial)changes.push('replaces '+old.armorMaterial);
+    if(next.armorLayout!==old.armorLayout || next.armorLayers!==old.armorLayers)
+        changes.push('replaces '+old.armorLayout+' ×'+old.armorLayers);
+    if(next.defense!==old.defense)changes.push('replaces '+(old.defense==='pd'?'point defense':old.defense));
+    if(next.utility!==old.utility && old.utility && old.utility!=='standard')changes.push('removes '+UTILITIES[old.utility].label);
+    if(next.utility!==old.utility && old.utility==='standard' && pick.group!=='wing')changes.push('fills utility bay');
+    if(pick.group==='wing'){
+        changes.push(carrierBayCount(next)*WINGS[next.wing!].stock+' craft');
+        if(mode==='pilot' && old.utility!=='carrier')changes.push('Scramble replaces Heavy salvo');
+    }
+    if(mode==='pilot' && old.utility==='carrier' && next.utility!=='carrier')changes.push('Heavy salvo returns');
+    if(next.engine!==old.engine)changes.push('drive '+old.engine+' → '+next.engine);
+    if(!changes.length && next.shieldRadius!==old.shieldRadius)changes.push('radius '+old.shieldRadius+'× → '+next.shieldRadius+'×');
+    if(next.batteryLayout!==old.batteryLayout)changes.push('replaces '+(old.batteryLayout==='broadside'?'flank banks':'bow guns'));
+    return [old.name,...changes].join(' · ');
+}

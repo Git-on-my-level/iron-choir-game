@@ -1,0 +1,126 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test,done}=require('./harness.cjs')('voyage');
+const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,patterns,endingAvailable}=require('../dist/modules/core/voyage');
+const {starters,upgrades}=require('../dist/modules/core/voyage-fits');
+const {encounters}=require('../dist/modules/core/voyage-encounters');
+const {step}=require('../dist/modules/core/simulation');
+const {assertWorld}=require('../dist/modules/core/invariants');
+const load=p=>parseProfile(JSON.stringify(p));
+const run=p=>readRun(p,p.last);
+const order=(p,a)=>load(command(p,p.last,a));
+const launch=(p,fork=0)=>order(p,{type:'launch',fork,formation:'spear'});
+const result=(p,plates=run(p).fleet.map(()=>84),cause='clear')=>order(p,{type:'result',ticks:240,plates,cause});
+const start=(id='tern',seed=42)=>startRun(freshProfile(),id,seed);
+const take=(p,id='scrap')=>order(p,{type:'draft',id});
+test('Every rare pattern and every locked starter has a route to discovery',()=>{
+    assert.deepEqual(Object.keys(patterns).sort(),upgrades.filter(u=>u.rare).map(u=>u.id).concat(['flint','kite','procession','shoal']).sort());
+    assert.throws(()=>start('kite'));
+    assert.throws(()=>start('procession'));
+    assert.throws(()=>start('tern',-1));
+});
+test('A result settles once and a new unlock cannot reroll a pending draft in the other mode',()=>{
+    const original=result(launch(start()));
+    const held=JSON.stringify(offers(run(original)));
+    let p=startRun(original,'watch',50);
+    p=result(launch(p,1));
+    assert.deepEqual(p.patterns.sort(),['kite','procession','furnace',...(run(p).last.encounter.kind==='control'?['sabot']:[])].sort());
+    assert.equal(held,JSON.stringify(offers(readRun(p,'pilot'))));
+    assert.throws(()=>result(p));assert.throws(()=>startRun(p,'hook',12));
+    assert.equal(original.cleared,1);assert.equal(p.cleared,2);
+});
+test('Draft commits only a member of the hand, charges for new cards and preserves wear',()=>{
+    const p=result(launch(start()),[49]);
+    const original=offers(run(p));assert.equal(original.length,3);
+    const q=order(p,{type:'reroll'});
+    assert.equal(run(q).scrap,run(p).scrap-1);
+    assert(offers(run(q)).every(x=>!original.includes(x)));
+    assert.throws(()=>take(q,original[0].id));
+    const next=take(q,offers(run(q))[0].id);
+    const trip=sail(run(launch(next)));
+    const ship=trip.world.ships[0];assertWorld(trip.world);
+    for(const a of ship.parts.filter(p=>p.kind==='armor'))assert(Math.abs(a.hp/a.maxHp-.49)<1e-6);
+    assert.throws(()=>order(next,{type:'repair',index:0}));
+    const fixed=order(p,{type:'repair',index:0});
+    assert.equal(run(fixed).armor[0],100);assert.equal(run(fixed).scrap,0);
+    assert.throws(()=>order(fixed,{type:'repair',index:0}));
+});
+test('The flagship is a job. A lost escort stays lost and the chosen hull gets the fitting',()=>{
+    let p=result(launch(start('watch')),[0,89,51]);
+    assert.deepEqual(run(p).fleet.map(b=>b.name),['Pip','Lark']);
+    for(let i=0;i<220;i++)p=order(p,{type:'lead',index:1});
+    assert(p.runs.admiral.orders.length<10);
+    p=order(p,{type:'lead',index:1});
+    assert.deepEqual(run(p).armor,[51,89]);
+    const pick=offers(run(p)).find(x=>x.patch);
+    const next=run(take(p,pick.id));
+    assert.equal(next.fleet[0].name,'Lark');
+    for(const [key,v] of Object.entries(pick.patch))assert.equal(next.fleet[0][key],v);
+    assert.deepEqual(next.lost,['Tern']);
+});
+test('An interrupted deployment repeats the same battle, never an already claimed reward',()=>{
+    const p=launch(start('hook',1952),1);
+    const a=sail(run(p)),b=sail(run(load(p)));
+    assert.equal(a.world.seed,b.world.seed);assert.deepEqual(a.world.terrain,b.world.terrain);
+    assert.throws(()=>receipt(a));
+    step(a.world);endTick(a);assert(!a.world.ended);
+    assert.throws(()=>launch(p));
+    const finished=result(p,[0,0,0],'lost');
+    assert.equal(finished.defeats,1);
+    const retry=startRun(finished,'hook',178);assert.equal(run(retry).depth,0);assert.equal(run(retry).scrap,1);
+    assert.deepEqual(run(retry).fleet,run(p).fleet);
+    assert.throws(()=>order(finished,{type:'abandon'}));
+});
+test('The courier and its escort are different crews. Auxiliary survival cannot rescue a lost player',()=>{
+    const p=launch(take(result(launch(start()))));
+    const d=sail(run(p));assert.equal(d.site.kind,'convoy');
+    const w=d.world;step(w);
+    w.ships=w.ships.filter(s=>s.root!==d.roots[0]);
+    endTick(d);assert.equal(w.winner,1);assert.equal(receipt(d).cause,'adrift');
+    assert.equal(order(p,receipt(d)).records[0].cleared,1);
+});
+test('Both roles can unlock the full ledger. All three endings, event choices and losses round trip',()=>{
+    let p=freshProfile();
+    for(const [starter,id] of [['tern','open'],['watch','warn'],['kite','sever']]){
+        p=startRun(p,starter,17);
+        for(let i=0;i<9;i++){
+            const fork=i===0?1:0;
+            p=result(launch(p,fork));
+            if(run(p).phase==='signal'){
+                const old=run(p).scrap;
+                p=order(p,{type:'signal',listen:id==='open'});
+                if(id!=='open')assert.equal(run(p).scrap,old+2);
+            }
+            if(i<8){
+                const choices=offers(run(p));assert(choices.length>1);
+                p=take(p,choices[0].id);
+            }
+        }
+        assert.equal(run(p).phase,'choice');
+        assert.equal(endingAvailable(run(p),'open'),id==='open');
+        if(id!=='open')assert.throws(()=>order(p,{type:'ending',id:'open'}));
+        p=order(p,{type:'ending',id});assert.equal(run(p).phase,'won');
+    }
+    assert.equal(p.victories,3);assert.equal(p.cleared,27);assert.equal(p.records.length,3);
+    assert.deepEqual(p.patterns.sort(),Object.keys(patterns).sort());
+});
+test('Untrusted backups cannot inject a recipe, position, impossible draft, malformed phase or unbounded journal',()=>{
+    const baseline=launch(start());
+    for(const bad of [
+        p=>p.version++,p=>p.runs.pilot.starter='unknown',p=>p.runs.pilot.seed=null,p=>p.runs.pilot.known.push('furnace'),
+        p=>p.runs.pilot.orders[0].fork=-1,p=>p.runs.pilot.orders[0].formation='__proto__',
+        p=>p.runs.pilot.orders.push({type:'draft',id:'sabot'}),p=>p.patterns.push('anything'),
+        p=>p.runs.pilot.orders=Array(500).fill({type:'lead',index:4}),p=>p.records.push({starter:'<button>'})
+    ]){
+        const p=structuredClone(baseline);bad(p);assert.throws(()=>load(p));
+    }
+    const untrusted=structuredClone(baseline);untrusted.runs.pilot.fleet=[{hull:'tyrant'}];
+    assert.deepEqual(run(load(untrusted)).fleet,run(baseline).fleet);
+    assert.throws(()=>parseProfile(' '.repeat(160001)));
+    assert.throws(()=>parseProfile('{'));
+});
+test('Nine bounded deployments and no invisible last fork',()=>{
+    for(const s of starters)for(let i=0;i<9;i++)assert.equal(encounters(s.mode,37,i).length,i%3===2?1:2);
+    assert.throws(()=>encounters('pilot',37,9));
+});
+done();

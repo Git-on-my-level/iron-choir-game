@@ -1,0 +1,46 @@
+name: voyage-balance
+on:
+  push:
+    paths:
+      - 'src/core/**'
+      - 'scripts/voyage-study.cjs'
+      - '.github/workflows/voyage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  study:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: pilot
+            starter: tern
+          - mode: pilot
+            starter: rook
+          - mode: admiral
+            starter: watch
+          - mode: admiral
+            starter: hook
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Simulate young crews on three routes
+        env:
+          MODE: ${{ matrix.mode }}
+          STARTER: ${{ matrix.starter }}
+        run: |
+          mkdir -p evidence
+          for route in safe brave mix
+          do
+            node scripts/voyage-study.cjs --mode "$MODE" --starter "$STARTER" --seeds 42,7104,4488 --strategy "$route" > "evidence/$STARTER-$route.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voyages-${{ matrix.starter }}
+          path: evidence/

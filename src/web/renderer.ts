@@ -1,3 +1,4 @@
+import {Firmament,ejecta} from './firmament';
 import {drawDrift,drawFissures,overviewScale} from './outskirts';
 import { drawOrderPreviews, orderPreviews } from './order-preview';
 import {tissue,pulse,living,budding} from './organic-renderer';
@@ -54,6 +55,13 @@ contactVisuals = new Map<string, {seen:number; born:number; x:number; y:number; 
 fogCanvas = document.createElement('canvas');
 backgroundCanvas = document.createElement('canvas');
 backgroundKey = '';
+private firmament?: Firmament;
+voyageScene(depth:number|undefined, guardianRoot?:string) {
+    this.firmament=depth!==undefined && Number.isInteger(depth) && depth>=0 && depth<=8
+        ? new Firmament(this.canvas,depth,guardianRoot) : undefined;
+    this.backgroundKey='';
+    this.cache.clear();
+}
 lastFogTick = -1;
 fogKey = '';
 lastFog = -1;
@@ -209,7 +217,7 @@ paintBackground(time: number) {
         c.stroke();
         c.restore();
     }
-reset() { this.cache.clear();this.contactVisuals.clear();this.fogKey='';this.backgroundKey='';this.lastFog=-1;this.lastFogTick=-1;this.lastRenderTime=0; }
+reset() { this.firmament?.invalidate();this.cache.clear();this.contactVisuals.clear();this.fogKey='';this.backgroundKey='';this.lastFog=-1;this.lastFogTick=-1;this.lastRenderTime=0; }
 sensorPolygon(w:World,s:Ship):Vec[] {
         const range=s.cap.sensors*sensorFactor(w,s),angles:number[]=[];
         const blockers=w.terrain.filter(t=>t.kind==='asteroid'&&dist(s,t)<=range+t.radius);
@@ -279,6 +287,8 @@ drawContacts(w:World,time:number,z:number) {
             const x=v.x*(1-d.stale)+t.x*d.stale,y=v.y*(1-d.stale)+t.y*d.stale;
             const screen=this.toScreen(x,y),radius=(v.radius+d.uncertainty)*z;
             if(screen.x+radius<0||screen.y+radius<0||screen.x-radius>this.width||screen.y-radius>this.height)continue;
+            if(t.snapshot && t.quality>.65 && d.age<=.5)
+                this.firmament?.crest(c,t.id,x,y,v.radius,z,acquisition*v.mix*(1-d.stale));
             c.save();c.translate(x,y);c.rotate(v.angle);
             if(v.image){c.globalAlpha=acquisition*d.expiry*v.mix*(1-d.stale*.85);c.drawImage(v.image,-v.radius,-v.radius,v.radius*2,v.radius*2);}
             if(t.snapshot?.organic&&d.age<.65){c.globalAlpha=acquisition*d.expiry*v.mix;pulse(c,t.snapshot.tiles,w.time,!!t.snapshot.pulse,1-d.stale);}
@@ -311,7 +321,8 @@ render(w: World, time: number) {
         c.globalAlpha = 1;
         c.globalCompositeOperation = 'source-over';
         c.setLineDash([]);
-        this.background(time);
+        if(this.firmament)this.firmament.draw(c,this.backgroundCanvas,this.width,this.height,this.view,w.time);
+        else this.background(time);
         const z = this.view.zoom;
         c.save();
         c.translate(this.width / 2, this.height / 2);
@@ -361,7 +372,7 @@ render(w: World, time: number) {
                 const screen={x:(t.x-this.view.x)*z+this.width/2,y:(t.y-this.view.y)*z+this.height/2};if(screen.x+t.radius*z<0||screen.x-t.radius*z>this.width||screen.y+t.radius*z<0||screen.y-t.radius*z>this.height){c.restore();continue;}
                 c.translate(t.x, t.y);c.rotate(t.angle||0);
                 const g = c.createRadialGradient(-t.radius * .4, -t.radius * .5, 0, 0, 0, t.radius);
-                g.addColorStop(0, '#495059');
+                g.addColorStop(0, this.firmament?.sky.stone??'#495059');
                 g.addColorStop(1, '#171e29');
                 c.fillStyle = g;
                 c.strokeStyle = '#87918e55';
@@ -487,6 +498,7 @@ render(w: World, time: number) {
         }
         if (!fullView(w))
             this.drawContacts(w, time, z);
+        let extraSalvos=0;
         for (const p of w.projectiles) {
             if(p.x<left||p.x>right||p.y<top||p.y>bottom)continue;
             if (!fullView(w) && p.team !== 0 && !w.ships.some(s => (s.team===0&&!s.neutral||w.visibility==='civic'&&s.neutral&&s.cap.comms>100) && dist(s, p) < s.cap.sensors * sensorFactor(w, s) * sensorFactor(w, p) && !obscured(w, s, p)))
@@ -494,6 +506,15 @@ render(w: World, time: number) {
             if (p.salvo) {
                 c.save();c.translate(p.x,p.y);c.rotate(Math.atan2(p.vy,p.vx));c.scale(1/z,1/z);
                 const length=Math.min(94,24+Math.hypot(p.vx,p.vy)*z*.04);
+                if(this.firmament && !this.view.reducedMotion && extraSalvos++<12){
+                    c.strokeStyle='#ffb05f95';c.lineWidth=1;
+                    c.beginPath();
+                    for(const side of [-1,1]){
+                        c.moveTo(-3,side*2);
+                        c.quadraticCurveTo(-13,side*8,-length*.85,side*4);
+                    }
+                    c.stroke();
+                }
                 const flare=c.createLinearGradient(-length,0,0,0);
                 flare.addColorStop(0,'#ff904400');flare.addColorStop(.7,'#ff9e42a8');flare.addColorStop(1,'#fff3cb');
                 c.fillStyle=flare;c.beginPath();c.moveTo(-length,0);c.lineTo(-4,-3);c.lineTo(3,0);c.lineTo(-4,3);c.fill();
@@ -560,6 +581,7 @@ render(w: World, time: number) {
                 c.fillRect(p.x - 1 / z, p.y - 1 / z, 2 / z, 2 / z);
             }
         }
+        let sprays=0;
         for (const e of w.effects) {
             if(e.x+e.size<left||e.x-e.size>right||e.y+e.size<top||e.y-e.size>bottom)continue;
             if (!fullView(w) && !w.ships.some(s => (s.team===0&&!s.neutral||w.visibility==='civic'&&s.neutral&&s.cap.comms>100) && dist(s, e) < Math.max(s.cap.sensors, 180) * sensorFactor(w, s) * sensorFactor(w, e) && !obscured(w, s, e)))
@@ -647,6 +669,8 @@ render(w: World, time: number) {
                 c.beginPath();
                 c.arc(e.x, e.y, r * 1.5, 0, TAU);
                 c.stroke();
+                if(this.firmament && !this.view.reducedMotion && e.size*z>=10 && sprays++<8)
+                    ejecta(c,e.x,e.y,e.size,a,z);
             }
             else if (e.kind === 'debris') {
                 c.translate(e.x, e.y);
@@ -710,6 +734,9 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic=living(s);
+        const marked=!internals && s.id===this.firmament?.guardianRoot;
+        const trails=this.firmament && !this.view.reducedMotion && boosting && s.team===0;
+        let plumes=0;
         if (s.cap.acceleration > 0) {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
@@ -725,6 +752,13 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 c.lineTo(p.x - len, p.y);
                 c.lineTo(p.x + 1, p.y + tileHeight(p) * .35);
                 c.fill();
+                if(trails && p.connected && len*z>7 && plumes++<8){
+                    const jet=Math.min(112/z,len*1.5), half=tileHeight(p)*.18;
+                    c.strokeStyle='#a2f5ff9c';c.lineWidth=.85/z;
+                    c.beginPath();c.moveTo(p.x,p.y);
+                    c.lineTo(p.x-jet*.32,p.y-half);c.lineTo(p.x-jet,p.y);
+                    c.lineTo(p.x-jet*.32,p.y+half);c.closePath();c.stroke();
+                }
             }
         }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
@@ -751,7 +785,7 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
             c.closePath();
             c.fill();
         }
-        else if (z > .7 && s.parts.length<1300) {
+        else if (!marked && z > .7 && s.parts.length<1300) {
             this.parts(c, s, internals);
         }
         else {
@@ -764,10 +798,11 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
             const cosmeticDue=cache&&cache.revision!==visualRevision&&(time-cache.refreshed>=.15||time<cache.refreshed);
             if (!cache || cache.materialRevision!==materialRevision || cache.control!==control || cosmeticDue) {
                 const r = Math.ceil(s.radius + 5), image = document.createElement('canvas');
-                image.width = image.height = Math.min(768,r*2);
+                image.width = image.height = Math.min(768,r*(marked?6:2));
                 const ctx = image.getContext('2d')!;
                 ctx.translate(image.width/2, image.height/2);ctx.scale(image.width/(r*2),image.height/(r*2));
                 this.parts(ctx, s, internals);
+                if(marked)this.firmament?.enamel(ctx,r);
                 cache = { revision: visualRevision, materialRevision, control, refreshed:time, image, radius: r };
                 this.cache.set(cacheKey, cache);
                 if(this.cache.size>200)this.cache.delete(this.cache.keys().next().value!);
@@ -795,6 +830,7 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
             c.stroke();
         }
         c.restore();
+        this.firmament?.crest(c,s.id,s.x,s.y,s.radius,z,1);
         if (selected || this.view.hover === s.id) {
             const r = s.radius + 10 / z;
             c.strokeStyle = selected ? GOLD : color;

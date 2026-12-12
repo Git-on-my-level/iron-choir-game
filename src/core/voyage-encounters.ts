@@ -1,0 +1,309 @@
+/** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
+ * previous victories or damage to decide what the opposition gets. */
+import { prepareRock } from './asteroids';
+import { blueprint } from './content';
+import { dist, hash, random } from './math';
+import { setVisibility } from './observation';
+import { issue } from './permissions';
+import { event } from './ships';
+import { combatPower, createWorld } from './simulation';
+import type { Blueprint, Mission, Ship, Terrain, World } from './types';
+
+export type Mode = 'pilot' | 'admiral';
+export type Formation = 'spear' | 'line' | 'screen';
+export interface Encounter {
+    id:string;
+    title:string;
+    kind:'hunt'|'control'|'convoy'|'survive'|'guardian'|'raid';
+    zone:string;
+    objective:string;
+    hint:string;
+    story:string;
+    risk:1|2|3;
+    enemies:string[];
+    target?:string;
+    deadline:number;
+}
+
+const foes = {
+    rust:blueprint('lancer',{name:'Rustjack',weapon:'plasma',armor:.8}),
+    nail:blueprint('needle',{name:'Nail',weapon:'beam',engine:1.35}),
+    rake:blueprint('needle',{name:'Rake',weapon:'railgun',defense:'none',armor:.7}),
+    skiff:blueprint('fulmar',{name:'Red Skiff'}),
+    hook:blueprint('lancer',{name:'Grapnel',weapon:'torpedo',armor:.85,doctrine:'aggressive'}),
+    iron:blueprint('cormorant',{name:'Old Iron',weapon:'bell',armorLayout:'prow',armor:1.2,reactorType:'fusion'}),
+    kite:blueprint('crescent',{name:'Shard Kite',weapon:'shard',armor:.7,engine:1.45,doctrine:'interceptor'}),
+    glint:blueprint('crescent',{name:'Glint',weapon:'beam',armor:.75,shieldRadius:1.4}),
+    foil:blueprint('petrel',{name:'Foil',defense:'shield',weapon:'siphon',doctrine:'interceptor'}),
+    split:blueprint('talon',{name:'Split Light',weapon:'plasma',armor:.75,reactorType:'pulse'}),
+    iris:blueprint('chime',{name:'Iris',defense:'shield',shieldRadius:1.6,doctrine:'balanced'}),
+    facet:blueprint('talon',{name:'The Facet',weapon:'shard',utility:'firecontrol',reactorType:'fusion',shieldRadius:1.5,engine:1.35}),
+    tooth:blueprint('gnath',{name:'Milk Tooth',armor:.65,engine:1}),
+    gnath:blueprint('gnath',{name:'Rend'}),
+    echo:blueprint('gnath',{name:'Echo',weapon:'siphon',armor:.8,doctrine:'aggressive'}),
+    bell:blueprint('crescent',{name:'Bone Bell',weapon:'spore',armor:.75,doctrine:'aggressive'}),
+    voice:blueprint('gnath',{name:'First Voice',armor:1.35,reactor:1.7,engine:1.8}),
+    chorus:blueprint('vesper',{name:'First Voice',armor:.85,doctrine:'aggressive'})
+};
+type Foe = keyof typeof foes;
+type Field = 'cut'|'gate'|'teeth'|'wake'|'shoal'|'spiral'|'jaw';
+interface Site {
+    id:string; title:string; kind:Encounter['kind']; risk:Encounter['risk'];
+    story:string; hint:string; field:Field; pilot:Foe[]; admiral:Foe[];
+    seconds?:number;
+}
+
+// Left-hand passage, one of two seeded alternatives, then a single named guardian.
+// Enemy zero is always the marked ship. Other captains can fight on after it breaks.
+const routes:Site[][] = [
+    [
+        {id:'toll',title:'The Rust Toll',kind:'hunt',risk:1,field:'cut',pilot:['rust'],admiral:['rust','nail','rake'],
+            story:'The salvagers want a third of every wreck you tow. Your name is already on their ledger.',
+            hint:'Keep a clear line down the middle. Rustjack’s plasma eats shields up close.'},
+        {id:'ledger',title:'Stolen Frequencies',kind:'control',risk:2,field:'gate',seconds:12,pilot:['nail'],admiral:['skiff','nail','rake'],
+            story:'A pirate relay is reading the names of missing crews. One name belongs to your navigator.',
+            hint:'Brake inside the ring. Both clocks stop when the other side gets in.'},
+        {id:'claim',title:'Jump the Claim',kind:'raid',risk:2,field:'wake',pilot:['skiff','rake'],admiral:['skiff','rust','rake','nail'],
+            story:'A red skiff marks each drifting ship for salvage, even the ones with warm cabins.',
+            hint:'Hit Red Skiff first. Its light frame trades armor for speed.'}
+    ],
+    [
+        {id:'letter',title:'Dead Letter',kind:'convoy',risk:1,field:'wake',pilot:['nail','rake'],admiral:['rust','skiff','hook'],
+            story:'The mail boat carries a sealed recording. From inside the vault comes a knock, then two more.',
+            hint:'The courier flies east. Pass above or below it to keep the lane clear.'},
+        {id:'shunt',title:'Breaker Yard',kind:'raid',risk:2,field:'teeth',pilot:['hook','rake'],admiral:['hook','rust','nail','skiff'],
+            story:'Grapnel has been stripping the bells out of wrecks. Its hold rings in perfect time.',
+            hint:'Grapnel fires slow torpedoes. Move sideways after launch.'},
+        {id:'kindle',title:'One Warm Light',kind:'survive',risk:2,field:'shoal',seconds:35,pilot:['hook','nail'],admiral:['hook','rust','nail','rake'],
+            story:'A repair boat flickers among the scrap. Its crew needs one last burn to get clear.',
+            hint:'Cover Lastlight from the east. Intercept the torpedo ship first.'}
+    ],
+    [{id:'iron',title:'Old Iron',kind:'guardian',risk:3,field:'gate',pilot:['iron'],admiral:['iron','rust','nail','rake'],
+        story:'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
+        hint:'Watch for the mortar windup. Slip past the armored bow and hit a flank.'}],
+    [
+        {id:'shoals',title:'Silver Shoals',kind:'control',risk:1,field:'shoal',seconds:15,pilot:['kite'],admiral:['kite','glint','foil'],
+            story:'Every shard reflects a different sky. The relay at their center shows the way home.',
+            hint:'Get inside the ring before the crescent settles there. Brake near the center.'},
+        {id:'iris',title:'Through the Eye',kind:'raid',risk:2,field:'spiral',pilot:['iris','foil'],admiral:['iris','foil','kite','glint'],
+            story:'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
+            hint:'Iris has an open center. Aim for a rim or get inside its shield.'},
+        {id:'mirrors',title:'Twin Mirrors',kind:'hunt',risk:2,field:'cut',pilot:['glint','kite'],admiral:['glint','kite','split','foil'],
+            story:'Two crescents return your hail in your own voice. They finish the sentence before you do.',
+            hint:'Keep both crescents on one side. Focus fire until the first breaks.'}
+    ],
+    [
+        {id:'sleeper',title:'The Glass Diver',kind:'survive',risk:1,field:'teeth',seconds:40,pilot:['split','foil'],admiral:['split','foil','glint','kite'],
+            story:'Lastlight is hauling a diver out of the mirror sea. Her suit is full of stars.',
+            hint:'Keep the shield drain off Lastlight. Run down Foil before the others close.'},
+        {id:'map',title:'A Map of Sound',kind:'convoy',risk:2,field:'gate',pilot:['kite','glint'],admiral:['split','iris','kite','foil'],
+            story:'The courier carries a chart etched in glass. Every line on it bends toward the same dark point.',
+            hint:'Clear the eastern gate. The courier needs room to brake at the beacon.'},
+        {id:'prism',title:'Prism Lock',kind:'control',risk:2,field:'jaw',seconds:17,pilot:['glint','foil'],admiral:['iris','split','glint','foil'],
+            story:'The lock opens to a single sustained note. A second voice cancels the first.',
+            hint:'Force the other ships outside the circle. Even a working sensor can contest it.'}
+    ],
+    [{id:'facet',title:'The Facet',kind:'guardian',risk:3,field:'spiral',pilot:['facet','foil'],admiral:['facet','iris','kite','glint'],
+        story:'A fork of crystal unfolds around the dark point. Between its arms you see the sea pouring into a mouth.',
+        hint:'The fork has thin joints. Work one side of the shield and shear off a boom.'}],
+    [
+        {id:'molars',title:'Between Teeth',kind:'survive',risk:1,field:'jaw',seconds:44,pilot:['tooth','bell'],admiral:['gnath','tooth','bell','foil'],
+            story:'The rocks come in pairs. Lastlight’s engineer says the whole passage is chewing.',
+            hint:'Draw the claws away from Lastlight. Stay out of reach while the core charges.'},
+        {id:'brood',title:'Nursery Drift',kind:'hunt',risk:2,field:'teeth',pilot:['tooth','echo'],admiral:['gnath','tooth','echo','bell'],
+            story:'The small shapes peel off the walls to follow you. They have learned the sound of engines.',
+            hint:'Keep moving. Finish one body before it mends and grows new claws.'},
+        {id:'borrowed',title:'Borrowed Mouth',kind:'raid',risk:2,field:'cut',pilot:['bell','tooth'],admiral:['bell','gnath','echo','glint'],
+            story:'A glass ship sprouts spore sacs. Its distress call changes to a lullaby when you approach.',
+            hint:'Break Bone Bell before the claws reach you. The other bodies can be left behind.'}
+    ],
+    [
+        {id:'pulse',title:'Second Pulse',kind:'control',risk:2,field:'spiral',seconds:18,pilot:['echo','bell'],admiral:['echo','bell','gnath','foil'],
+            story:'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
+            hint:'Stay in the ring and keep turning toward the attackers. Break the nearest one first.'},
+        {id:'names',title:'The Names We Carry',kind:'convoy',risk:3,field:'wake',pilot:['gnath','bell'],admiral:['gnath','tooth','echo','bell','kite'],
+            story:'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
+            hint:'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.'},
+        {id:'refrain',title:'The Last Refrain',kind:'raid',risk:3,field:'shoal',pilot:['echo','tooth','foil'],admiral:['echo','tooth','gnath','bell','foil'],
+            story:'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
+            hint:'Silence Echo first. Aim for its brain before the tissue closes.'}
+    ],
+    [{id:'voice',title:'First Voice',kind:'guardian',risk:3,field:'jaw',pilot:['voice','bell'],admiral:['chorus','gnath','tooth','bell'],
+        story:'The first voice is small and frightened. It has been calling for help with every throat it could find.',
+        hint:'Concentrate damage. Split the body or silence the brain before the tissue regrows.'}]
+];
+
+function choices(seed:number,depth:number):Site[] {
+    if (!Number.isInteger(depth)||!routes[depth]) throw Error('Invalid voyage depth');
+    const row=routes[depth];
+    return row.length===1 ? row : [row[0],row[hash(seed+depth*73)<.5?1:2]];
+}
+
+function describe(mode:Mode,depth:number,site:Site):Encounter {
+    const {id,title,kind,risk,hint,story,seconds}=site;
+    const enemies=site[mode].map(key=>foes[key].name);
+    const target=kind==='raid'||kind==='guardian'?enemies[0]:undefined;
+    const deadline=kind==='survive'?seconds!:kind==='guardian'?120:100;
+    const objective={
+        hunt:'Disable all hostile ships.',
+        raid:`Disable ${target}. Ignore the escorts.`,
+        guardian:`Break ${target} to 60% integrity or disable it.`,
+        convoy:'Escort the vault to the eastern beacon.',
+        survive:`Protect Lastlight’s core for ${seconds}s.`,
+        control:`Hold the ring uncontested for ${seconds}s.`
+    }[kind];
+    return {id,title,kind,zone:['Red Wake','Glass Sea','The Throat'][Math.floor(depth/3)],objective,
+        hint,story,risk,enemies,target,deadline};
+}
+
+export function encounters(mode:Mode,seed:number,depth:number):Encounter[] {
+    return choices(seed,depth).map(s=>describe(mode,depth,s));
+}
+
+// A clear axial firing lane, with alternate cover above and below. The entire
+// pattern can mirror across the lane. A seed only jitters rocks within safe limits.
+const fields:Record<Field,[number,number,number][]>={
+    cut:[[-245,-420,113],[120,-540,72],[300,370,128],[-140,510,65]],
+    gate:[[-40,-515,145],[40,515,145],[310,-750,58],[-310,750,58]],
+    teeth:[[-360,-470,85],[-110,-325,64],[135,-510,123],[385,560,60],[90,320,88],[-205,480,95]],
+    wake:[[-550,-760,78],[-220,-550,122],[85,-410,62],[420,-290,74],[660,600,142],[-60,710,94]],
+    shoal:[[-25,-760,123],[-310,-450,53],[270,-370,87],[70,430,70],[-140,565,85],[380,735,150]],
+    spiral:[[-520,-650,66],[-250,-435,84],[15,-345,54],[300,-550,126],[500,720,72],[260,480,95],[-20,330,65],[-320,490,139]],
+    jaw:[[-410,-650,160],[0,-495,121],[410,-650,160],[-410,650,160],[0,495,121],[410,650,160]]
+};
+
+function position(s:Ship,x:number,y:number) {
+    s.x=x; s.y=y; s.home={x,y}; s.desired={x,y};
+    s.angle=s.desiredAngle=y===0?(s.team===0?0:Math.PI):Math.atan2(-y,-x);
+}
+
+function deploy(fleet:Ship[],front:number,formation:Formation,mirror:number) {
+    // Leave room for the largest hull on either flank, even after recruiting.
+    const spacing=Math.max(235,...fleet.map(s=>s.radius*2+54));
+    for(const [i,s] of fleet.entries()){
+        const rank=Math.ceil(i/2);
+        const offset=formation==='line'?0:formation==='screen'?(rank? -180:110):rank*145;
+        position(s,(s.team===0?-1:1)*(front+offset),mirror*(i%2?-1:1)*rank*spacing);
+    }
+}
+
+function command(w:World,s:Ship,mission:Mission) {
+    const r=issue(w,s.team===0?'player':'opponent',{type:'mission',ships:[s.id],mission,priority:15,note:'Opening orders'});
+    if (!r.ok) throw Error(r.message);
+}
+
+export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,fleet:Blueprint[],formation:Formation='spear') {
+    const site=choices(seed,depth)[choice];
+    if (!site) throw Error('Invalid voyage fork');
+    const e=describe(mode,depth,site);
+    const blue=fleet.slice(),red=site[mode].map(k=>foes[k]);
+    if (site.kind==='convoy') blue.push(blueprint('tender',{name:'Courier',utility:'cargo',armor:1.5,engine:1.8,weapon:'beam'}));
+    if (site.kind==='survive') blue.push(blueprint('tender',{name:'Lastlight',armor:1.6,utility:'repair',weapon:'beam',doctrine:'sentry'}));
+    const single=(blueprint:Blueprint)=>({blueprint,count:1});
+    const battleSeed=(seed^Math.imul(depth+1,0x9e3779b1)^Math.imul(choice,0x85ebca6b))>>>0;
+    const world=createWorld({mode:'custom',visibility:'open',seed:battleSeed,blue:blue.map(single),red:red.map(single)});
+    const players=world.ships.slice(0,fleet.length),hostiles=world.ships.slice(blue.length);
+    const extra=blue.length>fleet.length?world.ships[fleet.length]:undefined;
+    const manifest=[...blue,...red];
+    world.ships.forEach((s,i)=>s.name=s.initial.name=manifest[i].name);
+    const mirror=random(world)<.5?1:-1;
+    const front=site.kind==='control'?510:site.kind==='guardian'?665:560;
+    deploy(players,front,formation,mirror);
+    deploy(hostiles,front+Math.round(random(world)*85),site.kind==='raid'?'screen':'spear',-mirror);
+    if (extra) position(extra,-1120,0);
+    if (site.kind==='convoy') {
+        // Keep the autopilot's path clear. An escort directly in front forces the
+        // tender to choose a side before it can see how the attack will develop.
+        for (const [i,s] of players.entries()) {
+            const lane=(i%2?-1:1)*mirror;
+            position(s,s.x,lane*(345+Math.floor(i/2)*330));
+            s.angle=s.desiredAngle=Math.atan2(-s.y,hostiles[0].x-s.x);
+        }
+    }
+    for (const [i,[x,y,radius]] of fields[site.field].entries()) {
+        const rock:Terrain={id:`${site.id}-${i}`,kind:'asteroid',radius,seed:Math.floor(random(world)*100000),
+            x:x+(random(world)-.5)*62,y:y*mirror+(random(world)-.5)*52};
+        if(site.kind==='convoy'&&Math.abs(rock.y)-radius<425)continue;
+        if(world.ships.some(s=>dist(s,rock)<s.radius+radius+70) ||
+           world.terrain.some(t=>dist(t,rock)<t.radius+radius+18)) continue;
+        prepareRock(rock);
+        world.terrain.push(rock);
+    }
+    // Drop observations earned during the temporary custom-scenario deployment.
+    setVisibility(world,'open');
+    // The opening toll collector keeps its firing order even if disarmed.
+    // Later autonomous opponents may switch to a desperate collision course.
+    if(site.id==='toll')command(world,hostiles[0],{kind:'engage'});
+    const base={title:e.title,progress:[0,0] as [number,number],contested:false,deadline:e.deadline};
+    if (site.kind==='control') {
+        world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!};
+        // Only the first pair takes stations. The rest choose their own attack runs.
+        for (const side of [players,hostiles]) for(const [i,s] of side.slice(0,2).entries()) {
+            command(world,s,{kind:'move',point:{x:s.team===0?-145:145,y:(i?1:-1)*mirror*118}});
+        }
+    } else if (extra) {
+        const escort=site.kind==='convoy';
+        const payload=extra.parts.find(p=>p.kind===(escort?'cargo':'reactor'))!;
+        const point=escort?{x:1070,y:0}:{x:extra.x,y:extra.y};
+        world.objective={...base,kind:escort?'extract':'survival',point,radius:escort?230:145,
+            targetRoot:extra.root,payloadId:payload.id,duration:escort?1:e.deadline};
+        command(world,extra,escort?{kind:'move',point:{...point}}:{kind:'hold'});
+        // Interception is an ordinary, overridable order on an observed contact.
+        for(const s of hostiles.slice(0,mode==='admiral'?2:1))command(world,s,{kind:'engage',target:extra.id});
+    }
+    event(world,'system',`${e.title} · ${e.objective} · ${e.deadline}s`,0);
+    return {world,roots:players.map(s=>s.root)};
+}
+
+/** Fraction of the original structure still healthy in a single coherent body.
+ * A sister fragment has its own originalMass and cannot reset the boss meter. */
+export function guardianIntegrity(w:World):number {
+    const start=w.ships.find(s=>s.id==='r1')?.originalMass;
+    if(!start)return 0;
+    let largest=0;
+    for(const s of w.ships)if(s.root==='r1'){
+        const healthy=s.parts.reduce((v,p)=>v+p.mass*Math.max(0,p.hp)/p.maxHp,0);
+        largest=Math.max(largest,healthy);
+    }
+    return Math.min(1,largest/start);
+}
+
+/** Call at committed simulation boundaries. No damage, healing or ship removal
+ * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
+export function finishEncounter(w:World,e:Encounter):void {
+    if(w.ended)return;
+    const finish=(won:boolean,reason:string)=>{
+        w.ended=true;
+        w.winner=won?0:1;
+        if(w.objective)w.objective.outcome=won?'success':'failure';
+        event(w,'system',reason,0);
+    };
+    if(e.kind==='survive'){
+        const o=w.objective!;
+        const body=w.ships.find(s=>s.root===o.targetRoot&&s.parts.some(p=>p.id===o.payloadId&&p.hp>0));
+        if(!body)return finish(false,'Lastlight’s core was destroyed.');
+        o.point={x:body.x,y:body.y};
+        if(w.time>=e.deadline)return finish(true,'Lastlight jumped clear.');
+    }
+    if(e.kind==='raid'||e.kind==='guardian'){
+        const broken=e.kind==='guardian'&&guardianIntegrity(w)<=.60;
+        if(broken||!w.ships.some(s=>s.root==='r1'&&combatPower(s)>0)){
+            const alive=w.ships.some(s=>s.team===0&&combatPower(s)>0);
+            if(alive&&e.id==='voice'){
+                // Visual coda only. The final pulse does no blast damage, and
+                // disconnected bodies, escorts and their stores are left intact.
+                const voice=w.ships.find(s=>s.id==='r1')!;
+                const {x,y,vx,vy}=voice;
+                const span=Math.max(100,voice.radius);
+                for(const scale of [1,1.8,3.1]){
+                    const life=.65+scale*.35;
+                    w.effects.push({kind:'ion',x,y,vx,vy,life,maxLife:life,size:span*scale,team:1});
+                }
+                w.effects.push({kind:'blast',x,y,vx,vy,life:.92,maxLife:.92,size:span*.85,team:1});
+                return finish(true,'First Voice falls silent. Across the throat, the echoes die away.');
+            }
+            return finish(alive,alive?`${e.target} has fallen silent.`:'Both commands went silent.');
+        }
+    }
+    if(w.time>=e.deadline)finish(false,'The passage closed before the objective was secured.');
+}

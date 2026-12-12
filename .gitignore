@@ -8,3 +8,5 @@ __pycache__/
 
 .build-*/
 .PLAY.html.tmp
+
+/release/

@@ -1,0 +1,136 @@
+'use strict';
+const assert = require('node:assert/strict');
+const {test,done} = require('./harness.cjs')('voyage-encounters');
+const {buildEncounter,encounters,finishEncounter,guardianIntegrity} = require('../dist/modules/core/voyage-encounters');
+const {starters} = require('../dist/modules/core/voyage-fits');
+const {assertWorld} = require('../dist/modules/core/invariants');
+const {blueprint} = require('../dist/modules/core/content');
+const {step,disableSubsystem,combatPower} = require('../dist/modules/core/simulation');
+const {damagePart,resolvePower} = require('../dist/modules/core/ships');
+const {dist,DT} = require('../dist/modules/core/math');
+
+const pilot=[blueprint('cormorant',{name:'Mistral'})];
+const squad=[...pilot,blueprint('talon'),blueprint('gnath'),blueprint('cairn'),blueprint('lancer'),blueprint('sundog')];
+function cases(mode) {
+    const seen=new Map();
+    for(let depth=0;depth<9;depth++)for(let seed=0;seed<32;seed++){
+        const forks=encounters(mode,seed,depth);
+        assert.equal(forks.length,depth%3===2?1:2);
+        assert.equal(new Set(forks.map(e=>e.kind)).size,forks.length);
+        forks.forEach((e,choice)=>{
+            assert.equal(e.kind==='guardian',depth%3===2);
+            if(!seen.has(e.id))seen.set(e.id,{e,seed,depth,choice});
+        });
+    }
+    return seen;
+}
+function battle(id,mode='pilot') {
+    const {e,seed,depth,choice}=cases(mode).get(id);
+    return {e,...buildEncounter(mode,seed,depth,choice,mode==='pilot'?pilot:squad)};
+}
+
+test('All 21 sites at both scales match the chart, physical cargo and observed deployment',()=>{
+    for(const mode of ['pilot','admiral']){
+        const charts=cases(mode), fleet=mode==='pilot'?pilot:squad;
+        assert.equal(charts.size,21);
+        for(const {e,seed,depth,choice} of charts.values()){
+            const {world:w,roots}=buildEncounter(mode,seed,depth,choice,fleet);
+            assertWorld(w);
+            assert.equal(w.ended,false);
+            assert.deepEqual(roots.map(r=>w.ships.find(s=>s.root===r).name),fleet.map(b=>b.name));
+            assert.deepEqual(w.ships.filter(s=>s.team===1).map(s=>s.name),e.enemies);
+            assert.ok(e.deadline<=120&&e.deadline>0);
+            assert.equal(w.metrics.rejected,0);
+            assert.ok(w.terrain.some(t=>!t.rim&&t.kind==='asteroid'&&t.hp>0&&t.mass>0),e.id);
+            for(const [i,s] of w.ships.entries()){
+                for(const other of w.ships.slice(i+1))assert.ok(dist(s,other)>s.radius+other.radius,e.id);
+                for(const t of w.terrain)assert.ok(dist(s,t)>s.radius+t.radius,e.id);
+                assert.equal(w.contacts[1-s.team].get(s.id).x,Math.round(s.x/3)*3);
+                assert.equal(w.contacts[1-s.team].get(s.id).y,Math.round(s.y/3)*3);
+            }
+            if(e.kind==='convoy'||e.kind==='survive'){
+                const o=w.objective;
+                assert.ok(!roots.includes(o.targetRoot));
+                const vessel=w.ships.find(s=>s.root===o.targetRoot);
+                assert.equal(vessel.parts.find(p=>p.id===o.payloadId).kind,e.kind==='convoy'?'cargo':'reactor');
+            }
+            if(e.target)assert.equal(w.ships.find(s=>s.id==='r1').name,e.target);
+            if(e.kind==='guardian')assert.ok(Math.abs(guardianIntegrity(w)-1)<1e-8);
+            if(mode==='pilot')assert.ok(Math.cos(w.ships[0].angle)>.9);
+        }
+    }
+});
+
+test('The seed repeats placements and formations move escorts without changing the opposition',()=>{
+    const snapshot=(formation,seed=47)=>buildEncounter('admiral',seed,2,0,squad,formation).world;
+    const a=snapshot('spear'),b=snapshot('spear'),line=snapshot('line'),screen=snapshot('screen');
+    const positions=w=>w.ships.map(s=>[s.x,s.y,s.angle]);
+    assert.deepEqual(positions(a),positions(b));
+    assert.deepEqual(a.terrain,b.terrain);
+    assert.notDeepEqual(a.terrain,snapshot('spear',48).terrain);
+    assert.ok(a.ships[0].x>a.ships[1].x);
+    assert.equal(line.ships[0].x,line.ships[1].x);
+    assert.ok(screen.ships[0].x<screen.ships[1].x);
+    assert.deepEqual(positions(a).slice(6),positions(screen).slice(6));
+    assert.throws(()=>buildEncounter('pilot',42,2,1,pilot),/fork/);
+    assert.throws(()=>encounters('pilot',42,9),/depth/);
+});
+
+test('A battered guardian can withdraw with live escorts and surviving hardware',()=>{
+    const {world:w,e}=battle('facet','admiral');
+    const boss=w.ships.find(s=>s.id==='r1');
+    for(const p of boss.parts)damagePart(w,boss,p,p.maxHp*.42);
+    resolvePower(boss,0);
+    assert.ok(guardianIntegrity(w)<.60);
+    assert.ok(w.ships.some(s=>s.id==='r2'&&combatPower(s)>0));
+    const before=w.ships.length;
+    finishEncounter(w,e);
+    assert.equal(w.winner,0);
+    assert.equal(w.ships.length,before);
+    assertWorld(w);
+});
+
+test('The core takes precedence at jump, and a lost gun does not forfeit survival',()=>{
+    for(const breached of [false,true]){
+        const {world:w,e}=battle('kindle');
+        disableSubsystem(w,'b1','weapons');
+        if(breached)disableSubsystem(w,w.objective.targetRoot,'reactor');
+        w.tick=Math.round(e.deadline/DT)-1;
+        w.time=w.tick*DT;
+        step(w);
+        finishEncounter(w,e);
+        assert.equal(w.winner,breached?1:0);
+        assert.equal(w.objective.outcome,breached?'failure':'success');
+        assertWorld(w);
+    }
+});
+
+test('A live marked ship at the deadline closes the route, without awarding late kills',()=>{
+    const {world:w,e}=battle('shunt');
+    w.tick=Math.round(e.deadline/DT)-1;w.time=w.tick*DT;
+    finishEncounter(w,e);
+    assert.ok(!w.ended);
+    step(w);
+    finishEncounter(w,e);
+    assert.equal(w.winner,1);
+    disableSubsystem(w,'r1','weapons');
+    finishEncounter(w,e);
+    assert.equal(w.winner,1);
+});
+test('The opening toll and courier route can finish under their own starting orders',()=>{
+    // Independent full-health fixtures. No helm input, accelerated clock or forced outcomes.
+    const fleet=starters.find(s=>s.id==='tern').fleet;
+    for(const depth of [0,1]){
+        const e=encounters('pilot',42,depth)[0];
+        const {world:w}=buildEncounter('pilot',42,depth,0,fleet);
+        while(!w.ended&&w.time<e.deadline){
+            step(w);
+            finishEncounter(w,e);
+        }
+        assert.equal(w.winner,0,e.title);
+        assert.ok(w.metrics.shots>0);
+        if(depth===1)assert.equal(w.objective.progress[0],1);
+        assertWorld(w);
+    }
+});
+done();
