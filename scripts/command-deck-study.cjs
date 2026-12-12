@@ -10,7 +10,7 @@ const {sourceHash,sha256}=require('./fingerprint.cjs');
 const build=require('../dist/build.json');
 assert.equal(build.sourceHash,sourceHash(),'Rebuild the current source first.');
 const study={build,runtime:process.version,studyHash:sha256(require('node:fs').readFileSync(__filename)),
-    method:'Seed 42, unchanged trial fixtures. Orders measured after 5 s. Hold D at the helm, activate once at tick zero. Follow carrier deployments for 4 s.',
+    method:'Seed 42, unchanged trial fixtures. Orders measured after 5 s. Hold W at the helm, activate once at tick zero. Follow carrier deployments for 4 s.',
     orders:[],helm:[]};
 const speed=s=>Math.round(Math.hypot(s.vx,s.vy));
 const press=(w,s,o)=>assert(issue(w,'player',{...o,ships:[s.id]}).ok);
@@ -32,7 +32,7 @@ for(const hull of ['fighter','heavy','carrier']){
     const carrier=hull==='carrier';
     for(const ability of ['none','boost',carrier?'scramble':'salvo']){
         const world=createWorld(trialConfig(hull)),s=world.ships.find(s=>s.team===0&&(!carrier||s.cap.hangars));
-        const pilot=new Pilot({keys:new Set(['d']),view:{hero:s.id},world});
+        const pilot=new Pilot({keys:new Set(['w']),view:{hero:s.id},world});
         if(ability!=='none')press(world,s,{type:'ability',ability});
         const salvoRounds=world.projectiles.filter(p=>p.salvo).length;
         let speedAtOneSecond;

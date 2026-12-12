@@ -1,12 +1,12 @@
 {
   "build": {
-    "version": "0.18.0-preview.1",
-    "sourceHash": "59341d027084cd2586296c499d0b18f336ea36d646a0f61eb020b04cf822980e",
-    "artifactHash": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703"
+    "version": "0.18.0-preview.2",
+    "sourceHash": "ce22a0105ace7952de087db295f235cf54bbd9c52bf44cb94f0d52819b7ecc8b",
+    "artifactHash": "25a2c4f239e6c090d597c6e43a8b241818efbf108029e69503a1c34ed945de18"
   },
   "runtime": "v24.12.0",
-  "studyHash": "f868c1e81a17e4fee29b6a89ff0cd7fcce6aad01f2378446693689edb91f1b97",
-  "method": "Seed 42, unchanged trial fixtures. Orders measured after 5 s. Hold D at the helm, activate once at tick zero. Follow carrier deployments for 4 s.",
+  "studyHash": "c5f015a7e7f27942f5fbb495bec4228295d3dd77975cb750a7938ec328c77319",
+  "method": "Seed 42, unchanged trial fixtures. Orders measured after 5 s. Hold W at the helm, activate once at tick zero. Follow carrier deployments for 4 s.",
   "orders": [
     {
       "kind": "ram",

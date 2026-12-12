@@ -1,19 +1,20 @@
 import {pilotSkills} from '../core/abilities';
-import {clamp, dist, DT, normAngle} from '../core/math';
+import {clamp, dist} from '../core/math';
 import {contactsForShip} from '../core/observation';
 import {issue, winningIntent} from '../core/permissions';
 import type {Ship, World} from '../core/types';
 import type {GameApp} from './main';
 import {$, toast} from './dom';
 
-export type PilotStyle = 'assisted' | 'classic';
+export type PilotStyle = 'assisted' | 'inertial';
 
-// Both layouts request an ordinary manual velocity. Only moveShip applies force.
+// Both layouts submit manual leases. Only the simulation can apply thrust.
 export function helm(style:PilotStyle, keys:ReadonlySet<string>, heading:number) {
     const axis = (positive:string, negative:string) => Number(keys.has(positive))-Number(keys.has(negative));
     const x=axis('d','a'), y=axis('s','w');
-    if(keys.has('shift')) return {heading, throttle:0, strafe:0};
-    if(style==='classic') return {heading:normAngle(heading+x*DT*1.6), throttle:-y, strafe:axis('e','q')};
+    if(style==='inertial')return {heading,turn:x,throttle:axis('w','s'),strafe:axis('e','q'),brake:keys.has('shift')};
+    // Both layouts use the same brake jets, including during a drive burst.
+    if(keys.has('shift'))return {heading,turn:0,throttle:0,strafe:0,brake:true};
     const moving=!!(x||y);
     return {heading:moving?Math.atan2(y,x):heading, throttle:moving?1:0, strafe:0};
 }
@@ -59,7 +60,7 @@ export function skillState(skill:Skill) {
 }
 
 export class Pilot {
-    style:PilotStyle='assisted';
+    style:PilotStyle='inertial';
     private heading=0;
     private lead={x:0,y:0};
     private chart?:{x:number;y:number;zoom:number};
@@ -69,6 +70,7 @@ export class Pilot {
 
     enter(s:Ship,style:PilotStyle) {
         const {view,renderer,keys}=this.app;
+        this.app.deck.hide();
         this.chart={x:view.x,y:view.y,zoom:view.zoom};
         this.lead={x:0,y:0};
         this.zoomGoal=undefined;
@@ -83,7 +85,8 @@ export class Pilot {
         hud.innerHTML=`
             <div class="helm-row">
                 <strong id="helm-name"></strong>
-                <button id="helm-assisted">Assisted</button><button id="helm-classic">Classic</button>
+                <button id="helm-inertial" title="Ship-relative thrust and free drift [C]">Ship</button>
+                <button id="helm-assisted" title="Steer by screen direction with automatic braking [C]">Screen</button>
                 <button id="helm-return" title="Resume fleet command">Return <kbd>P</kbd></button>
             </div>
             <div class="helm-row helm-instruments">
@@ -100,7 +103,7 @@ export class Pilot {
         $('helm-name').textContent=s.name;
         $('helm-return').onclick=()=>this.app.hero();
         $('helm-assisted').onclick=()=>this.switchStyle('assisted');
-        $('helm-classic').onclick=()=>this.switchStyle('classic');
+        $('helm-inertial').onclick=()=>this.switchStyle('inertial');
         $('helm-target').onclick=()=>this.target();
         this.mountActions();
         this.switchStyle(style);
@@ -117,6 +120,9 @@ export class Pilot {
         keys.clear();
         document.body.classList.remove('piloting');
         document.getElementById('helm-actions')?.remove();
+        document.getElementById('helm-guide')?.remove();
+        document.getElementById('helm-view')?.remove();
+        document.body.classList.remove('pilot-views');
         document.getElementById('helm-reticle')?.remove();
         $('hero-indicator').classList.add('hidden');
     }
@@ -125,14 +131,18 @@ export class Pilot {
         return this.app.world.ships.find(s=>s.id===this.app.view.hero);
     }
 
-    switchStyle(next:PilotStyle=this.style==='classic'?'assisted':'classic') {
+    switchStyle(next:PilotStyle=this.style==='inertial'?'assisted':'inertial') {
         this.style=next;
         const s=this.ship();
         if(!s)return;
         this.heading=s.angle;
         this.app.keys.clear();
-        for(const style of ['classic','assisted'])$('helm-'+style).setAttribute('aria-pressed',String(style===next));
-        $('helm-help').textContent=(next==='classic'?'W/S thrust · A/D turn · Q/E strafe':'WASD steer on screen')+' · Shift brake · C switch';
+        for(const style of ['inertial','assisted'])$('helm-'+style).setAttribute('aria-pressed',String(style===next));
+        $('helm-help').textContent=next==='inertial'?'Release to coast · Click to target · C switch':'Auto brake · Click to target · C switch';
+        const groups=next==='inertial'?[['W S','Thrust / reverse'],['A D','Turn'],['Q E','Strafe'],['Shift','Brake']]:
+            [['W A S D','Screen direction'],['Shift','Brake']];
+        $('helm-guide').innerHTML=groups.map(([keys,label])=>'<div>'+keys.split(' ').map(k=>
+            '<kbd data-drive="'+k.toLowerCase()+'">'+k+'</kbd>').join('')+label+'</div>').join('');
     }
 
     target(id?:string) {
@@ -163,7 +173,15 @@ export class Pilot {
         reticle.id='helm-reticle';
         reticle.setAttribute('aria-hidden','true');
         reticle.innerHTML='<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
-        $('battlefield').append(reticle,actions);
+        const guide=document.createElement('div');
+        guide.id='helm-guide';
+        const views=document.createElement('button');
+        views.id='helm-view';
+        views.textContent='View';
+        views.setAttribute('aria-expanded','false');
+        views.onclick=()=>views.setAttribute('aria-expanded',String(document.body.classList.toggle('pilot-views')));
+        $('hero-button').before(views);
+        $('battlefield').append(reticle,actions,guide);
     }
 
     activate(key:'1'|'2') {
@@ -232,7 +250,7 @@ export class Pilot {
     tick() {
         const {world,keys}=this.app,s=this.ship();
         if(!s?.parts.length)return;
-        const manual=helm(this.style,keys,this.heading);
+        const manual=helm(this.style,keys,this.style==='inertial'?s.angle:this.heading);
         this.heading=manual.heading;
         const receipt=issue(world,'player',{type:'manual',ships:[s.id],manual});
         if(!receipt.ok){this.exit();toast(receipt.message);}
@@ -261,7 +279,14 @@ export class Pilot {
         const course=Math.atan2(s.vy,s.vx);
         this.instruments(s,speed,course);
         const set=(id:string,value:string)=>{const node=$('helm-'+id);if(node.textContent!==value)node.textContent=value;};
-        set('state',w.paused?'Space ▶ Resume':keys.has('shift')?'Brake requested':'Auto fire');
+        const thrust=keys.has('w')!==keys.has('s'), lateral=keys.has('q')!==keys.has('e');
+        const state=w.paused?'Space ▶ Resume':(s.boostUntil??0)>w.tick?'Drive burst':keys.has('shift')?'Braking':
+            this.style!=='inertial'?'Screen steering':thrust?(keys.has('w')?'Thrust ahead':'Reverse'):
+            lateral?(keys.has('q')?'Strafe left':'Strafe right'):speed>.1?'Coasting':'Idle';
+        set('state',state);
+        $('helm-guide').querySelectorAll<HTMLElement>('kbd').forEach(k=>{
+            k.classList.toggle('down',keys.has(k.dataset.drive!));
+        });
         set('speed',speed.toFixed(1)+' m/s');
         set('angle','Bow '+bearing(s.angle));
         set('track','Track '+(speed<.1?'—':bearing(course)));

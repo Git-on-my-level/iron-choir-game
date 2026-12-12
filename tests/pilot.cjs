@@ -16,18 +16,113 @@ test('Assisted requests screen directions without a diagonal speed bonus',()=>{
     assert.equal(steer('shift','d').throttle,0);
 });
 
-test('Classic retains independent turn, reverse and lateral control',()=>{
-    const result=helm('classic',new Set(['s','d','q']),0);
-    assert.ok(result.heading>0 && result.heading<.06);
-    assert.equal(result.throttle,-1);
-    assert.equal(result.strafe,-1);
-    assert.deepEqual(helm('classic',new Set(['w','e','shift']),.5),{heading:.5,throttle:0,strafe:0});
+test('Direct helm sends signed ship axes, with no stored heading to wind up',()=>{
+    const steer=(...keys)=>helm('inertial',new Set(keys),.5);
+    assert.deepEqual(steer('w','a','e'),{heading:.5,throttle:1,turn:-1,strafe:1,brake:false});
+    assert.deepEqual(steer('s','d','q'),{heading:.5,throttle:-1,turn:1,strafe:-1,brake:false});
+    assert.deepEqual(steer('w','s','a','d','q','e'),steer());
+    assert(steer('shift').brake);
+});
+
+function flight(){
+    const world=createWorld(trialConfig('fighter')),s=world.ships[0],keys=new Set();
+    const pilot=new Pilot({world,keys,view:{hero:s.id}});
+    const fly=(ticks,...held)=>{
+        keys.clear();for(const key of held)keys.add(key);
+        for(let i=0;i<ticks;i++){pilot.tick();step(world);}
+    };
+    return {world,s,pilot,fly};
+}
+
+test('W follows a rotated bow, turning while coasting preserves both velocity components, Shift stops without reversal',()=>{
+    const {s,pilot,fly}=flight();
+    assert.equal(pilot.style,'inertial');
+    s.angle=Math.PI/2;
+    fly(12,'w');
+    assert(s.vy>20&&Math.abs(s.vx)<1e-8);
+    const velocity=[s.vx,s.vy],heading=s.angle;
+    fly(10,'a');
+    assert(s.angle<heading-.01);
+    fly(12);
+    assert(Math.abs(s.omega)<1e-8);
+    assert.deepEqual([s.vx,s.vy],velocity);
+    fly(28,'shift');
+    assert(Math.hypot(s.vx,s.vy)<1e-7);
+    fly(3,'s');
+    assert(s.vy<0);
+});
+
+test('Strafe starts perpendicular to the bow and does not consume existing momentum',()=>{
+    for(const [key,sign] of [['q',-1],['e',1]]){
+        const {s,fly}=flight();
+        fly(4,'w');
+        const forward=s.vx;
+        fly(6,key);
+        assert.equal(s.vx,forward);
+        assert(s.vy*sign>0);
+        const drift=[s.vx,s.vy];
+        fly(9);
+        assert.deepEqual([s.vx,s.vy],drift);
+    }
+});
+
+test('Malformed direct controls cannot replace a valid lease. Legacy heading control still slows on release',()=>{
+    const {world,s,fly}=flight();
+    fly(5,'w');
+    const prev=s.vx,lease=winningIntent(world,s,'movement');
+    const send=patch=>issue(world,'player',{type:'manual',ships:[s.id],manual:{heading:0,throttle:0,strafe:0,...patch}});
+    for(const patch of [{turn:1.01},{turn:NaN},{turn:0,brake:'on'},{brake:true}])assert(!send(patch).ok);
+    assert.equal(winningIntent(world,s,'movement'),lease);
+    assert(send({}).ok);
+    step(world);
+    assert(s.vx>0&&s.vx<prev);
+});
+
+test('Braking cuts an active burst without refunding its cooldown',()=>{
+    const {world,s,fly}=flight();
+    assert(issue(world,'player',{type:'ability',ability:'boost',ships:[s.id]}).ok);
+    fly(5);
+    const before=s.vx;
+    assert(before>0 && pilotSkills(world,s)[0].active);
+    fly(1,'shift');
+    assert(s.vx<before);
+    assert(!pilotSkills(world,s)[0].active);
+    assert(pilotSkills(world,s)[0].remaining>7);
+    const after=s.vx;
+    fly(4);
+    assert.equal(s.vx,after);
+});
+
+test('Screen steering also brakes an active burst without refunding the charge',()=>{
+    const {world,s,pilot,fly}=flight();
+    pilot.style='assisted';
+    assert(issue(world,'player',{type:'ability',ability:'boost',ships:[s.id]}).ok);
+    fly(5,'d');
+    const before=s.vx;
+    fly(2,'shift','d');
+    assert(s.vx<before && !pilotSkills(world,s)[0].active);
+    assert(pilotSkills(world,s)[0].remaining>7);
+});
+
+test('At cruise and above it, strafe and a new bow bearing redirect velocity without adding speed',()=>{
+    for(const factor of [1,1.45])for(const key of ['e','q','w']){
+        const {s,fly}=flight();
+        fly(3);
+        if(key==='w')s.angle=Math.PI/2;
+        const ceiling=s.vx=s.cap.maxSpeed*factor;
+        fly(8,key);
+        assert((key==='q'?-s.vy:s.vy)>1,key+' at '+factor);
+        assert(Math.hypot(s.vx,s.vy)<=ceiling+1e-7);
+        const v=[s.vx,s.vy];
+        fly(5);
+        assert.deepEqual([s.vx,s.vy],v);
+    }
 });
 
 test('Manual requests accelerate and brake through normal movement, preserving other orders',()=>{
     const world=createWorld({mode:'duel',seed:42});
     const s=world.ships.find(s=>s.id==='b1');
-    const keys=new Set(['d']),pilot=new Pilot({world,keys,view:{hero:s.id}});
+    const keys=new Set(['w']),pilot=new Pilot({world,keys,view:{hero:s.id}});
     assert.ok(issue(world,'player',{type:'mission',ships:[s.id],mission:{kind:'orbit',range:600}}).ok);
     assert.ok(issue(world,'player',{type:'target',ships:[s.id],targetPolicy:'nearest'}).ok);
     const mission=winningIntent(world,s,'movement'),aim=winningIntent(world,s,'targeting');

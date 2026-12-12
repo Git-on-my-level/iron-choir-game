@@ -2,14 +2,14 @@
 
 Order a fleet, take the helm or let your captains fight. Every ship is made of destructible parts. A severed engine, an exposed reactor or a disconnected weapon can change a battle.
 
-**[Download the preview](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v0.18.0-preview.1/PLAY.html)** and open it in a desktop browser. The single file works offline without an account, API key or build step. The same game is in `dist/index.html`.
+**[Download the preview](https://github.com/Git-on-my-level/iron-choir-game/releases/download/v0.18.0-preview.2/PLAY.html)** and open it in a desktop browser. The single file works offline without an account, API key or build step. The same game is in `dist/index.html`.
 
 ## Playtest · Command Deck
 
 Open **Playtest** on the briefing or top bar, or open `PLAY.html#trials`. The [stable Drift release](https://github.com/Git-on-my-level/iron-choir-game/releases/latest) remains available.
 
 1. **Close the distance.** Pick Ram and press Space. At five seconds try Engage on the same opening. Try Orbit and Broadside next. Reopen Playtest to compare the runs. For a live order select a ship, choose Ram and click a hostile. Both ships risk serious damage.
-2. **Take the controls.** Try Fighter, Heavy and Carrier. Steer with WASD while your crew fires. Press 1 for a drive burst. Line up the bow and press 2 for a heavy salvo, or launch a wing with Scramble on a carrier. Compare Assisted with Classic using C.
+2. **Take the controls.** Try Fighter, Heavy and Carrier. W thrusts along the gold bow marker. A/D turn, S reverses and Q/E strafe. Let go to coast along the cyan line. Shift brakes. Click an enemy to prioritize it while the crew fires. Press 1 for a drive burst. Line up the bow and press 2 for a heavy salvo, or launch a wing with Scramble on a carrier. Press C to compare with screen-relative steering.
 3. **The Passage.** Fit Tern, fight for passage, escort a vault and face the Gnath. Each win locks in your current pick. A new run replaces the previous checkpoint on its first win. Keep the same browser and file location to continue locally.
 
 **Playtest notes** saves your answers on this device. Export the file if you want to share it. [Trial data and open design questions](docs/playtests/2026-12-11-command-deck.md).
@@ -50,9 +50,9 @@ Choose **Sandbox** for Flight Academy, the Foundry, 37 standalone scenarios and 
 | Fire on terrain | Right-click for 18 seconds of rock priority. Other guns keep fighting. Use automatic focus to cancel. |
 | Camera | Wheel, arrow keys, right/middle drag; touch pan/pinch |
 | Pause / speed | Space; 1×, 2×, 4×, 10× buttons (actual rate shown) |
-| Pilot / return | P · WASD requests a screen direction · Shift brakes · T cycles targets |
+| Pilot / return | P · W/S thrust and reverse · A/D turn · Q/E strafe · Shift brakes · T cycles targets |
 | Pilot skills | 1 drive burst · 2 heavy salvo or carrier scramble |
-| Switch control style | C · Classic uses W/S thrust, A/D heading, Q/E strafe |
+| Switch control style | C · Switch between Ship (inertial) and Screen (automatic braking) |
 | Ram / cancel targeting | Ram → click a hostile · Escape cancels selection of a target |
 | Return movement to AI | Captain · keeps targeting and power orders |
 | Specialist commands | Tactics → choose an order or Show all on bar |

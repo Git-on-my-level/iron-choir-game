@@ -510,10 +510,12 @@ function moveShip(w, s, dt) {
     }
     const owner = (0, permissions_1.winningIntent)(w, s, 'movement');
     const manual = owner?.manual;
+    const yaw = manual?.turn;
+    const direct = yaw !== undefined;
     let desired, face = s.desiredAngle;
     if (manual) {
-        face = manual.heading;
-        desired = (0, math_1.rotate)(manual.throttle * s.cap.maxSpeed, manual.strafe * s.cap.maxSpeed * .4, face);
+        face = direct ? s.angle : manual.heading;
+        desired = direct ? { x: s.vx, y: s.vy } : (0, math_1.rotate)(manual.throttle * s.cap.maxSpeed, manual.strafe * s.cap.maxSpeed * .4, face);
         s.trace = 'Manual helm · persistent mission resumes on release';
         s.activeBy.movement = owner.actor;
         s.navigation = { phase: 'Manual helm', brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
@@ -531,10 +533,40 @@ function moveShip(w, s, dt) {
     }
     // Brake angular velocity before the required bearing, with no turn authority invented for damage.
     const error = (0, math_1.normAngle)(face - s.angle);
-    const omega = (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
+    // Direct turn requests a rate, never a future bearing. Key-up arrests rotation
+    // with available torque, so holding a turn cannot queue revolutions on a carrier.
+    const omega = direct ? yaw * Math.min(1.35, Math.sqrt(.8 * s.cap.turn)) :
+        (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
     s.omega += (0, math_1.clamp)(omega - s.omega, -s.cap.turn * dt, s.cap.turn * dt);
     s.angle = (0, math_1.normAngle)(s.angle + s.omega * dt);
-    const dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
+    let dv;
+    if (direct && manual) {
+        // Apply thrust in the current hull frame. Unpowered axes coast in world space.
+        const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle);
+        if (manual.brake) {
+            // A deliberate brake cuts the burn. The spent charge still has to recover.
+            s.boostUntil = undefined;
+            dv = { x: -local.x / dt, y: -local.y / dt };
+        }
+        else {
+            const force = (0, navigation_2.limited)({ x: manual.throttle, y: manual.strafe }, 1);
+            dv = { x: force.x * s.cap.acceleration * (force.x < 0 ? .78 : 1), y: force.y * s.cap.acceleration * .4 };
+            // Project the next velocity onto the speed limit. Keep the sideways
+            // impulse at cruise and allow a faster drifting hull to redirect.
+            const ceiling = Math.max(s.cap.maxSpeed, Math.hypot(local.x, local.y));
+            const next = { x: local.x + dv.x * dt, y: local.y + dv.y * dt };
+            if (Math.hypot(next.x, next.y) > ceiling && s.cap.acceleration > 0) {
+                const goal = (0, navigation_2.limited)(next, ceiling);
+                const x = (goal.x - local.x) / dt, y = (goal.y - local.y) / dt;
+                // Scale the complete correction to fit the weaker jet, preserving
+                // its direction so component clipping cannot add excess speed.
+                const load = Math.max(1, Math.abs(x) / (s.cap.acceleration * (x < 0 ? .78 : 1)), Math.abs(y) / (s.cap.acceleration * .4));
+                dv = { x: x / load, y: y / load };
+            }
+        }
+    }
+    else
+        dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     const boosting = s.boostUntil !== undefined && w.tick <= s.boostUntil;

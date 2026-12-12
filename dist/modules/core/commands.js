@@ -88,6 +88,13 @@ function validateOrder(value) {
             throw Error('Manual control must be an object');
         const m = x.manual;
         out.manual = { heading: number(m.heading, 'heading', -Number.MAX_VALUE, Number.MAX_VALUE), throttle: number(m.throttle, 'throttle', -1, 1), strafe: number(m.strafe, 'strafe', -1, 1) };
+        if (m.turn !== undefined)
+            out.manual.turn = number(m.turn, 'turn', -1, 1);
+        if (m.brake !== undefined) {
+            if (typeof m.brake !== 'boolean' || m.turn === undefined)
+                throw Error('Brake requires direct steering and a boolean');
+            out.manual.brake = m.brake;
+        }
     }
     if (type === 'flight')
         out.flightMode = choice(x.flightMode, ['auto', 'hold', 'recall', 'defend', 'assault'], 'flight mode');

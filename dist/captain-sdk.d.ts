@@ -329,6 +329,9 @@ export interface OrderRequest {
         heading: number;
         throttle: number;
         strafe: number;
+        /** When present, yaw and thrust are direct ship-relative inputs. Omit for heading control. */
+        turn?: number;
+        brake?: boolean;
     };
     channels?: Channel[];
     note?: string;

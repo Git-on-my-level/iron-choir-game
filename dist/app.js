@@ -124,7 +124,7 @@ function pilotSkills(w, s) {
     const remaining = (id) => Math.max(0, (s.abilityReady?.[id] ?? 0) - w.tick) * math_1.DT;
     const blocked = w.ended ? 'Battle ended' : s.neutral || !s.parts.length || s.cap.controlledFraction === 0 ? 'No control' : undefined;
     const drive = { id: 'boost', name: 'Drive burst', key: '1', cooldown: 8, remaining: remaining('boost'),
-        detail: 'Commit powered engines forward for 1 second. Steering stays live.',
+        detail: 'Burst forward for 1 second. Hold Shift to cut the burn and brake.',
         active: (s.boostUntil ?? 0) > w.tick, blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
     const decks = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.kind === 'hangar' && p.deck);
     if (decks.length || s.initial.utility === 'carrier')
@@ -2092,6 +2092,13 @@ function validateOrder(value) {
             throw Error('Manual control must be an object');
         const m = x.manual;
         out.manual = { heading: number(m.heading, 'heading', -Number.MAX_VALUE, Number.MAX_VALUE), throttle: number(m.throttle, 'throttle', -1, 1), strafe: number(m.strafe, 'strafe', -1, 1) };
+        if (m.turn !== undefined)
+            out.manual.turn = number(m.turn, 'turn', -1, 1);
+        if (m.brake !== undefined) {
+            if (typeof m.brake !== 'boolean' || m.turn === undefined)
+                throw Error('Brake requires direct steering and a boolean');
+            out.manual.brake = m.brake;
+        }
     }
     if (type === 'flight')
         out.flightMode = choice(x.flightMode, ['auto', 'hold', 'recall', 'defend', 'assault'], 'flight mode');
@@ -7434,10 +7441,12 @@ function moveShip(w, s, dt) {
     }
     const owner = (0, permissions_1.winningIntent)(w, s, 'movement');
     const manual = owner?.manual;
+    const yaw = manual?.turn;
+    const direct = yaw !== undefined;
     let desired, face = s.desiredAngle;
     if (manual) {
-        face = manual.heading;
-        desired = (0, math_1.rotate)(manual.throttle * s.cap.maxSpeed, manual.strafe * s.cap.maxSpeed * .4, face);
+        face = direct ? s.angle : manual.heading;
+        desired = direct ? { x: s.vx, y: s.vy } : (0, math_1.rotate)(manual.throttle * s.cap.maxSpeed, manual.strafe * s.cap.maxSpeed * .4, face);
         s.trace = 'Manual helm · persistent mission resumes on release';
         s.activeBy.movement = owner.actor;
         s.navigation = { phase: 'Manual helm', brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
@@ -7455,10 +7464,40 @@ function moveShip(w, s, dt) {
     }
     // Brake angular velocity before the required bearing, with no turn authority invented for damage.
     const error = (0, math_1.normAngle)(face - s.angle);
-    const omega = (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
+    // Direct turn requests a rate, never a future bearing. Key-up arrests rotation
+    // with available torque, so holding a turn cannot queue revolutions on a carrier.
+    const omega = direct ? yaw * Math.min(1.35, Math.sqrt(.8 * s.cap.turn)) :
+        (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
     s.omega += (0, math_1.clamp)(omega - s.omega, -s.cap.turn * dt, s.cap.turn * dt);
     s.angle = (0, math_1.normAngle)(s.angle + s.omega * dt);
-    const dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
+    let dv;
+    if (direct && manual) {
+        // Apply thrust in the current hull frame. Unpowered axes coast in world space.
+        const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle);
+        if (manual.brake) {
+            // A deliberate brake cuts the burn. The spent charge still has to recover.
+            s.boostUntil = undefined;
+            dv = { x: -local.x / dt, y: -local.y / dt };
+        }
+        else {
+            const force = (0, navigation_2.limited)({ x: manual.throttle, y: manual.strafe }, 1);
+            dv = { x: force.x * s.cap.acceleration * (force.x < 0 ? .78 : 1), y: force.y * s.cap.acceleration * .4 };
+            // Project the next velocity onto the speed limit. Keep the sideways
+            // impulse at cruise and allow a faster drifting hull to redirect.
+            const ceiling = Math.max(s.cap.maxSpeed, Math.hypot(local.x, local.y));
+            const next = { x: local.x + dv.x * dt, y: local.y + dv.y * dt };
+            if (Math.hypot(next.x, next.y) > ceiling && s.cap.acceleration > 0) {
+                const goal = (0, navigation_2.limited)(next, ceiling);
+                const x = (goal.x - local.x) / dt, y = (goal.y - local.y) / dt;
+                // Scale the complete correction to fit the weaker jet, preserving
+                // its direction so component clipping cannot add excess speed.
+                const load = Math.max(1, Math.abs(x) / (s.cap.acceleration * (x < 0 ? .78 : 1)), Math.abs(y) / (s.cap.acceleration * .4));
+                dv = { x: x / load, y: y / load };
+            }
+        }
+    }
+    else
+        dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     const boosting = s.boostUntil !== undefined && w.tick <= s.boostUntil;
@@ -10346,8 +10385,9 @@ class GameApp {
                 return;
             }
             const hit = this.pick(p.x, p.y), point = this.renderer.toWorld(p.x, p.y);
-            if (this.view.hero && !this.view.pending && hit?.team === 1 && !hit.neutral) {
-                this.pilot.target(hit.id);
+            if (this.view.hero && !this.view.pending) {
+                if (hit?.team === 1 && !hit.neutral)
+                    this.pilot.target(hit.id);
                 return;
             }
             if (this.view.pending) {
@@ -11077,7 +11117,7 @@ class GameApp {
             ['TAKE THE HELM', 'Enemy weapons are safed. Select Resolute. Right-click open space, or press M and click a waypoint. Space pauses.', 'move'],
             ['POWER IS CAPABILITY', 'Move the Engines power slider or choose the Thrust preset. Watch acceleration and weapon cadence change.', 'power'],
             ['ENTER THE FIGHT', 'Give Engage or Orbit. Click an enemy to focus it. Pause with Space whenever you need to think.', 'engage'],
-            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. Use WASD to steer or C for Classic controls. P returns control and resumes the mission.', 'hero'],
+            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. W/S thrust or reverse, A/D turn, Q/E strafe. Release to coast. Shift brakes. P returns control and resumes the mission.', 'hero'],
             ['READ A PHYSICAL FAILURE', 'Open Systems lab. Cut the main drives, then resume. Your weapons and rotational authority can survive.', 'damage'],
             ['DESIGN THE NEXT ITERATION', 'Open Foundry. Fit a hull, change armor, power, and weapons, then test your design in a duel.', 'foundry'],
             ['DELEGATE, THEN SCALE', 'Open Agents and give a local policy only movement or power authority. Then try The Iron Line or a 120-ship battle.', 'agent']
@@ -11984,7 +12024,7 @@ class Panels {
         else
             this.app.loadScenario(w.initialConfig, true); };
     }
-    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">COMMAND REFERENCE / 0.18</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>WASD steers in screen directions. Shift brakes. T cycles targets. C switches to Classic thrust and turn with Q/E strafe. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
+    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">COMMAND REFERENCE / 0.18</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>W thrusts toward the gold bow. S reverses. A/D turn, Q/E strafe. Release to coast along the cyan line. Hold Shift to brake. Click a hostile or press T to cycle targets. C toggles Screen steering with automatic braking. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
 }
 exports.Panels = Panels;
 
@@ -12166,14 +12206,15 @@ const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
 const permissions_1 = require("../core/permissions");
 const dom_1 = require("./dom");
-// Both layouts request an ordinary manual velocity. Only moveShip applies force.
+// Both layouts submit manual leases. Only the simulation can apply thrust.
 function helm(style, keys, heading) {
     const axis = (positive, negative) => Number(keys.has(positive)) - Number(keys.has(negative));
     const x = axis('d', 'a'), y = axis('s', 'w');
+    if (style === 'inertial')
+        return { heading, turn: x, throttle: axis('w', 's'), strafe: axis('e', 'q'), brake: keys.has('shift') };
+    // Both layouts use the same brake jets, including during a drive burst.
     if (keys.has('shift'))
-        return { heading, throttle: 0, strafe: 0 };
-    if (style === 'classic')
-        return { heading: (0, math_1.normAngle)(heading + x * math_1.DT * 1.6), throttle: -y, strafe: axis('e', 'q') };
+        return { heading, turn: 0, throttle: 0, strafe: 0, brake: true };
     const moving = !!(x || y);
     return { heading: moving ? Math.atan2(y, x) : heading, throttle: moving ? 1 : 0, strafe: 0 };
 }
@@ -12215,12 +12256,13 @@ function skillState(skill) {
 class Pilot {
     constructor(app) {
         this.app = app;
-        this.style = 'assisted';
+        this.style = 'inertial';
         this.heading = 0;
         this.lead = { x: 0, y: 0 };
     }
     enter(s, style) {
         const { view, renderer, keys } = this.app;
+        this.app.deck.hide();
         this.chart = { x: view.x, y: view.y, zoom: view.zoom };
         this.lead = { x: 0, y: 0 };
         this.zoomGoal = undefined;
@@ -12235,7 +12277,8 @@ class Pilot {
         hud.innerHTML = `
             <div class="helm-row">
                 <strong id="helm-name"></strong>
-                <button id="helm-assisted">Assisted</button><button id="helm-classic">Classic</button>
+                <button id="helm-inertial" title="Ship-relative thrust and free drift [C]">Ship</button>
+                <button id="helm-assisted" title="Steer by screen direction with automatic braking [C]">Screen</button>
                 <button id="helm-return" title="Resume fleet command">Return <kbd>P</kbd></button>
             </div>
             <div class="helm-row helm-instruments">
@@ -12252,7 +12295,7 @@ class Pilot {
         (0, dom_1.$)('helm-name').textContent = s.name;
         (0, dom_1.$)('helm-return').onclick = () => this.app.hero();
         (0, dom_1.$)('helm-assisted').onclick = () => this.switchStyle('assisted');
-        (0, dom_1.$)('helm-classic').onclick = () => this.switchStyle('classic');
+        (0, dom_1.$)('helm-inertial').onclick = () => this.switchStyle('inertial');
         (0, dom_1.$)('helm-target').onclick = () => this.target();
         this.mountActions();
         this.switchStyle(style);
@@ -12270,22 +12313,28 @@ class Pilot {
         keys.clear();
         document.body.classList.remove('piloting');
         document.getElementById('helm-actions')?.remove();
+        document.getElementById('helm-guide')?.remove();
+        document.getElementById('helm-view')?.remove();
+        document.body.classList.remove('pilot-views');
         document.getElementById('helm-reticle')?.remove();
         (0, dom_1.$)('hero-indicator').classList.add('hidden');
     }
     ship() {
         return this.app.world.ships.find(s => s.id === this.app.view.hero);
     }
-    switchStyle(next = this.style === 'classic' ? 'assisted' : 'classic') {
+    switchStyle(next = this.style === 'inertial' ? 'assisted' : 'inertial') {
         this.style = next;
         const s = this.ship();
         if (!s)
             return;
         this.heading = s.angle;
         this.app.keys.clear();
-        for (const style of ['classic', 'assisted'])
+        for (const style of ['inertial', 'assisted'])
             (0, dom_1.$)('helm-' + style).setAttribute('aria-pressed', String(style === next));
-        (0, dom_1.$)('helm-help').textContent = (next === 'classic' ? 'W/S thrust · A/D turn · Q/E strafe' : 'WASD steer on screen') + ' · Shift brake · C switch';
+        (0, dom_1.$)('helm-help').textContent = next === 'inertial' ? 'Release to coast · Click to target · C switch' : 'Auto brake · Click to target · C switch';
+        const groups = next === 'inertial' ? [['W S', 'Thrust / reverse'], ['A D', 'Turn'], ['Q E', 'Strafe'], ['Shift', 'Brake']] :
+            [['W A S D', 'Screen direction'], ['Shift', 'Brake']];
+        (0, dom_1.$)('helm-guide').innerHTML = groups.map(([keys, label]) => '<div>' + keys.split(' ').map(k => '<kbd data-drive="' + k.toLowerCase() + '">' + k + '</kbd>').join('') + label + '</div>').join('');
     }
     target(id) {
         const w = this.app.world, s = this.ship();
@@ -12319,7 +12368,15 @@ class Pilot {
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
         reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
-        (0, dom_1.$)('battlefield').append(reticle, actions);
+        const guide = document.createElement('div');
+        guide.id = 'helm-guide';
+        const views = document.createElement('button');
+        views.id = 'helm-view';
+        views.textContent = 'View';
+        views.setAttribute('aria-expanded', 'false');
+        views.onclick = () => views.setAttribute('aria-expanded', String(document.body.classList.toggle('pilot-views')));
+        (0, dom_1.$)('hero-button').before(views);
+        (0, dom_1.$)('battlefield').append(reticle, actions, guide);
     }
     activate(key) {
         const w = this.app.world, s = this.ship();
@@ -12388,7 +12445,7 @@ class Pilot {
         const { world, keys } = this.app, s = this.ship();
         if (!s?.parts.length)
             return;
-        const manual = helm(this.style, keys, this.heading);
+        const manual = helm(this.style, keys, this.style === 'inertial' ? s.angle : this.heading);
         this.heading = manual.heading;
         const receipt = (0, permissions_1.issue)(world, 'player', { type: 'manual', ships: [s.id], manual });
         if (!receipt.ok) {
@@ -12423,7 +12480,14 @@ class Pilot {
         this.instruments(s, speed, course);
         const set = (id, value) => { const node = (0, dom_1.$)('helm-' + id); if (node.textContent !== value)
             node.textContent = value; };
-        set('state', w.paused ? 'Space ▶ Resume' : keys.has('shift') ? 'Brake requested' : 'Auto fire');
+        const thrust = keys.has('w') !== keys.has('s'), lateral = keys.has('q') !== keys.has('e');
+        const state = w.paused ? 'Space ▶ Resume' : (s.boostUntil ?? 0) > w.tick ? 'Drive burst' : keys.has('shift') ? 'Braking' :
+            this.style !== 'inertial' ? 'Screen steering' : thrust ? (keys.has('w') ? 'Thrust ahead' : 'Reverse') :
+                lateral ? (keys.has('q') ? 'Strafe left' : 'Strafe right') : speed > .1 ? 'Coasting' : 'Idle';
+        set('state', state);
+        (0, dom_1.$)('helm-guide').querySelectorAll('kbd').forEach(k => {
+            k.classList.toggle('down', keys.has(k.dataset.drive));
+        });
         set('speed', speed.toFixed(1) + ' m/s');
         set('angle', 'Bow ' + bearing(s.angle));
         set('track', 'Track ' + (speed < .1 ? '—' : bearing(course)));
@@ -14035,7 +14099,7 @@ class Trials {
             a.renderer.frame(a.world.ships);
         }
         else
-            a.hero('assisted');
+            a.hero();
         const actions = isCommand(id) ? moves : pilots;
         this.strip.innerHTML = '<span id="trial-reading"></span>' + actions.map(x => '<button data-compare="' + x + '" aria-pressed="' + (id === x) + '" title="Restart as ' + courses[x] + '">' + courses[x] + '</button>').join('');
         this.strip.querySelectorAll('[data-compare]').forEach(b => b.onclick = () => this.start(b.dataset.compare));
@@ -14079,7 +14143,7 @@ class Trials {
             <div class="trial-actions">${buttons(moves)}</div></div></section>
             ${!rows.length ? '' : `<div class="trial-reads">${rows.map(r => `<div><b>${r.order}${r.changed ? ' *' : ''}</b>${r.time.toFixed(1)} s · ${r.speed} m/s${r.angle === undefined ? '' : ' · target ' + r.angle + '° off bow'} · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r => r.changed) ? '<small>* Orders changed during the trial</small>' : ''}</div>`}
             <section>${chart(1)}<div><small>02 &nbsp; / &nbsp; SOLO HELM</small><h3>Take the controls</h3>
-            <p>Steer with WASD. The crew fires. Press 1 to burst forward and 2 for a bow volley or a carrier scramble.</p>
+            <p>W thrusts forward. A/D turn. Release to coast, Shift to brake. Your crew fires. Press 1 to boost or 2 for a salvo or carrier scramble.</p>
             <div class="trial-actions">${buttons(pilots)}</div></div></section>
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>
