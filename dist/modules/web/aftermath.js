@@ -71,7 +71,16 @@ function fittingLine(w) {
     const moment = (0, flight_recorder_1.fittingHighlight)(w);
     if (!moment)
         return '';
-    const { hull, id, amount } = moment, n = Math.round(amount).toLocaleString('en-US');
+    const { hull, id, amount, pair } = moment, n = Math.round(amount).toLocaleString('en-US');
+    if (pair) {
+        const work = {
+            main: `Dealt ${n} hull damage`,
+            shield: `Forward arc absorbed ${n} MJ`,
+            flak: `Stopped ${n} incoming round${amount === 1 ? '' : 's'}`,
+            catapult: `Launched ${n} craft`
+        };
+        return `${hull.name} · ${pair.label}  /  ${work[pair.part]}`;
+    }
     const work = {
         caliber: `Main battery dealt ${n} hull damage`,
         deck: `Wing dealt ${n} hull damage`,

@@ -51,11 +51,14 @@ export function installMods(b:Blueprint,parts:Part[],
     }
     const live=activePairs(b);
     for(const pair of live){
-        if(pair.part==='main')place(b.weapon,hx*.82,0,0).mountHeading=0;
+        if(pair.part==='main'){
+            const p=place(b.weapon,hx*.82,0,0);
+            p.mountHeading=0;p.pairedMount='main';
+        }
         else if(pair.part==='shield')place('shield',hx*.78,0).sector=0;
         else if(pair.part==='flak'){
             const p=place('flak',hx*.52,hy*.25,0);
-            p.primary=false;p.closeDefense=true;p.defenseHeat=0;
+            p.primary=false;p.closeDefense=true;p.defenseHeat=0;p.pairedMount='flak';
         }
     }
     const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo'),deck=n('deck');

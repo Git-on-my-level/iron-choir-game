@@ -81,6 +81,7 @@ export interface Part {
     closeDefense?:boolean; defenseHeat?:number; defenseCooling?:boolean; defenseTrack?:{target:string;lock:number};
     mountArc?:number; aimHeading?:number; primary?:boolean; lastShot?:number;
     supportMount?:'defense'|'deck'; // Automatic guns outside the fitted battery, even when the weapon kinds match.
+    pairedMount?:'main'|'flak'; // Added by the matching pair of hull upgrades.
     width?: number; height?: number; spanX?: number; spanY?: number;
     shape?: 'rect' | 'wedge' | 'truss'; wedgeSide?: number;
     material?: ArmorMaterial; layer?: number; mountHeading?: number; weaponScale?: number;
@@ -377,6 +378,7 @@ export interface BattleEvent {
 }
 export interface Projectile {
     salvo?:boolean;
+    bank?:'auxiliary'|'extra'; // Unset for ordinary fitted mounts.
     guidanceAim?:Vec; guidanceTurn?:number; caliber?:number;
 
     splashScale?: number; launchInside?: string;

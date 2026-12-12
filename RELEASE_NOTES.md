@@ -17,7 +17,7 @@ A ship can take one upgrade per wreck, up to two ranks in each system. Gold mark
 
 In **Admiral**, pair a recruit with an upgrade for one scrap total. Click a fleet member between jumps to make it the flagship. Its upgrades stay with it. Drag to select during battle, right-click to move or attack, use **1** for the fleet and **P** to take the helm. With broadside guns, turn a bank toward the target and hit **2** for four seconds of triple reload speed. On Thorn, get within biting distance and use **2** for Feeding frenzy.
 
-Closing ships get a warning and an evasive cue. The final impact stays visible until you continue. Read the result of your volley, see an upgraded system at work or follow a chain of impacts in a loss report. **Fly again** starts another route. Discoveries carry over. Upgrades belong to that voyage.
+An arc and a warning flag a likely collision with a ship or asteroid. Follow the suggested control or cut a burn with **Shift**. The final impact stays visible until you continue. Read the result of your volley, see an upgraded system at work or follow a chain of impacts in a loss report. **Fly again** starts another route. Discoveries carry over. Upgrades belong to that voyage.
 
 ## Saves and editions
 

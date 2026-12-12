@@ -169,6 +169,7 @@ function activateAbility(w, s, id, side) {
                     continue;
                 const muzzle = offset ? (0, fire_control_1.mountMuzzle)(s, p, aim) : origin;
                 w.projectiles.push({ id: ++w.nextId, kind: p.kind, salvo: true,
+                    ...(p.pairedMount === 'main' ? { bank: 'extra' } : {}),
                     team: s.team, source: s.id, ...muzzle, px: muzzle.x, py: muzzle.y,
                     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
                     damage: budget / count, life: range / speed, penetration: stats.penetration, caliber: scale, trail: [],

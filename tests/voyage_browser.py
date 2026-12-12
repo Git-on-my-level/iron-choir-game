@@ -483,6 +483,9 @@ def run(page, log):
     capture("18-compact-pilot")
     check("Extra bow mount" in find("#voyage-new").inner_text() and "5 mounts" in find("#helm-actions").inner_text(),
           "New bow mount absent from the deployed skill after restoring the voyage")
+    check(find("#voyage-new b").evaluate("e=>e.getBoundingClientRect().height <= 19") and
+          find("#voyage-new strong").evaluate("e=>e.getBoundingClientRect().height <= 20"),
+          "New equipment label or pair split across several lines")
     for jump in range(3, 10):
         if jump > 3:
             action("launch")
@@ -568,6 +571,23 @@ def run(page, log):
     advance(80)
     check(js("ironChoir.world.ships[0].vx<0") and find("#voyage-hazard").is_hidden() and find("#helm-danger").is_hidden(),
           "Reverse failed to open the gap and clear the alert")
+    # A heavy ship still moving in reverse can run into a rock behind it.
+    js("""() => {
+        const w=ironChoir.world,s=w.ships[0];
+        const rock=w.terrain.find(t=>t.kind==='asteroid'&&t.radius>=24&&!t.rim);
+        Object.assign(rock,{x:s.x-975,y:s.y,vx:0,vy:0});
+        ironChoir.step(2);
+    }""")
+    advance(80)
+    check("Asteroid" in find("#voyage-obstacle").inner_text() and "Shift" in find("#voyage-evade").inner_text(),
+          "Backing toward a charted rock should offer the brake")
+    capture("24a-assisted-rock")
+    page.keyboard.down("Shift")
+    js("ironChoir.step(68)")
+    page.keyboard.up("Shift")
+    advance(80)
+    check(js("Math.abs(ironChoir.world.ships[0].vx)<100") and find("#voyage-hazard").is_hidden(),
+          "The brake failed to cut the burn and clear the rock warning")
     # Stage a clear short shot. No HP or outcome flags change outside combat.
     reload_menu()
     action("continue:pilot")

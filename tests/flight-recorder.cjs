@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('flight-recorder');
-const {createWorld,traceShot,step}=require('../dist/modules/core/simulation');
+const {createWorld,traceShot,step,moveProjectiles,fireWeapons}=require('../dist/modules/core/simulation');
+const {issue}=require('../dist/modules/core/permissions');
 const {makeShip,damagePart,processBreaches}=require('../dist/modules/core/ships');
 const {blueprint}=require('../dist/modules/core/content');
 const {startRecorder,sealIncidents,finalIncidents,fittingHighlight,recordWork,recordPeak}=require('../dist/modules/core/flight-recorder');
@@ -110,6 +111,70 @@ test('The most recent upgrade with measured work gets one result, including a sh
  recordWork(w,enemy,'mender',2);assert.equal(fittingHighlight(w).id,'field');
  recordWork(w,s,'mender',17);assert(fittingLine(w).includes('Repaired 17 HP'));
  w.visibility='sensors';assert.equal(fittingLine(w),'');
+});
+test('Damage from matching automatic posts is never credited to a Heavy bore battery',()=>{
+ for(const options of [{weapon:'flak',defense:'flak'},{weapon:'beam',utility:'carrier'}]){
+  const blue=blueprint('cormorant',{...options,mods:['caliber']});
+  const w=createWorld({mode:'custom',seed:42,visibility:'open',
+   blue:[{blueprint:blue,count:1}],red:[{blueprint:blueprint('cormorant'),count:1}]});
+  const [s,e]=w.ships;
+  w.terrain=[];s.angle=0;e.x=s.x+135;e.y=s.y+140;e.shields.fill(0);
+  startRecorder(w,[s.root]);
+  for(const p of s.parts)p.cooldown=p.supportMount?0:24;
+  step(w,14);
+  assert(e.damageTaken>0&&s.combat.primaryShots>0);
+  assert.equal(fittingHighlight(w),undefined);
+  for(const p of s.parts)p.cooldown=p.supportMount?24:0;
+  step(w,15);
+  const hit=fittingHighlight(w);
+  assert(hit.id==='caliber'&&hit.amount>0&&hit.amount<e.damageTaken);
+ }
+});
+test('Completed pairs report their own hardware, fire arc or deck launches',()=>{
+ function fight(mods){
+  const fit=blueprint('cormorant',{weapon:'railgun',defense:'shield',reactorType:'fusion',mods,
+   ...(mods.includes('deck')?{utility:'carrier'}:{})});
+  const w=createWorld({mode:'custom',seed:42,visibility:'open',
+   blue:[{blueprint:fit,count:1}],red:[{blueprint:blueprint('cormorant'),count:1}]});
+  const [s,e]=w.ships;
+  w.terrain=[];s.angle=0;e.x=s.x+420;e.y=s.y;e.shields.fill(0);
+  startRecorder(w,[s.root]);assert(!fittingLine(w));
+  const trigger=ability=>assert(issue(w,'player',{type:'ability',ability,ships:[s.id]}).ok);
+  return {w,s,e,trigger};
+ }
+ {
+  const {w,e,trigger}=fight(['caliber','vector']);
+  trigger('salvo');
+  assert.equal(w.projectiles.filter(p=>p.bank==='extra').length,1);
+  for(let i=0;i<20&&w.projectiles.length;i++)moveProjectiles(w);
+  const extra=fittingHighlight(w);
+  assert.equal(extra.pair.part,'main');
+  assert(extra.amount>0&&extra.amount<e.damageTaken);
+  assert.match(fittingLine(w),/Extra bow mount.*hull damage/);
+ }
+ {
+  const {w,s,e}=fight(['field','plating']);
+  const head=s.shields[0];
+  traceShot(w,{kind:'beam',team:1,source:e.id,damage:125,vx:0,vy:0,penetration:0},
+    {x:s.x+230,y:s.y},{x:s.x-150,y:s.y});
+  assert.equal(fittingHighlight(w).amount,head-s.shields[0]);
+  assert.match(fittingLine(w),/Bow shield.*Forward arc absorbed 125 MJ/);
+ }
+ {
+  const {w,s,e}=fight(['mender','screen']);
+  for(const p of s.parts)p.cooldown=p.pairedMount?0:24;
+  for(let i=0;i<15;i++)w.projectiles.push({id:++w.nextId,source:e.id,kind:'missile',team:1,x:s.x+117,y:s.y+51,life:2});
+  fireWeapons(w,s);
+  assert(w.metrics.intercepted>0&&fittingHighlight(w).amount===w.metrics.intercepted);
+  assert.match(fittingLine(w),/Flak turret.*Stopped/);
+ }
+ {
+  const {w,s,trigger}=fight(['deck','dynamo']);
+  for(const p of s.parts)if(p.deck)p.deck.progress=p.deck.cycle;
+  trigger('scramble');step(w);
+  assert(w.metrics.craftLaunched>0&&fittingHighlight(w).amount===w.metrics.craftLaunched);
+  assert.match(fittingLine(w),/Launch rails.*Launched/);
+ }
 });
 test('Pilot and wing totals stay separate and peaks report a maximum rather than a sum',()=>{
  const {w,s}=fixture(false);

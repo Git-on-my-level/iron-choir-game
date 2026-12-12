@@ -18,10 +18,11 @@ export function readBatteries(ship:Ship,time:number):BankReadout[] {
     for(const p of ship.staticParts?.modules??ship.parts){
         if(!p.primary||p.hp<=0||!isWeapon(p.kind))continue;
         const stats=mountStats(p),meters=Math.round(stats.range);
-        const key=p.kind+':'+meters;
+        const key=p.kind+':'+meters+':'+(p.supportMount??'');
         let bank=banks.get(key);
         if(!bank){
-            bank={name:stats.label,meters,state:'',lamps:[]};
+            const name=p.supportMount==='defense'?'Defensive flak':p.supportMount==='deck'?'Deck beams':stats.label;
+            bank={name,meters,state:'',lamps:[]};
             banks.set(key,bank);
         }
         if(!systemEnabled(p)||!p.connected||p.supplied<.03||p.defenseCooling){

@@ -157,6 +157,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility,side?:Ship['boost
                 if(offset&&(!inMountArc(s,p,angle)||!mountHasLine(s,p,aim)))continue;
                 const muzzle=offset?mountMuzzle(s,p,aim):origin;
                 w.projectiles.push({id:++w.nextId,kind:p.kind,salvo:true,
+                    ...(p.pairedMount==='main'?{bank:'extra' as const}:{}),
                     team:s.team,source:s.id,...muzzle,px:muzzle.x,py:muzzle.y,
                     vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
                     damage:budget/count,life:range/speed,penetration:stats.penetration,caliber:scale,trail:[],

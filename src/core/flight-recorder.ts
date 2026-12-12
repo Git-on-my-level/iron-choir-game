@@ -1,6 +1,7 @@
 /** Optional, player-side damage history. Kept outside World so reading or arming
  * it never changes a checkpoint, observation, replay identity or simulation input. */
 import type {Blueprint,HullMod,Part,Projectile,Ship,World} from './types';
+import {activePairs, pairs} from './hull-mods';
 
 export const INCIDENT_KINDS=['impact','rock','fire','own-reactor','nearby-reactor','own-capacitor','nearby-capacitor','breach','storm','other'] as const;
 export const CRITICAL_PARTS=['reactor','capacitor','brain','hangar','engine','shield','battery'] as const;
@@ -8,9 +9,10 @@ export type IncidentKind=typeof INCIDENT_KINDS[number];
 export type CriticalPart=typeof CRITICAL_PARTS[number];
 export interface Incident {tick:number;kind:IncidentKind;damage:number;lost:CriticalPart[]}
 
+type PairPart=typeof pairs[number]['part'];
 interface Track {
     rows:Incident[];groupStart?:number;sealedAt?:number;volley?:Volley;
-    hull:Blueprint;activity:Partial<Record<HullMod,number>>;
+    hull:Blueprint;activity:Partial<Record<HullMod|PairPart,number>>;
 }
 const recorders=new WeakMap<World,Map<string,Track>>();
 const maxRows=6,windowTicks=30*12;
@@ -56,13 +58,19 @@ export function startRecorder(w:World,roots:readonly string[]):void {
 // Show one measured result from an upgraded system at the end of the fight.
 // A total belongs to the whole system, never a guess at the extra HP a mod
 // "saved". A sortie's own guns belong to its home wing, not the main bank.
-export function recordWork(w:World,s:Ship,id:'field'|'screen'|'mender'|'caliber',amount:number) {
+export function recordWork(w:World,s:Ship,id:'field'|'screen'|'mender'|'caliber'|PairPart,amount:number) {
     if(s.team||s.neutral||amount<=0||w.visibility!=='open')return;
     if(s.sortie&&id!=='caliber')return;
     const track=recorders.get(w)?.get(s.sortie?.carrierRoot??s.root);
     if(!track)return;
     const key=s.sortie?'deck':id;
     track.activity[key]=(track.activity[key]??0)+amount;
+}
+export function recordBattery(w:World,source:Ship|undefined,target:Ship,p:Projectile,damage:number) {
+    if(!source||target.neutral||target.team===source.team)return;
+    if(!source.sortie&&(p.bank==='auxiliary'||p.kind!==source.initial.weapon))return;
+    recordWork(w,source,'caliber',damage);
+    if(p.bank==='extra')recordWork(w,source,'main',damage);
 }
 export function recordPeak(w:World,s:Ship) {
     const track=recorders.get(w)?.get(s.root);
@@ -75,9 +83,13 @@ export function fittingHighlight(w:World){
     if(w.visibility!=='open')return;
     for(const {hull,activity} of recorders.get(w)?.values()??[]){
         const mods=hull.mods??[];
+        const paired=activePairs(hull);
         for(let i=mods.length-1;i>=0;i--){
-            const id=mods[i],amount=activity[id];
-            if(amount&&amount>=1)return {hull,id,amount};
+            const id=mods[i],pair=paired.find(p=>p.a===id||p.b===id);
+            const bonus=pair&&activity[pair.part];
+            if(bonus&&bonus>=1)return {hull,id,amount:bonus,pair};
+            const amount=activity[id];
+            if(amount&&amount>=1)return {hull,id,amount,pair:undefined};
         }
     }
 }

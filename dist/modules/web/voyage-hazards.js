@@ -15,15 +15,16 @@ function reach(hull, angle, radius, x, y) {
         far = Math.max(far, p.x * a + p.y * b);
     return far;
 }
-/** Only feed this function the pilot's reports and own-team bodies. Never look
- * up a report id on the world to refine a velocity or an outline. */
-function closingHull(pilot, time, reports, allies, previous) {
+/** Use only the pilot's reports, own-team bodies and charted terrain. Never
+ * look up an enemy to refine an observed velocity or outline. */
+function closingHull(pilot, time, reports, allies, previous, terrain = []) {
     let best;
     function consider(other, hull, angle, age, fragment) {
         if (other.id === pilot.id || other.radius < (fragment ? 18 : 10))
             return;
-        const x = other.x + other.vx * age - pilot.x, y = other.y + other.vy * age - pilot.y;
-        const vx = pilot.vx - other.vx, vy = pilot.vy - other.vy;
+        const ox = other.vx ?? 0, oy = other.vy ?? 0;
+        const x = other.x + ox * age - pilot.x, y = other.y + oy * age - pilot.y;
+        const vx = pilot.vx - ox, vy = pilot.vy - oy;
         const d = Math.hypot(x, y), closing = (vx * x + vy * y) / d;
         // Start a little above docking speeds. Hysteresis prevents the same
         // contact flickering at the velocity and look-ahead thresholds.
@@ -47,7 +48,8 @@ function closingHull(pilot, time, reports, allies, previous) {
         const seconds = Math.max(0, gap / speed);
         if (seconds > horizon || best && seconds >= best.seconds)
             return;
-        best = { id: other.id, name: other.name, bearing: Math.atan2(y, x), closure: closing, seconds };
+        const name = 'name' in other ? other.name : other.rim ? 'Rim asteroid' : 'Asteroid';
+        best = { id: other.id, name, bearing: Math.atan2(y, x), closure: closing, seconds };
     }
     for (const t of reports) {
         const age = time - t.seen;
@@ -62,6 +64,11 @@ function closingHull(pilot, time, reports, allies, previous) {
             continue;
         consider(s, s.collisionHull, s.angle, 0, s.root !== s.id);
     }
+    // Rock circles enclose the rotating outline. Skip dust and fractured
+    // parents without constructing or mutating the simulation's rock bodies.
+    for (const t of terrain)
+        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0)
+            consider(t, undefined, 0, 0, true);
     return best;
 }
 function evasiveCue(pilot, bearing, drive, assisted) {

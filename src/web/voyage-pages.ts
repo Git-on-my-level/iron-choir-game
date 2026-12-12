@@ -335,7 +335,7 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
         return `<article class="ic-offer ${u.rare?'ic-rare':u.mod?'ic-mod':''}${combo?' ic-combo':''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i+1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${icon(u.group)}
-              <span class="ic-label">${group}${u.mod?' · '+(rankOf(b,u.mod)+1)+' / 2':''}</span></span>
+              <span class="ic-label">${group}${u.mod&&!combo?' · '+(rankOf(b,u.mod)+1)+' / 2':''}</span></span>
               <span class="ic-caption">Preview ${arrow}</span></span>
            <strong>${esc(u.name)}</strong>
            <span class="ic-sub">${esc(summary(ship,u))}</span>

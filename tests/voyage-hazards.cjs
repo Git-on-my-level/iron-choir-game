@@ -45,6 +45,15 @@ test('Large unarmed fragments count, and silhouettes reject clear side passes',(
     assert(closingHull(pilot,10,[nearEdge],[],'r1'));
     assert.equal(closingHull(pilot,10,[{...nearEdge,vx:190}],[],'r1'),undefined);
 });
+test('The nearest projected contact can be a charted asteroid, including a moving rim fragment',()=>{
+    const t=Object.freeze({kind:'asteroid',id:'ore',radius:36,x:210,y:0,seed:13});
+    const hazard=(patch,ships=[report])=>closingHull(pilot,10,ships,[],undefined,[{...t,...patch}]);
+    assert.equal(closingHull(pilot,10,[report],[],undefined,[t]).name,'Asteroid');
+    assert.equal(hazard({rim:true,vx:-40}).closure,180);
+    assert.equal(hazard({rim:true,vx:-40}).name,'Rim asteroid');
+    assert.equal(hazard({x:395}).id,report.id);
+    for(const patch of [{kind:'nebula'},{vx:160},{hp:0},{radius:9},{y:190}])assert(!hazard(patch,[]));
+});
 test('Suggest reverse only for ready, forward-facing danger, with cues for a rear approach',()=>{
     const drive={id:'reverse',remaining:0,active:false};
     const hint=(patch={},bearing=0,ship=pilot)=>evasiveCue(ship,bearing,{...drive,...patch},false);

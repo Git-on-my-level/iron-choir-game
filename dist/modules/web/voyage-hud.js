@@ -116,7 +116,7 @@ class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
-              <div id="voyage-new" hidden></div>
+              <section id="voyage-new" hidden></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -406,7 +406,7 @@ class VoyageHud {
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
         const gear = (0, dom_1.$)('voyage-new');
-        if (tick || !paused)
+        if ((tick || !paused) && !gear.hidden)
             gear.hidden = true;
         if (!help.hidden && (old?.ship !== ship || !help.childElementCount || !old.paused)) {
             const change = this.brief.changes[this.brief.roots.indexOf(ship.root)];
@@ -425,7 +425,7 @@ class VoyageHud {
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }
-        const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId);
+        const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId, w.terrain);
         this.hazardId = risk?.id;
         const arc = (0, dom_1.$)('helm-danger');
         arc.hidden = !risk;

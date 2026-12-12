@@ -1,5 +1,5 @@
 import {validateScenario} from './validation';
-import {recordWork,volleyHit} from './flight-recorder';
+import {recordWork,recordBattery,volleyHit} from './flight-recorder';
 import {fittedMount} from './hull-mods';
 import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
@@ -539,6 +539,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
         recordWork(w,s,'field',absorbed);
+        if(i===0)recordWork(w,s,'shield',absorbed);
         if(p.salvo)volleyHit(w,p,'shield',absorbed);
         if(weaponDelivery(p.kind)==='contact'){w.metrics.meleeShieldDamage=(w.metrics.meleeShieldDamage||0)+absorbed;if(source?.combat)source.combat.contactShieldDamage=(source.combat.contactShieldDamage||0)+absorbed;}
         s.flash[i] = 1;
@@ -569,7 +570,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         damagePart(w, s, hit.part, (burst?.direct??damage) * resistance, source,'fire');
         if(weaponDelivery(p.kind)==='contact'){
          const dealt=hpBefore-hit.part.hp;w.metrics.meleeHits=(w.metrics.meleeHits||0)+1;w.metrics.meleeHullDamage=(w.metrics.meleeHullDamage||0)+dealt;
-         if(source&&!s.neutral&&s.team!==source.team&&source.initial.weapon===p.kind)recordWork(w,source,'caliber',dealt);
+         recordBattery(w,source,s,p,dealt);
          if(source?.combat){source.combat.contactHits=(source.combat.contactHits||0)+1;source.combat.contactDamage=(source.combat.contactDamage||0)+dealt;}
          const residual=Math.max(0,damage-dealt/Math.max(.0001,resistance));
          if(hit.part.hp<=0&&p.penetration>0&&residual>1e-7){
@@ -611,8 +612,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
             }
         }
         if(p.salvo&&!s.neutral)volleyHit(w,p,'hull',s.damageTaken-taken);
-        if(source&&!s.neutral&&s.team!==source.team&&(source.sortie||source.initial.weapon===p.kind))
-            recordWork(w,source,'caliber',s.damageTaken-taken);
+        recordBattery(w,source,s,p,s.damageTaken-taken);
         w.effects.push({ kind: isInterceptable(p.kind) || (p.caliber||1)>4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: isGuided(p.kind) ? .8 : .32, maxLife: isGuided(p.kind) ? .8 : .32, size: (isInterceptable(p.kind)?45:12)*Math.sqrt(p.caliber||1), team: s.team });
     }
     return true;
@@ -661,6 +661,7 @@ export function fireWeapons(w: World, s: Ship): void {
                         p.life = 0;
                         w.metrics.intercepted++;
                         recordWork(w,s,'screen',1);
+                        if(part.pairedMount==='flak')recordWork(w,s,'flak',1);
                     }
                 heatDefense(part);
                 part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);
@@ -736,6 +737,8 @@ s.aimQuality=tracking;s.lastFired=w.time;part.lastShot=w.time;if(part.kind==='bo
         part.cooldown = weapon.cooldown / Math.max(.15, part.supplied * clamp(part.hp / part.maxHp, .2, 1));
         w.metrics.shots++;telemetry.shots++;if(part.primary)telemetry.primaryShots++;else telemetry.secondaryShots++;telemetry.lastVolley=w.time;telemetry.blocked=undefined;
         const p: Projectile = { id: ++w.nextId, kind: part.kind, team: s.team, source: s.id, x: pos.x, y: pos.y, px: pos.x, py: pos.y, vx: Math.cos(angle) * weapon.speed+(part.kind==='bomb'?s.vx:0), vy: Math.sin(angle) * weapon.speed+(part.kind==='bomb'?s.vy:0), damage: weapon.damage, life: weapon.range / Math.max(1, weapon.speed) + 1, target: target.id, penetration: weapon.penetration, splashScale: Math.sqrt(part.weaponScale||1), caliber:part.weaponScale||1, guidanceAim:isGuided(part.kind)?rotate(surface.x-target.x,surface.y-target.y,-target.bearing):undefined,guidanceTurn:weapon.turnRate, trail: [] };
+        if(part.pairedMount==='main')p.bank='extra';
+        else if(!fittedMount(s.initial,part))p.bank='auxiliary';
         if((part.weaponScale||1)>2)w.effects.push({kind:'muzzle',x:pos.x,y:pos.y,vx:s.vx,vy:s.vy,life:.3,maxLife:.3,size:Math.max(15,(s.cellSize||7)*3),team:s.team,angle});
         if (weaponDelivery(part.kind) === 'beam'||weaponDelivery(part.kind)==='contact') {
             const sweep=weapon.contactSweep,rays=sweep?.rays||1;

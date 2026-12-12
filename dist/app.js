@@ -248,6 +248,7 @@ function activateAbility(w, s, id, side) {
                     continue;
                 const muzzle = offset ? (0, fire_control_1.mountMuzzle)(s, p, aim) : origin;
                 w.projectiles.push({ id: ++w.nextId, kind: p.kind, salvo: true,
+                    ...(p.pairedMount === 'main' ? { bank: 'extra' } : {}),
                     team: s.team, source: s.id, ...muzzle, px: muzzle.x, py: muzzle.y,
                     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
                     damage: budget / count, life: range / speed, penetration: stats.penetration, caliber: scale, trail: [],
@@ -1243,6 +1244,7 @@ const geometry_1 = require("./geometry");
 const math_1 = require("./math");
 const fire_control_1 = require("./fire-control");
 const asteroids_1 = require("./asteroids");
+const flight_recorder_1 = require("./flight-recorder");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
 /** Deployment option for a crew that staged its first craft in transit.
@@ -1430,6 +1432,7 @@ function updateCarriers(w, dt) {
                 if (Array.isArray(actor.scope) && (0, ships_1.inScope)(actor, s) && !actor.scope.includes(craft.id))
                     actor.scope.push(craft.id);
             w.metrics.craftLaunched = (w.metrics.craftLaunched || 0) + 1;
+            (0, flight_recorder_1.recordWork)(w, s, 'catapult', 1);
             w.effects.push({ kind: 'launch', x: craft.x, y: craft.y, vx: s.vx, vy: s.vy, life: 1.2, maxLife: 1.2, size: Math.max(40, craft.radius * 1.3), team: s.team, angle: craft.angle });
             (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[deck.wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
             (0, ships_1.resolvePower)(s, 0);
@@ -3513,6 +3516,7 @@ exports.forgetVolleys = forgetVolleys;
 exports.volleyResult = volleyResult;
 exports.startRecorder = startRecorder;
 exports.recordWork = recordWork;
+exports.recordBattery = recordBattery;
 exports.recordPeak = recordPeak;
 exports.fittingHighlight = fittingHighlight;
 exports.sealIncidents = sealIncidents;
@@ -3520,6 +3524,7 @@ exports.finalIncidents = finalIncidents;
 exports.tagBreach = tagBreach;
 exports.breachCause = breachCause;
 exports.recordDamage = recordDamage;
+const hull_mods_1 = require("./hull-mods");
 exports.INCIDENT_KINDS = ['impact', 'rock', 'fire', 'own-reactor', 'nearby-reactor', 'own-capacitor', 'nearby-capacitor', 'breach', 'storm', 'other'];
 exports.CRITICAL_PARTS = ['reactor', 'capacitor', 'brain', 'hangar', 'engine', 'shield', 'battery'];
 const recorders = new WeakMap();
@@ -3581,6 +3586,15 @@ function recordWork(w, s, id, amount) {
     const key = s.sortie ? 'deck' : id;
     track.activity[key] = (track.activity[key] ?? 0) + amount;
 }
+function recordBattery(w, source, target, p, damage) {
+    if (!source || target.neutral || target.team === source.team)
+        return;
+    if (!source.sortie && (p.bank === 'auxiliary' || p.kind !== source.initial.weapon))
+        return;
+    recordWork(w, source, 'caliber', damage);
+    if (p.bank === 'extra')
+        recordWork(w, source, 'main', damage);
+}
 function recordPeak(w, s) {
     const track = recorders.get(w)?.get(s.root);
     if (!track?.hull.mods?.length)
@@ -3594,10 +3608,15 @@ function fittingHighlight(w) {
         return;
     for (const { hull, activity } of recorders.get(w)?.values() ?? []) {
         const mods = hull.mods ?? [];
+        const paired = (0, hull_mods_1.activePairs)(hull);
         for (let i = mods.length - 1; i >= 0; i--) {
-            const id = mods[i], amount = activity[id];
+            const id = mods[i], pair = paired.find(p => p.a === id || p.b === id);
+            const bonus = pair && activity[pair.part];
+            if (bonus && bonus >= 1)
+                return { hull, id, amount: bonus, pair };
+            const amount = activity[id];
             if (amount && amount >= 1)
-                return { hull, id, amount };
+                return { hull, id, amount, pair: undefined };
         }
     }
 }
@@ -3860,8 +3879,11 @@ function installMods(b, parts, place, hx, hy) {
     }
     const live = (0, exports.activePairs)(b);
     for (const pair of live) {
-        if (pair.part === 'main')
-            place(b.weapon, hx * .82, 0, 0).mountHeading = 0;
+        if (pair.part === 'main') {
+            const p = place(b.weapon, hx * .82, 0, 0);
+            p.mountHeading = 0;
+            p.pairedMount = 'main';
+        }
         else if (pair.part === 'shield')
             place('shield', hx * .78, 0).sector = 0;
         else if (pair.part === 'flak') {
@@ -3869,6 +3891,7 @@ function installMods(b, parts, place, hx, hy) {
             p.primary = false;
             p.closeDefense = true;
             p.defenseHeat = 0;
+            p.pairedMount = 'flak';
         }
     }
     const bore = n('caliber'), field = n('field'), plate = n('plating'), drive = n('vector'), core = n('dynamo'), deck = n('deck');
@@ -8073,6 +8096,8 @@ function traceShot(w, p, a, b) {
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
         (0, flight_recorder_1.recordWork)(w, s, 'field', absorbed);
+        if (i === 0)
+            (0, flight_recorder_1.recordWork)(w, s, 'shield', absorbed);
         if (p.salvo)
             (0, flight_recorder_1.volleyHit)(w, p, 'shield', absorbed);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
@@ -8126,8 +8151,7 @@ function traceShot(w, p, a, b) {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
             w.metrics.meleeHullDamage = (w.metrics.meleeHullDamage || 0) + dealt;
-            if (source && !s.neutral && s.team !== source.team && source.initial.weapon === p.kind)
-                (0, flight_recorder_1.recordWork)(w, source, 'caliber', dealt);
+            (0, flight_recorder_1.recordBattery)(w, source, s, p, dealt);
             if (source?.combat) {
                 source.combat.contactHits = (source.combat.contactHits || 0) + 1;
                 source.combat.contactDamage = (source.combat.contactDamage || 0) + dealt;
@@ -8179,8 +8203,7 @@ function traceShot(w, p, a, b) {
         }
         if (p.salvo && !s.neutral)
             (0, flight_recorder_1.volleyHit)(w, p, 'hull', s.damageTaken - taken);
-        if (source && !s.neutral && s.team !== source.team && (source.sortie || source.initial.weapon === p.kind))
-            (0, flight_recorder_1.recordWork)(w, source, 'caliber', s.damageTaken - taken);
+        (0, flight_recorder_1.recordBattery)(w, source, s, p, s.damageTaken - taken);
         w.effects.push({ kind: (0, content_1.isInterceptable)(p.kind) || (p.caliber || 1) > 4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: (0, content_1.isGuided)(p.kind) ? .8 : .32, maxLife: (0, content_1.isGuided)(p.kind) ? .8 : .32, size: ((0, content_1.isInterceptable)(p.kind) ? 45 : 12) * Math.sqrt(p.caliber || 1), team: s.team });
     }
     return true;
@@ -8238,6 +8261,8 @@ function fireWeapons(w, s) {
                         p.life = 0;
                         w.metrics.intercepted++;
                         (0, flight_recorder_1.recordWork)(w, s, 'screen', 1);
+                        if (part.pairedMount === 'flak')
+                            (0, flight_recorder_1.recordWork)(w, s, 'flak', 1);
                     }
                 (0, close_defense_1.heatDefense)(part);
                 part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);
@@ -8364,6 +8389,10 @@ function fireWeapons(w, s) {
         telemetry.lastVolley = w.time;
         telemetry.blocked = undefined;
         const p = { id: ++w.nextId, kind: part.kind, team: s.team, source: s.id, x: pos.x, y: pos.y, px: pos.x, py: pos.y, vx: Math.cos(angle) * weapon.speed + (part.kind === 'bomb' ? s.vx : 0), vy: Math.sin(angle) * weapon.speed + (part.kind === 'bomb' ? s.vy : 0), damage: weapon.damage, life: weapon.range / Math.max(1, weapon.speed) + 1, target: target.id, penetration: weapon.penetration, splashScale: Math.sqrt(part.weaponScale || 1), caliber: part.weaponScale || 1, guidanceAim: (0, content_1.isGuided)(part.kind) ? (0, math_1.rotate)(surface.x - target.x, surface.y - target.y, -target.bearing) : undefined, guidanceTurn: weapon.turnRate, trail: [] };
+        if (part.pairedMount === 'main')
+            p.bank = 'extra';
+        else if (!(0, hull_mods_1.fittedMount)(s.initial, part))
+            p.bank = 'auxiliary';
         if ((part.weaponScale || 1) > 2)
             w.effects.push({ kind: 'muzzle', x: pos.x, y: pos.y, vx: s.vx, vy: s.vy, life: .3, maxLife: .3, size: Math.max(15, (s.cellSize || 7) * 3), team: s.team, angle });
         if ((0, content_1.weaponDelivery)(part.kind) === 'beam' || (0, content_1.weaponDelivery)(part.kind) === 'contact') {
@@ -10728,7 +10757,16 @@ function fittingLine(w) {
     const moment = (0, flight_recorder_1.fittingHighlight)(w);
     if (!moment)
         return '';
-    const { hull, id, amount } = moment, n = Math.round(amount).toLocaleString('en-US');
+    const { hull, id, amount, pair } = moment, n = Math.round(amount).toLocaleString('en-US');
+    if (pair) {
+        const work = {
+            main: `Dealt ${n} hull damage`,
+            shield: `Forward arc absorbed ${n} MJ`,
+            flak: `Stopped ${n} incoming round${amount === 1 ? '' : 's'}`,
+            catapult: `Launched ${n} craft`
+        };
+        return `${hull.name} · ${pair.label}  /  ${work[pair.part]}`;
+    }
     const work = {
         caliber: `Main battery dealt ${n} hull damage`,
         deck: `Wing dealt ${n} hull damage`,
@@ -17237,10 +17275,11 @@ function readBatteries(ship, time) {
         if (!p.primary || p.hp <= 0 || !(0, content_1.isWeapon)(p.kind))
             continue;
         const stats = (0, fire_control_1.mountStats)(p), meters = Math.round(stats.range);
-        const key = p.kind + ':' + meters;
+        const key = p.kind + ':' + meters + ':' + (p.supportMount ?? '');
         let bank = banks.get(key);
         if (!bank) {
-            bank = { name: stats.label, meters, state: '', lamps: [] };
+            const name = p.supportMount === 'defense' ? 'Defensive flak' : p.supportMount === 'deck' ? 'Deck beams' : stats.label;
+            bank = { name, meters, state: '', lamps: [] };
             banks.set(key, bank);
         }
         if (!(0, components_1.systemEnabled)(p) || !p.connected || p.supplied < .03 || p.defenseCooling) {
@@ -17539,15 +17578,16 @@ function reach(hull, angle, radius, x, y) {
         far = Math.max(far, p.x * a + p.y * b);
     return far;
 }
-/** Only feed this function the pilot's reports and own-team bodies. Never look
- * up a report id on the world to refine a velocity or an outline. */
-function closingHull(pilot, time, reports, allies, previous) {
+/** Use only the pilot's reports, own-team bodies and charted terrain. Never
+ * look up an enemy to refine an observed velocity or outline. */
+function closingHull(pilot, time, reports, allies, previous, terrain = []) {
     let best;
     function consider(other, hull, angle, age, fragment) {
         if (other.id === pilot.id || other.radius < (fragment ? 18 : 10))
             return;
-        const x = other.x + other.vx * age - pilot.x, y = other.y + other.vy * age - pilot.y;
-        const vx = pilot.vx - other.vx, vy = pilot.vy - other.vy;
+        const ox = other.vx ?? 0, oy = other.vy ?? 0;
+        const x = other.x + ox * age - pilot.x, y = other.y + oy * age - pilot.y;
+        const vx = pilot.vx - ox, vy = pilot.vy - oy;
         const d = Math.hypot(x, y), closing = (vx * x + vy * y) / d;
         // Start a little above docking speeds. Hysteresis prevents the same
         // contact flickering at the velocity and look-ahead thresholds.
@@ -17571,7 +17611,8 @@ function closingHull(pilot, time, reports, allies, previous) {
         const seconds = Math.max(0, gap / speed);
         if (seconds > horizon || best && seconds >= best.seconds)
             return;
-        best = { id: other.id, name: other.name, bearing: Math.atan2(y, x), closure: closing, seconds };
+        const name = 'name' in other ? other.name : other.rim ? 'Rim asteroid' : 'Asteroid';
+        best = { id: other.id, name, bearing: Math.atan2(y, x), closure: closing, seconds };
     }
     for (const t of reports) {
         const age = time - t.seen;
@@ -17586,6 +17627,11 @@ function closingHull(pilot, time, reports, allies, previous) {
             continue;
         consider(s, s.collisionHull, s.angle, 0, s.root !== s.id);
     }
+    // Rock circles enclose the rotating outline. Skip dust and fractured
+    // parents without constructing or mutating the simulation's rock bodies.
+    for (const t of terrain)
+        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0)
+            consider(t, undefined, 0, 0, true);
     return best;
 }
 function evasiveCue(pilot, bearing, drive, assisted) {
@@ -17752,7 +17798,7 @@ class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
-              <div id="voyage-new" hidden></div>
+              <section id="voyage-new" hidden></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -18042,7 +18088,7 @@ class VoyageHud {
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
         const gear = (0, dom_1.$)('voyage-new');
-        if (tick || !paused)
+        if ((tick || !paused) && !gear.hidden)
             gear.hidden = true;
         if (!help.hidden && (old?.ship !== ship || !help.childElementCount || !old.paused)) {
             const change = this.brief.changes[this.brief.roots.indexOf(ship.root)];
@@ -18061,7 +18107,7 @@ class VoyageHud {
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }
-        const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId);
+        const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId, w.terrain);
         this.hazardId = risk?.id;
         const arc = (0, dom_1.$)('helm-danger');
         arc.hidden = !risk;
@@ -18455,7 +18501,7 @@ function rewardCards(r, visible, buy) {
         return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}${combo ? ' ic-combo' : ''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i + 1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)}
-              <span class="ic-label">${group}${u.mod ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
+              <span class="ic-label">${group}${u.mod && !combo ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
               <span class="ic-caption">Preview ${exports.arrow}</span></span>
            <strong>${(0, dom_1.esc)(u.name)}</strong>
            <span class="ic-sub">${(0, dom_1.esc)(summary(ship, u))}</span>

@@ -7,6 +7,7 @@ exports.forgetVolleys = forgetVolleys;
 exports.volleyResult = volleyResult;
 exports.startRecorder = startRecorder;
 exports.recordWork = recordWork;
+exports.recordBattery = recordBattery;
 exports.recordPeak = recordPeak;
 exports.fittingHighlight = fittingHighlight;
 exports.sealIncidents = sealIncidents;
@@ -14,6 +15,7 @@ exports.finalIncidents = finalIncidents;
 exports.tagBreach = tagBreach;
 exports.breachCause = breachCause;
 exports.recordDamage = recordDamage;
+const hull_mods_1 = require("./hull-mods");
 exports.INCIDENT_KINDS = ['impact', 'rock', 'fire', 'own-reactor', 'nearby-reactor', 'own-capacitor', 'nearby-capacitor', 'breach', 'storm', 'other'];
 exports.CRITICAL_PARTS = ['reactor', 'capacitor', 'brain', 'hangar', 'engine', 'shield', 'battery'];
 const recorders = new WeakMap();
@@ -75,6 +77,15 @@ function recordWork(w, s, id, amount) {
     const key = s.sortie ? 'deck' : id;
     track.activity[key] = (track.activity[key] ?? 0) + amount;
 }
+function recordBattery(w, source, target, p, damage) {
+    if (!source || target.neutral || target.team === source.team)
+        return;
+    if (!source.sortie && (p.bank === 'auxiliary' || p.kind !== source.initial.weapon))
+        return;
+    recordWork(w, source, 'caliber', damage);
+    if (p.bank === 'extra')
+        recordWork(w, source, 'main', damage);
+}
 function recordPeak(w, s) {
     const track = recorders.get(w)?.get(s.root);
     if (!track?.hull.mods?.length)
@@ -88,10 +99,15 @@ function fittingHighlight(w) {
         return;
     for (const { hull, activity } of recorders.get(w)?.values() ?? []) {
         const mods = hull.mods ?? [];
+        const paired = (0, hull_mods_1.activePairs)(hull);
         for (let i = mods.length - 1; i >= 0; i--) {
-            const id = mods[i], amount = activity[id];
+            const id = mods[i], pair = paired.find(p => p.a === id || p.b === id);
+            const bonus = pair && activity[pair.part];
+            if (bonus && bonus >= 1)
+                return { hull, id, amount: bonus, pair };
+            const amount = activity[id];
             if (amount && amount >= 1)
-                return { hull, id, amount };
+                return { hull, id, amount, pair: undefined };
         }
     }
 }

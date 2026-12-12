@@ -139,6 +139,12 @@ Keep the fitting deck and give each wreck an independently seeded workshop. One 
 
 ## 2026-12-12 · Spend a drive charge on the problem the ship has
 
-A forward burst on a slow-turning corvette made it easy to arrive inside a dying target. Fit a braking burn to heavy hulls, reinforced bows, long-range direct fire and carriers. Keep a forward or lateral burst on agile ships. Use the other key for a discharge from the fitted bank or a wing launch and reload window. Automatic point defense keeps its job. Never feed a new order around the shared command path.
+A forward burst on a slow-turning corvette made it easy to arrive inside a dying target. Fit a braking burn to heavy hulls, reinforced bows, long-range direct fire and carriers. Keep a forward or lateral burst on agile ships. Use the other key for the bank or wing that is actually fitted. Broadside banks and mandibles need a short reload window because their attacks cannot travel down the bow. Automatic point defense keeps its job. Never feed a new order around the shared command path.
 
-Warn on a projected hull crossing, with a time estimate, an arc and a suggestion based on available thrust. Preserve collision damage and stored energy. Attribute a blast to the hull that stored the energy. Preserve the final events alongside the last fitting even when the ship is gone. The earlier playtest supplied a result and a recollection, so the new [staged reproduction](playtests/2026-12-12-tempered.md) documents a possible chain of events without claiming to reconstruct that flight.
+Warn on a projected crossing with a hull or charted asteroid, with a time estimate, an arc and a suggestion based on available thrust. Preserve collision damage and stored energy. Attribute a blast to the hull that stored the energy. Preserve the final events alongside the last fitting even when the ship is gone. The earlier playtest supplied a result and a recollection, so the new [staged reproduction](playtests/2026-12-12-tempered.md) documents a possible chain of events without claiming to reconstruct that flight.
+
+## 2026-12-12 · Show what the new hardware did
+
+A top speed in a quiet flight says little about a fifth gun. Give a completed pair a gold preview, show what came aboard during the opening pause and report measured work after combat. Track rounds from the extra bow mount and interceptions by the new turret separately. Shared shields report absorption for the forward arc. Flight decks report actual launches. The result never estimates a hypothetical save.
+
+Keep the automatic behavior of dual-purpose turrets. A defensive post and an upgraded main gun can fire the same kind of round. Socket identity decides what responds to the trigger, receives Heavy bore and earns the damage credit. Verify those boundaries on a ship fitted with flak in both roles.

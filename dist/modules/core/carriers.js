@@ -24,6 +24,7 @@ const geometry_1 = require("./geometry");
 const math_1 = require("./math");
 const fire_control_1 = require("./fire-control");
 const asteroids_1 = require("./asteroids");
+const flight_recorder_1 = require("./flight-recorder");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
 /** Deployment option for a crew that staged its first craft in transit.
@@ -211,6 +212,7 @@ function updateCarriers(w, dt) {
                 if (Array.isArray(actor.scope) && (0, ships_1.inScope)(actor, s) && !actor.scope.includes(craft.id))
                     actor.scope.push(craft.id);
             w.metrics.craftLaunched = (w.metrics.craftLaunched || 0) + 1;
+            (0, flight_recorder_1.recordWork)(w, s, 'catapult', 1);
             w.effects.push({ kind: 'launch', x: craft.x, y: craft.y, vx: s.vx, vy: s.vy, life: 1.2, maxLife: 1.2, size: Math.max(40, craft.radius * 1.3), team: s.team, angle: craft.angle });
             (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[deck.wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
             (0, ships_1.resolvePower)(s, 0);

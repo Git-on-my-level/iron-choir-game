@@ -333,7 +333,7 @@ function rewardCards(r, visible, buy) {
         return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}${combo ? ' ic-combo' : ''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i + 1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)}
-              <span class="ic-label">${group}${u.mod ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
+              <span class="ic-label">${group}${u.mod && !combo ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
               <span class="ic-caption">Preview ${exports.arrow}</span></span>
            <strong>${(0, dom_1.esc)(u.name)}</strong>
            <span class="ic-sub">${(0, dom_1.esc)(summary(ship, u))}</span>

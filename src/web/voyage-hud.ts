@@ -128,7 +128,7 @@ export class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
-              <div id="voyage-new" hidden></div>
+              <section id="voyage-new" hidden></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -387,7 +387,7 @@ export class VoyageHud {
         const help=$('voyage-skills');
         help.hidden=!!tick||!paused;
         const gear=$('voyage-new');
-        if(tick||!paused)gear.hidden=true;
+        if((tick||!paused)&&!gear.hidden)gear.hidden=true;
         if(!help.hidden&&(old?.ship!==ship||!help.childElementCount||!old.paused)){
             const change=this.brief.changes[this.brief.roots.indexOf(ship.root)];
             gear.hidden=!change;
@@ -406,7 +406,7 @@ export class VoyageHud {
         }
 
         const risk=closingHull(ship,time,reports??pilotTracks(w,ship),
-            w.ships.filter(s=>s.team===ship.team&&!s.neutral),this.hazardId);
+            w.ships.filter(s=>s.team===ship.team&&!s.neutral),this.hazardId,w.terrain);
         this.hazardId=risk?.id;
         const arc=$('helm-danger');
         arc.hidden=!risk;

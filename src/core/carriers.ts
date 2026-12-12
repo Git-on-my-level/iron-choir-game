@@ -12,6 +12,7 @@ import {bodyContact,rebuildHull,materialPolygonContact,polygonContact} from './g
 import {dist,rotate,normalize,clamp,pointSegment} from './math';
 import {targetSurface} from './fire-control';
 import {rockPolygon} from './asteroids';
+import {recordWork} from './flight-recorder';
 import {arrivalVelocity,limited} from './navigation';
 export const ACTIVE_WING_LIMIT_PER_TEAM=36;
 
@@ -132,6 +133,7 @@ export function updateCarriers(w:World,dt:number):void {
    // Add IDs to every ancestor that already owns this parent, preserving all channel/expiry limits.
    for(const actor of w.actors)if(Array.isArray(actor.scope)&&inScope(actor,s)&&!actor.scope.includes(craft.id))actor.scope.push(craft.id);
    w.metrics.craftLaunched=(w.metrics.craftLaunched||0)+1;
+   recordWork(w,s,'catapult',1);
    w.effects.push({kind:'launch',x:craft.x,y:craft.y,vx:s.vx,vy:s.vy,life:1.2,maxLife:1.2,size:Math.max(40,craft.radius*1.3),team:s.team,angle:craft.angle});
    event(w,'system',`${s.name}: ${WINGS[deck.wing].label} launched · ${deck.stock} in this bay`,s.team,s.id);
    resolvePower(s,0);status.reason='Wing away · finite reserves';

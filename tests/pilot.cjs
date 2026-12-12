@@ -199,6 +199,10 @@ test('The cockpit reads mixed battery reach, interrupted charges and actual relo
     const ship=id=>makeShip(starters.find(s=>s.id===id).fleet[0],'test',0,0,0);
     const carrier=readBatteries(ship('votive'),0);
     assert.equal(carrier.length,2);
+    assert(carrier.some(b=>b.name==='Deck beams'));
+    const flak=readBatteries(makeShip({...ship('tern').initial,weapon:'flak',defense:'flak'},'t',0,0,0),0);
+    assert.equal(flak.length,2);assert(flak.every(b=>b.lamps.length===4));
+    assert(flak.some(b=>b.name==='Defensive flak')&&flak.some(b=>b.name==='Flak battery'));
     assert(carrier.every(bank=>bank.lamps.length===2));
     assert.equal(Math.max(...carrier.map(b=>b.meters)),1320);
     const s=ship('flint'),guns=s.parts.filter(p=>p.primary);

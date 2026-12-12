@@ -17,3 +17,5 @@ The helm distinguishes the fall and rise of Crash reverse from a forward burst. 
 After building, run `node tests/score.cjs` to check scheduling against a fake device. For a listening pass, open the standalone game and enable audio. Listen for the four notes over the first seven seconds on the title screen. Check the map, a normal encounter and the guardian with effects at zero. Then isolate effects and try fast pointer movement, successive orders, a reward and a change of scene. Check both buses at zero, switch tabs during a jump, and return. Confirm no delayed barrage or stale reward plays.
 
 The automated tests check scheduled pitches, lifetimes, levels and transitions. Loudness, stereo image and long-session fatigue still need a human listening pass.
+
+A completed pair earns the discovery chord. The contact and broadside special gets a quick repeated figure to mark the faster reload window.

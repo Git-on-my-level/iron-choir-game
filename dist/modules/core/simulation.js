@@ -664,6 +664,8 @@ function traceShot(w, p, a, b) {
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
         (0, flight_recorder_1.recordWork)(w, s, 'field', absorbed);
+        if (i === 0)
+            (0, flight_recorder_1.recordWork)(w, s, 'shield', absorbed);
         if (p.salvo)
             (0, flight_recorder_1.volleyHit)(w, p, 'shield', absorbed);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
@@ -717,8 +719,7 @@ function traceShot(w, p, a, b) {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
             w.metrics.meleeHullDamage = (w.metrics.meleeHullDamage || 0) + dealt;
-            if (source && !s.neutral && s.team !== source.team && source.initial.weapon === p.kind)
-                (0, flight_recorder_1.recordWork)(w, source, 'caliber', dealt);
+            (0, flight_recorder_1.recordBattery)(w, source, s, p, dealt);
             if (source?.combat) {
                 source.combat.contactHits = (source.combat.contactHits || 0) + 1;
                 source.combat.contactDamage = (source.combat.contactDamage || 0) + dealt;
@@ -770,8 +771,7 @@ function traceShot(w, p, a, b) {
         }
         if (p.salvo && !s.neutral)
             (0, flight_recorder_1.volleyHit)(w, p, 'hull', s.damageTaken - taken);
-        if (source && !s.neutral && s.team !== source.team && (source.sortie || source.initial.weapon === p.kind))
-            (0, flight_recorder_1.recordWork)(w, source, 'caliber', s.damageTaken - taken);
+        (0, flight_recorder_1.recordBattery)(w, source, s, p, s.damageTaken - taken);
         w.effects.push({ kind: (0, content_1.isInterceptable)(p.kind) || (p.caliber || 1) > 4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: (0, content_1.isGuided)(p.kind) ? .8 : .32, maxLife: (0, content_1.isGuided)(p.kind) ? .8 : .32, size: ((0, content_1.isInterceptable)(p.kind) ? 45 : 12) * Math.sqrt(p.caliber || 1), team: s.team });
     }
     return true;
@@ -829,6 +829,8 @@ function fireWeapons(w, s) {
                         p.life = 0;
                         w.metrics.intercepted++;
                         (0, flight_recorder_1.recordWork)(w, s, 'screen', 1);
+                        if (part.pairedMount === 'flak')
+                            (0, flight_recorder_1.recordWork)(w, s, 'flak', 1);
                     }
                 (0, close_defense_1.heatDefense)(part);
                 part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);
@@ -955,6 +957,10 @@ function fireWeapons(w, s) {
         telemetry.lastVolley = w.time;
         telemetry.blocked = undefined;
         const p = { id: ++w.nextId, kind: part.kind, team: s.team, source: s.id, x: pos.x, y: pos.y, px: pos.x, py: pos.y, vx: Math.cos(angle) * weapon.speed + (part.kind === 'bomb' ? s.vx : 0), vy: Math.sin(angle) * weapon.speed + (part.kind === 'bomb' ? s.vy : 0), damage: weapon.damage, life: weapon.range / Math.max(1, weapon.speed) + 1, target: target.id, penetration: weapon.penetration, splashScale: Math.sqrt(part.weaponScale || 1), caliber: part.weaponScale || 1, guidanceAim: (0, content_1.isGuided)(part.kind) ? (0, math_1.rotate)(surface.x - target.x, surface.y - target.y, -target.bearing) : undefined, guidanceTurn: weapon.turnRate, trail: [] };
+        if (part.pairedMount === 'main')
+            p.bank = 'extra';
+        else if (!(0, hull_mods_1.fittedMount)(s.initial, part))
+            p.bank = 'auxiliary';
         if ((part.weaponScale || 1) > 2)
             w.effects.push({ kind: 'muzzle', x: pos.x, y: pos.y, vx: s.vx, vy: s.vy, life: .3, maxLife: .3, size: Math.max(15, (s.cellSize || 7) * 3), team: s.team, angle });
         if ((0, content_1.weaponDelivery)(part.kind) === 'beam' || (0, content_1.weaponDelivery)(part.kind) === 'contact') {
