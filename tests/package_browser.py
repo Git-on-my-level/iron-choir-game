@@ -6,6 +6,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from threading import Thread
 from zipfile import ZipFile
@@ -94,11 +95,16 @@ def play(browser, report, url, embedded=None):
     kind, mode = ("web", "pilot") if embedded else ("offline", "admiral")
     errors = []
     log = report[kind] = {"mode": mode, "errors": errors}
+    # WebKit can refuse even a local file under Playwright's global offline
+    # emulation. Deny and record all network loads for the disk run in every
+    # engine. Chromium and Firefox additionally get browser offline emulation.
+    emulate_offline = not embedded and report["engine"] != "webkit"
+    log["offlineEmulation"] = emulate_offline
     context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block",
-                                  offline=not embedded)
+                                  offline=emulate_offline)
 
     def restrict(route):
-        if route.request.url in (url, embedded) and route.request.resource_type == "document":
+        if embedded and route.request.url in (url, embedded) and route.request.resource_type == "document":
             route.continue_()
         else:
             errors.append("Unexpected request " + route.request.url[:160])
@@ -108,7 +114,7 @@ def play(browser, report, url, embedded=None):
         errors.append("Unexpected socket " + socket.url[:160])
         socket.close()
 
-    context.route("**/*", restrict)
+    context.route(re.compile("^https?://"), restrict)
     context.route_web_socket("**/*", block_socket)
     page = context.new_page()
     page.set_default_timeout(6000)

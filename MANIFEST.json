@@ -18,8 +18,8 @@
       "mode": "0o644"
     },
     ".github/workflows/package-platforms.yml": {
-      "bytes": 1031,
-      "sha256": "0e67fe46c3e963555f5e97bbf1936036165aa732f5adef107baab886dc684530",
+      "bytes": 1216,
+      "sha256": "34ae1695a85570bf351cbf04f2363817fb81257057195cc69bee46046a87e5a7",
       "mode": "0o644"
     },
     ".github/workflows/voyage.yml": {
@@ -705,6 +705,11 @@
     "docs/STORE_PAGE.md": {
       "bytes": 2504,
       "sha256": "699d2f5ff4b6cf1200003d8f5b6979a719507cf7d12923af143d93834b19a474",
+      "mode": "0o644"
+    },
+    "docs/STORE_UPLOAD.txt": {
+      "bytes": 1827,
+      "sha256": "b48f64014114c0b92742b8f1016c28a48e26c9d6a1e0e4386b3337eba8ef39af",
       "mode": "0o644"
     },
     "docs/TACTICS_V0_9.md": {
@@ -1745,6 +1750,11 @@
     "scripts/store-cover.css": {
       "bytes": 514,
       "sha256": "9e0c97f87b828bc05a22746f383653a8ef33d4521d4146c2ca67080320757081",
+      "mode": "0o644"
+    },
+    "scripts/store-kit.py": {
+      "bytes": 5105,
+      "sha256": "a6ec4c2aff5c5f38030b395faf874f088c3caca4659b4f0a82c6a63295a52187",
       "mode": "0o644"
     },
     "scripts/test-content-exhaustive.cjs": {
@@ -2963,8 +2973,8 @@
       "mode": "0o644"
     },
     "tests/package_browser.py": {
-      "bytes": 8941,
-      "sha256": "2da8ff8abce2fc711533f38415011184c6a55c89a301738cc40353e12b2be30a",
+      "bytes": 9331,
+      "sha256": "f37d80fc6fad7d2d86966158cb7878ec941d88732daa52c437508ac39488e81f",
       "mode": "0o644"
     },
     "tests/packaging.cjs": {
