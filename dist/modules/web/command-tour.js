@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommandTour = void 0;
+const voyage_1 = require("../core/voyage");
 const passage_1 = require("./passage");
 const dom_1 = require("./dom");
 const content_1 = require("../core/content");
@@ -59,8 +60,11 @@ class CommandTour {
             this.persistent = false;
         }
     }
-    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
-    replan() { if (this.active?.passage) {
+    get mission() { return this.active?.voyage ? this.active.voyage.site : this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
+    replan() { if (this.active?.voyage) {
+        this.app.voyage.pause();
+        return;
+    } if (this.active?.passage) {
         this.passage.replan();
         return;
     } if (this.active?.plan)
@@ -73,15 +77,16 @@ class CommandTour {
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
-            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; TRAINING</span><strong>The First Command</strong>
+            <button id="fc-trials">Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        (0, dom_1.$)('fc-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-trials').onclick = () => this.app.trials.open();
         (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
         (0, dom_1.$)('fc-sandbox').onclick = () => this.app.panels.scenarios();
     }
     footer(actions) {
-        return `<footer class="fc-footer"><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
+        return `<footer class="fc-footer"><button class="secondary" id="fc-title">Main menu</button><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
     }
     change(s) {
         const focus = document.activeElement?.id;
@@ -162,6 +167,10 @@ class CommandTour {
     restart() {
         if (!this.active)
             return;
+        if (this.active.voyage) {
+            this.app.voyage.pause();
+            return;
+        }
         if (this.active.passage) {
             this.passage.restart();
             return;
@@ -184,6 +193,8 @@ class CommandTour {
                 a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
             const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
+            if (a.voyage)
+                (0, voyage_1.endTick)(a.voyage);
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;
@@ -203,7 +214,10 @@ class CommandTour {
             return;
         a.world.paused = true;
         a.report = a.review.finish(a.world);
-        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, a.report.headline, a.vault);
+        const headline = a.voyage ? this.app.voyage.settle(a.voyage) : a.report.headline;
+        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, headline, a.vault);
+        if (a.voyage)
+            return;
         if (a.passage) {
             this.passage.finish(a.world);
             return;
@@ -221,6 +235,10 @@ class CommandTour {
         const a = this.active;
         if (!a?.report)
             return;
+        if (a.voyage) {
+            this.app.voyage.results();
+            return;
+        }
         if (a.passage) {
             this.passage.results();
             return;

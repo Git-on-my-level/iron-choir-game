@@ -90,7 +90,7 @@ const routes:Site[][] = [
             hint:'Iris has an open center. Aim for a rim or get inside its shield.'},
         {id:'mirrors',title:'Twin Mirrors',kind:'hunt',risk:2,field:'cut',pilot:['glint','kite'],admiral:['glint','kite','split','foil'],
             story:'Two crescents return your hail in your own voice. They finish the sentence before you do.',
-            hint:'Keep both crescents on one side. Focus fire until the first breaks.'}
+            hint:'The crescents guard opposite sides of the gap. Approach one flank at a time.'}
     ],
     [
         {id:'sleeper',title:'The Glass Diver',kind:'survive',risk:1,field:'teeth',seconds:40,pilot:['split','foil'],admiral:['split','foil','glint','kite'],
@@ -118,9 +118,9 @@ const routes:Site[][] = [
             hint:'Break Bone Bell before the claws reach you. The other bodies can be left behind.'}
     ],
     [
-        {id:'pulse',title:'Second Pulse',kind:'control',risk:2,field:'spiral',seconds:18,pilot:['echo','bell'],admiral:['echo','bell','gnath','foil'],
+        {id:'pulse',title:'Second Pulse',kind:'control',risk:2,field:'spiral',seconds:18,pilot:['bell','echo'],admiral:['bell','echo','gnath','foil'],
             story:'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
-            hint:'Stay in the ring and keep turning toward the attackers. Break the nearest one first.'},
+            hint:'Drive Bone Bell off the post. Keep the ring between you and Echo.'},
         {id:'names',title:'The Names We Carry',kind:'convoy',risk:3,field:'wake',pilot:['gnath','bell'],admiral:['gnath','tooth','echo','bell','kite'],
             story:'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
             hint:'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.'},
@@ -128,7 +128,7 @@ const routes:Site[][] = [
             story:'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
             hint:'Silence Echo first. Aim for its brain before the tissue closes.'}
     ],
-    [{id:'voice',title:'First Voice',kind:'guardian',risk:3,field:'jaw',pilot:['voice','bell'],admiral:['chorus','gnath','tooth','bell'],
+    [{id:'voice',title:'First Voice',kind:'guardian',risk:3,field:'jaw',pilot:['voice','bell'],admiral:['chorus','tooth','bell'],
         story:'The first voice is small and frightened. It has been calling for help with every throat it could find.',
         hint:'Concentrate damage. Split the body or silence the brain before the tissue regrows.'}]
 ];
@@ -144,6 +144,9 @@ function describe(mode:Mode,depth:number,site:Site):Encounter {
     const enemies=site[mode].map(key=>foes[key].name);
     const target=kind==='raid'||kind==='guardian'?enemies[0]:undefined;
     const deadline=kind==='survive'?seconds!:kind==='guardian'?120:100;
+    const hintText=id==='voice'&&mode==='admiral'
+        ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
+        : hint;
     const objective={
         hunt:'Disable all hostile ships.',
         raid:`Disable ${target}. Ignore the escorts.`,
@@ -153,7 +156,7 @@ function describe(mode:Mode,depth:number,site:Site):Encounter {
         control:`Hold the ring uncontested for ${seconds}s.`
     }[kind];
     return {id,title,kind,zone:['Red Wake','Glass Sea','The Throat'][Math.floor(depth/3)],objective,
-        hint,story,risk,enemies,target,deadline};
+        hint:hintText,story,risk,enemies,target,deadline};
 }
 
 export function encounters(mode:Mode,seed:number,depth:number):Encounter[] {
@@ -210,6 +213,15 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     const front=site.kind==='control'?510:site.kind==='guardian'?665:560;
     deploy(players,front,formation,mirror);
     deploy(hostiles,front+Math.round(random(world)*85),site.kind==='raid'?'screen':'spear',-mirror);
+    if (site.id==='voice') {
+        // The last pair emerges from opposite edges of the jaw. The larger
+        // spore bearer exposes its stalk while turning to face the fleet.
+        const lead=hostiles[0];
+        position(lead,mode==='admiral'?455:610,-mirror*330);
+        lead.angle=lead.desiredAngle=mirror*Math.PI/2;
+        position(hostiles[1],625,mirror*330);
+        if(hostiles[2])position(hostiles[2],1040,-mirror*205);
+    }
     if (extra) position(extra,-1120,0);
     if (site.kind==='convoy') {
         // Keep the autopilot's path clear. An escort directly in front forces the
@@ -234,13 +246,31 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     // The opening toll collector keeps its firing order even if disarmed.
     // Later autonomous opponents may switch to a desperate collision course.
     if(site.id==='toll')command(world,hostiles[0],{kind:'engage'});
+    // These defenders have a place to protect. A Hold station lets a
+    // ship track contacts while braking instead of pursuing a retreating
+    // target indefinitely. The living hunters still close under their AI.
+    const guard=(s:Ship,x:number,y:number)=>command(world,s,{kind:'hold',point:{x,y:y*mirror}});
+    if(site.id==='mirrors'){
+        guard(hostiles[0],135,-175);
+        guard(hostiles[1],135,175);
+        if(hostiles[2])guard(hostiles[2],490,-90);
+        if(hostiles[3])guard(hostiles[3],500,175);
+    }
+    if(site.id==='brood'){
+        guard(hostiles[site[mode].indexOf('echo')],235,145);
+        if(hostiles[3])guard(hostiles[3],475,-145);
+    }
+    if(site.id==='iris'||site.id==='shunt')guard(hostiles[0],325,-145);
     const base={title:e.title,progress:[0,0] as [number,number],contested:false,deadline:e.deadline};
     if (site.kind==='control') {
         world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!};
-        // Only the first pair takes stations. The rest choose their own attack runs.
-        for (const side of [players,hostiles]) for(const [i,s] of side.slice(0,2).entries()) {
-            command(world,s,{kind:'move',point:{x:s.team===0?-145:145,y:(i?1:-1)*mirror*118}});
-        }
+        // Preserve each approach lane. A Move would keep the bow pointed at
+        // the waypoint and motors prioritized even after the ship had arrived.
+        // One attacker occupies the beacon while its wing covers from outside.
+        guard(players[0],-160,players.length>1?125:0);
+        if(players[1])guard(players[1],-160,-125);
+        guard(hostiles[0],190,-65);
+        if(hostiles[1])guard(hostiles[1],430,175);
     } else if (extra) {
         const escort=site.kind==='convoy';
         const payload=extra.parts.find(p=>p.kind===(escort?'cargo':'reactor'))!;

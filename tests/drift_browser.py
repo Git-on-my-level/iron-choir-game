@@ -32,7 +32,7 @@ def run(page, errors):
         check(not errors and not faults, f"Browser errors {errors}, runtime faults {faults}")
         page.screenshot(path=OUT / f"{name}.png", animations="disabled")
 
-    page.goto((ROOT / "PLAY.html").as_uri(), wait_until="load")
+    page.goto((ROOT / "PLAY.html").as_uri()+"#training", wait_until="load")
     advance(96)
     js((ROOT / "tests/render-probes.js").read_text())
     click("#fc-sandbox")

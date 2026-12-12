@@ -4,7 +4,7 @@ jobs:
   check:
     # Playwright 1.57 cannot install Chromium dependencies on Ubuntu 26.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 14
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,8 +21,16 @@ jobs:
       - name: Set up browser once (outside gate)
         run: |
           python -m pip install -r requirements-test.txt
-          python -m playwright install --with-deps chromium
+          python -m playwright install chromium
+      - name: Play both voyages offline and exercise archive recovery
+        run: python tests/voyage_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voyage-screens
+          path: test-results/voyage-browser/
       - name: Command Deck trials, helm and Passage checkpoints
+        if: success() || failure()
         run: python tests/command_deck_browser.py
       - name: Exercise tour controls and capture playtest screens
         if: success() || failure()
@@ -45,6 +53,10 @@ jobs:
           npm run verify:rebuild
       - name: Check unassisted encounters through one minute or a declared result
         run: node scripts/soak.cjs --seconds=60 --scenarios=ebbandrend,carrier,breakwater,narrows,counterpoint --name=drift-soak
+      - name: Verify store upload and offline archives
+        run: |
+          node tests/packaging.cjs
+          node scripts/package-game.cjs
       - name: Check that the committed offline build matches source
         run: |
           cmp PLAY.html dist/index.html

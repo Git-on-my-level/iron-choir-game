@@ -30,6 +30,8 @@ class Panels {
         });
     }
     open(name, html) {
+        document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;
         this.app.world.paused = true;
@@ -42,6 +44,12 @@ class Panels {
         this.app.renderUI();
     }
     close(resume = true) {
+        if (resume && this.current === 'voyage') {
+            this.app.voyage.back();
+            return;
+        }
+        document.body.classList.remove('ic-open');
+        (0, dom_1.$)('app').removeAttribute('inert');
         (0, dom_1.$)('modal-backdrop').classList.add('hidden');
         this.app.modalOpen = false;
         this.current = '';
@@ -52,7 +60,8 @@ class Panels {
     }
     scenarios() {
         const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'breakwater' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'breakwater' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.18</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / FREE PLAY</span><h2>Sandbox</h2><button class="secondary" id="sandbox-title">← Main menu</button> <button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        (0, dom_1.$)('sandbox-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-home').onclick = () => this.app.tour.brief();
         document.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario; const seed = Number((0, dom_1.$)('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed, visibility: (0, dom_1.$)('scenario-visibility').value === 'default' ? undefined : (0, dom_1.$)('scenario-visibility').value }, true); });
         (0, dom_1.$)('import-scenario').onclick = () => (0, dom_1.$)('scenario-file').click();

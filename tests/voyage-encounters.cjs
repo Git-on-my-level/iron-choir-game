@@ -2,7 +2,8 @@
 const assert = require('node:assert/strict');
 const {test,done} = require('./harness.cjs')('voyage-encounters');
 const {buildEncounter,encounters,finishEncounter,guardianIntegrity} = require('../dist/modules/core/voyage-encounters');
-const {starters} = require('../dist/modules/core/voyage-fits');
+const {issue,winningIntent} = require('../dist/modules/core/permissions');
+const {starters,fit,upgrades} = require('../dist/modules/core/voyage-fits');
 const {assertWorld} = require('../dist/modules/core/invariants');
 const {blueprint} = require('../dist/modules/core/content');
 const {step,disableSubsystem,combatPower} = require('../dist/modules/core/simulation');
@@ -131,6 +132,50 @@ test('The opening toll and courier route can finish under their own starting ord
         assert.ok(w.metrics.shots>0);
         if(depth===1)assert.equal(w.objective.progress[0],1);
         assertWorld(w);
+    }
+});
+test('Relay stations preserve approach lanes, face contacts and allow steering overrides',()=>{
+    const {world:w}=battle('pulse','admiral');
+    const [flag,escort]=w.ships;
+    const station=s=>winningIntent(w,s,'movement').mission;
+    for(const s of [flag,escort]){
+        assert.equal(station(s).kind,'hold');
+        assert.ok(dist(station(s).point,w.objective.point)<w.objective.radius);
+    }
+    assert.equal(Math.sign(escort.y),Math.sign(station(escort).point.y));
+    const red=w.ships.filter(s=>s.team===1);
+    assert.equal(red[0].name,'Bone Bell');
+    assert.ok(dist(station(red[1]).point,w.objective.point)>w.objective.radius);
+    assert.ok(issue(w,'player',{type:'mission',ships:[flag.id],mission:{kind:'move',point:{x:0,y:0}}}).ok);
+    assert.equal(station(flag).kind,'move');
+    assert.equal(station(escort).kind,'hold');
+});
+
+test('Rook can clear Second Pulse with the recorded rail fitting and two salvos',()=>{
+    // Standalone full-health deployment from the seed-42 safe route. The old
+    // waypoint order exhausted 100 s with all four guns still operational.
+    let fleet=starters.find(s=>s.id==='rook').fleet;
+    for(const id of ['citadel','rail','motes','double','repair','ballast','prow'])
+        fleet=fit('pilot',fleet,upgrades.find(u=>u.id===id));
+    const {world:w,roots}=buildEncounter('pilot',42,7,0,fleet);
+    const e=encounters('pilot',42,7)[0];
+    while(!w.ended&&w.time<40){
+        if(w.tick===0||w.tick===324)assert.ok(issue(w,'player',{type:'ability',ability:'salvo',ships:roots}).ok);
+        step(w);
+        finishEncounter(w,e);
+    }
+    assert.equal(w.winner,0);
+    assert.equal(w.objective.progress[0],w.objective.duration);
+    assertWorld(w);
+});
+
+test('First Voice emerges off the pilot’s axis and retains its larger fleet anatomy',()=>{
+    for(const mode of ['pilot','admiral']){
+        const {world:w}=battle('voice',mode);
+        const voice=w.ships.find(s=>s.id==='r1');
+        assert.equal(voice.hull,mode==='pilot'?'gnath':'vesper');
+        assert.ok(Math.abs(voice.y-w.ships[0].y)>voice.radius);
+        assert.ok(voice.cap.brains&&voice.cap.armed);
     }
 });
 done();

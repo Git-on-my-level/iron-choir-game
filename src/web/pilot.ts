@@ -193,6 +193,7 @@ export class Pilot {
         const result=blocked?undefined:issue(w,'player',{type:'ability',ships:[s.id],ability:skill.id});
         const output=$('helm-feedback');
         const ok=result?.ok;
+        if(ok)this.app.score.cue(skill.id==='boost'?'burst':skill.id);
         output.textContent=blocked||(!ok?result?.message:
             skill.id==='boost'?'Drive burst · forward thrust':
             skill.id==='salvo'?'Heavy salvo · rounds away':'Scramble · launching when clear')||'Unavailable';

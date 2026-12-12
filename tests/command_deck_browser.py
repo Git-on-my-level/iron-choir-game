@@ -26,7 +26,7 @@ def run(page, errors):
         page.keyboard.press(key)
         advance(48)
 
-    page.goto((ROOT / "PLAY.html").as_uri())
+    page.goto((ROOT / "PLAY.html").as_uri()+"#training")
     advance(96)
     old = js("""() => ['iron-choir.first-command.v1','iron-choir.blackwake.v1'].map(k=>localStorage.getItem(k))""")
     click("#fc-trials")

@@ -8903,7 +8903,7 @@ const routes = [
             hint: 'Iris has an open center. Aim for a rim or get inside its shield.' },
         { id: 'mirrors', title: 'Twin Mirrors', kind: 'hunt', risk: 2, field: 'cut', pilot: ['glint', 'kite'], admiral: ['glint', 'kite', 'split', 'foil'],
             story: 'Two crescents return your hail in your own voice. They finish the sentence before you do.',
-            hint: 'Keep both crescents on one side. Focus fire until the first breaks.' }
+            hint: 'The crescents guard opposite sides of the gap. Approach one flank at a time.' }
     ],
     [
         { id: 'sleeper', title: 'The Glass Diver', kind: 'survive', risk: 1, field: 'teeth', seconds: 40, pilot: ['split', 'foil'], admiral: ['split', 'foil', 'glint', 'kite'],
@@ -8931,9 +8931,9 @@ const routes = [
             hint: 'Break Bone Bell before the claws reach you. The other bodies can be left behind.' }
     ],
     [
-        { id: 'pulse', title: 'Second Pulse', kind: 'control', risk: 2, field: 'spiral', seconds: 18, pilot: ['echo', 'bell'], admiral: ['echo', 'bell', 'gnath', 'foil'],
+        { id: 'pulse', title: 'Second Pulse', kind: 'control', risk: 2, field: 'spiral', seconds: 18, pilot: ['bell', 'echo'], admiral: ['bell', 'echo', 'gnath', 'foil'],
             story: 'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
-            hint: 'Stay in the ring and keep turning toward the attackers. Break the nearest one first.' },
+            hint: 'Drive Bone Bell off the post. Keep the ring between you and Echo.' },
         { id: 'names', title: 'The Names We Carry', kind: 'convoy', risk: 3, field: 'wake', pilot: ['gnath', 'bell'], admiral: ['gnath', 'tooth', 'echo', 'bell', 'kite'],
             story: 'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
             hint: 'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.' },
@@ -8941,7 +8941,7 @@ const routes = [
             story: 'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
             hint: 'Silence Echo first. Aim for its brain before the tissue closes.' }
     ],
-    [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'gnath', 'tooth', 'bell'],
+    [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
             story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
             hint: 'Concentrate damage. Split the body or silence the brain before the tissue regrows.' }]
 ];
@@ -8956,6 +8956,9 @@ function describe(mode, depth, site) {
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
     const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : 100;
+    const hintText = id === 'voice' && mode === 'admiral'
+        ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
+        : hint;
     const objective = {
         hunt: 'Disable all hostile ships.',
         raid: `Disable ${target}. Ignore the escorts.`,
@@ -8965,7 +8968,7 @@ function describe(mode, depth, site) {
         control: `Hold the ring uncontested for ${seconds}s.`
     }[kind];
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
-        hint, story, risk, enemies, target, deadline };
+        hint: hintText, story, risk, enemies, target, deadline };
 }
 function encounters(mode, seed, depth) {
     return choices(seed, depth).map(s => describe(mode, depth, s));
@@ -9023,6 +9026,16 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
     const front = site.kind === 'control' ? 510 : site.kind === 'guardian' ? 665 : 560;
     deploy(players, front, formation, mirror);
     deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), site.kind === 'raid' ? 'screen' : 'spear', -mirror);
+    if (site.id === 'voice') {
+        // The last pair emerges from opposite edges of the jaw. The larger
+        // spore bearer exposes its stalk while turning to face the fleet.
+        const lead = hostiles[0];
+        position(lead, mode === 'admiral' ? 455 : 610, -mirror * 330);
+        lead.angle = lead.desiredAngle = mirror * Math.PI / 2;
+        position(hostiles[1], 625, mirror * 330);
+        if (hostiles[2])
+            position(hostiles[2], 1040, -mirror * 205);
+    }
     if (extra)
         position(extra, -1120, 0);
     if (site.kind === 'convoy') {
@@ -9051,14 +9064,37 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
     // Later autonomous opponents may switch to a desperate collision course.
     if (site.id === 'toll')
         command(world, hostiles[0], { kind: 'engage' });
+    // These defenders have a place to protect. A Hold station lets a
+    // ship track contacts while braking instead of pursuing a retreating
+    // target indefinitely. The living hunters still close under their AI.
+    const guard = (s, x, y) => command(world, s, { kind: 'hold', point: { x, y: y * mirror } });
+    if (site.id === 'mirrors') {
+        guard(hostiles[0], 135, -175);
+        guard(hostiles[1], 135, 175);
+        if (hostiles[2])
+            guard(hostiles[2], 490, -90);
+        if (hostiles[3])
+            guard(hostiles[3], 500, 175);
+    }
+    if (site.id === 'brood') {
+        guard(hostiles[site[mode].indexOf('echo')], 235, 145);
+        if (hostiles[3])
+            guard(hostiles[3], 475, -145);
+    }
+    if (site.id === 'iris' || site.id === 'shunt')
+        guard(hostiles[0], 325, -145);
     const base = { title: e.title, progress: [0, 0], contested: false, deadline: e.deadline };
     if (site.kind === 'control') {
         world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds };
-        // Only the first pair takes stations. The rest choose their own attack runs.
-        for (const side of [players, hostiles])
-            for (const [i, s] of side.slice(0, 2).entries()) {
-                command(world, s, { kind: 'move', point: { x: s.team === 0 ? -145 : 145, y: (i ? 1 : -1) * mirror * 118 } });
-            }
+        // Preserve each approach lane. A Move would keep the bow pointed at
+        // the waypoint and motors prioritized even after the ship had arrived.
+        // One attacker occupies the beacon while its wing covers from outside.
+        guard(players[0], -160, players.length > 1 ? 125 : 0);
+        if (players[1])
+            guard(players[1], -160, -125);
+        guard(hostiles[0], 190, -65);
+        if (hostiles[1])
+            guard(hostiles[1], 430, 175);
     }
     else if (extra) {
         const escort = site.kind === 'convoy';
@@ -10176,6 +10212,7 @@ exports.CommandDeck = CommandDeck;
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommandTour = void 0;
+const voyage_1 = require("../core/voyage");
 const passage_1 = require("./passage");
 const dom_1 = require("./dom");
 const content_1 = require("../core/content");
@@ -10234,8 +10271,11 @@ class CommandTour {
             this.persistent = false;
         }
     }
-    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
-    replan() { if (this.active?.passage) {
+    get mission() { return this.active?.voyage ? this.active.voyage.site : this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
+    replan() { if (this.active?.voyage) {
+        this.app.voyage.pause();
+        return;
+    } if (this.active?.passage) {
         this.passage.replan();
         return;
     } if (this.active?.plan)
@@ -10248,15 +10288,16 @@ class CommandTour {
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
-            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; TRAINING</span><strong>The First Command</strong>
+            <button id="fc-trials">Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        (0, dom_1.$)('fc-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-trials').onclick = () => this.app.trials.open();
         (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
         (0, dom_1.$)('fc-sandbox').onclick = () => this.app.panels.scenarios();
     }
     footer(actions) {
-        return `<footer class="fc-footer"><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
+        return `<footer class="fc-footer"><button class="secondary" id="fc-title">Main menu</button><button class="secondary" id="fc-sandbox">Sandbox</button>${actions}</footer>`;
     }
     change(s) {
         const focus = document.activeElement?.id;
@@ -10337,6 +10378,10 @@ class CommandTour {
     restart() {
         if (!this.active)
             return;
+        if (this.active.voyage) {
+            this.app.voyage.pause();
+            return;
+        }
         if (this.active.passage) {
             this.passage.restart();
             return;
@@ -10359,6 +10404,8 @@ class CommandTour {
                 a.vault = (0, aftermath_1.vaultPosition)(a.world) ?? a.vault;
             const before = a.world.objective?.kind;
             (0, simulation_1.step)(a.world);
+            if (a.voyage)
+                (0, voyage_1.endTick)(a.voyage);
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;
@@ -10378,7 +10425,10 @@ class CommandTour {
             return;
         a.world.paused = true;
         a.report = a.review.finish(a.world);
-        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, a.report.headline, a.vault);
+        const headline = a.voyage ? this.app.voyage.settle(a.voyage) : a.report.headline;
+        a.aftermath = new aftermath_1.Aftermath(this.app, a.world, headline, a.vault);
+        if (a.voyage)
+            return;
         if (a.passage) {
             this.passage.finish(a.world);
             return;
@@ -10396,6 +10446,10 @@ class CommandTour {
         const a = this.active;
         if (!a?.report)
             return;
+        if (a.voyage) {
+            this.app.voyage.results();
+            return;
+        }
         if (a.passage) {
             this.passage.results();
             return;
@@ -10929,6 +10983,8 @@ function renderComparison(ship, rival, pinned, selected) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const voyage_1 = require("./voyage");
+const score_1 = require("./score");
 const command_deck_1 = require("./command-deck");
 const trials_1 = require("./trials");
 const pilot_1 = require("./pilot");
@@ -10977,7 +11033,7 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
+        this.score = new score_1.Score();
         this.modalOpen = false;
         this.lastWon = false;
         this.world = (0, simulation_1.createWorld)({ mode: 'skirmish', seed: 42 });
@@ -11001,7 +11057,6 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
         this.modalOpen = false;
         this.lastWon = false;
         this.runtimeErrors = [];
@@ -11010,6 +11065,7 @@ class GameApp {
         this.deck = new command_deck_1.CommandDeck(this);
         this.trials = new trials_1.Trials(this);
         this.tour = new command_tour_1.CommandTour(this);
+        this.voyage = new voyage_1.Voyage(this);
         this.bridge = new bridge_1.Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -11020,8 +11076,10 @@ class GameApp {
         }
         else if (params.has('trials') || location.hash === '#trials')
             this.trials.open();
-        else
+        else if (location.hash === '#training')
             this.tour.brief();
+        else
+            this.voyage.home();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -11031,7 +11089,18 @@ class GameApp {
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
         window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => { const receipt = (0, permissions_2.issue)(this.world, actor, order); if (this.world.paused && receipt.ok)
-                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => {
+                if (this.tour.active?.voyage && this.view.hero && Number.isSafeInteger(n) && n > 0) {
+                    for (let i = 0; i < n && !this.world.ended; i++) {
+                        this.pilot.tick();
+                        this.tour.step(1);
+                    }
+                }
+                else
+                    this.tour.step(n);
+                this.trials.sample();
+                this.renderUI(true);
+            }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
@@ -11053,6 +11122,10 @@ class GameApp {
         this.loadWorld(w, play);
     }
     loadWorld(w, play) {
+        this.voyage.hud.end();
+        this.renderer.voyageScene(undefined);
+        this.score.scene('battle');
+        this.lastSoundShots = 0;
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
@@ -11110,6 +11183,8 @@ class GameApp {
         if (!result.ok)
             (0, dom_1.toast)(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
         else {
+            if (actor === 'player' && order.type === 'mission')
+                this.score.cue('order');
             if (actor === 'player')
                 this.observed.add(order.type === 'mission' ? order.mission.kind : order.type);
             if (refresh)
@@ -11235,6 +11310,8 @@ class GameApp {
         return;
     } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
     hero(style) {
+        if (this.view.hero && this.tour.active?.voyage?.mode === 'pilot' && !style)
+            return;
         if (this.view.hero) {
             if (style)
                 this.pilot.switchStyle(style);
@@ -11280,6 +11357,7 @@ class GameApp {
         (0, dom_1.$)('clean-hud').onclick = clean;
         (0, dom_1.$)('strip-inspect').onclick = () => { body.classList.remove('hide-inspector', 'clean-view'); };
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
+        (0, dom_1.$)('btn-home').onclick = () => this.voyage.home();
         (0, dom_1.$)('btn-trials').onclick = () => this.trials.open();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
         (0, dom_1.$)('see-debrief').onclick = () => this.tour.results();
@@ -11311,21 +11389,13 @@ class GameApp {
         (0, dom_1.$)('zoom-out').onclick = () => this.renderer.zoomAt(1 / 1.4);
         (0, dom_1.$)('toggle-internals').onclick = () => { this.view.internals = !this.view.internals; this.renderUI(); };
         (0, dom_1.$)('toggle-sensors').onclick = () => { this.view.sensorWash = !this.view.sensorWash; this.renderUI(); };
-        (0, dom_1.$)('toggle-motion').onclick = () => { this.view.reducedMotion = !this.view.reducedMotion; this.renderUI(); };
+        (0, dom_1.$)('toggle-motion').onclick = () => { this.voyage.changeMotion(); this.renderUI(); };
         (0, dom_1.$)('break-away').onclick = () => this.breakAway();
         (0, dom_1.$)('toggle-traces').onclick = () => { this.view.traces = !this.view.traces; this.renderUI(); };
         (0, dom_1.$)('toggle-fog').onclick = () => this.setVision(this.world.visibility === 'open' ? 'sensors' : 'open');
         (0, dom_1.$)('visibility-mode').onchange = () => this.setVision((0, dom_1.$)('visibility-mode').value);
         (0, dom_1.$)('frame-map').onclick = () => this.frameMap();
-        (0, dom_1.$)('toggle-sound').onclick = () => {
-            this.sound = !this.sound;
-            if (this.sound && !this.audio) {
-                this.audio = new AudioContext();
-            }
-            if (this.sound)
-                void this.audio?.resume();
-            (0, dom_1.$)('toggle-sound').textContent = `Sound: ${this.sound ? 'on' : 'off'}`;
-        };
+        (0, dom_1.$)('toggle-sound').onclick = () => this.voyage.changeSound();
         document.querySelectorAll('.speed').forEach(b => b.onclick = () => { this.world.speed = Number(b.dataset.speed); this.renderUI(); });
         document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => {
             const k = b.dataset.order;
@@ -11365,6 +11435,10 @@ class GameApp {
             }
         });
         window.addEventListener('keydown', e => {
+            if (this.panels.current === 'voyage') {
+                this.voyage.key(e);
+                return;
+            }
             if (e.target?.matches('input,textarea,select'))
                 return;
             if (this.modalOpen) {
@@ -11387,6 +11461,30 @@ class GameApp {
                 }
                 if (e.key.toLowerCase() === 't') {
                     this.pilot.target();
+                    return;
+                }
+            }
+            const voyage = this.tour.active?.voyage;
+            if (voyage) {
+                if (e.key === 'Escape' || e.key.toLowerCase() === 'b') {
+                    e.preventDefault();
+                    if (this.deck.hide())
+                        return;
+                    if (this.view.pending) {
+                        this.view.pending = undefined;
+                        this.renderUI();
+                        return;
+                    }
+                    this.voyage.pause();
+                    return;
+                }
+                if (e.code === 'Tab')
+                    return;
+                if (voyage.mode === 'pilot' && ['h', 'p', 'r', 'm', 'f', 'v'].includes(e.key.toLowerCase()))
+                    return;
+                if (!this.view.hero && e.key === '1') {
+                    e.preventDefault();
+                    (0, dom_1.$)('voyage-all').click();
                     return;
                 }
             }
@@ -11443,7 +11541,13 @@ class GameApp {
             }
         });
         window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-        window.addEventListener('blur', () => this.keys.clear());
+        window.addEventListener('blur', () => {
+            this.keys.clear();
+            if (this.tour.active?.voyage && !this.world.ended) {
+                this.world.paused = true;
+                this.renderUI();
+            }
+        });
         const canvas = this.renderer.canvas;
         const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
         let start = null;
@@ -11487,7 +11591,7 @@ class GameApp {
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
-                else
+                else if (!this.view.hero)
                     this.view.drag = { a: { x: start.x, y: start.y }, b: p };
             }
             else
@@ -11893,6 +11997,9 @@ class GameApp {
     advanceFrame(t) {
         const dt = Math.min(.1, (t - (this.last || t)) / 1000);
         this.last = t;
+        this.score.frame(t);
+        if (this.panels.current === 'voyage')
+            return;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
         if (!this.view.hero && !this.modalOpen) {
             const pan = 650 * dt / this.view.zoom;
@@ -11946,15 +12053,15 @@ class GameApp {
             if (this.tutorialActive)
                 this.renderTutorial();
         }
-        if (this.sound && this.audio && this.world.metrics.shots > this.lastSoundShots && t % 1000 < 650) {
-            this.beep();
+        if (this.score.enabled && this.world.visibility === 'open' && this.world.metrics.shots > this.lastSoundShots) {
+            this.score.cue('fire');
         }
         this.lastSoundShots = this.world.metrics.shots;
-        if (this.sound && this.audio) {
+        if (this.score.enabled) {
             const e = this.world.effects.find(e => e.kind === 'impact' && this.world.time - e.maxLife + e.life > this.lastImpactAudio && e.life > e.maxLife - .12 && (e.ships || []).some(id => this.world.ships.some(s => s.id === id && s.team === 0)));
             if (e) {
                 this.lastImpactAudio = this.world.time;
-                this.impactSound(e.strength || .3);
+                this.score.cue((e.strength || 0) > .65 ? 'fracture' : 'hit');
             }
         }
         if (this.world.ended && !this.tour.active && !this.lastWon) {
@@ -11962,55 +12069,11 @@ class GameApp {
             this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
         }
     }
-    impactSound(strength) {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, now = ctx.currentTime;
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(95, now);
-        o.frequency.exponentialRampToValueAtTime(26, now + .48);
-        g.gain.setValueAtTime(.06 + strength * .09, now);
-        g.gain.exponentialRampToValueAtTime(.001, now + .65);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(now + .7);
-        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .22), ctx.sampleRate), data = buffer.getChannelData(0);
-        let seed = 37;
-        for (let i = 0; i < data.length; i++) {
-            seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-            data[i] = (seed / 2147483648) * (1 - i / data.length);
-        }
-        const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        noise.buffer = buffer;
-        filter.type = 'lowpass';
-        filter.frequency.value = 950;
-        gain.gain.value = .04 + strength * .05;
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start();
-    }
-    beep() {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(130 + this.world.metrics.shots % 9 * 16, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + .09);
-        g.gain.setValueAtTime(.018, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .1);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(ctx.currentTime + .11);
-    }
     renderUI(force = false) {
         this.tour.finishIfNeeded();
         const w = this.world, mission = this.tour.mission;
         const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
-            number: this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+            number: this.tour.active?.voyage ? 'VOYAGE' : this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
@@ -12047,6 +12110,7 @@ class GameApp {
         (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
+        this.voyage.hud.render();
         this.deck.render();
         this.trials.render();
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
@@ -12794,6 +12858,8 @@ class Panels {
         });
     }
     open(name, html) {
+        document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;
         this.app.world.paused = true;
@@ -12806,6 +12872,12 @@ class Panels {
         this.app.renderUI();
     }
     close(resume = true) {
+        if (resume && this.current === 'voyage') {
+            this.app.voyage.back();
+            return;
+        }
+        document.body.classList.remove('ic-open');
+        (0, dom_1.$)('app').removeAttribute('inert');
         (0, dom_1.$)('modal-backdrop').classList.add('hidden');
         this.app.modalOpen = false;
         this.current = '';
@@ -12816,7 +12888,8 @@ class Panels {
     }
     scenarios() {
         const card = (key) => { const s = scenarios_1.SCENARIOS[key]; return `<button class="scenario-card ${key === 'breakwater' ? 'featured' : ''}" data-scenario="${key}"><span class="number">${s.number} / ${key === 'breakwater' ? 'NEW / RECOMMENDED' : scenarios_1.MAIN_SCENARIOS.includes(key) ? 'OPERATION' : 'LABORATORY'}</span><span class="card-art">${['shapes', 'halo', 'alienfleet', 'carrier'].includes(key) ? '◇' : key === 'nebula' ? '◌' : '◈'}</span><h3>${s.title}</h3><p>${s.detail}</p><footer>${s.count} →</footer></button>`; };
-        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / 0.18</span><h2>Sandbox</h2><button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        this.open('scenarios', `<div class="modal-body"><span class="eyebrow">IRON CHOIR / FREE PLAY</span><h2>Sandbox</h2><button class="secondary" id="sandbox-title">← Main menu</button> <button id="fc-home" class="secondary">← The First Command</button> <span class="intro">Right-click an asteroid to fire. Beyond the belt, violet gas eats away at the hull. Your tour progress stays saved.</span><div class="scenario-grid">${scenarios_1.MAIN_SCENARIOS.map(card).join('')}</div><details class="scenario-labs"><summary>Laboratories & earlier operations · ${Object.keys(scenarios_1.SCENARIOS).length - scenarios_1.MAIN_SCENARIOS.length - 1} focused fixtures</summary><p class="note">Retained for replay and comparison. The curated operations above combine the main lessons; these isolate damage, power, ramming and performance limits.</p><div class="scenario-grid">${Object.keys(scenarios_1.SCENARIOS).filter(k => k !== 'custom' && !scenarios_1.MAIN_SCENARIOS.includes(k)).map(card).join('')}</div></details><div class="modal-bottom"><div>No account or model key required.<br><span style="color:var(--gold)">Desktop or a landscape tablet recommended. Carried craft consume finite stock.</span></div><div style="display:flex;align-items:center;gap:8px"><select id="scenario-visibility" aria-label="Scenario visibility"><option value="default">Scenario visibility</option><option value="sensors">Ship sensors only</option><option value="civic">Civic vision</option><option value="open">Full visibility / both sides</option></select><span>Seed</span><input id="scenario-seed" type="number" min="0" max="4294967295" value="${this.app.world.seed}" style="width:88px"><button class="secondary" id="import-scenario">Import</button></div></div><input id="scenario-file" type="file" accept=".json" hidden></div>`);
+        (0, dom_1.$)('sandbox-title').onclick = () => this.app.voyage.home();
         (0, dom_1.$)('fc-home').onclick = () => this.app.tour.brief();
         document.querySelectorAll('[data-scenario]').forEach(b => b.onclick = () => { const mode = b.dataset.scenario; const seed = Number((0, dom_1.$)('scenario-seed').value) >>> 0; this.close(false); this.app.loadScenario({ mode, seed, visibility: (0, dom_1.$)('scenario-visibility').value === 'default' ? undefined : (0, dom_1.$)('scenario-visibility').value }, true); });
         (0, dom_1.$)('import-scenario').onclick = () => (0, dom_1.$)('scenario-file').click();
@@ -13521,6 +13594,8 @@ class Pilot {
         const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id });
         const output = (0, dom_1.$)('helm-feedback');
         const ok = result?.ok;
+        if (ok)
+            this.app.score.cue(skill.id === 'boost' ? 'burst' : skill.id);
         output.textContent = blocked || (!ok ? result?.message :
             skill.id === 'boost' ? 'Drive burst · forward thrust' :
                 skill.id === 'salvo' ? 'Heavy salvo · rounds away' : 'Scramble · launching when clear') || 'Unavailable';
@@ -15633,6 +15708,78 @@ class Trials {
 exports.Trials = Trials;
 
 },
+"web/voyage-art":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.icon = exports.wordmark = void 0;
+exports.chart = chart;
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_1 = require("../core/voyage");
+const dom_1 = require("./dom");
+// Cut from a single grid so the mark can also be printed at store-thumbnail size.
+const letter = {
+    I: 'M0 0H26V78H0Z',
+    R: 'M0 78V0H49L62 13V42L50 53L65 78H42L29 55H21V78ZM21 17V38H39L42 35V20L39 17Z',
+    O: 'M0 13L13 0H51L64 13V65L51 78H13L0 65ZM21 20V58L24 61H40L43 58V20L40 17H24Z',
+    N: 'M0 0H20L45 41V0H65V78H45L20 37V78H0Z',
+    C: 'M0 13L13 0H51L64 13V30H43V20L40 17H24L21 20V58L24 61H40L43 58V48H64V65L51 78H13L0 65Z',
+    H: 'M0 0H21V30H43V0H64V78H43V48H21V78H0Z'
+};
+const glyph = (l, x) => `<path transform="translate(${x})" d="${letter[l]}"/>`;
+exports.wordmark = `<svg class="ic-word" role="img" aria-label="Iron Choir" viewBox="0 0 329 168" fill="currentColor" fill-rule="evenodd">
+  <g transform="scale(1.2654 1)">${glyph('I', 0) + glyph('R', 39) + glyph('O', 114) + glyph('N', 195)}</g>
+  <g transform="translate(0 90)">${glyph('C', 0) + glyph('H', 75) + glyph('O', 151) + glyph('I', 227) + glyph('R', 264)}</g>
+</svg>`;
+const paths = {
+    mark: 'M14 1V24M9 5V18L14 24L19 18V5M4 8V18L14 27L24 18V8M2 13H6M22 13H26M11 10H17',
+    arrow: 'M3 14H24M16 6L24 14L16 22', back: 'M25 14H4M12 6L4 14L12 22',
+    play: 'M6 3L24 14L6 25Z', lock: 'M6 12H22V24H6ZM9 12V8A5 5 0 0 1 19 8V12M14 17V20',
+    archive: 'M3 5H25V10H3ZM5 10V24H23V10M10 15H18', sandbox: 'M14 2L25 8V20L14 26L3 20V8ZM3 8L14 14L25 8M14 14V26M9 5L20 11',
+    help: 'M25 14A11 11 0 1 1 3 14A11 11 0 1 1 25 14ZM10 10A4 4 0 1 1 16 13Q14 14 14 16M14 19V20',
+    settings: 'M3 7H9M13 7H25M3 14H17M21 14H25M3 21H7M11 21H25M9 5H13V9H9ZM17 12H21V16H17ZM7 19H11V23H7Z',
+    sound: 'M3 11H8L14 5V23L8 17H3ZM18 10Q22 14 18 18M21 6Q29 14 21 22',
+    mute: 'M3 11H8L14 5V23L8 17H3ZM19 11L25 17M19 17L25 11',
+    screen: 'M3 10V4H10M18 4H25V10M25 18V24H18M10 24H3V18',
+    pilot: 'M14 2L25 24L14 19L3 24ZM14 19V11', admiral: 'M14 2L20 14L14 11L8 14ZM7 14L12 25L7 22L2 25ZM21 14L26 25L21 22L16 25Z',
+    scrap: 'M5 8L11 3H23V15L17 21H5ZM9 11H16V17M16 11L23 3M1 14V25H14',
+    check: 'M4 14L11 21L24 7', drive: 'M4 23L14 13L24 23M4 14L14 4L24 14',
+    armor: 'M14 2L24 6V14L21 20L14 26L7 20L4 14V6ZM14 8V20', battery: 'M4 20L17 7L21 11L8 24ZM14 4L24 14M20 8L25 3M4 12L10 6M16 24L22 18',
+    wing: 'M14 4V24M3 7L14 12L25 7M5 13L14 17L23 13M7 19L14 23L21 19', tech: 'M14 3L24 9V19L14 25L4 19V9ZM14 9L19 14L14 19L9 14Z',
+    hunt: 'M3 3L25 25M3 25L25 3M4 10V4H10M18 4H24V10', control: 'M14 2V9M14 19V26M2 14H9M19 14H26M23 14A9 9 0 1 1 5 14A9 9 0 1 1 23 14Z',
+    survive: 'M6 3H22M6 25H22M8 3V9L19 19V25M20 3V9L9 19V25', convoy: 'M3 5L12 14L3 23M13 5L22 14L13 23', raid: 'M14 2L25 14L14 26L3 14ZM14 9V16M14 19V20',
+    guardian: 'M3 6L8 14L14 4L20 14L25 6L22 21H6ZM8 25H20',
+    signal: 'M3 14H6L8 7L12 22L16 3L19 20L22 10L24 14H26', refresh: 'M4 11A10 10 0 0 1 22 8L24 11M24 3V11H16M24 17A10 10 0 0 1 6 20L4 17M4 25V17H12'
+};
+const icon = (name) => `<svg class="ic-icon" viewBox="0 0 28 28" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[name === 'crew' ? 'admiral' : name] || paths.mark}"/></svg>`;
+exports.icon = icon;
+function chart(r, selected) {
+    const first = r.depth - r.depth % 3;
+    const nodes = [0, 1, 2].map(i => (0, voyage_encounters_1.encounters)(r.mode, r.seed, first + i));
+    const x = [24, 53, 84], y = [29, 71];
+    let lines = '', marks = '';
+    for (const [i, row] of nodes.entries()) {
+        const depth = first + i;
+        for (const [fork, site] of row.entries()) {
+            const cy = i === 2 ? 50 : y[fork];
+            const visited = r.path[depth] === fork, now = r.depth === depth, active = now && selected === fork;
+            for (const k of i ? [0, 1] : [0]) {
+                const prev = i ? x[i - 1] : 2, py = i ? y[k] : 50;
+                const taken = (!i || r.path[depth - 1] === k) && (visited || active);
+                lines += `<path d="M${prev} ${py}L${x[i]} ${cy}" class="${taken ? 'ic-taken' : ''}" vector-effect="non-scaling-stroke"/>`;
+            }
+            const name = site.kind === 'guardian' ? site.title : voyage_1.kindName[site.kind];
+            const tag = now ? 'button' : 'div';
+            marks += `<${tag} class="ic-node ${visited ? 'visited' : now ? 'now' : first + i < r.depth ? 'missed' : ''} ${i === 2 ? 'gate' : ''}"
+                ${now ? `data-fork="${fork}" aria-pressed="${active}"` : ''} title="${(0, dom_1.esc)(site.title + ' · ' + site.objective)}"
+                style="left:${x[i]}%;top:${cy}%"><i>${(0, exports.icon)(visited ? 'check' : site.kind)}</i><span>${(0, dom_1.esc)(name)}</span></${tag}>`;
+        }
+    }
+    return `<div class="ic-chart" aria-label="Sector chart">
+       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+       <b class="ic-origin"></b>${marks}</div>`;
+}
+
+},
 "web/voyage-diagrams":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -16100,6 +16247,256 @@ class VoyageHud {
 exports.VoyageHud = VoyageHud;
 
 },
+"web/voyage-pages":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.infoStyle = exports.artAt = exports.act = exports.arrow = void 0;
+exports.cover = cover;
+exports.top = top;
+exports.modes = modes;
+exports.hangar = hangar;
+exports.resources = resources;
+exports.route = route;
+exports.draft = draft;
+exports.mystery = mystery;
+exports.scene = scene;
+exports.endPage = endPage;
+exports.archive = archive;
+const content_1 = require("../core/content");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_fits_1 = require("../core/voyage-fits");
+const voyage_1 = require("../core/voyage");
+const voyage_diagrams_1 = require("./voyage-diagrams");
+const voyage_art_1 = require("./voyage-art");
+const dom_1 = require("./dom");
+exports.arrow = (0, voyage_art_1.icon)('arrow');
+const note = (s) => `<div class="ic-label">${s}</div>`;
+const pad = (n) => String(n).padStart(2, '0');
+const act = (key, label, style = '', extra = '') => `<button type="button" data-action="${key}" class="ic-btn ${style}" ${extra}>${label}</button>`;
+exports.act = act;
+const go = (key, label, extra = '') => (0, exports.act)(key, label + exports.arrow, 'ic-main', extra);
+const muted = (label) => `<small>${label}</small>`;
+const active = (yes) => `aria-pressed="${yes}"`;
+const links = (names) => names.map(dom_1.esc).join(' &middot; ');
+const artAt = (depth) => ['wake', 'glass', 'throat'][Math.min(2, Math.floor(depth / 3))];
+exports.artAt = artAt;
+const infoStyle = (id) => id === 'pilot' ? 'Burn hard. Drift free.' : 'Plan the ambush. Bring them home.';
+exports.infoStyle = infoStyle;
+const actions = (sound) => `<div class="ic-utilities">
+    ${(0, exports.act)('sound', (0, voyage_art_1.icon)(sound ? 'sound' : 'mute') + `<span>Sound ${sound ? 'on' : 'off'}</span>`, 'ic-plain', `aria-label="Sound" ${active(sound)}`)}
+    ${(0, exports.act)('settings', (0, voyage_art_1.icon)('settings') + '<span>Settings</span>', 'ic-plain', 'aria-label="Settings"')}
+    ${document.fullscreenEnabled ? (0, exports.act)('full', (0, voyage_art_1.icon)('screen'), 'ic-plain', 'title="Toggle fullscreen" aria-label="Toggle fullscreen"') : ''}</div>`;
+function cover(p, sound) {
+    const runs = [p.last, p.last === 'pilot' ? 'admiral' : 'pilot'].map(m => m && (0, voyage_1.readRun)(p, m)).filter((r) => !!r && !(0, voyage_1.finished)(r));
+    const run = runs[0];
+    return `<div class="ic-cover">
+        <div class="ic-cover-copy">
+         <h1>${voyage_art_1.wordmark}</h1>
+         <p>Your distress call arrived nine years<br>before you sent it.</p>
+         <div class="ic-title-menu">
+           ${run ? go('continue:' + run.mode, `<span>Continue voyage<small>${(0, voyage_1.title)(run.mode)} &nbsp;·&nbsp; ${(0, dom_1.esc)(run.starter.name)} &nbsp;·&nbsp; ${run.depth} / 9 clear</small></span>`) : go('modes', 'New voyage')}
+           ${run ? (0, exports.act)('modes', (0, voyage_art_1.icon)('pilot') + 'Voyages', 'ic-link') : ''}
+           ${(0, exports.act)('archive', (0, voyage_art_1.icon)('archive') + 'Archive' + muted(`${p.patterns.length} / ${Object.keys(voyage_1.patterns).length}`), 'ic-link')}
+           ${(0, exports.act)('sandbox', (0, voyage_art_1.icon)('sandbox') + 'Sandbox', 'ic-link')}
+           ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'How to play', 'ic-link')}
+         </div>
+        </div>
+        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${(0, exports.act)('credits', 'Credits', 'ic-plain')}<span>V1.0.0</span></div></div>
+        </div>`;
+}
+function top(label, back, sound) {
+    return `<div class="ic-top"><div class="ic-breadcrumb">${(0, exports.act)('home', (0, voyage_art_1.icon)('mark') + 'IRON CHOIR', 'ic-stamp', 'aria-label="Main menu"')}
+     <i></i>${back ? (0, exports.act)('back', (0, voyage_art_1.icon)('back') + back, 'ic-plain') : ''}</div>
+     <div class="ic-page-label">${label}</div>${actions(sound)}</div>`;
+}
+function modes(p) {
+    return `<div class="ic-wrap ic-mode-wrap"><div class="ic-heading"><h2>Choose your command</h2>
+      <p>Nine jumps. One life. A separate voyage for each seat.</p></div>
+      <div class="ic-modes">${['pilot', 'admiral'].map((m, i) => {
+        const r = (0, voyage_1.readRun)(p, m), live = r && !(0, voyage_1.finished)(r);
+        return `<div class="ic-role ic-${m}">
+        <button data-action="${live ? 'continue' : 'hangar'}:${m}" class="ic-role-art">
+          <span class="ic-role-corner">${(0, voyage_art_1.icon)(m)} &nbsp; 0${i + 1}</span>
+          <span class="ic-role-text">${note(m === 'pilot' ? 'One ship &nbsp; / &nbsp; Direct flight' : 'A fleet &nbsp; / &nbsp; Tactical command')}
+            <strong>${(0, voyage_1.title)(m)}</strong>
+            <span>${m === 'pilot' ? 'Fly by hand. Dodge fire and time a heavy salvo. Rebuild the same ship after every fight.' :
+            'Pause to give orders. Recruit escorts, refit any flagship and keep the surviving crews together.'}</span>
+            <b>${live ? `Continue ${(0, dom_1.esc)(r.starter.name)} · ${r.depth}/9` : 'Choose ' + (i ? 'a fleet' : 'a ship')} ${exports.arrow}</b>
+          </span></button>
+         ${live ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
+    }).join('')}</div>
+      <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
+}
+const weapon = (b) => content_1.WEAPONS[b.weapon]?.label ?? b.weapon;
+function ratings(b) {
+    const s = (0, voyage_diagrams_1.stats)(b);
+    return `<div class="ic-stats">${[['Speed', s.speed], ['Turn', s.turn], ['Reach', s.range], ['Guns', s.guns], ['Armor', s.armor]]
+        .map(([label, value]) => `<div>${muted(label)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>`;
+}
+function hangar(p, s, seed) {
+    const single = s.mode === 'pilot', lead = s.fleet[0];
+    return `<div class="ic-wrap ic-hangar">
+       <div class="ic-heading"><h2>Choose your ${single ? 'ship' : 'fleet'}</h2><p>${single ? 'Your gunners fire automatically. You fly the ship and trigger its skills.' : 'Your captains fight on their own. Give an order whenever you want to take charge.'}</p></div>
+       <div class="ic-hangar-grid">
+          <div class="ic-berths">${voyage_fits_1.starters.filter(x => x.mode === s.mode).map(b => {
+        const locked = voyage_1.patterns[b.id] && !p.patterns.includes(b.id);
+        return `<button class="ic-berth" data-action="berth:${b.id}" ${active(b === s)} ${locked ? 'disabled' : ''}>
+                   <span class="ic-mini">${(0, voyage_diagrams_1.diagram)(b.fleet[0])}</span>
+                   <span><strong>${(0, dom_1.esc)(b.name)}</strong>${muted(locked ? voyage_1.patterns[b.id] : b.role)}</span>${locked ? (0, voyage_art_1.icon)('lock') : b === s ? (0, voyage_art_1.icon)('check') : ''}</button>`;
+    }).join('')}</div>
+          <div class="ic-blueprint">
+            <div class="ic-plan"><div>${note(s.role)}<h3>${(0, dom_1.esc)(s.name)}</h3></div><span>${(0, dom_1.esc)(content_1.HULLS[lead.hull].name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(weapon(lead))}</span></div>
+            <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(lead, true)}</div>
+            ${!single ? `<div class="ic-wingmen">${s.fleet.slice(1).map(b => `<div><i>${(0, voyage_diagrams_1.diagram)(b)}</i>${(0, dom_1.esc)(b.name)}<small>${(0, dom_1.esc)(weapon(b))}</small></div>`).join('')}</div>` : ''}
+            ${ratings(lead)}
+            <p>${(0, dom_1.esc)(s.description)}</p>
+          </div>
+       </div>
+       <div class="ic-foot"><div class="ic-seed"><label for="ic-seed">Route seed</label>
+         <input id="ic-seed" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="${seed}" aria-describedby="ic-seed-error">
+         ${(0, exports.act)('random', (0, voyage_art_1.icon)('refresh'), 'ic-plain', 'aria-label="Random seed"')}<span id="ic-seed-error" role="status"></span></div>
+         ${go('start', 'Begin voyage')}</div></div>`;
+}
+function loadout(b) {
+    return links([weapon(b), b.defense === 'pd' ? 'Point defense' : b.defense, b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : b.reactorType || 'fission']);
+}
+function resources(r) {
+    return `<div class="ic-purse" title="Salvage pays for armor repairs and new reward choices.">${(0, voyage_art_1.icon)('scrap')} ${r.scrap} scrap
+      <i></i> ${(0, voyage_art_1.icon)('signal')} ${r.signals.filter(Boolean).length} / 3</div>`;
+}
+function berth(r) {
+    return `<div class="ic-crew">
+        ${r.fleet.map((b, i) => `<div class="ic-mate">
+           <button class="ic-flag" data-action="lead:${i}" ${i ? 'title="Make flagship"' : 'disabled'}>
+            <span class="ic-thumb">${(0, voyage_diagrams_1.diagram)(b)}</span>
+            <span><strong>${(0, dom_1.esc)(b.name)}</strong><em>${i ? 'Promote' : r.mode === 'admiral' ? 'Flagship' : ''}</em>
+            ${muted(loadout(b))}</span></button>
+           <div class="ic-plate"><span>${r.armor[i]}% armor</span><i><b style="width:${r.armor[i]}%"></b></i></div>
+           ${r.armor[i] < 100 ? (0, exports.act)('repair:' + i, 'Repair · 2', 'ic-repair', r.scrap < 2 ? 'disabled title="Requires 2 scrap"' : 'title="Restore all armor for 2 scrap"') : ''}
+        </div>`).join('')}
+    </div>`;
+}
+function route(r, fork, shape) {
+    const sites = (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth), site = sites[fork], sector = Math.floor(r.depth / 3);
+    return `<div class="ic-wrap ic-route">
+      <div class="ic-spread"><div class="ic-heading">
+        ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
+        <h2>${(0, dom_1.esc)(voyage_1.sectors[sector])}</h2>
+      </div>${resources(r)}</div>
+      <div class="ic-map">
+        <div class="ic-navigator">
+          ${(0, voyage_art_1.chart)(r, fork)}
+          <div class="ic-forks">${sites.map((s, i) => `<button class="ic-fork" data-fork="${i}" ${active(i === fork)}>
+             ${(0, voyage_art_1.icon)(s.kind)}<span>${(0, dom_1.esc)(s.title)}${muted(`${voyage_1.kindName[s.kind]} · ${s.enemies.length} hostile${s.enemies.length === 1 ? '' : 's'} · +${(0, voyage_1.salvage)(s)} scrap`)}</span></button>`).join('')}</div>
+        </div>
+        <article class="ic-brief">
+            ${note(voyage_1.kindName[site.kind] + ' &nbsp; / &nbsp; ' + ['Low', 'High', 'Severe'][site.risk - 1] + ' risk')}
+            <h3>${(0, dom_1.esc)(site.title)}</h3><p class="ic-flavor">${(0, dom_1.esc)(site.story)}</p>
+            <div class="ic-goal"><strong>${(0, dom_1.esc)(site.objective)}</strong>
+            ${muted(site.deadline + 's &nbsp; · &nbsp; ' + links(site.enemies))}</div>
+            <p>${(0, dom_1.esc)(site.hint)}</p>
+            ${go('launch', 'Jump to battle')}
+        </article>
+      </div>
+      <div class="ic-ready">
+        <div class="ic-mast">${note(r.mode === 'pilot' ? 'Your ship' : 'Your fleet')}
+         ${r.mode === 'admiral' ? `<div class="ic-formation">${Object.keys(voyage_1.formations).map(f => (0, exports.act)('formation:' + f, f, 'ic-chip', active(f === shape) + ` title="${voyage_1.formations[f]}"`)).join('')}</div>` : ''}
+         ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'Controls', 'ic-plain')}</div>
+         ${berth(r)}
+        <div class="ic-spread ic-footnotes"><span>${r.mode === 'admiral' ? voyage_1.formations[shape] : 'W thrusts forward · A / D turn · Q / E strafe · Shift brakes · 1 / 2 skills'}</span>
+        <span>Seed ${r.seed} &nbsp; · &nbsp; ${(0, exports.act)('abandon:' + r.mode, 'End voyage', 'ic-plain')}</span></div>
+      </div></div>`;
+}
+function changes(r, u) {
+    if (u.recruit)
+        return `<span class="ic-change">${(0, dom_1.esc)(weapon(u.recruit))} &nbsp; / &nbsp; ${(0, dom_1.esc)((0, voyage_diagrams_1.stats)(u.recruit).speed)}</span>`;
+    const old = (0, voyage_diagrams_1.stats)(r.fleet[0]), after = (0, voyage_diagrams_1.stats)((0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0]);
+    const delta = Object.keys(old).filter(k => old[k] !== after[k]).slice(0, 2);
+    return `<span class="ic-change">${delta.map(k => `<span>${k} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
+}
+function draft(r) {
+    const last = r.last, visible = (0, voyage_1.offers)(r);
+    return `<div class="ic-wrap ic-rewards">
+      <div class="ic-spread"><div class="ic-heading">
+        ${note(`${(0, dom_1.esc)(last.encounter.title)} clear &nbsp; · &nbsp; ${(0, dom_1.clock)(last.ticks / 30)} &nbsp; · &nbsp; +${last.bounty} scrap`)}
+        <h2>Choose your salvage</h2>
+      </div>${resources(r)}</div>
+      <div class="ic-summary">
+       <span>Refit <strong>${(0, dom_1.esc)(r.fleet[0].name)}</strong> &nbsp; · &nbsp; ${loadout(r.fleet[0])}</span>
+       ${last.lost.length ? `<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>` : ''}
+       ${last.gains.length ? `<b>Archive unlocked &nbsp; ${links(last.gains.map(voyage_1.patternName))}</b>` : ''}
+      </div>
+      <div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="take:${u.id}">
+        <span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)} ${note((u.rare ? 'Alien &nbsp; / &nbsp; ' : '') + u.group)}</span>
+        <strong>${(0, dom_1.esc)(u.name)}</strong>
+        <span class="ic-sub">${(0, dom_1.esc)(u.summary)}</span>
+        <span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>
+        ${changes(r, u)}
+        <span class="ic-card-fate">${(0, dom_1.esc)((0, voyage_fits_1.fitHint)(r.mode, r.fleet, u))} ${exports.arrow}</span>
+      </button>`).join('') || '<p>There is no new equipment this hull can fit. Take the scrap or promote a different ship.</p>'}</div>
+      <div class="ic-foot">
+        ${(0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + 'New choices · 1 scrap', '', r.scrap < 1 || r.rerolls >= 2 || (0, voyage_1.offers)({ ...r, rerolls: r.rerolls + 1 }).length < 2 ? 'disabled' : '')}
+        ${(0, exports.act)('take:scrap', 'Take 2 scrap instead ' + exports.arrow, 'ic-skip')}
+      </div>
+      ${r.mode === 'admiral' && r.fleet.length > 1 ? `<div class="ic-draft-crew">${note('Choose who gets the refit')}${berth(r)}</div>` : ''}
+    </div>`;
+}
+function mystery(r) {
+    if (r.phase === 'choice') {
+        return scene('ending', 'First Voice &nbsp; / &nbsp; The last transmission', 'The call is yours', 'A transmitter hangs in the dark. The brass is warm where your hand will rest. Its needle points nine years into the past.', `<div class="ic-responses">${Object.keys(voyage_1.endings).map(id => (0, exports.act)('ending:' + id, voyage_1.endings[id].choice + ((0, voyage_1.endingAvailable)(r, id) ? exports.arrow : muted('Needs all three signals')), '', (0, voyage_1.endingAvailable)(r, id) ? '' : 'disabled')).join('')}</div>`);
+    }
+    const s = voyage_1.signals[r.depth], index = r.signals.length;
+    return scene(['box', 'lens', 'diver'][index], `Signal 0${index + 1} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `<div class="ic-responses">
+        ${(0, exports.act)('listen', `<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Recovered' : 'Discover'} ${(0, voyage_1.patternName)(s.pattern)}`)}</span>` + (0, voyage_art_1.icon)('signal'))}
+        ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
+        </div>`);
+}
+function scene(image, label, headline, text, footer) {
+    return `<div class="ic-wrap ic-scene"><div class="ic-illustration" style="background-image:var(--art-${image})"></div>
+        <div class="ic-story">${note(label)}<h2>${(0, dom_1.esc)(headline)}</h2><p>${(0, dom_1.esc)(text)}</p>${footer}</div></div>`;
+}
+function endPage(r) {
+    const ending = r.ending && voyage_1.endings[r.ending];
+    const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
+    const advice = r.cause === 'cargo' ? 'Get ahead of the courier and engage the closest threat. Leave open water on its course.' :
+        r.cause === 'clock' ? 'The objective comes first. Slip past escorts and commit to the marked target.' :
+            r.last?.encounter.hint ?? 'A fresh route waits on the chart.';
+    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
+            <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
+            ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}
+            ${r.picks.length ? muted('Recovered &nbsp; ' + links(r.picks.map(voyage_1.patternName))) : ''}
+            ${r.lost.length ? muted('Lost &nbsp; ' + links(r.lost)) : ''}
+            ${r.unlocks.length ? `<b>Unlocked &nbsp; ${links(r.unlocks.map(voyage_1.patternName))}</b>` : ''}
+        </div>
+        <div class="ic-responses">${go('retry', ending ? 'Another voyage' : 'Fly again')}
+          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`);
+}
+function archive(p, tab) {
+    const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions']];
+    const index = Object.keys(voyage_1.patterns);
+    const rows = tab === 'patterns' ? `<div class="ic-patterns">${index.map(id => {
+        const on = p.patterns.includes(id), b = voyage_fits_1.starters.find(s => s.id === id), u = voyage_fits_1.upgrades.find(u => u.id === id);
+        return `<article class="${on ? 'found' : ''}"><div class="ic-pattern-mark">${b ? (0, voyage_diagrams_1.diagram)(b.fleet[0]) : (0, voyage_art_1.icon)(u.group)}</div>
+        <div>${note(b ? (0, voyage_1.title)(b.mode) + ' · ' + b.role : u.group + (u.admiralOnly ? ' · Admiral' : ''))}
+            <strong>${(0, dom_1.esc)((0, voyage_1.patternName)(id))}</strong><p>${(0, dom_1.esc)(on ? (b ? b.description : u.detail) : voyage_1.patterns[id])}</p></div>${(0, voyage_art_1.icon)(on ? 'check' : 'lock')}</article>`;
+    }).join('')}</div>` : tab === 'log' ? `<div class="ic-records">${p.records.map(e => {
+        const starter = voyage_fits_1.starters.find(s => s.id === e.starter);
+        return `<article>${(0, voyage_art_1.icon)(starter.mode)}<div><strong>${(0, dom_1.esc)(starter.name)} &nbsp; · &nbsp; ${e.ending ? voyage_1.endings[e.ending].name : voyage_1.reason[e.cause]}</strong>
+            ${muted(links(e.build.map(voyage_1.patternName)) || 'Original fitting')}</div>
+            ${muted('Seed ' + e.seed)}<b>${e.cleared} / 9</b><span>${(0, dom_1.clock)(e.ticks / 30)}</span></article>`;
+    }).join('') || '<p>The log keeps your last twelve journeys. No ship has yet made the crossing.</p>'}</div>` :
+        `<div class="ic-echoes">${Object.keys(voyage_1.endings).map(id => {
+            const on = p.endings.includes(id);
+            return `<article>${(0, voyage_art_1.icon)(on ? 'signal' : 'lock')}<h3>${on ? voyage_1.endings[id].name : 'Unheard'}</h3>
+        <p>${on ? voyage_1.endings[id].story : id === 'open' ? 'Carry all three signals to First Voice.' : 'Decide what becomes of the distress call.'}</p></article>`;
+        }).join('')}</div>`;
+    return `<div class="ic-wrap ic-archive"><div class="ic-heading"><h2>Archive</h2>
+      <p>${p.patterns.length} / ${index.length} discoveries &nbsp; · &nbsp; ${p.cleared} jumps &nbsp; · &nbsp; ${p.victories} crossings &nbsp; · &nbsp; ${p.defeats} losses</p></div>
+      <div class="ic-tabs">${menu.map(([k, s]) => (0, exports.act)('tab:' + k, s, 'ic-chip', active(tab === k))).join('')}</div>${rows}
+      <p>New blueprints widen your choices. Each loss leaves the archive intact.</p></div>`;
+}
+
+},
 "web/voyage-store":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -16212,5 +16609,563 @@ class VoyageStore {
     }
 }
 exports.VoyageStore = VoyageStore;
+
+},
+"web/voyage":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.Voyage = void 0;
+const dom_1 = require("./dom");
+const voyage_fits_1 = require("../core/voyage-fits");
+const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_1 = require("../core/voyage");
+const voyage_store_1 = require("./voyage-store");
+const voyage_hud_1 = require("./voyage-hud");
+const action_review_1 = require("../core/action-review");
+const aftermath_1 = require("./aftermath");
+const voyage_art_1 = require("./voyage-art");
+const pages = require("./voyage-pages");
+const voyage_pages_1 = require("./voyage-pages");
+const prefsKey = 'iron-choir.preferences.v1';
+const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const localWarning = {
+    saved: '', temporary: 'Saving is unavailable. Export your voyage in Settings before closing.',
+    conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
+    unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
+};
+const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage',
+    pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
+const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
+class Voyage {
+    constructor(app) {
+        this.app = app;
+        this.store = new voyage_store_1.VoyageStore(voyage_1.parseProfile, voyage_1.freshProfile);
+        this.page = 'title';
+        this.trail = [];
+        this.mode = 'pilot';
+        this.starter = voyage_fits_1.starters[0];
+        this.routeSeed = 0;
+        this.fork = 0;
+        this.formation = 'spear';
+        this.tab = 'patterns';
+        this.warning = '';
+        this.pendingImport = 0;
+        this.hud = new voyage_hud_1.VoyageHud(app, () => this.pause());
+        this.prefs = { sound: true, music: .52, effects: .68, reduced: !!app.view.reducedMotion };
+        try {
+            const p = JSON.parse(localStorage.getItem(prefsKey) || 'null');
+            if (p) {
+                this.prefs.music = clampMix(p.music, .52);
+                this.prefs.effects = clampMix(p.effects, .68);
+                if (typeof p.sound === 'boolean')
+                    this.prefs.sound = p.sound;
+                if (typeof p.reduced === 'boolean')
+                    this.prefs.reduced = p.reduced;
+            }
+        }
+        catch { }
+        this.mix();
+    }
+    mix() {
+        const p = this.prefs;
+        this.app.score.setMix(p.music, p.effects);
+        this.app.view.reducedMotion = p.reduced;
+        document.body.classList.toggle('ic-still', p.reduced);
+        (0, dom_1.$)('toggle-sound').textContent = 'Sound: ' + (this.app.score.enabled ? 'on' : 'off');
+    }
+    remember() {
+        try {
+            localStorage.setItem(prefsKey, JSON.stringify(this.prefs));
+        }
+        catch { }
+        this.mix();
+    }
+    changeMotion() { this.prefs.reduced = !this.app.view.reducedMotion; this.remember(); }
+    changeSound() {
+        this.prefs.sound = this.app.panels.current === 'voyage' ? !this.prefs.sound : !this.app.score.enabled;
+        this.app.score.enable(this.prefs.sound);
+        this.remember();
+        if (this.prefs.sound)
+            this.app.score.cue('select');
+    }
+    get run() { return (0, voyage_1.readRun)(this.store.data, this.mode); }
+    commit(a) { this.store.save((0, voyage_1.command)(this.store.data, this.mode, a)); }
+    goto(page, reset = false) {
+        if (reset)
+            this.trail = [];
+        else if (page !== this.page)
+            this.trail.push(this.page);
+        this.page = page;
+        this.warning = '';
+        this.pendingImport++;
+        this.draw();
+    }
+    home() {
+        if (this.app.tour.active?.voyage) {
+            this.app.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+        }
+        this.app.score.scene('title');
+        this.goto('title', true);
+    }
+    back() {
+        if (this.page === 'title')
+            return;
+        this.app.score.cue('back');
+        if (this.page === 'pause') {
+            this.resume();
+            return;
+        }
+        if (this.page === 'run') {
+            this.home();
+            return;
+        }
+        this.pendingImport++;
+        const previous = this.trail.pop();
+        if (!previous || previous === 'title') {
+            this.home();
+            return;
+        }
+        if (this.page === 'restore')
+            this.preview = undefined;
+        this.warning = '';
+        this.page = previous;
+        this.draw();
+    }
+    key(e) {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            if (!e.repeat)
+                this.back();
+            return;
+        }
+        if (e.target instanceof HTMLInputElement) {
+            if (e.target.id === 'ic-seed' && e.key === 'Enter') {
+                e.preventDefault();
+                this.choose('start');
+            }
+            return;
+        }
+        if (e.altKey || e.ctrlKey || e.metaKey || e.repeat)
+            return;
+        if (this.page === 'pause' && e.code === 'Space') {
+            e.preventDefault();
+            this.resume();
+        }
+        if (this.page === 'run' && this.run.phase === 'route' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+            e.preventDefault();
+            const r = this.run;
+            if ((0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length === 2) {
+                this.fork = 1 - this.fork;
+                this.draw();
+            }
+        }
+        if (e.key === 'Enter' && e.target === (0, dom_1.$)('ic')) {
+            e.preventDefault();
+            (0, dom_1.$)('ic').querySelector('.ic-main')?.click();
+        }
+    }
+    chart(mode) {
+        this.mode = mode;
+        const r = this.run;
+        this.fork = 0;
+        this.formation = r.formation;
+        if (r.phase === 'deployed') {
+            this.deploy();
+            return;
+        }
+        this.app.score.scene(r.phase === 'won' ? 'victory' : r.phase === 'lost' ? 'defeat' : 'map');
+        this.goto('run', true);
+    }
+    depart(id, n) {
+        this.store.save((0, voyage_1.startRun)(this.store.data, id, n));
+        this.app.score.cue('jump');
+        this.chart(this.mode);
+    }
+    deploy() {
+        const a = this.app, r = this.run, d = (0, voyage_1.sail)(r), w = d.world, lead = w.ships.find(s => s.id === d.roots[0]);
+        const site = d.site;
+        a.panels.close(false);
+        a.tour.active = { voyage: d, world: w, root: lead.root, review: new action_review_1.ActionReview(w, lead), vault: (0, aftermath_1.vaultPosition)(w), start: a.tour.state };
+        document.body.classList.remove('clean-view', 'hide-minimap');
+        a.loadWorld(w, false);
+        a.view.selected = new Set([lead.id]);
+        a.view.drag = undefined;
+        a.view.hover = undefined;
+        a.view.traces = false;
+        a.view.internals = false;
+        a.renderer.resize();
+        a.renderer.frame(w.ships);
+        a.renderer.voyageScene(r.depth, site.kind === 'guardian' ? 'r1' : undefined);
+        a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
+        a.score.cue('jump');
+        if (r.mode === 'pilot')
+            a.hero('inertial');
+        else
+            a.deck.layout(false);
+        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, guardian: site.kind === 'guardian' });
+        a.renderUI(true);
+        (0, dom_1.$)('space').focus({ preventScroll: true });
+    }
+    settle(d) {
+        const result = (0, voyage_1.receipt)(d);
+        this.commit(result);
+        const r = this.run;
+        const won = r.phase !== 'lost';
+        this.app.score.scene(won ? 'victory' : 'defeat');
+        this.app.score.cue(won ? 'unlock' : 'fracture');
+        return won ? d.site.title + ' clear' : voyage_1.reason[result.cause];
+    }
+    results() {
+        const r = this.run;
+        if (!r || r.phase === 'deployed')
+            return;
+        this.chart(this.mode);
+        if (r.last?.gains.length)
+            this.app.score.cue('unlock');
+    }
+    pause() {
+        const a = this.app;
+        if (a.tour.active?.report) {
+            this.results();
+            return;
+        }
+        if (!a.tour.active?.voyage)
+            return;
+        this.goto('pause', true);
+    }
+    resume() {
+        const a = this.app;
+        const paused = a.panels.wasPaused;
+        a.panels.close(false);
+        a.world.paused = paused;
+        a.renderUI(true);
+        (0, dom_1.$)('space').focus({ preventScroll: true });
+    }
+    choose(code) {
+        const [key, arg] = code.split(':');
+        const a = this.app;
+        if (key !== 'sound' && this.prefs.sound) {
+            a.score.enable(true);
+            if (!a.score.enabled) {
+                this.prefs.sound = false;
+                this.warning = 'Audio unavailable in this browser.';
+            }
+            a.score.cue('select');
+        }
+        switch (key) {
+            case 'home':
+                this.home();
+                return;
+            case 'back':
+                this.back();
+                return;
+            case 'resume':
+                this.resume();
+                return;
+            case 'sound':
+                this.changeSound();
+                break;
+            case 'full':
+                if (document.fullscreenElement)
+                    void document.exitFullscreen().catch(() => (0, dom_1.toast)('Exit fullscreen in your browser.'));
+                else
+                    void document.documentElement.requestFullscreen().catch(() => (0, dom_1.toast)('Fullscreen is unavailable in this window.'));
+                return;
+            case 'motion':
+                this.changeMotion();
+                break;
+            case 'modes':
+                this.goto('modes');
+                return;
+            case 'archive':
+                this.tab = 'patterns';
+                this.goto('log');
+                return;
+            case 'tab':
+                this.tab = arg;
+                break;
+            case 'sandbox':
+                if (a.tour.active)
+                    a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+                a.score.scene('map');
+                a.panels.scenarios();
+                return;
+            case 'training':
+                a.tour.brief();
+                return;
+            case 'trials':
+                a.trials.open();
+                return;
+            case 'guide':
+            case 'settings':
+            case 'credits':
+                if (this.page !== key)
+                    this.goto(key);
+                return;
+            case 'hangar':
+                this.mode = arg;
+                this.routeSeed = seed();
+                this.starter = voyage_fits_1.starters.find(s => s.mode === this.mode);
+                if (this.page === 'run') {
+                    this.trail = ['title', 'modes'];
+                    this.page = 'hangar';
+                    this.draw();
+                }
+                else
+                    this.goto('hangar');
+                return;
+            case 'berth':
+                this.starter = voyage_fits_1.starters.find(s => s.id === arg);
+                break;
+            case 'random':
+                this.routeSeed = seed();
+                break;
+            case 'start': {
+                const input = (0, dom_1.$)('ic-seed');
+                if (!/^\d{1,10}$/.test(input.value) || Number(input.value) > 4294967295) {
+                    (0, dom_1.$)('ic-seed-error').textContent = 'Use 0 to 4294967295.';
+                    input.focus();
+                    return;
+                }
+                this.depart(this.starter.id, Number(input.value));
+                return;
+            }
+            case 'continue':
+                this.chart(arg);
+                return;
+            case 'formation':
+                this.formation = arg;
+                break;
+            case 'launch':
+                this.commit({ type: 'launch', fork: this.fork, formation: this.formation });
+                this.deploy();
+                return;
+            case 'repair':
+            case 'lead':
+                this.commit({ type: key, index: Number(arg) });
+                a.score.cue('draft');
+                break;
+            case 'take':
+                this.commit({ type: 'draft', id: arg });
+                a.score.cue('draft');
+                this.fork = 0;
+                break;
+            case 'reroll':
+                this.commit({ type: 'reroll' });
+                a.score.cue('draft');
+                break;
+            case 'listen':
+            case 'leave':
+                this.commit({ type: 'signal', listen: key === 'listen' });
+                a.score.cue(key === 'listen' ? 'unlock' : 'draft');
+                break;
+            case 'ending':
+                this.commit({ type: 'ending', id: arg });
+                a.score.scene('victory');
+                a.score.cue('unlock');
+                break;
+            case 'retry':
+                this.depart(this.run.starter.id, seed());
+                return;
+            case 'abandon':
+                this.mode = arg;
+                this.goto('abandon');
+                return;
+            case 'end':
+                this.commit({ type: 'abandon' });
+                if (a.tour.active?.voyage)
+                    a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
+                this.chart(this.mode);
+                return;
+            case 'export':
+                (0, dom_1.download)('iron-choir-archive.json', this.store.backup());
+                return;
+            case 'original':
+                (0, dom_1.download)('iron-choir-original.json', this.store.original());
+                return;
+            case 'import':
+                (0, dom_1.$)('ic-import').click();
+                return;
+            case 'restore':
+                if (this.preview) {
+                    const saved = this.store.import(this.preview.raw);
+                    this.preview = undefined;
+                    if (!saved && this.store.status === 'conflict') {
+                        this.back();
+                        return;
+                    }
+                    this.home();
+                    (0, dom_1.toast)(saved ? 'Archive restored.' : 'Archive restored for this session only.');
+                }
+                return;
+        }
+        this.draw();
+    }
+    async import(file) {
+        const request = ++this.pendingImport;
+        try {
+            if (file.size > 320000)
+                throw Error();
+            const raw = await file.text();
+            if (request !== this.pendingImport || this.page !== 'settings')
+                return;
+            this.preview = { raw, profile: (0, voyage_1.parseProfile)(raw) };
+            this.goto('restore');
+        }
+        catch {
+            if (request === this.pendingImport) {
+                this.warning = 'That file is not a valid Iron Choir archive. Nothing changed.';
+                this.draw();
+            }
+        }
+    }
+    draw() {
+        const a = this.app, p = this.store.data, now = this.page;
+        let label = backLabel[now], body = '', art = 'cover';
+        const previous = this.trail[this.trail.length - 1] || 'title';
+        switch (now) {
+            case 'title':
+                body = pages.cover(p, this.prefs.sound);
+                break;
+            case 'modes':
+                body = pages.modes(p);
+                break;
+            case 'hangar':
+                label = (0, voyage_1.title)(this.mode);
+                body = pages.hangar(p, this.starter, this.routeSeed);
+                break;
+            case 'log':
+                art = 'glass';
+                body = pages.archive(p, this.tab);
+                break;
+            case 'run': {
+                const r = this.run;
+                label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
+                art = pages.artAt(r.depth);
+                body = (0, voyage_1.finished)(r) ? pages.endPage(r) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
+                    r.phase === 'draft' ? pages.draft(r) : pages.mystery(r);
+                break;
+            }
+            case 'pause': {
+                const r = this.run, site = (0, voyage_1.encounter)(r);
+                art = pages.artAt(r.depth);
+                body = `<div class="ic-wrap ic-dialog"><div class="ic-label">Paused &nbsp; / &nbsp; ${(0, voyage_1.title)(r.mode)}</div>
+                    <h2>${(0, dom_1.esc)(site.title)}</h2><p>${(0, dom_1.esc)(site.objective)} ${(0, dom_1.esc)(site.hint)}</p>
+                    <div class="ic-responses">${(0, voyage_pages_1.act)('resume', 'Return to battle ' + pages.arrow, 'ic-main')}
+                    ${(0, voyage_pages_1.act)('guide', 'Controls') + (0, voyage_pages_1.act)('settings', 'Settings') + (0, voyage_pages_1.act)('home', 'Save and quit')}</div>
+                    <small>Continue will restart this encounter with the same route and fitting.</small></div>`;
+                break;
+            }
+            case 'abandon': {
+                const r = this.run;
+                body = `<div class="ic-wrap ic-dialog"><h2>End this voyage?</h2>
+                <p>${(0, dom_1.esc)(r.starter.name)} will retire after ${r.depth} of 9 jumps. All discoveries stay in the archive. This counts as a loss.</p>
+                <div class="ic-responses">${(0, voyage_pages_1.act)('back', 'Keep sailing', 'ic-main') + (0, voyage_pages_1.act)('end', 'End voyage', 'ic-danger')}</div></div>`;
+                break;
+            }
+            case 'guide':
+                body = guide(this.trail.includes('run') || this.trail.includes('pause'));
+                break;
+            case 'settings':
+                body = this.settings();
+                break;
+            case 'restore': {
+                const q = this.preview.profile;
+                body = `<div class="ic-wrap ic-dialog"><h2>Restore this archive?</h2>
+                <p>This replaces both active voyages, your log and your discoveries on this device. The incoming file has ${q.patterns.length} discoveries and ${q.victories} crossings.</p>
+                <div class="ic-responses">${(0, voyage_pages_1.act)('back', 'Cancel') + (0, voyage_pages_1.act)('restore', 'Restore archive', 'ic-main')}</div></div>`;
+                break;
+            }
+            case 'credits':
+                body = credits;
+                break;
+        }
+        const warning = this.warning || localWarning[this.store.status];
+        const back = now === 'pause' ? '' : backLabel[previous];
+        a.panels.open('voyage', `<div id="ic" class="ic-${now}-page" style="--ic-art:var(--art-${art})" tabindex="-1">
+            ${now === 'title' ? '' : pages.top(label, back, this.prefs.sound)}
+            ${warning ? `<div class="ic-warning" role="alert">${(0, dom_1.esc)(warning)}</div>` : ''}${body}</div>`);
+        const root = (0, dom_1.$)('ic');
+        (0, dom_1.$)('modal').setAttribute('aria-label', now === 'title' ? 'Iron Choir' : backLabel[now]);
+        document.title = now === 'title' ? 'IRON CHOIR' : 'IRON CHOIR · ' + backLabel[now];
+        root.focus({ preventScroll: true });
+        root.onclick = e => {
+            const target = e.target.closest('button');
+            if (!target || target.disabled || !root.contains(target))
+                return;
+            if (target.dataset.fork !== undefined) {
+                this.fork = Number(target.dataset.fork);
+                a.score.cue('select');
+                this.draw();
+            }
+            else if (target.dataset.action)
+                this.choose(target.dataset.action);
+        };
+        root.onpointerover = e => {
+            const button = e.target.closest('button');
+            if (button && !button.disabled && !(e.relatedTarget instanceof Node && button.contains(e.relatedTarget)))
+                a.score.cue('hover');
+        };
+        if (now === 'hangar') {
+            const input = (0, dom_1.$)('ic-seed');
+            input.oninput = () => { if (/^\d{1,10}$/.test(input.value) && Number(input.value) <= 4294967295)
+                this.routeSeed = Number(input.value); };
+        }
+        if (now === 'settings') {
+            const file = (0, dom_1.$)('ic-import');
+            file.onchange = () => { if (file.files?.[0])
+                void this.import(file.files[0]); };
+            for (const key of ['music', 'effects']) {
+                const slider = (0, dom_1.$)('ic-' + key);
+                slider.oninput = () => {
+                    this.prefs[key] = Number(slider.value) / 100;
+                    (0, dom_1.$)('ic-' + key + '-value').textContent = slider.value + '%';
+                    this.remember();
+                };
+                slider.onchange = () => a.score.cue('draft');
+            }
+        }
+    }
+    settings() {
+        const mix = (key, label) => {
+            const value = Math.round(100 * this.prefs[key]);
+            return `<label>${label}<input type="range" min="0" max="100" id="ic-${key}" value="${value}">
+                <output id="ic-${key}-value">${value}%</output></label>`;
+        };
+        const restore = this.trail.length === 1 && this.trail[0] === 'title' && this.store.status !== 'conflict';
+        return `<div class="ic-wrap ic-settings">
+          <div class="ic-heading"><h2>Settings</h2></div>
+          <div class="ic-options"><article><h3>Sound &amp; motion</h3>
+          ${(0, voyage_pages_1.act)('sound', 'Sound ' + (this.prefs.sound ? 'on' : 'off'), 'ic-toggle', `aria-pressed="${this.prefs.sound}"`)}
+          ${mix('music', 'Music') + mix('effects', 'Effects')}
+          ${(0, voyage_pages_1.act)('motion', 'Reduced motion ' + (this.prefs.reduced ? 'on' : 'off'), 'ic-toggle', `aria-pressed="${this.prefs.reduced}"`)}
+          <p>Reduces camera movement, impact flashes and menu transitions.</p></article>
+          <article><h3>Saved voyages</h3>
+          <p>One checkpoint per mode in this browser. Battles restart at deployment. Export before moving the game or clearing your browser.</p>
+          <div class="ic-responses">${(0, voyage_pages_1.act)('export', 'Export archive ' + pages.arrow)}
+          ${this.store.original() !== null ? (0, voyage_pages_1.act)('original', 'Download protected original') : ''}
+          ${(0, voyage_pages_1.act)('import', 'Restore from file', '', restore ? '' : 'disabled')}</div>
+          ${!restore ? '<small>Restore from Settings on the main menu after resolving any tab conflict.</small>' : ''}
+          <input id="ic-import" hidden type="file" accept=".json,application/json"></article></div>
+          ${(0, voyage_pages_1.act)('back', 'Done', 'ic-main')}</div>`;
+    }
+}
+exports.Voyage = Voyage;
+function guide(inRun) {
+    return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
+       <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
+       <div class="ic-options">
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Watch the drift arrow. Your ship coasts when you release thrust.</p>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
+        <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Frame the battlefield'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+       </div>
+       <p>Every fight starts paused. Press Space when ready. Spend scrap on fresh choices or repair armor. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
+       <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
+}
+const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.0.0</div>
+<h2>The Returning Call</h2><p>An original space roguelite by David Zhang with Codex. The worlds and illustrations were created for Iron Choir with OpenAI image generation.</p>
+<p>Music and sound are synthesized in your browser. Ship diagrams use the same individual parts that fly, separate and burn in combat.</p>
+<p>Thank you for taking the watch.</p>${(0, voyage_pages_1.act)('back', 'Main menu', 'ic-main')}</div>`;
 
 }};const C={};function load(id){if(C[id])return C[id].exports;if(!M[id])throw Error('Missing module '+id);const m=C[id]={exports:{}};M[id](m,m.exports,(p)=>{const base=id.split('/').slice(0,-1);for(const bit of p.split('/')){if(bit==='..')base.pop();else if(bit!=='.')base.push(bit);}return load(base.join('/').replace(/\.js$/,''));});return m.exports;}load('web/main');})();

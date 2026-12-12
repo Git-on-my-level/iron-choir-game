@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const voyage_1 = require("./voyage");
+const score_1 = require("./score");
 const command_deck_1 = require("./command-deck");
 const trials_1 = require("./trials");
 const pilot_1 = require("./pilot");
@@ -49,7 +51,7 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
+        this.score = new score_1.Score();
         this.modalOpen = false;
         this.lastWon = false;
         this.world = (0, simulation_1.createWorld)({ mode: 'skirmish', seed: 42 });
@@ -73,7 +75,6 @@ class GameApp {
         this.tutorialStep = 0;
         this.tutorialActive = false;
         this.observed = new Set();
-        this.sound = false;
         this.modalOpen = false;
         this.lastWon = false;
         this.runtimeErrors = [];
@@ -82,6 +83,7 @@ class GameApp {
         this.deck = new command_deck_1.CommandDeck(this);
         this.trials = new trials_1.Trials(this);
         this.tour = new command_tour_1.CommandTour(this);
+        this.voyage = new voyage_1.Voyage(this);
         this.bridge = new bridge_1.Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
         this.loadScenario({ mode: 'skirmish', seed: 42 }, false);
@@ -92,8 +94,10 @@ class GameApp {
         }
         else if (params.has('trials') || location.hash === '#trials')
             this.trials.open();
-        else
+        else if (location.hash === '#training')
             this.tour.brief();
+        else
+            this.voyage.home();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
         window.addEventListener('error', e => this.fail('runtime', e.error || e.message));
         window.addEventListener('unhandledrejection', e => this.fail('async', e.reason));
@@ -103,7 +107,18 @@ class GameApp {
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
         window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => { const receipt = (0, permissions_2.issue)(this.world, actor, order); if (this.world.paused && receipt.ok)
-                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => {
+                if (this.tour.active?.voyage && this.view.hero && Number.isSafeInteger(n) && n > 0) {
+                    for (let i = 0; i < n && !this.world.ended; i++) {
+                        this.pilot.tick();
+                        this.tour.step(1);
+                    }
+                }
+                else
+                    this.tour.step(n);
+                this.trials.sample();
+                this.renderUI(true);
+            }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
@@ -125,6 +140,10 @@ class GameApp {
         this.loadWorld(w, play);
     }
     loadWorld(w, play) {
+        this.voyage.hud.end();
+        this.renderer.voyageScene(undefined);
+        this.score.scene('battle');
+        this.lastSoundShots = 0;
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
@@ -182,6 +201,8 @@ class GameApp {
         if (!result.ok)
             (0, dom_1.toast)(result.message + ' ' + result.rejected.map(r => r.reason).join('; '));
         else {
+            if (actor === 'player' && order.type === 'mission')
+                this.score.cue('order');
             if (actor === 'player')
                 this.observed.add(order.type === 'mission' ? order.mission.kind : order.type);
             if (refresh)
@@ -307,6 +328,8 @@ class GameApp {
         return;
     } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
     hero(style) {
+        if (this.view.hero && this.tour.active?.voyage?.mode === 'pilot' && !style)
+            return;
         if (this.view.hero) {
             if (style)
                 this.pilot.switchStyle(style);
@@ -352,6 +375,7 @@ class GameApp {
         (0, dom_1.$)('clean-hud').onclick = clean;
         (0, dom_1.$)('strip-inspect').onclick = () => { body.classList.remove('hide-inspector', 'clean-view'); };
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
+        (0, dom_1.$)('btn-home').onclick = () => this.voyage.home();
         (0, dom_1.$)('btn-trials').onclick = () => this.trials.open();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
         (0, dom_1.$)('see-debrief').onclick = () => this.tour.results();
@@ -383,21 +407,13 @@ class GameApp {
         (0, dom_1.$)('zoom-out').onclick = () => this.renderer.zoomAt(1 / 1.4);
         (0, dom_1.$)('toggle-internals').onclick = () => { this.view.internals = !this.view.internals; this.renderUI(); };
         (0, dom_1.$)('toggle-sensors').onclick = () => { this.view.sensorWash = !this.view.sensorWash; this.renderUI(); };
-        (0, dom_1.$)('toggle-motion').onclick = () => { this.view.reducedMotion = !this.view.reducedMotion; this.renderUI(); };
+        (0, dom_1.$)('toggle-motion').onclick = () => { this.voyage.changeMotion(); this.renderUI(); };
         (0, dom_1.$)('break-away').onclick = () => this.breakAway();
         (0, dom_1.$)('toggle-traces').onclick = () => { this.view.traces = !this.view.traces; this.renderUI(); };
         (0, dom_1.$)('toggle-fog').onclick = () => this.setVision(this.world.visibility === 'open' ? 'sensors' : 'open');
         (0, dom_1.$)('visibility-mode').onchange = () => this.setVision((0, dom_1.$)('visibility-mode').value);
         (0, dom_1.$)('frame-map').onclick = () => this.frameMap();
-        (0, dom_1.$)('toggle-sound').onclick = () => {
-            this.sound = !this.sound;
-            if (this.sound && !this.audio) {
-                this.audio = new AudioContext();
-            }
-            if (this.sound)
-                void this.audio?.resume();
-            (0, dom_1.$)('toggle-sound').textContent = `Sound: ${this.sound ? 'on' : 'off'}`;
-        };
+        (0, dom_1.$)('toggle-sound').onclick = () => this.voyage.changeSound();
         document.querySelectorAll('.speed').forEach(b => b.onclick = () => { this.world.speed = Number(b.dataset.speed); this.renderUI(); });
         document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => {
             const k = b.dataset.order;
@@ -437,6 +453,10 @@ class GameApp {
             }
         });
         window.addEventListener('keydown', e => {
+            if (this.panels.current === 'voyage') {
+                this.voyage.key(e);
+                return;
+            }
             if (e.target?.matches('input,textarea,select'))
                 return;
             if (this.modalOpen) {
@@ -459,6 +479,30 @@ class GameApp {
                 }
                 if (e.key.toLowerCase() === 't') {
                     this.pilot.target();
+                    return;
+                }
+            }
+            const voyage = this.tour.active?.voyage;
+            if (voyage) {
+                if (e.key === 'Escape' || e.key.toLowerCase() === 'b') {
+                    e.preventDefault();
+                    if (this.deck.hide())
+                        return;
+                    if (this.view.pending) {
+                        this.view.pending = undefined;
+                        this.renderUI();
+                        return;
+                    }
+                    this.voyage.pause();
+                    return;
+                }
+                if (e.code === 'Tab')
+                    return;
+                if (voyage.mode === 'pilot' && ['h', 'p', 'r', 'm', 'f', 'v'].includes(e.key.toLowerCase()))
+                    return;
+                if (!this.view.hero && e.key === '1') {
+                    e.preventDefault();
+                    (0, dom_1.$)('voyage-all').click();
                     return;
                 }
             }
@@ -515,7 +559,13 @@ class GameApp {
             }
         });
         window.addEventListener('keyup', e => this.keys.delete(e.key.toLowerCase()));
-        window.addEventListener('blur', () => this.keys.clear());
+        window.addEventListener('blur', () => {
+            this.keys.clear();
+            if (this.tour.active?.voyage && !this.world.ended) {
+                this.world.paused = true;
+                this.renderUI();
+            }
+        });
         const canvas = this.renderer.canvas;
         const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
         let start = null;
@@ -559,7 +609,7 @@ class GameApp {
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
-                else
+                else if (!this.view.hero)
                     this.view.drag = { a: { x: start.x, y: start.y }, b: p };
             }
             else
@@ -965,6 +1015,9 @@ class GameApp {
     advanceFrame(t) {
         const dt = Math.min(.1, (t - (this.last || t)) / 1000);
         this.last = t;
+        this.score.frame(t);
+        if (this.panels.current === 'voyage')
+            return;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
         if (!this.view.hero && !this.modalOpen) {
             const pan = 650 * dt / this.view.zoom;
@@ -1018,15 +1071,15 @@ class GameApp {
             if (this.tutorialActive)
                 this.renderTutorial();
         }
-        if (this.sound && this.audio && this.world.metrics.shots > this.lastSoundShots && t % 1000 < 650) {
-            this.beep();
+        if (this.score.enabled && this.world.visibility === 'open' && this.world.metrics.shots > this.lastSoundShots) {
+            this.score.cue('fire');
         }
         this.lastSoundShots = this.world.metrics.shots;
-        if (this.sound && this.audio) {
+        if (this.score.enabled) {
             const e = this.world.effects.find(e => e.kind === 'impact' && this.world.time - e.maxLife + e.life > this.lastImpactAudio && e.life > e.maxLife - .12 && (e.ships || []).some(id => this.world.ships.some(s => s.id === id && s.team === 0)));
             if (e) {
                 this.lastImpactAudio = this.world.time;
-                this.impactSound(e.strength || .3);
+                this.score.cue((e.strength || 0) > .65 ? 'fracture' : 'hit');
             }
         }
         if (this.world.ended && !this.tour.active && !this.lastWon) {
@@ -1034,55 +1087,11 @@ class GameApp {
             this.notice(this.world.winner === 0 ? 'ENGAGEMENT WON' : 'ENGAGEMENT RESOLVED');
         }
     }
-    impactSound(strength) {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, now = ctx.currentTime;
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(95, now);
-        o.frequency.exponentialRampToValueAtTime(26, now + .48);
-        g.gain.setValueAtTime(.06 + strength * .09, now);
-        g.gain.exponentialRampToValueAtTime(.001, now + .65);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(now + .7);
-        const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .22), ctx.sampleRate), data = buffer.getChannelData(0);
-        let seed = 37;
-        for (let i = 0; i < data.length; i++) {
-            seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-            data[i] = (seed / 2147483648) * (1 - i / data.length);
-        }
-        const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        noise.buffer = buffer;
-        filter.type = 'lowpass';
-        filter.frequency.value = 950;
-        gain.gain.value = .04 + strength * .05;
-        noise.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        noise.start();
-    }
-    beep() {
-        if (!this.audio)
-            return;
-        const ctx = this.audio, o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(130 + this.world.metrics.shots % 9 * 16, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(35, ctx.currentTime + .09);
-        g.gain.setValueAtTime(.018, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .1);
-        o.connect(g);
-        g.connect(ctx.destination);
-        o.start();
-        o.stop(ctx.currentTime + .11);
-    }
     renderUI(force = false) {
         this.tour.finishIfNeeded();
         const w = this.world, mission = this.tour.mission;
         const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
-            number: this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+            number: this.tour.active?.voyage ? 'VOYAGE' : this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
@@ -1119,6 +1128,7 @@ class GameApp {
         (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
+        this.voyage.hud.render();
         this.deck.render();
         this.trials.render();
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
