@@ -203,7 +203,7 @@ function updateCarriers(w, dt) {
             status.reason = 'Reserve exhausted · survivors remain independent';
         s.flight = status;
         if (w.tick % 6 === 1)
-            coordinateWing(w, s, contacts);
+            coordinateWing(w, s, contacts, bays, scrambling);
         status.phase = s.wingPlan?.phase;
         status.sorties = s.wingPlan?.cycle || 0;
         status.mustering = active.filter(a => a.sortie?.carrierRoot === s.root && a.wingAssigned !== s.wingPlan?.cycle).length;
@@ -272,7 +272,7 @@ function rallyPoint(w, home, craft, target) {
     return { x: home.x + Math.cos(angle) * r, y: home.y + Math.sin(angle) * r };
 }
 /** Finite launches are batched by readiness. Replacement craft muster instead of streaming solo. */
-function coordinateWing(w, home, contacts) {
+function coordinateWing(w, home, contacts, bays, scrambling) {
     const mode = flightMode(w, home), children = wingRepresentatives(w.ships).filter(s => s.sortie?.carrierRoot === home.root);
     const target = wingTarget(w, home, contacts);
     let plan = home.wingPlan;
@@ -290,19 +290,32 @@ function coordinateWing(w, home, contacts) {
         plan.since = w.time;
     }
     const deployed = children.filter(s => s.wingAssigned === plan.cycle && plan.cycle > 0);
-    if (plan.phase === 'attack' && (w.time - plan.since > 48 || deployed.length < 2 || !target)) {
+    // A light deck may have fewer live berths than a standard six-ship wing.
+    // A destroyed or unpowered bay cannot fill the remaining places.
+    const available = bays.reduce((n, p) => {
+        const active = children.filter(c => c.sortie.bayId === p.id).length;
+        return n + (p.connected && p.supplied > .05 ? Math.min(p.deck.activeLimit, active + p.deck.stock) : active);
+    }, 0);
+    const batch = Math.max(1, Math.min(home.initial.wing === 'bomber' ? 3 : 6, available));
+    if (plan.phase === 'attack' && (w.time - plan.since > 48 || deployed.length < Math.min(2, batch) || !target)) {
         plan.phase = 'recover';
         plan.since = w.time;
         return;
     }
-    if (plan.phase === 'attack')
+    if (plan.phase === 'attack') {
+        // Scramble commits the whole launch window to this sortie. Reinforcements
+        // still clear the actual flight deck before joining, even on a moving hull.
+        if (scrambling)
+            for (const craft of children)
+                if (!craft.departure)
+                    craft.wingAssigned = plan.cycle;
         return;
-    const fresh = children.filter(s => (!s.wingAssigned || plan.phase !== 'attack') && !s.departure);
+    }
+    const fresh = children.filter(s => !s.departure);
     const ready = fresh.filter(s => (0, math_1.dist)(s, rallyPoint(w, home, s, target)) < 1000);
-    const batch = home.initial.wing === 'bomber' ? 3 : 6, stock = home.cap.reserveCraft || 0;
     const emergency = target && (0, math_1.dist)(home, target) - target.radius < home.radius + 1500;
-    const minimum = emergency ? 2 : stock === 0 ? Math.min(batch, fresh.length) : batch;
-    if (target && fresh.length >= Math.max(1, minimum) && (ready.length >= minimum || w.time - plan.since > 50 && fresh.length >= Math.max(2, minimum))) {
+    const minimum = emergency || scrambling ? Math.min(2, batch) : batch;
+    if (target && fresh.length >= minimum && (scrambling || ready.length >= minimum || w.time - plan.since > 50)) {
         plan.phase = 'attack';
         plan.since = w.time;
         plan.cycle++;

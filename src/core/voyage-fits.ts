@@ -186,7 +186,7 @@ export const upgrades:Upgrade[] = [
 // their hands from its indices, including the refits left behind at a wreck.
 const improvements:Record<HullMod,Pick<Upgrade,'group'|'name'|'summary'|'detail'>>={
     caliber:{group:'battery',name:'Heavy bore',summary:'Harder hits at longer range',
-        detail:'Enlarge every main mount. Heavier shots reach farther but take longer to reload and track.'},
+        detail:'Enlarge every main mount. Heavier shots reach farther but take longer to reload and draw more power.'},
     field:{group:'tech',name:'Field coils',summary:'Stronger shields in every arc',
         detail:'Absorb more damage before a shield breaks. The emitters draw more power. Coils go idle without shields.'},
     plating:{group:'armor',name:'Laminate',summary:'More health on every plate',
@@ -288,8 +288,9 @@ export function previewFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade){
     if(old.defense!==ship.defense){
         swap(protection[old.defense],protection[ship.defense]);
         if(rankOf(old,'field')){
-            if(old.defense==='shield')removed.push('Field coils go idle');
-            if(ship.defense==='shield')added.push('Field coils active');
+            const bow=rankOf(old,'plating')>0;
+            if(old.defense==='shield')removed.push(bow?'Field coils and bow shield go idle':'Field coils go idle');
+            if(ship.defense==='shield')added.push(bow?'Field coils and bow shield active':'Field coils active');
         }
     } else if(ship.defense==='shield'&&old.shieldRadius!==ship.shieldRadius){
         swap('Shield radius ×'+old.shieldRadius,'Shield radius ×'+ship.shieldRadius);

@@ -25,6 +25,29 @@ const moonFixture=()=>{const s=make('needle',{weapon:'bomb',doctrine:'bomber'},'
 const carrierFixture=()=>{const s=make('eidolon',{utility:'carrier',reactorType:'fusion',wing:'interceptor',doctrine:'carrier'}),enemy=make('atlas',{},'r1',1,6500,0);const w=world(s,enemy);s.home={x:0,y:0};return{w,s,enemy};};
 const launch=(w,s,tick=1)=>{w.tick=tick;w.time=tick/30;setVisibility(w,'open');for(const p of decks(s))p.deck.progress=p.deck.cycle;resolvePower(s,0);updateCarriers(w,1/30);};
 const measurements={};
+for(const scramble of [false,true])test(scramble?
+ 'Scramble commits new launches to the pair already attacking and still honors recall':
+ 'A four-berth deck sends a full wing at range while carrying additional reserve craft',()=>{
+ const s=make('censer',{utility:'carrier',reactorType:'fusion',wing:'interceptor',weapon:'sabot',batteryLayout:'axial'});
+ const w=world(s,make('cormorant',{},'r1',1,4200,0)),before=stock(s);
+ assert.equal(decks(s)[0].deck.activeLimit,4);
+ if(scramble)assert(issue(w,'player',{type:'ability',ability:'scramble',ships:[s.id]}).ok);
+ for(let i=0;i<4;i++){
+  launch(w,s,1+i*30);
+  const wing=w.ships.filter(a=>a.sortie);assert.equal(wing.length,i+1);
+  for(const c of wing){Object.assign(c,rallyPoint(w,s,c,w.contacts[0].get('r1')));c.departure=undefined;}
+  w.tick+=6;w.time=w.tick/30;updateCarriers(w,0);
+  assert.equal(s.wingPlan.phase,i>=(scramble?1:3)?'attack':'muster');
+ }
+ launch(w,s,121);
+ assert.equal(stock(s),before-4);assert.equal(w.metrics.wingSorties,1);
+ const wing=w.ships.filter(a=>a.sortie);
+ assert(wing.every(c=>c.wingAssigned===s.wingPlan.cycle&&['strike','engage'].includes(wingMission(w,c,s).kind)));
+ assert(issue(w,'player',{type:'flight',flightMode:'recall',ships:[s.id]}).ok);
+ launch(w,s,127);
+ assert.equal(s.wingPlan.phase,'recover');
+ assert(wing.every(c=>wingMission(w,c,s).kind==='escort'));
+});
 
 test('All perimeter rocks are finite material with velocity, spin, mass and durability',()=>{const w=createWorld({mode:'skirmish',seed:42}),r=w.terrain.filter(t=>t.kind==='asteroid');assert(r.length>100);assert(r.every(t=>t.mass>0&&Number.isFinite(t.hp)&&t.hp>0&&Number.isFinite(t.vx)&&Number.isFinite(t.omega)));assert(r.filter(t=>t.rim).length>100);assert(r.some(t=>Math.abs(t.vx)+Math.abs(t.vy)>1));});
 test('Outskirts have reproducible multi-depth clusters and size variation, not a uniform bead ring',()=>{const a=createWorld({mode:'carrier',seed:47}),b=createWorld({mode:'carrier',seed:47}),r=a.terrain.filter(t=>t.rim);assert.deepEqual(a.terrain,b.terrain);const radii=r.map(t=>dist(t,a.bounds.center)),sizes=r.map(t=>t.radius);assert(Math.max(...radii)-Math.min(...radii)>a.bounds.band*.7);assert(Math.max(...sizes)>Math.min(...sizes)*4);const sectors=Array(24).fill(0);for(const t of r){const angle=(Math.atan2(t.y,t.x)+Math.PI*2)%(Math.PI*2);sectors[Math.floor(angle/(Math.PI*2)*24)]++;}assert(Math.max(...sectors)-Math.min(...sectors)>=4);});

@@ -6,6 +6,7 @@ on:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'
       - 'scripts/voyage-workshop.cjs'
+      - 'scripts/check-workshop.cjs'
       - 'scripts/voyage-helm-study.cjs'
       - 'scripts/voyage-summary.py'
       - 'tests/voyage_replay.py'
@@ -250,7 +251,7 @@ jobs:
           path: measurements.json
   replay:
     runs-on: ubuntu-24.04
-    needs: study
+    needs: [study, progression]
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -262,7 +263,7 @@ jobs:
           python-version: '3.11'
       - uses: actions/download-artifact@v4
         with:
-          pattern: voyages-*
+          pattern: '{voyages,growth}-*'
           path: evidence/
       - uses: actions/cache@v4
         with:

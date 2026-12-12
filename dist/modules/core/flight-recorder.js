@@ -8,7 +8,7 @@ exports.tagBreach = tagBreach;
 exports.breachCause = breachCause;
 exports.recordDamage = recordDamage;
 exports.INCIDENT_KINDS = ['impact', 'rock', 'fire', 'own-reactor', 'nearby-reactor', 'own-capacitor', 'nearby-capacitor', 'breach', 'storm', 'other'];
-exports.CRITICAL_PARTS = ['reactor', 'capacitor', 'brain', 'hangar', 'engine', 'shield'];
+exports.CRITICAL_PARTS = ['reactor', 'capacitor', 'brain', 'hangar', 'engine', 'shield', 'battery'];
 const recorders = new WeakMap();
 const maxRows = 6, windowTicks = 30 * 12;
 /** Arm after fitting and starting wear. Only the original player hulls are eligible. */
@@ -39,8 +39,8 @@ function tagBreach(w, blast, s, kind) {
         origins.set(blast, { root: s.root, kind });
 }
 function breachCause(blast) { return origins.get(blast) ?? 'breach'; }
-/** Only actual material HP lost enters the log. Contiguous same-tick hits
- * coalesce without reordering a chain such as fire → breach → fire. */
+/** Group a burst for up to half a second. A spray of fragments shouldn't
+ * erase the impact that started it. Changes of cause always break a group. */
 function recordDamage(w, s, p, dealt, cause) {
     if (s.team !== 0 || s.neutral || s.sortie || !(dealt > 0))
         return;
@@ -51,15 +51,17 @@ function recordDamage(w, s, p, dealt, cause) {
         cause.root === s.root ? `own-${cause.kind}` : `nearby-${cause.kind}`;
     const rows = track.rows;
     let row = rows[rows.length - 1];
-    if (!row || row.tick !== w.tick || row.kind !== kind) {
+    if (!row || row.kind !== kind || w.tick - (track.groupStart ?? w.tick) > 15) {
         if (rows.length === maxRows)
             rows.shift();
+        track.groupStart = w.tick;
         row = { tick: w.tick, kind, damage: 0, lost: [] };
         rows.push(row);
     }
+    row.tick = w.tick;
     row.damage += dealt;
     if (p.hp <= 0) {
-        const critical = exports.CRITICAL_PARTS.find(k => k === p.kind);
+        const critical = p.primary ? 'battery' : exports.CRITICAL_PARTS.find(k => k === p.kind);
         if (critical && !row.lost.includes(critical))
             row.lost.push(critical);
     }

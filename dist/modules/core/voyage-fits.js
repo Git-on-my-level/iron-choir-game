@@ -110,7 +110,7 @@ exports.upgrades = [
 // their hands from its indices, including the refits left behind at a wreck.
 const improvements = {
     caliber: { group: 'battery', name: 'Heavy bore', summary: 'Harder hits at longer range',
-        detail: 'Enlarge every main mount. Heavier shots reach farther but take longer to reload and track.' },
+        detail: 'Enlarge every main mount. Heavier shots reach farther but take longer to reload and draw more power.' },
     field: { group: 'tech', name: 'Field coils', summary: 'Stronger shields in every arc',
         detail: 'Absorb more damage before a shield breaks. The emitters draw more power. Coils go idle without shields.' },
     plating: { group: 'armor', name: 'Laminate', summary: 'More health on every plate',
@@ -233,10 +233,11 @@ function previewFit(mode, fleet, pick) {
     if (old.defense !== ship.defense) {
         swap(protection[old.defense], protection[ship.defense]);
         if ((0, hull_mods_1.rankOf)(old, 'field')) {
+            const bow = (0, hull_mods_1.rankOf)(old, 'plating') > 0;
             if (old.defense === 'shield')
-                removed.push('Field coils go idle');
+                removed.push(bow ? 'Field coils and bow shield go idle' : 'Field coils go idle');
             if (ship.defense === 'shield')
-                added.push('Field coils active');
+                added.push(bow ? 'Field coils and bow shield active' : 'Field coils active');
         }
     }
     else if (ship.defense === 'shield' && old.shieldRadius !== ship.shieldRadius) {

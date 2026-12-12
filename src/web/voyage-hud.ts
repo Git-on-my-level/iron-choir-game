@@ -387,6 +387,8 @@ export class VoyageHud {
                     skill.id==='boost'?'Burst forward. Hold Shift to brake.':
                     skill.id==='scramble'?'Launch reserves faster. Keep the lane clear.':
                     isGuided(ship.initial.weapon)?'Press T to mark a target before launch.':
+                    skill.name==='Snap lance'?'Aim straight at the hull. No charge time.':
+                    skill.spread?'Catch them up close in the spread.':
                     'Aim your bow at the lead circle, then fire.';
                 return `<div><kbd>${skill.key}</kbd><div><b>${esc(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');

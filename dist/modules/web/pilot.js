@@ -219,7 +219,7 @@ class Pilot {
         output.textContent = blocked || (!ok ? result?.message :
             skill.id === 'reverse' ? skill.name + ' · backing away' :
                 skill.id === 'boost' ? skill.name + ' · forward thrust' :
-                    skill.id === 'salvo' ? skill.name + ' · rounds away' : skill.name + ' · launching when clear') || 'Unavailable';
+                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.name + ' · launching when clear') || 'Unavailable';
         output.classList.toggle('failed', !ok);
         output.getAnimations().forEach(a => a.cancel());
         output.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: 0 }], { duration: 1750 });

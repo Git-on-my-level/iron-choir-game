@@ -275,6 +275,14 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     const front=site.kind==='control'?510:site.kind==='guardian'?665:560;
     deploy(players,front,formation,mirror);
     deploy(hostiles,front+Math.round(random(world)*85),site.kind==='raid'?'screen':'spear',-mirror);
+    // A marked hull crossing the lane gives the pilot a shot to line up.
+    // These targets previously spawned inside the opening bow salvo.
+    if(mode==='pilot'&&['iron','loft','iris'].includes(site.id)){
+        const lead=hostiles[0];
+        position(lead,lead.x,-mirror*(site.kind==='guardian'?295:245));
+        lead.angle=lead.desiredAngle=Math.atan2(-lead.y,players[0].x-lead.x);
+        lead.vy=mirror*48;
+    }
     if (site.id==='voice') {
         // The last pair emerges from opposite edges of the jaw. The larger
         // spore bearer exposes its stalk while turning to face the fleet.

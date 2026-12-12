@@ -4,10 +4,10 @@ const {test,done}=require('./harness.cjs')('voyage-upgrades');
 const {makeShip,damagePart,processBreaches}=require('../dist/modules/core/ships');
 const {validateBlueprint}=require('../dist/modules/core/validation');
 const {modKinds,rankOf,activePairs}=require('../dist/modules/core/hull-mods');
-const {canFit,fit,previewFit,nextUpgrade,upgrades,starters}=require('../dist/modules/core/voyage-fits');
+const {fit,previewFit,nextUpgrade,upgrades,starters}=require('../dist/modules/core/voyage-fits');
 const {startRun,readRun,command,parseProfile,freshProfile,offers,spares,workshop,patterns,sail,receipt,endTick}=require('../dist/modules/core/voyage');
 const {assertWorld}=require('../dist/modules/core/invariants');
-const {draft,plans,yard,endPage}=require('../dist/modules/web/voyage-pages');
+const {draft,plans,yard,endPage,route}=require('../dist/modules/web/voyage-pages');
 const {diagram,systems}=require('../dist/modules/web/voyage-diagrams');
 const {pilotLoadout}=require('../dist/modules/core/abilities');
 const card=id=>upgrades.find(x=>x.id===id);
@@ -45,14 +45,30 @@ test('A rank lives on real parts, and pairs add power-drawing hardware only once
         assert(systems(a).draw>s.draw||systems(a).mass>s.mass);
         assert.equal(systems(b).guns,s.guns);
     }
-    for(const [a,b,part] of [['caliber','vector','firecontrol'],['plating','field','resonator'],['mender','screen','heatsink']]){
+    for(const [a,b,part] of [['caliber','vector','railgun'],['plating','field','shield'],['mender','screen','flak']]){
         const host=upgrade(tern,a),pair=upgrade(host,b);
-        assert.equal(activePairs(host.mods).length,0);
+        assert.equal(activePairs(host).length,0);
+        const base=makeShip(tern,'base',0,0,0).parts.filter(p=>p.kind===part);
         for(const x of [pair,upgrade(pair,a),upgrade(pair,b),upgrade(upgrade(tern,b),a)]){
             const modules=makeShip(x,'test',0,0,0).parts.filter(p=>p.kind===part);
-            assert.equal(modules.length,1);assert(modules[0].connected&&modules[0].demand>0);
+            assert.equal(modules.length,base.length+1);
+            assert(modules.every(p=>p.connected&&p.demand>0&&p.supplied>.1));
+            assert.equal(activePairs(x).length,1);
         }
     }
+});
+test('A paired bow gun follows the next battery, bow shields sleep without emitters, and Tern keeps reverse',()=>{
+    const twin=upgrade(upgrade(tern,'caliber'),'vector');
+    const gate=upgrade(upgrade(tern,'field'),'plating');
+    const base=systems(tern);
+    assert.equal(systems(twin).guns,base.guns+1);
+    assert.equal(systems(fit('pilot',[twin],card('choir'))[0]).shots,15);
+    assert(systems(gate).regen>base.regen);
+    const flak=fit('pilot',[gate],card('flak'))[0];
+    assert.equal(systems(flak).shields,0);
+    assert.deepEqual(activePairs(flak),[]);
+    assert.equal(activePairs(fit('pilot',[flak],card('halo'))[0]).length,1);
+    for(const id of ['citadel','double','keel','skiff'])assert.equal(pilotLoadout(fit('pilot',[tern],card(id))[0])[0].id,'reverse');
 });
 test('Each starter and recruit fits supported ranks without deleting equipment or mutating its base recipe',()=>{
     const all=starters.flatMap(s=>s.fleet).concat(upgrades.flatMap(u=>u.recruit??[]));
@@ -107,10 +123,14 @@ test('A single free upgrade, one paid refit and no third pick survive replay, we
     const before=run();
     act({type:'draft',id:jobs[0].id});
     assert.equal(run().scrap,before.scrap);
+    const report=route(run(),0,'spear');
+    assert(report.includes('Heavy bore I installed')&&report.includes('Damage per hit 86 → 104'));
     assert.deepEqual(spares(run()),hand);
     assert.deepEqual(workshop(run()),[]);
     assert.throws(()=>act({type:'buy',id:jobs[1].id}));
     const pick=hand[0];act({type:'buy',id:pick.id});
+    assert.equal(run().last.fitted.length,2);
+    assert(!JSON.stringify(profile()).includes('fitted'));
     assert.equal(run().scrap,0);
     assert.deepEqual(run().armor,[78]);
     assert.deepEqual(run().fleet[0].mods,['caliber']);
@@ -197,6 +217,21 @@ test('Reference 1.0 ticket with a pending Fire curtain refit keeps its exact sto
     assert(draft(r,'refit').includes('− Removes'));
     assert(plans(r,2,false).includes('Shields &middot; Repair fabricators'));
     assert.equal(workshop(r).length,3);
+});
+test('A surviving disarmed hull gets its own final damage record even with armor remaining',()=>{
+    const {run,act,profile,launch}=trip();
+    launch();const d=sail(run()),w=d.world,ship=w.ships[0];
+    w.tick=75;w.time=w.tick/30;
+    for(const p of ship.parts.filter(p=>p.primary))damagePart(w,ship,p,1e6,undefined,'fire');
+    require('../dist/modules/core/ships').resolvePower(ship,0);
+    w.winner=1;w.ended=true;
+    const result=receipt(d);
+    assert.equal(result.cause,'disarmed');assert(result.plates[0]);
+    assert.deepEqual(result.log.rows[0].lost,['battery']);
+    assert.throws(()=>act({...result,cause:'clock'}));
+    act(result);
+    assert(endPage(run()).includes('Lost battery'));
+    assert.deepEqual(parseProfile(JSON.stringify(profile())),profile());
 });
 test('A synthetic impact and a simulated reactor blast appear separately in the validated loss receipt',()=>{
     const {run,act,profile,launch}=trip();

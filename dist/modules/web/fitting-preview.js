@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.trial = trial;
+exports.bestChange = bestChange;
 exports.performanceRows = performanceRows;
 exports.gridLine = gridLine;
 exports.combination = combination;
@@ -21,17 +22,22 @@ function volley(b) {
     const w = content_1.WEAPONS[b.weapon], energy = (0, content_1.weaponDelivery)(b.weapon) === 'beam';
     if ((0, content_1.weaponDelivery)(b.weapon) === 'contact')
         return '<path d="M148 30Q225 33 209 61M148 82Q225 79 209 51" stroke="#fcad85" stroke-width="4"/>' + burst(210, 56);
+    // A section of one volley on a common range scale. Before and after
+    // must visibly differ even if changing bore leaves the silhouette intact.
+    const rank = (0, hull_mods_1.rankOf)(b, 'caliber'), far = 177 + Math.round(139 * Math.min(1, (0, voyage_diagrams_1.systems)(b).range / 1550));
     const n = w.pattern?.count ?? (b.batteryLayout === 'broadside' ? 2 : 1);
     let fire = '';
     for (let i = 0; i < n; i++) {
         const y = (i - (n - 1) / 2) / Math.max(1, (n - 1) / 2);
-        const path = (0, content_1.isGuided)(b.weapon) ? `M143 ${56 + y * 9}Q202 ${56 + y * 64} 280 ${56 + y * 4}` :
-            `M144 ${56 + y * 5}L280 ${56 + y * 36}`;
-        fire += energy ? `<path class="ic-pulse" d="${path}" stroke="${w.color}" stroke-width="5" opacity=".4"/>
+        const path = (0, content_1.isGuided)(b.weapon) ? `M143 ${56 + y * 9}Q202 ${56 + y * 64} ${far} ${56 + y * 4}` :
+            `M144 ${56 + y * 5}L${far} ${56 + y * 36}`;
+        fire += energy ? `<path class="ic-pulse" d="${path}" stroke="${w.color}" stroke-width="${4 + rank * 3}" opacity=".4"/>
             <path d="${path}" stroke="#ecfffa" stroke-width="1.6"/>` :
-            beam(path, w.color, Math.min(4, (n > 3 ? 1.5 : 2.4) + (0, hull_mods_1.rankOf)(b, 'caliber') * .7));
+            beam(path, w.color, Math.min(5, (n > 3 ? 1.5 : 2) + rank * 1.35));
     }
-    return fire + burst(280, 56, w.splash > 0 ? 1.5 : n > 2 ? .7 : 1);
+    return `<path d="M177 98H316m-139 -4v8m46 -8v8m46 -8v8m47 -8v8" stroke="#618595"/>
+       <path d="M177 98H${far}" stroke="${w.color}" stroke-width="2.5"/>` +
+        fire + burst(far, 56, (w.splash > 0 ? 1.25 : n > 2 ? .65 : .77) + rank * .3);
 }
 /** Fixed schematic viewport. The hull itself is the exact factory drawing;
  * illustrated arcs and timing communicate roles, not a predicted hit. */
@@ -48,7 +54,9 @@ function trial(b, u, scale = false) {
         const emph = defense && m !== 'screen';
         under += `<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53, r * .64)}"
           fill="#42c7e6" fill-opacity="${emph ? '.13' : '.04'}" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.37'}"
-          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * .7 : 1}" stroke-dasharray="${emph ? 'none' : '4 5'}"/>`;
+          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * 1.2 : 1}" stroke-dasharray="${emph ? 'none' : '4 5'}"/>`;
+        if ((0, hull_mods_1.activePairs)(b).some(p => p.part === 'shield'))
+            over += `<path d="M${left + r - 11} 27Q${left + r + 18} 56 ${left + r - 11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
     if (launch) {
         for (const sign of [-1, 1])
@@ -70,19 +78,19 @@ function trial(b, u, scale = false) {
         const x = inner ? 135 : 98, y = inner ? 34 : 17, w = inner ? 78 : 151, h = 112 - y * 2;
         for (let i = 0; i < (b.armorLayers ?? 1); i++)
             over += `<rect x="${x - i * 5}" y="${y - i * 5}" width="${w + i * 10}" height="${h + i * 10}"
-          rx="8" stroke="#ffce80" stroke-width="2.2" stroke-dasharray="14 4" class="ic-pulse"/>`;
+          rx="8" stroke="#ffce80" stroke-width="${1.8 + (0, hull_mods_1.rankOf)(b, 'plating') * 1.4}" stroke-dasharray="14 4" class="ic-pulse"/>`;
         if (b.armorLayout === 'prow')
             over += '<path d="M238 21L258 32V80L238 91" stroke="#ffdda3" stroke-width="5"/>';
     }
     else if (engine) {
         for (const y of [42, 56, 70])
-            under += beam(`M119 ${y}H${y === 56 ? 8 : 35}`, '#70edfe', 4);
+            under += beam(`M119 ${y}H${(y === 56 ? 52 : 68) - (0, hull_mods_1.rankOf)(b, 'vector') * 22}`, '#70edfe', 4);
     }
     else if (u.group === 'drive') {
         const c = b.reactorType === 'volatile' ? '#ff8867' : '#82edff';
         for (const x of [148, 196])
             over += `<circle cx="${x}" cy="56" r="13" stroke="${c}" fill="#081d30" stroke-width="2"/>
-          <circle class="ic-pulse" cx="${x}" cy="56" r="8" fill="${c}"/>`;
+          <circle class="ic-pulse" cx="${x}" cy="56" r="${6 + (0, hull_mods_1.rankOf)(b, 'dynamo') * 2}" fill="${c}"/>`;
     }
     else if (m === 'mender' || (u.group === 'tech' && s.stock > 0)) {
         for (let i = 0; i < Math.min(4, Math.round(s.stock / 220)); i++)
@@ -98,10 +106,10 @@ function trial(b, u, scale = false) {
         ${under}<svg x="${left - size / 2}" y="9" width="${size}" height="94">${(0, voyage_diagrams_1.diagram)(b, scale)}</svg>${over}</svg>`;
 }
 const metrics = {
-    damage: ['Hit', ''], cycle: ['Reload', ' s', 2, true], range: ['Reach', ' m'], shots: ['Shots per volley', ''], guns: ['Main mounts', ''],
+    damage: ['Damage per hit', ''], cycle: ['Base reload', ' s', 2, true], range: ['Reach', ' m'], shots: ['Shots per volley', ''], guns: ['Main mounts', ''],
     armor: ['Armor', ' HP'], shields: ['Shields', ' MJ'], regen: ['Recharge', ' MJ/s', 1], mass: ['Mass', ' t', 1, true],
-    tracking: ['Tracking', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
-    turn: ['Turn', '°/s', 1], reserve: ['Reserve craft', ''], intercepts: ['Interceptors', ''], repair: ['Repair', ' HP/s', 1],
+    tracking: ['Fire control', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
+    turn: ['Turn', '°/s', 1], reserve: ['Reserve craft', ''], intercepts: ['Defense guns', ''], repair: ['Repair', ' HP/s', 1],
     stock: ['Repair stock', ''], kinetic: ['Kinetic taken', '×', 2, true], energy: ['Energy taken', '×', 2, true],
     stored: ['Storage', ' MJ'], penetration: ['Pierce', ''], splash: ['Blast', ' m'], shieldHit: ['Shield hit', '']
 };
@@ -120,14 +128,28 @@ function order(u) {
         return ['kinetic', 'energy', 'armor', 'speed', 'turn'];
     if (u.group === 'drive')
         return ['power', 'stored', 'speed', 'turn', 'mass'];
-    return ['intercepts', 'shields', 'regen', 'stock', 'tracking', 'draw', 'speed'];
+    return ['intercepts', 'shields', 'stock', 'regen', 'tracking', 'draw', 'speed'];
 }
 const format = (k, n) => n.toLocaleString('en-US', { maximumFractionDigits: metrics[k][2] ?? 0 }) + metrics[k][1];
-function performanceRows(old, b, u, limit = 3) {
+function differences(old, b, u) {
     const now = (0, voyage_diagrams_1.systems)(b), before = (0, voyage_diagrams_1.systems)(old);
-    const keys = u.recruit ? ['guns', 'range', 'speed'] : order(u);
-    const changed = keys.filter(k => u.recruit || format(k, now[k]) !== format(k, before[k]));
+    const keys = u.recruit ? ['guns', 'range', 'speed'] : [...order(u)];
+    if (u.mod) {
+        for (const pair of (0, hull_mods_1.activePairs)(b))
+            if (!(0, hull_mods_1.activePairs)(old).includes(pair))
+                keys.unshift(pair.part === 'main' ? 'guns' : pair.part === 'shield' ? 'shields' : 'intercepts');
+        keys.push('draw', 'speed', 'armor');
+    }
+    const changed = [...new Set(keys)].filter(k => u.recruit || format(k, now[k]) !== format(k, before[k]));
     const gain = (k) => u.recruit || (now[k] > before[k]) !== !!metrics[k][3];
+    return { now, before, changed, gain };
+}
+function bestChange(old, b, u) {
+    const { now, before, changed, gain } = differences(old, b, u), k = changed.find(gain);
+    return k && !u.recruit ? metrics[k][0] + ' ' + format(k, before[k]) + ' → ' + format(k, now[k]) : u.summary;
+}
+function performanceRows(old, b, u, limit = 3) {
+    const { now, before, changed, gain } = differences(old, b, u);
     // A useful comparison includes a downside when one exists, even if the
     // first three dimensions all improve.
     const show = changed.slice(0, limit);
@@ -151,10 +173,14 @@ function combination(b, u) {
     if (!pair)
         return '';
     const other = pair.a === m ? pair.b : pair.a;
-    const both = (0, hull_mods_1.activePairs)(b.mods ?? []).includes(pair);
+    const both = (0, hull_mods_1.activePairs)(b).includes(pair);
     if (both)
         return `<span class="ic-linkage paired">${(0, dom_1.esc)(pair.label)} online · ${(0, dom_1.esc)(pair.benefit)}</span>`;
+    if (pair.part === 'shield' && b.defense !== 'shield')
+        return '';
     if ((0, hull_mods_1.rankOf)(b, other))
         return `<span class="ic-linkage paired">+ ${(0, dom_1.esc)(pair.label)} · ${(0, dom_1.esc)(pair.benefit)}</span>`;
-    return `<span class="ic-linkage">Pairs with <b>${(0, voyage_fits_1.modName)(other)}</b> for ${pair.label.toLowerCase()}</span>`;
+    if (!(0, voyage_fits_1.nextUpgrade)(b, other))
+        return '';
+    return `<span class="ic-linkage">Pair with <b>${(0, voyage_fits_1.modName)(other)}</b> for ${pair.part === 'main' ? 'an' : 'a'} <b>${pair.label.toLowerCase()}</b></span>`;
 }

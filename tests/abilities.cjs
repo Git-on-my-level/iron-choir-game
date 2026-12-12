@@ -165,6 +165,40 @@ test('Pulse fan fires finite, straight energy pulses from actual emitters',()=>{
     assertWorld(w);
 });
 
+test('Charged beams release in one tick from the bow, stop at cover and do no damage on pause',()=>{
+    for(const cover of [false,true]){
+        const w=arena('talon',{weapon:'lance',batteryLayout:'recessed',reactorType:'fusion'});
+        const [s,t]=w.ships;
+        t.x=s.x+700;t.y=s.y;
+        if(cover)w.terrain=[{kind:'asteroid',id:'reef',seed:71,x:s.x+340,y:s.y,radius:152,hp:1e5,maxHp:1e5}];
+        assert.equal(skills(w)[1].name,'Snap lance');
+        assert(press(w,'salvo').ok);
+        assert.equal(t.damageTaken,0);
+        assert.equal(w.projectiles.length,4);
+        assert(w.projectiles.every(p=>p.kind==='lance'&&p.salvo&&!p.target));
+        moveProjectiles(w);
+        assert.equal(w.projectiles.length,0);
+        assert.equal(w.effects.filter(e=>e.kind==='beam'&&e.weapon==='lance').length,4);
+        assert.equal(t.damageTaken>0,!cover);
+        if(cover)assert(w.metrics.rockDamage>0);
+        assertWorld(w);
+    }
+});
+
+test('Changing batteries changes the damage profile and spread of the manual shot',()=>{
+    for(const [weapon,name,spread] of [['plasma','Shield breaker',false],['bell','Blast salvo',false],
+        ['flechette','Scatter burst',true],['sabot','Heavy salvo',false]]){
+        const w=arena('lancer',{weapon,reactorType:'fusion'});
+        assert.equal(skills(w)[1].name,name);
+        assert(press(w,'salvo').ok);
+        const shots=w.projectiles;
+        assert.equal(shots.length,spread?12:4);
+        assert(shots.every(p=>p.kind===weapon&&p.salvo));
+        assert.equal(shots.some(p=>p.vy!==0),spread);
+        assertWorld(w);
+    }
+});
+
 test('Reverse uses the movement channel and surviving propulsion, never a velocity reset',()=>{
     const w=arena('cormorant',{armorLayout:'prow',reactorType:'fusion'}),s=w.ships[0];
     for(const channel of ['movement','targeting'])createActor(w,'player',{id:channel,name:channel,
@@ -189,7 +223,7 @@ test('Each pilot kit follows its fitting through a deck conversion and an actual
     const {starters,upgrades,fit}=require('../dist/modules/core/voyage-fits');
     const expected={
         tern:['Crash reverse','Heavy salvo'],rook:['Drive burst','Pulse fan'],
-        kite:['Drive burst','Rocket fan'],flint:['Crash reverse','Heavy salvo'],votive:['Crash reverse','Scramble']
+        kite:['Drive burst','Rocket fan'],flint:['Crash reverse','Snap lance'],votive:['Crash reverse','Scramble']
     };
     for(const {id,fleet} of starters.filter(s=>s.mode==='pilot')){
         const plan=pilotLoadout(fleet[0]);

@@ -232,7 +232,8 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
  else if(bp.utility&&bp.utility!=='standard')for(let i=0;i<(bp.utility==='cargo'?1:Math.max(1,Math.ceil(h.bays/2)));i++)place(bp.utility,-hx*.27+i*3,hy*.48);
  place('sensor',hx*.25,-hy*.35);place('comms',-hx*.18,-hy*.5);
  if(scale>1){place('sensor',-hx*.5,hy*.35);place('comms',hx*.4,hy*.4);}
- if(bp.mods?.length)installMods(bp.mods,parts,(kind,x,y)=>place(kind,x,y,false,true),hx,hy);
+ if(bp.mods?.length)installMods(bp,parts,(kind,x,y,heading)=>h.shape&&heading!==undefined?
+    surface(kind,x,y,heading):place(kind,x,y,false,true),hx,hy);
  if(h.anatomy){
   const brain=place('brain',hx*h.anatomy.brain.x,hy*h.anatomy.brain.y);brain.controlSource=true;
   // Tissue conducts a separate control graph. Power still follows real routed buses.

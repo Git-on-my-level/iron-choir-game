@@ -80,7 +80,8 @@ export interface Run {
     formation:Formation; phase:Phase; depth:number; scrap:number; rerolls:number;
     picks:string[]; spares:string[]; workshop:HullMod[]; signals:boolean[]; unlocks:string[]; known:string[];
     path:number[]; lost:string[]; ticks:number; cause:Cause; ending?:Ending;
-    last?:{encounter:Encounter;ticks:number;lost:string[];gains:string[];bounty:number;log?:{ship:Blueprint;rows:Incident[]}};
+    last?:{encounter:Encounter;ticks:number;lost:string[];gains:string[];bounty:number;log?:{ship:Blueprint;rows:Incident[]};
+        fitted?:{before:Blueprint;ship:Blueprint;pick:Upgrade}[]};
 }
 
 export const freshProfile=():Profile=>({version:1,patterns:[],endings:[],runs:{},records:[],victories:0,defeats:0,cleared:0});
@@ -152,8 +153,8 @@ export function workshop(r:Run):Upgrade[] {
     // and a third system. Redraws cycle past the previous three options.
     if(r.depth===1)deck.sort((a,b)=>Number(b==='caliber')-Number(a==='caliber')||Number(b==='field')-Number(a==='field'));
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
-    const ready=(id:HullMod)=>!b.mods?.includes(id)&&pairs.some(p=>
-        (p.a===id&&b.mods?.includes(p.b))||(p.b===id&&b.mods?.includes(p.a)));
+    const ready=(id:HullMod)=>!b.mods?.includes(id)&&pairs.some(p=>(p.part!=='shield'||b.defense==='shield')&&
+        ((p.a===id&&b.mods?.includes(p.b))||(p.b===id&&b.mods?.includes(p.a))));
     deck.sort((a,b)=>Number(ready(b))-Number(ready(a)));
     const cards=forHull(deck);
     const start=cards.length>3?(3*r.rerolls)%cards.length:0;
@@ -172,8 +173,11 @@ export function spares(r:Run):Upgrade[] {
 }
 
 function install(r:Run,pick:Upgrade){
+    const before=r.fleet[0];
     r.fleet=fit(r.mode,r.fleet,pick);r.picks.push(pick.id);
     if(pick.recruit)r.armor.push(100);
+    // Rebuilt from the order journal. No recipe or derived rating enters the save.
+    (r.last!.fitted??=[]).push({before,ship:r.fleet[pick.recruit?r.fleet.length-1:0],pick});
 }
 
 function update(r:Run,a:Order) {
@@ -198,7 +202,7 @@ function update(r:Run,a:Order) {
             r.last={encounter:target,ticks:a.ticks,gains:[],lost,bounty:a.cause==='clear'?salvage(target):0};
             if(a.log!==undefined){
                 const log=a.log;
-                check(log&&int(log.index,r.fleet.length-1)&&a.plates[log.index]===0&&a.cause!=='clear'&&
+                check(log&&int(log.index,r.fleet.length-1)&&(a.plates[log.index]===0||a.cause==='disarmed')&&a.cause!=='clear'&&
                     Array.isArray(log.rows)&&log.rows.length>=1&&log.rows.length<=6);
                 let tick=0;
                 for(const row of log.rows){
@@ -403,7 +407,7 @@ export function receipt(d:Deployment):Battle {
         !w.ships.some(s=>s.team===0&&combatPower(s)>0)?'disarmed':d.mode==='pilot'?'adrift':'lost';
     let log:LossLog|undefined;
     if(cause!=='clear')for(const [index,root] of d.roots.entries()){
-        if(plates[index])continue;
+        if(plates[index]&&cause!=='disarmed')continue;
         const rows=finalIncidents(w,root);
         if(rows.length&&(!log||rows[rows.length-1].tick>log.rows[log.rows.length-1].tick))log={index,rows};
     }

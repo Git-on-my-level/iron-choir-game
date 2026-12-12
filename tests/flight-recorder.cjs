@@ -80,12 +80,18 @@ test('Split sections share a recorder, while a launched craft and a later wreck 
  damagePart(w,s,part(s,'engine'),3);sealIncidents(w,s.root);assert.deepEqual(read(),before);
  before[0].lost.length=0;assert.deepEqual(read()[0].lost,['reactor']);
 });
+test('A long burst preserves the crossing impact and ends at the last shot in each half second',()=>{
+ const {w,s,read}=fixture(),p=part(s,'reactor');
+ damagePart(w,s,p,1,undefined,'impact');
+ for(let i=0;i<18;i++){w.tick++;damagePart(w,s,p,1,undefined,'fire');}
+ assert.deepEqual(read().map(r=>[r.kind,r.tick,r.damage]),[['impact',30,1],['fire',46,16],['fire',48,2]]);
+});
 test('Only six recent groups survive, ordered even within a single tick',()=>{
  const {w,s,read}=fixture(),p=part(s,'reactor');
- for(let i=0;i<12;i++){w.tick++;damagePart(w,s,p,1);}
+ for(let i=0;i<12;i++){w.tick+=16;damagePart(w,s,p,1);}
  damagePart(w,s,p,1,undefined,'fire');damagePart(w,s,p,1,undefined,'impact');damagePart(w,s,p,1,undefined,'fire');
  assert.equal(read().length,6);assert.deepEqual(read().slice(-3).map(r=>r.kind),['fire','impact','fire']);
- assert.deepEqual(read().map(r=>r.tick),[40,41,42,42,42,42]);
+ assert.deepEqual(read().map(r=>r.tick),[190,206,222,222,222,222]);
  w.tick+=361;assert.deepEqual(read(),[]);
 });
 test('Arming and reading the recorder leave queued blast and committed replay state unchanged',()=>{

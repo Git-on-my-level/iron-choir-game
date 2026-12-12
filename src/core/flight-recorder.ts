@@ -3,12 +3,12 @@
 import type {Part,Ship,World} from './types';
 
 export const INCIDENT_KINDS=['impact','rock','fire','own-reactor','nearby-reactor','own-capacitor','nearby-capacitor','breach','storm','other'] as const;
-export const CRITICAL_PARTS=['reactor','capacitor','brain','hangar','engine','shield'] as const;
+export const CRITICAL_PARTS=['reactor','capacitor','brain','hangar','engine','shield','battery'] as const;
 export type IncidentKind=typeof INCIDENT_KINDS[number];
 export type CriticalPart=typeof CRITICAL_PARTS[number];
 export interface Incident {tick:number;kind:IncidentKind;damage:number;lost:CriticalPart[]}
 
-interface Track {rows:Incident[];sealedAt?:number}
+interface Track {rows:Incident[];groupStart?:number;sealedAt?:number}
 const recorders=new WeakMap<World,Map<string,Track>>();
 const maxRows=6,windowTicks=30*12;
 
@@ -45,8 +45,8 @@ export function tagBreach(w:World,blast:Blast,s:Ship,kind:Origin['kind']):void {
 export type DamageCause='impact'|'rock'|'fire'|'storm'|'other'|'breach'|Origin;
 export function breachCause(blast:Blast):DamageCause {return origins.get(blast)??'breach';}
 
-/** Only actual material HP lost enters the log. Contiguous same-tick hits
- * coalesce without reordering a chain such as fire → breach → fire. */
+/** Group a burst for up to half a second. A spray of fragments shouldn't
+ * erase the impact that started it. Changes of cause always break a group. */
 export function recordDamage(w:World,s:Ship,p:Part,dealt:number,cause:DamageCause):void {
     if(s.team!==0||s.neutral||s.sortie||!(dealt>0))return;
     const track=recorders.get(w)?.get(s.root);
@@ -55,14 +55,16 @@ export function recordDamage(w:World,s:Ship,p:Part,dealt:number,cause:DamageCaus
         cause.root===s.root?`own-${cause.kind}`:`nearby-${cause.kind}`;
     const rows=track.rows;
     let row=rows[rows.length-1];
-    if(!row||row.tick!==w.tick||row.kind!==kind){
+    if(!row||row.kind!==kind||w.tick-(track.groupStart??w.tick)>15){
         if(rows.length===maxRows)rows.shift();
+        track.groupStart=w.tick;
         row={tick:w.tick,kind,damage:0,lost:[]};
         rows.push(row);
     }
+    row.tick=w.tick;
     row.damage+=dealt;
     if(p.hp<=0){
-        const critical=CRITICAL_PARTS.find(k=>k===p.kind);
+        const critical=p.primary?'battery':CRITICAL_PARTS.find(k=>k===p.kind);
         if(critical&&!row.lost.includes(critical))row.lost.push(critical);
     }
 }

@@ -447,7 +447,7 @@ function moveShip(w: World, s: Ship, dt: number): void {
             }
         }
     }else dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
-    // A burst commits the longitudinal drive for one second. The pilot can still turn.
+    // A burn commits the longitudinal drive. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     let ax=clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
     if(s.boostUntil!==undefined&&w.tick<=s.boostUntil){
@@ -747,6 +747,13 @@ export function moveProjectiles(w: World): void {
         p.y += p.vy * DT;
         if (traceShot(w, p, old, { x: p.x, y: p.y }))
             p.life = 0;
+        // A discharged lance spans its full reach on the first physics
+        // step. Queue it like other salvos so firing on pause never hits early.
+        if(p.salvo&&WEAPONS[p.kind].windup&&weaponDelivery(p.kind)==='beam'){
+            w.effects.push({kind:'beam',weapon:p.kind,...old,vx:0,vy:0,life:.44,maxLife:.44,
+                size:4.8,team:p.team,to:{x:p.x,y:p.y}});
+            p.life=0;
+        }
         if (isGuided(p.kind) && w.tick % 2 === 0) {
             p.trail.push(old);
             if (p.trail.length > 12)

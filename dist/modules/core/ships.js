@@ -550,7 +550,8 @@ function makeShip(input, id, team, x, y, angle = 0) {
         place('comms', hx * .4, hy * .4);
     }
     if (bp.mods?.length)
-        (0, hull_mods_1.installMods)(bp.mods, parts, (kind, x, y) => place(kind, x, y, false, true), hx, hy);
+        (0, hull_mods_1.installMods)(bp, parts, (kind, x, y, heading) => h.shape && heading !== undefined ?
+            surface(kind, x, y, heading) : place(kind, x, y, false, true), hx, hy);
     if (h.anatomy) {
         const brain = place('brain', hx * h.anatomy.brain.x, hy * h.anatomy.brain.y);
         brain.controlSource = true;

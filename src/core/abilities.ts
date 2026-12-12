@@ -19,27 +19,36 @@ type SkillPlan=Pick<PilotSkill,'id'|'name'|'detail'>;
 export function pilotLoadout(b:Blueprint):[SkillPlan,SkillPlan] {
     const hull=HULLS[b.hull],battery=WEAPONS[b.weapon];
     const reinforced=b.armorLayout==='prow'&&(b.armor>=1||(b.armorLayers??1)>1);
-    const heavy=hull.nx*(hull.cell??CELL)>=250;
+    const length=hull.nx*(hull.cell??CELL);
+    const heavy=length>=250||length>=175&&b.armor>=1;
     const sniper=battery.range>=1000&&!battery.guided;
     const drive:SkillPlan=b.utility==='carrier'||heavy||reinforced||sniper?
         {id:'reverse',name:'Crash reverse',detail:'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.'}:
         {id:'boost',name:'Drive burst',detail:'Burst forward for 1 second. Hold Shift to cut the burn and brake.'};
     if(b.utility==='carrier')return [drive,{id:'scramble',name:'Scramble',
-        detail:'Cycle decks rapidly for 5 seconds. Launches spend reserves and need clear lanes.'}];
+        detail:'Launch for 5 seconds and send reinforcements straight into the fight. Each craft needs a clear lane and spends one reserve.'}];
     if(battery.guided)return [drive,{id:'salvo',name:'Rocket fan',
         detail:'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.'}];
+    if(battery.delivery==='beam'&&battery.windup)return [drive,{id:'salvo',name:'Snap lance',
+        detail:'Fire down the bow without waiting for a lock. Line up a clear shot first. The beams cannot bend.'}];
     if(battery.delivery==='beam'&&!battery.windup)return [drive,{id:'salvo',name:'Pulse fan',
         detail:'Fire three fast energy pulses per clear bow emitter. Close in to land the whole spread.'}];
+    if(battery.pattern)return [drive,{id:'salvo',name:'Scatter burst',
+        detail:'Throw a tight fan of heavy darts. Catch a crossing ship at close range.'}];
+    if(battery.damageType==='energy')return [drive,{id:'salvo',name:'Shield breaker',
+        detail:'Fire a fast line of energy bolts. Aim at a fresh shield arc to open a gap for the gunners.'}];
+    if(battery.splash)return [drive,{id:'salvo',name:'Blast salvo',
+        detail:'Send explosive rounds straight ahead. Aim for clustered targets. Interceptors can stop them.'}];
     return [drive,{id:'salvo',name:'Heavy salvo',
         detail:'Fire a heavy round straight ahead from each powered bow gun. No lock required.'}];
 }
 
 const heavySpeed=(speed:number)=>Math.max(1100,speed*1.4);
 const salvoSpeed=(stats:ReturnType<typeof mountStats>)=>stats.guided?stats.speed*1.65:
-    stats.delivery==='beam'&&!stats.windup?1700:heavySpeed(stats.speed);
+    stats.delivery==='beam'?stats.windup?stats.range*1.8/DT:1700:heavySpeed(stats.speed);
 
 const salvoSpread=(stats:ReturnType<typeof mountStats>)=>stats.guided?(stats.pattern?.spacing??.14):
-    stats.delivery==='beam'&&!stats.windup ? .083 : 0;
+    stats.delivery==='beam'&&!stats.windup ? .083 : stats.pattern?.spacing??0;
 
 function forwardBank(s:Ship){
     const bank=[];
@@ -127,11 +136,12 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined
                 const aim={x:s.x+mount.x+Math.cos(angle)*range,y:s.y+mount.y+Math.sin(angle)*range};
                 if(offset&&(!inMountArc(s,p,angle)||!mountHasLine(s,p,aim)))continue;
                 const muzzle=offset?mountMuzzle(s,p,aim):origin;
-                w.projectiles.push({id:++w.nextId,kind:spacing?p.kind:'railgun',salvo:true,
+                w.projectiles.push({id:++w.nextId,kind:p.kind,salvo:true,
                     team:s.team,source:s.id,...muzzle,px:muzzle.x,py:muzzle.y,
                     vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
                     damage:budget/count,life:range/speed,penetration:stats.penetration,caliber:scale,trail:[],
-                    ...(stats.guided?{target:track?.id,guidanceTurn:stats.turnRate,splashScale:Math.sqrt(scale)}:{})});
+                    ...(stats.splash?{splashScale:Math.sqrt(scale)}:{}),
+                    ...(stats.guided?{target:track?.id,guidanceTurn:stats.turnRate}:{})});
                 combat.shots++;combat.primaryShots++;w.metrics.shots++;
             }
             w.effects.push({kind:'muzzle',...origin,vx:s.vx,vy:s.vy,life:.35,maxLife:.35,

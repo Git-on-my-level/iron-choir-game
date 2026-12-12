@@ -202,7 +202,7 @@ function voyage(seed) {
         const entry={depth:r.depth,zone:e.zone,id:e.id,title:e.title,kind:e.kind,risk:e.risk,
             loadout:mode==='pilot'?pilotLoadout(r.fleet[0]).map(({id,name})=>({id,name})):undefined,
             fork,formation,deadline:e.deadline,repairs,scrap:r.scrap,
-            fleet:r.fleet.map((s,i)=>({name:s.name,hull:s.hull,weapon:s.weapon,armor:r.armor[i]})),
+            fleet:r.fleet.map((s,i)=>({name:s.name,hull:s.hull,weapon:s.weapon,mods:s.mods??[],armor:r.armor[i]})),
             ...play(d)};
         const result=receipt(d);
         act(result);

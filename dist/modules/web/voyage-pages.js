@@ -143,8 +143,6 @@ function plans(r, index, yard, lane = 'refit') {
     const cards = rewardDeck(r, lane).visible;
     const items = compare ? [base, ...cards.map(u => u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])] : r.fleet;
     const b = items[index], u = compare && index ? cards[index - 1] : undefined;
-    const baseline = u && !u.recruit ? base : undefined;
-    const previous = baseline && machinery(baseline);
     const condition = u?.recruit ? 100 : r.armor[compare ? 0 : index];
     const heading = compare ? (cards[0]?.mod ? 'Compare upgrades' : 'Compare fittings') : r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans';
     const back = yard ? 'Second pick' : compare ? 'Salvage' : 'Chart';
@@ -173,8 +171,8 @@ function plans(r, index, yard, lane = 'refit') {
               <span>${(0, dom_1.esc)(b.name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(content_1.HULLS[b.hull].name)} &nbsp; / &nbsp; ${condition}% armor</span></div>
             ${u ? comparison(r, u) : `
             <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b, true)}</div>
-            ${ratings(b, baseline)}
-            <div class="ic-machinery">${machinery(b).map(([key, value], i) => `<div>${muted(key)}<b${previous && value !== previous[i][1] ? ' class="ic-changed"' : ''}>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
+            ${ratings(b)}
+            <div class="ic-machinery">${machinery(b).map(([key, value]) => `<div>${muted(key)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
             ${equipmentList(b)}
             <div class="ic-spread">${(0, fitting_preview_1.gridLine)(b)}${r.mode === 'pilot' ? skillList(b) : ''}</div>`}
           </div>
@@ -199,6 +197,19 @@ function berth(r) {
         </div>`).join('')}
     </div>`;
 }
+function dockReport(r) {
+    const fits = r.last?.fitted;
+    if (!fits?.length)
+        return '';
+    const { before, ship, pick } = fits[fits.length - 1];
+    const pair = (0, hull_mods_1.activePairs)(ship).find(p => !(0, hull_mods_1.activePairs)(before).includes(p));
+    const title = pick.recruit ? ship.name + ' joined the fleet' : ship.name + ' · ' + pick.name + ' installed';
+    const gear = pick.mod ? (0, fitting_preview_1.combination)(before, pick) : '';
+    return `<div class="ic-fitted" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
+        <span>${(0, dom_1.esc)((0, fitting_preview_1.bestChange)(before, ship, pick))}</span>
+        ${pair ? `<strong>+ ${(0, dom_1.esc)(pair.label)} online</strong>` : gear}
+        ${(0, fitting_preview_1.gridLine)(ship)}</div>`;
+}
 function route(r, fork, shape) {
     const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
     return `<div class="ic-wrap ic-route">
@@ -206,6 +217,7 @@ function route(r, fork, shape) {
         ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
         <h2>${(0, dom_1.esc)(voyage_1.sectors[sector])}</h2>
       </div>${resources(r)}</div>
+      ${dockReport(r)}
       <div class="ic-map">
         <div class="ic-navigator">
           ${(0, voyage_art_1.chart)(r, fork)}
@@ -242,7 +254,7 @@ function equipmentList(b) {
         return '';
     const upgrades = hull_mods_1.modKinds.flatMap(m => (0, hull_mods_1.rankOf)(b, m) ? [(0, voyage_fits_1.modName)(m) + ((0, hull_mods_1.rankOf)(b, m) > 1 ? ' II' : ' I') +
             (m === 'field' && b.defense !== 'shield' ? ' (idle)' : '')] : []);
-    const paired = (0, hull_mods_1.activePairs)(b.mods);
+    const paired = (0, hull_mods_1.activePairs)(b);
     return `<span class="ic-installed"><b>${modCount(b)}</b> ${links(upgrades)}
         ${paired.length ? `<span>+ ${links(paired.map(p => p.label))}</span>` : ''}</span>`;
 }
@@ -290,7 +302,6 @@ function rewardCards(r, visible, buy) {
     return `<div class="ic-cards">${visible.map((u, i) => {
         const { ship, removed, added } = (0, voyage_fits_1.previewFit)(r.mode, r.fleet, u);
         const label = buy ? 'Buy · ' + voyage_1.spareCost + ' scrap' : u.mod ? 'Install upgrade' : u.recruit ? 'Recruit ship' : 'Apply refit';
-        const cost = buy ? ' for ' + voyage_1.spareCost + ' scrap' : '';
         const change = removed.length ? `<span class="ic-loss"><b>− Removes</b> ${links(removed)}</span>` :
             `<span class="ic-keeps"><b>+ ${u.recruit ? 'Joins' : u.mod ? 'Keeps all gear' : 'Adds'}</b> ${u.mod ? '' : links(added)}</span>`;
         const benefit = (0, fitting_preview_1.combination)(b, u);
@@ -304,10 +315,10 @@ function rewardCards(r, visible, buy) {
            ${(0, fitting_preview_1.trial)(ship, u)}
            ${change}
            ${(0, fitting_preview_1.performanceRows)(b, ship, u)}
-           ${u.mod ? benefit || `<span class="ic-linkage">Powers the whole ship</span>` : `<span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>`}
+           ${u.mod ? benefit || `<span class="ic-linkage">${(0, dom_1.esc)(u.detail)}</span>` : `<span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>`}
            ${(0, voyage_diagrams_1.systems)(ship).draw > (0, voyage_diagrams_1.systems)(ship).power ? (0, fitting_preview_1.gridLine)(ship) : ''}
           </button>
-          ${(0, exports.act)((buy ? 'buy:' : 'take:') + u.id, label + exports.arrow, 'ic-card', `aria-label="${(0, dom_1.esc)(label + ' · ' + u.name + cost)}" ${buy ? spareLock(r) : ''}`)}
+          ${(0, exports.act)((buy ? 'buy:' : 'take:') + u.id, label + exports.arrow, 'ic-card', `aria-label="${(0, dom_1.esc)(label + ' · ' + u.name)}" ${buy ? spareLock(r) : ''}`)}
         </article>`;
     }).join('') || (buy ? '<p>No spare fits this ship. Promote another flagship or return to the chart.</p>' : '<p>No new equipment fits this hull. Take the scrap or promote another ship.</p>')}</div>`;
 }
@@ -316,13 +327,15 @@ function rewards(r, buy, lane) {
     const other = refits.some(u => u.recruit) ? 'Refits & crew' : 'Refits';
     const tab = (key, label, count, on) => (0, exports.act)('lane:' + key, label + ' <span>' + count + '</span>', 'ic-choice', active(on) + (count ? '' : ' disabled'));
     const explanation = buy ? `Pick one more for ${voyage_1.spareCost} scrap before jumping.` : improve ? 'One free pick. Upgrades stay on this ship for the run.' : 'One free pick. Check what leaves your ship.';
+    const another = { ...r, rerolls: r.rerolls + 1 };
+    const redrawsJobs = (0, voyage_1.workshop)(another).some(j => !jobs.includes(j));
     return `<div class="ic-wrap ic-rewards${buy ? ' ic-spares' : ''}">
       <div class="ic-spread"><div class="ic-heading">
         ${note((0, dom_1.esc)(last.encounter.title) + (buy ? ' &nbsp; / &nbsp; Last chance' : ` clear &nbsp; · &nbsp; ${(0, dom_1.clock)(last.ticks / 30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
         <h2>${buy ? 'Second pick' : 'Choose your salvage'}</h2>
       </div>${resources(r)}</div>
       <div class="ic-summary">
-       <span><strong>${(0, dom_1.esc)(lead.name)}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
+       <span><strong>${(0, dom_1.esc)(lead.name)}${lead.mods?.length ? ' · ' + modCount(lead) : ''}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
        ${(0, fitting_preview_1.gridLine)(lead)}
        ${!buy && last.lost.length ? `<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>` : ''}
        ${!buy && last.gains.length ? `<b>Unlocked &nbsp; ${links(last.gains.map(voyage_1.patternName))}</b>` : ''}
@@ -334,7 +347,7 @@ function rewards(r, buy, lane) {
       ${rewardCards(r, visible, buy)}
       <div class="ic-foot">
         ${buy ? (0, exports.act)('back', (0, voyage_art_1.icon)('back') + 'Return to chart') :
-        (0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + 'Redraw both · 1 scrap', '', r.scrap < 1 || r.rerolls >= 2 || (0, voyage_1.offers)({ ...r, rerolls: r.rerolls + 1 }).length < 2 ? 'disabled' : '')}
+        (0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + (redrawsJobs ? 'Redraw both' : 'Redraw refits') + ' · 1 scrap', '', r.scrap < 1 || r.rerolls >= 2 || (0, voyage_1.offers)(another).length < 2 ? 'disabled' : '')}
         ${visible.length ? (0, exports.act)('plans', improve ? 'Compare upgrades' : 'Compare fittings') : ''}
         ${buy ? '' : (0, exports.act)('take:scrap', 'Take 2 scrap instead ' + exports.arrow, 'ic-skip')}
       </div>
@@ -393,14 +406,14 @@ function endPage(r) {
     const collision = hits.includes('impact') || hits.includes('rock');
     const tip = collision || hits.includes('nearby-reactor') || hits.includes('nearby-capacitor') ?
         r.mode === 'pilot' ? (0, abilities_1.pilotLoadout)(log.ship)[0].id === 'reverse' ?
-            'Use 1 to brake and back away while the bow stays on target. Even a shattered hull can still hit you.' :
+            'Press 1 for Crash reverse to brake and back away. Keep your bow on target. Even a shattered hull can still hit you.' :
             'Use Shift to brake and Q or E to slide past. A drifting wreck can still hit you.' :
             'Pull the flagship out before contact. A wreck can still drift into your formation.' :
         hits.includes('own-reactor') ? 'A reactor on your ship ruptured. Keep a fresh belt of armor between the core and incoming fire.' :
             hits.includes('storm') ? 'The outer storm ate into your hull. Turn back inside the ring before you lose propulsion.' : '';
     const advice = r.cause === 'scuttled' ? 'The crew made it back to port. Your discoveries are safe.' :
         tip && (r.cause === 'adrift' || r.cause === 'lost') ? tip :
-            r.cause === 'disarmed' ? 'The engines survived, but the last battery went silent. Turn a damaged side away from the next volley.' :
+            r.cause === 'disarmed' ? 'Your last battery went silent. Turn the damaged side away to protect the guns that can still fire.' :
                 r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
                     site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
                         r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :

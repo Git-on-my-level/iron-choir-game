@@ -2,8 +2,8 @@
   "version": "1.1.0",
   "build": {
     "version": "1.1.0",
-    "sourceHash": "1ac875975b98fb582d5d2f184b446537ef3c5b0c6705ccd6ae1a8946c0159654",
-    "artifactHash": "bd3139a6a10af8026c7ccc1d56734c188020211edefde8ea32dd1ff9884c08dd"
+    "sourceHash": "1d5af8d855ddafda4c04d16f57ca659c5d14d8c9e5425900a2f65cc585c7c1ff",
+    "artifactHash": "e8d63942bff85ad5c3b8eb9bfba1ee25589577d50afa6addf5201947264b31bd"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -33,8 +33,8 @@
       "mode": "0o644"
     },
     ".github/workflows/voyage.yml": {
-      "bytes": 9822,
-      "sha256": "3134948a5846e3e9acaa2b8feaa6302723e51c4ac8021d68b96aeb8562267cce",
+      "bytes": 9885,
+      "sha256": "c4df815bee67578afefb66fb83078c32f8cbef4d91044eb1fea64d717a875360",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -58,8 +58,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 3896268,
-      "sha256": "bd3139a6a10af8026c7ccc1d56734c188020211edefde8ea32dd1ff9884c08dd",
+      "bytes": 3904515,
+      "sha256": "e8d63942bff85ad5c3b8eb9bfba1ee25589577d50afa6addf5201947264b31bd",
       "mode": "0o644"
     },
     "README.md": {
@@ -138,13 +138,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 1156362,
-      "sha256": "c9fd4950e48c78f657b54f695072a1c6c5a51761453509d34645c58c4105a14c",
+      "bytes": 1162786,
+      "sha256": "01db74906c6fa9802efeecf3f490faede23518bc74d68e07eff44b8327eae9ec",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 194,
-      "sha256": "e5e38bba21bb6ce077244afb122c8b77e145b3bae6ae7640a441bca8671fcc91",
+      "sha256": "32ef2b44d841c9d4840d01befd4a0548054a4481c9caf2f4044f501193744fb2",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -158,8 +158,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 3896268,
-      "sha256": "bd3139a6a10af8026c7ccc1d56734c188020211edefde8ea32dd1ff9884c08dd",
+      "bytes": 3904515,
+      "sha256": "e8d63942bff85ad5c3b8eb9bfba1ee25589577d50afa6addf5201947264b31bd",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -173,8 +173,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/abilities.js": {
-      "bytes": 9617,
-      "sha256": "1b4130e5e81b97cb5ca3400745b23932eada4fdaf048bf3043337944f9fb926d",
+      "bytes": 10661,
+      "sha256": "bd3c0698d1aade7f5e014c1c3ed8927d43a6d01c8685ab3bd797ad5f3dd18da6",
       "mode": "0o644"
     },
     "dist/modules/core/action-review.js": {
@@ -213,8 +213,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/carriers.js": {
-      "bytes": 21545,
-      "sha256": "b7f0ec5cf9027ef0d9e7f81abc226c76c986cd2a22de0f2ed9b3c2fbbdb02e8e",
+      "bytes": 22226,
+      "sha256": "c2cf18e84b0b56d45e00b9ad0a73f34add54df77d09123392dfe711433568342",
       "mode": "0o644"
     },
     "dist/modules/core/catalog-validation.js": {
@@ -283,8 +283,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/flight-recorder.js": {
-      "bytes": 2851,
-      "sha256": "081041c95573ac28c0d6abe59b12eaa3ef5d49b81adee28cb6c623cf6d7897c7",
+      "bytes": 2969,
+      "sha256": "70c00e49799a919b22641e581e906afc5653ef22ea837e0139b4b33de49bdb54",
       "mode": "0o644"
     },
     "dist/modules/core/geometry.js": {
@@ -293,8 +293,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/hull-mods.js": {
-      "bytes": 3474,
-      "sha256": "40a2b8136de9ce585d219cf06331c3425568ab7e43459c21fc03ac9759f0a068",
+      "bytes": 3780,
+      "sha256": "5eef727189e2a1be6ffb35345ba8269fe629d96bd03fb34a9e66dca2cafa3b64",
       "mode": "0o644"
     },
     "dist/modules/core/invariants.js": {
@@ -383,13 +383,13 @@
       "mode": "0o644"
     },
     "dist/modules/core/ships.js": {
-      "bytes": 55489,
-      "sha256": "5f0f215cc26ea5aff83946db331feab7dfa693f86522a5997118c9e57c7e6602",
+      "bytes": 55571,
+      "sha256": "0897535abad7b6f51cb0ffe4d56a23b104a8cfd06d2c385d8ee6be9db2f63f73",
       "mode": "0o644"
     },
     "dist/modules/core/simulation.js": {
-      "bytes": 70235,
-      "sha256": "9f325e1bdce7bee65597cee61b62e417f1d0c730369139efe0b9a9f9a344b82f",
+      "bytes": 70691,
+      "sha256": "319f92db515febbadf7421966d7fce12689b02d292628ab1f5996e3c02dea7a9",
       "mode": "0o644"
     },
     "dist/modules/core/spatial.js": {
@@ -438,18 +438,18 @@
       "mode": "0o644"
     },
     "dist/modules/core/voyage-encounters.js": {
-      "bytes": 30535,
-      "sha256": "c59369c1dff22270eed86e1fc96a5c96524117434acabb8c9308ad2c764d2f2f",
+      "bytes": 30991,
+      "sha256": "511a21aba19377d147fb72cb36752560ef466878860a1fc1a9dbab95aea06fbb",
       "mode": "0o644"
     },
     "dist/modules/core/voyage-fits.js": {
-      "bytes": 22040,
-      "sha256": "483be4d609a550ece37add4abd517e277552644d77e0df142ebc67ad9b183b34",
+      "bytes": 22208,
+      "sha256": "7c1f957921de4ede57e79758c808afed0394da1076b8968c82fc1eaa7f1a07bf",
       "mode": "0o644"
     },
     "dist/modules/core/voyage.js": {
-      "bytes": 24793,
-      "sha256": "bae7d4edbd5d87af6b8d62bcd8878347e383f18ca4e0728620d604903ae49cc3",
+      "bytes": 25158,
+      "sha256": "4afc8b08d187d7762a35e81aef61c1b30091d0efc29ae0fdb5a2b5cfdc234427",
       "mode": "0o644"
     },
     "dist/modules/core/weapon-primitives.js": {
@@ -498,8 +498,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/fitting-preview.js": {
-      "bytes": 10020,
-      "sha256": "7b3e40d2744e2a1dbbd43d0ed54473aba04610244ca7fe99cee87e440d9ecb64",
+      "bytes": 11779,
+      "sha256": "3b53bfbf8f5fda1c6dc0f0953307f48be9c9c4526d583522b472499e758a9c85",
       "mode": "0o644"
     },
     "dist/modules/web/foundry.js": {
@@ -538,8 +538,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/pilot.js": {
-      "bytes": 20417,
-      "sha256": "a0910793951c62fea7037c4c281f6798d016e4a2871450e673ad03ad679d385b",
+      "bytes": 20411,
+      "sha256": "37e798ab2bd3692eabe753893d2d30ec0a689fae62a2479c714caabd528740be",
       "mode": "0o644"
     },
     "dist/modules/web/renderer.js": {
@@ -573,8 +573,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/voyage-diagrams.js": {
-      "bytes": 11964,
-      "sha256": "8e6cde2a908828f251deaf9a55c8e066f5326b10f7bf1a3f5a0a2603cc1f8973",
+      "bytes": 11965,
+      "sha256": "528fe6bce23e7a156139f75b5455efbad14b0597d5b6c73adaf1651f94e9ac66",
       "mode": "0o644"
     },
     "dist/modules/web/voyage-hazards.js": {
@@ -583,13 +583,13 @@
       "mode": "0o644"
     },
     "dist/modules/web/voyage-hud.js": {
-      "bytes": 24979,
-      "sha256": "ff9a9f51f8013ecfdcc1f94e5c2feb31f4e4e8c9759fda81c92aae6e2efe770c",
+      "bytes": 25185,
+      "sha256": "c31ccbcf82b5d2886927d4196ed986db1f783c7dcc2017cdc47abbb74edb0128",
       "mode": "0o644"
     },
     "dist/modules/web/voyage-pages.js": {
-      "bytes": 35086,
-      "sha256": "bf20836e03561d50c7f39ac178961e4e37944922c92431e4c1d1c847fc99b0ca",
+      "bytes": 35874,
+      "sha256": "24deb3c8afdab8223706ee01c291ca6b42ef892daa33a9d1583cd093523fb23b",
       "mode": "0o644"
     },
     "dist/modules/web/voyage-store.js": {
@@ -1713,8 +1713,8 @@
       "mode": "0o644"
     },
     "scripts/command-deck-study.cjs": {
-      "bytes": 2834,
-      "sha256": "c5f015a7e7f27942f5fbb495bec4228295d3dd77975cb750a7938ec328c77319",
+      "bytes": 3142,
+      "sha256": "6414eb3c1238ce8cccaf3feb28aa8d037efe4ca54fb362419b457bb4a7c22d2e",
       "mode": "0o644"
     },
     "scripts/command-study.cjs": {
@@ -1823,13 +1823,13 @@
       "mode": "0o644"
     },
     "scripts/voyage-helm-study.cjs": {
-      "bytes": 20401,
-      "sha256": "333cb8ae1fb1663293f23be1672ec38f35aec4960fd64d53089e0b628805d211",
+      "bytes": 20459,
+      "sha256": "48ec2579da03ae272d20d0b54275a44f06fde17a43a062e2ee2202bc9f88bdf0",
       "mode": "0o644"
     },
     "scripts/voyage-study.cjs": {
-      "bytes": 15958,
-      "sha256": "0b0e0af41e8cd634fbff001dd28910c21fe78bcb0728663a2ea3b1fc52e5b08f",
+      "bytes": 15974,
+      "sha256": "c7b0111f40af4ece6591951788cae687f3b72d2101fdc1f44f9bcd9df81f0bc3",
       "mode": "0o644"
     },
     "scripts/voyage-summary.py": {
@@ -1838,8 +1838,8 @@
       "mode": "0o644"
     },
     "scripts/voyage-workshop.cjs": {
-      "bytes": 1287,
-      "sha256": "a9bd14ffe42e1d66cae7a6d626a8efd1f1240c0d97d63643a02a820f5e57e8a2",
+      "bytes": 1293,
+      "sha256": "37e9a4225a5295efff9eba1ef69a1970aad33fbc1da559dd73d8b7aa28a60cb1",
       "mode": "0o644"
     },
     "server/bridge.cjs": {
@@ -1868,8 +1868,8 @@
       "mode": "0o644"
     },
     "src/core/abilities.ts": {
-      "bytes": 8847,
-      "sha256": "f64fd89560735c714abff182db4d6557bc8eeb00ab683c71e4b46e5b2d771211",
+      "bytes": 9759,
+      "sha256": "ae8e4238d99c5b73e738fd4047e72702e53a13e5add15098226c6eb79a975a4b",
       "mode": "0o644"
     },
     "src/core/action-review.ts": {
@@ -1908,8 +1908,8 @@
       "mode": "0o644"
     },
     "src/core/carriers.ts": {
-      "bytes": 17130,
-      "sha256": "02d7b9901f4c3a359940d0262ddc86952607ef149556f89831dc5ef8b244d9ac",
+      "bytes": 17716,
+      "sha256": "8bd64f8e415c38856f8a24677e2169af474353ce48cac7df64ee6972a364a155",
       "mode": "0o644"
     },
     "src/core/catalog-validation.ts": {
@@ -1978,8 +1978,8 @@
       "mode": "0o644"
     },
     "src/core/flight-recorder.ts": {
-      "bytes": 3346,
-      "sha256": "e65fdbd16c8aac40711fa80137a76eb77a4665f064bf5424dfb68a5d25e20cb5",
+      "bytes": 3470,
+      "sha256": "b1b622d645bebffd0fca8c2533b278b9b44d5f57b5a546bdd48d05aac61e0383",
       "mode": "0o644"
     },
     "src/core/geometry.ts": {
@@ -1988,8 +1988,8 @@
       "mode": "0o644"
     },
     "src/core/hull-mods.ts": {
-      "bytes": 3175,
-      "sha256": "e091e94b9f8a2af82d914b5051e2d3b2db5aa8778c81c8ccbd5c82a7b5bf6cd8",
+      "bytes": 3369,
+      "sha256": "b6078ba2bbeb582ae704c2dc74382fb9947d85c4beb1e15e3c323c7a5a842fd3",
       "mode": "0o644"
     },
     "src/core/invariants.ts": {
@@ -2078,13 +2078,13 @@
       "mode": "0o644"
     },
     "src/core/ships.ts": {
-      "bytes": 40288,
-      "sha256": "728baa82bbac36416ee95ad458cd0dae901ff1b4a5111697e30d1531e346eb0d",
+      "bytes": 40351,
+      "sha256": "5c1b3ed116b1c70199cd32e2f98f8b82ec4cc242ee24c71b70402b947a562889",
       "mode": "0o644"
     },
     "src/core/simulation.ts": {
-      "bytes": 58952,
-      "sha256": "8778f446ce3504524f25c7f1df49ae653899b2ba92ad7d3cbfe84d6585bd7999",
+      "bytes": 59349,
+      "sha256": "49b0224e040c8984ab3fc6c94c1b2c764f8bb4e4f9364a7de753355280e95bdb",
       "mode": "0o644"
     },
     "src/core/spatial.ts": {
@@ -2133,18 +2133,18 @@
       "mode": "0o644"
     },
     "src/core/voyage-encounters.ts": {
-      "bytes": 28388,
-      "sha256": "cfa2a3845c219b8dbc8f1bd6f98ee8e3450b036c4640e592efdd2dccc0461175",
+      "bytes": 28813,
+      "sha256": "26730bc44e4817b631458598f6bc627c41d3c738204b106420c05d669f1bad60",
       "mode": "0o644"
     },
     "src/core/voyage-fits.ts": {
-      "bytes": 21579,
-      "sha256": "f5f865a911e97af8c86e9a00deb16c6ca11484ab79bea2a49e654bf0bff62874",
+      "bytes": 21717,
+      "sha256": "a8450965ae972cd73d8589cacb12b39b1f7c127b382cb7c293cb6c39c627b723",
       "mode": "0o644"
     },
     "src/core/voyage.ts": {
-      "bytes": 22713,
-      "sha256": "6584d0dc6e0f02d5474a678889aaeb3cadabe3e82bbed4df622db4c5b6c51912",
+      "bytes": 23074,
+      "sha256": "dcf7d13571bb65eca5615b6f3656d955b631fddec592f3ba0d1f41ab3d278f6f",
       "mode": "0o644"
     },
     "src/core/weapon-primitives.ts": {
@@ -2198,13 +2198,13 @@
       "mode": "0o644"
     },
     "src/web/fitting-preview.css": {
-      "bytes": 9040,
-      "sha256": "56e7754d73979d628fc5252d888bbe502244d072b683e2c234b1bfe2032b4799",
+      "bytes": 10863,
+      "sha256": "66ab0ed289abe9e37ffa6adec72e7535bf028d6476f3f14eaddebb41cd6314ef",
       "mode": "0o644"
     },
     "src/web/fitting-preview.ts": {
-      "bytes": 8904,
-      "sha256": "225d52c5718fa7e69a80569d1e80433101028db5fcf7db7b93d8a791999cef75",
+      "bytes": 10381,
+      "sha256": "f12dc9cc770e6e04b32da51920a7e3525f9bd19e398e2b51b725a1fc554d65a5",
       "mode": "0o644"
     },
     "src/web/foundry.ts": {
@@ -2253,8 +2253,8 @@
       "mode": "0o644"
     },
     "src/web/pilot.ts": {
-      "bytes": 18458,
-      "sha256": "a7e6757fbf053af06f8110b78063d56f772898607915158a5ea3634089d20c7a",
+      "bytes": 18452,
+      "sha256": "04d30c855b31d7aa5eb3939c13815581c845ccd97f679078edf5c8ee48ada56d",
       "mode": "0o644"
     },
     "src/web/renderer.ts": {
@@ -2298,8 +2298,8 @@
       "mode": "0o644"
     },
     "src/web/voyage-diagrams.ts": {
-      "bytes": 10366,
-      "sha256": "d7d0cd16bd3d11e9285067b1db8cdb40c32dee7bc7826c1119082f463d7e090e",
+      "bytes": 10365,
+      "sha256": "6b18a8b7a37ee900282418893665abd4cdcbe7efb660fcb4cac1ad5687a35e15",
       "mode": "0o644"
     },
     "src/web/voyage-hazards.ts": {
@@ -2313,13 +2313,13 @@
       "mode": "0o644"
     },
     "src/web/voyage-hud.ts": {
-      "bytes": 22686,
-      "sha256": "29f1eb19e70d0916b81c10d99a457ee6635e21fc584615bca706f97eb5b8b30f",
+      "bytes": 22848,
+      "sha256": "0a9de57bec6bc1fccada7c2c503f95b8b0b30f3dad636d75137761917e30a3be",
       "mode": "0o644"
     },
     "src/web/voyage-pages.ts": {
-      "bytes": 31023,
-      "sha256": "c7328f1ea3597cd05ae6f8ff52a12d9a785fae8f2b9d8d97c8c14d1829e73f99",
+      "bytes": 31622,
+      "sha256": "d6f51935e671d52eeaae19abdb86de580a399deabc08a0bfb64a384171883c37",
       "mode": "0o644"
     },
     "src/web/voyage-store.ts": {
@@ -2913,8 +2913,8 @@
       "mode": "0o644"
     },
     "tests/abilities.cjs": {
-      "bytes": 12345,
-      "sha256": "eff5a1593497ec1eb0fe34ad4eab4b6726d05586c53d42f2d19b9df9ce4c7d76",
+      "bytes": 13937,
+      "sha256": "b9998e0a06d74ab73c284f61e5a6338614c99b7526a07f4367b4571f50b5023b",
       "mode": "0o644"
     },
     "tests/action-review.cjs": {
@@ -2933,8 +2933,8 @@
       "mode": "0o644"
     },
     "tests/assault.cjs": {
-      "bytes": 18724,
-      "sha256": "c0afe1fecbe313755fa8121ac3fba493f14bdba52fcc8426cd312e93aa515ee4",
+      "bytes": 20083,
+      "sha256": "87a15dff6ce9f1b4a9fa2bc1a0d5734019a726927141546f9753ee5ecdfc233a",
       "mode": "0o644"
     },
     "tests/balance.cjs": {
@@ -3023,8 +3023,8 @@
       "mode": "0o644"
     },
     "tests/flight-recorder.cjs": {
-      "bytes": 5710,
-      "sha256": "a6eb996b025fb449c724562578b65d34b91cc33d3db3ddd50e44724a82b382ad",
+      "bytes": 6092,
+      "sha256": "3d109b80fd1a627ae82b9b2aee47200a9279e848e6ee384abbd4dba07948f9a4",
       "mode": "0o644"
     },
     "tests/foundations.cjs": {
@@ -3163,8 +3163,8 @@
       "mode": "0o644"
     },
     "tests/voyage-encounters.cjs": {
-      "bytes": 18528,
-      "sha256": "63d2a649b94429e36113a14fff948cffe3568311c29cbc2bd3aa9acc7fe66a8f",
+      "bytes": 19108,
+      "sha256": "7215bbbde20094e7653bb37b9af918b77b4c7c9e7a9be5189f38f2f96f078655",
       "mode": "0o644"
     },
     "tests/voyage-fits.cjs": {
@@ -3183,8 +3183,8 @@
       "mode": "0o644"
     },
     "tests/voyage-upgrades.cjs": {
-      "bytes": 12088,
-      "sha256": "af78e0d1f6fc4597b12c78fc3b3ba681e56a0b573868d982976232fc8830e3b1",
+      "bytes": 14047,
+      "sha256": "f10b77f72e3ba28638eb37dff6f4854363fa83b411cc3951b6beae07dc94db02",
       "mode": "0o644"
     },
     "tests/voyage.cjs": {
@@ -3193,8 +3193,8 @@
       "mode": "0o644"
     },
     "tests/voyage_browser.py": {
-      "bytes": 26230,
-      "sha256": "8b2eaae43cc4b9354afb3c7dd5155356001b299eaf50ac1562a3d0b2955fdbe5",
+      "bytes": 27698,
+      "sha256": "494b1c0427926dcc2f2425cea6bbb042882e64f366964290f6702e380ce4485d",
       "mode": "0o644"
     },
     "tests/voyage_live.py": {
@@ -3203,8 +3203,8 @@
       "mode": "0o644"
     },
     "tests/voyage_replay.py": {
-      "bytes": 16854,
-      "sha256": "afcd13111c2c862ec26f4ee2aaa282dd4cf16a155a0a78f466ca67d440ee0c82",
+      "bytes": 16936,
+      "sha256": "7dd72d68590f31f10b3c2425fba5747635415587e6277e9ba371621042723b84",
       "mode": "0o644"
     },
     "tsconfig.json": {

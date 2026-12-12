@@ -318,6 +318,9 @@ def run(page, log):
     action(card)
     check(profile()["runs"]["pilot"]["orders"][-1] == {"type":"draft", "id":card.split(":")[1]},
           "Selected salvage was not recorded")
+    check("Heavy bore" in find(".ic-fitted").inner_text() and "104" in find(".ic-fitted").inner_text(),
+          "Chart lost the measured benefit of the first upgrade")
+    capture("09e-equipped")
     action("launch")
     check(js("ironChoir.world.ships[0].initial.mods[0]==='caliber'") and
           "1,002 m" in find("#voyage-banks").inner_text().replace("1002 m", "1,002 m"),
@@ -326,7 +329,12 @@ def run(page, log):
     capture("10-assisted-signal")
     action("listen")
     check("choir" in profile()["patterns"], "Signal did not unlock a pattern")
-    action(find(".ic-card").first.get_attribute("data-action"))
+    check("Extra bow mount" in find('[data-pick="mod-vector-1"]').inner_text(),
+          "No follow-up for a Heavy bore build")
+    capture("10a-pair-offered")
+    action("take:mod-vector-1")
+    check("Extra bow mount" in find(".ic-fitted").inner_text(), "Combination missing from installation receipt")
+    capture("10aa-pair-online")
     action("yard")
     capture("10b-assisted-second-pick")
     resized_capture("10c-second-pick-compact", 960, 540)
@@ -510,6 +518,25 @@ def run(page, log):
     action("launch")
     check(js("ironChoir.world.ships[0].initial.defense==='flak' && ironChoir.world.ships[0].initial.mods.length===1"),
           "Actual launch differed from purchased gear")
+    # Synthetic approach. Only placement and starting motion are set. Tracking,
+    # evasion and disappearance of the warning use the ordinary pilot inputs.
+    js("""() => {
+        const {world:w}=ironChoir, s=w.ships[0], r=w.ships.find(b=>b.id==='r1');
+        Object.assign(s,{angle:0,vx:190,vy:0});
+        Object.assign(r,{x:s.x+480,y:s.y,vx:0,vy:0,angle:Math.PI});
+        ironChoir.step(6);
+    }""")
+    advance(80)
+    check(find("#voyage-hazard").is_visible() and "Crash reverse" in find("#voyage-evade").inner_text(),
+          "No usable warning about a closing hostile")
+    log["assistedWarning"] = find("#voyage-hazard").inner_text()
+    capture("24-assisted-closure")
+    key("1")
+    check("Reversing" in find("#voyage-evade").inner_text(), "Avoidance cue ignored the active burn")
+    js("ironChoir.step(24)")
+    advance(80)
+    check(js("ironChoir.world.ships[0].vx<0") and find("#voyage-hazard").is_hidden(),
+          "Reverse failed to open the gap and clear the alert")
     clean()
 
 

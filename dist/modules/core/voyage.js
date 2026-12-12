@@ -149,7 +149,8 @@ function workshop(r) {
     if (r.depth === 1)
         deck.sort((a, b) => Number(b === 'caliber') - Number(a === 'caliber') || Number(b === 'field') - Number(a === 'field'));
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
-    const ready = (id) => !b.mods?.includes(id) && hull_mods_1.pairs.some(p => (p.a === id && b.mods?.includes(p.b)) || (p.b === id && b.mods?.includes(p.a)));
+    const ready = (id) => !b.mods?.includes(id) && hull_mods_1.pairs.some(p => (p.part !== 'shield' || b.defense === 'shield') &&
+        ((p.a === id && b.mods?.includes(p.b)) || (p.b === id && b.mods?.includes(p.a))));
     deck.sort((a, b) => Number(ready(b)) - Number(ready(a)));
     const cards = forHull(deck);
     const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
@@ -168,10 +169,14 @@ function spares(r) {
     });
 }
 function install(r, pick) {
+    var _a;
+    const before = r.fleet[0];
     r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
     r.picks.push(pick.id);
     if (pick.recruit)
         r.armor.push(100);
+    // Rebuilt from the order journal. No recipe or derived rating enters the save.
+    ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : 0], pick });
 }
 function update(r, a) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
@@ -202,7 +207,7 @@ function update(r, a) {
             r.last = { encounter: target, ticks: a.ticks, gains: [], lost, bounty: a.cause === 'clear' ? (0, exports.salvage)(target) : 0 };
             if (a.log !== undefined) {
                 const log = a.log;
-                check(log && int(log.index, r.fleet.length - 1) && a.plates[log.index] === 0 && a.cause !== 'clear' &&
+                check(log && int(log.index, r.fleet.length - 1) && (a.plates[log.index] === 0 || a.cause === 'disarmed') && a.cause !== 'clear' &&
                     Array.isArray(log.rows) && log.rows.length >= 1 && log.rows.length <= 6);
                 let tick = 0;
                 for (const row of log.rows) {
@@ -472,7 +477,7 @@ function receipt(d) {
     let log;
     if (cause !== 'clear')
         for (const [index, root] of d.roots.entries()) {
-            if (plates[index])
+            if (plates[index] && cause !== 'disarmed')
                 continue;
             const rows = (0, flight_recorder_1.finalIncidents)(w, root);
             if (rows.length && (!log || rows[rows.length - 1].tick > log.rows[log.rows.length - 1].tick))

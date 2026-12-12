@@ -34,7 +34,7 @@ function survey(s:Ship) {
     const armor=total(s.parts.filter(p=>p.kind==='armor').map(p=>p.maxHp));
     return Object.freeze({
         speed:c.maxSpeed,turn:Math.min(1.35,Math.sqrt(.8*c.turn))*180/Math.PI,armor,
-        shields:total(c.shieldMax),regen:total(c.shieldRegen),intercepts:s.parts.filter(p=>p.closeDefense||p.kind==='flak').length,
+        shields:total(c.shieldMax),regen:total(c.shieldRegen),intercepts:s.parts.filter(p=>p.kind==='pd'||p.kind==='flak').length,
         reserve:c.reserveCraft??0,repair:c.repairRate,stock:c.repairStock,
         draw:total(s.parts.map(p=>p.demand)),power:c.generation,stored:c.stored,mass:c.mass,
         tracking:c.fireControl??1,kinetic:plate.kinetic,energy:plate.energy,

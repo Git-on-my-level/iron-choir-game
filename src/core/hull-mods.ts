@@ -1,18 +1,19 @@
 /** Construction options. No encounter or campaign state reaches the combat loop. */
-import type { Blueprint, HullMod, Part } from './types';
+import type { Blueprint, HullMod, Part, PartKind } from './types';
 
 export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo'];
 export const rankOf=(b:Blueprint,id:HullMod)=>b.mods?.filter(m=>m===id).length??0;
 export const maxRank=2;
 
-// Two disciplines together let the crew build an additional, ordinary
-// support module. It uses the same power and can fail like any other part.
+// A pair adds a real, individually destructible mount. The bow mount
+// follows later battery refits. The extra emitter needs a shield system.
 export const pairs=[
-    {a:'caliber',b:'vector',part:'firecontrol',label:'Fire control',benefit:'Track targets faster'},
-    {a:'field',b:'plating',part:'resonator',label:'Resonance vane',benefit:'Raise shield capacity and recharge'},
-    {a:'screen',b:'mender',part:'heatsink',label:'Heat exchanger',benefit:'Cool interception guns faster'}
+    {a:'caliber',b:'vector',part:'main',label:'Extra bow mount',benefit:'Fire one more main gun straight ahead'},
+    {a:'field',b:'plating',part:'shield',label:'Bow shield',benefit:'Double up on forward emitters'},
+    {a:'screen',b:'mender',part:'flak',label:'Flak turret',benefit:'Intercept volleys and fire on nearby ships'}
 ] as const;
-export const activePairs=(mods:readonly HullMod[])=>pairs.filter(p=>mods.includes(p.a)&&mods.includes(p.b));
+export const activePairs=(b:Blueprint)=>pairs.filter(p=>b.mods?.includes(p.a)&&b.mods.includes(p.b)
+    &&(p.part!=='shield'||b.defense==='shield'));
 
 export function validateMods(value:unknown,organic:boolean):HullMod[] {
     if(!Array.isArray(value)||value.length>maxRank*modKinds.length)throw Error('Invalid hull upgrades');
@@ -25,12 +26,30 @@ export function validateMods(value:unknown,organic:boolean):HullMod[] {
     return mods;
 }
 
-// Apply once to the bare recipe, before packing, electrical routing and
-// morphology snapshots. A new module can occupy only an unused tile. Draw,
-// aiming, repair stock, local failure and severance use the normal systems.
-export function installMods(mods:readonly HullMod[],parts:Part[],
-    place:(kind:'pd'|'repair'|typeof pairs[number]['part'],x:number,y:number)=>Part,hx:number,hy:number) {
-    const n=(id:HullMod)=>mods.filter(m=>m===id).length;
+// Install after the base equipment, before packing, routing and morphology
+// snapshots. Compound ships need a clear outer face for each new weapon.
+export function installMods(b:Blueprint,parts:Part[],
+    place:(kind:PartKind,x:number,y:number,bearing?:number)=>Part,hx:number,hy:number) {
+    const n=(id:HullMod)=>rankOf(b,id);
+    let screen=0,mender=0;
+    for(const mod of b.mods??[]){
+        if(mod==='screen'){
+            const x=hx*(screen++?-.43:.43);
+            for(const sign of [-1,1]){
+                const p=place('pd',x,sign*hy*.4,sign*Math.PI/2);
+                p.closeDefense=true;p.defenseHeat=0;
+            }
+        }
+        if(mod==='mender')place('repair',hx*(mender++?-.16:.16),0);
+    }
+    for(const pair of activePairs(b)){
+        if(pair.part==='main')place(b.weapon,hx*.82,0,0).mountHeading=0;
+        else if(pair.part==='shield')place('shield',hx*.78,0).sector=0;
+        else {
+            const p=place('flak',hx*.52,hy*.25,0);
+            p.primary=false;p.closeDefense=true;p.defenseHeat=0;
+        }
+    }
     const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo');
     for(const p of parts) {
         if(bore&&p.primary&&p.weaponScale) {
@@ -56,16 +75,4 @@ export function installMods(mods:readonly HullMod[],parts:Part[],
             p.mass*=1+.22*core;
         }
     }
-    let screen=0,mender=0;
-    for(const mod of mods){
-        if(mod==='screen'){
-            const x=hx*(screen++?-.43:.43);
-            for(const sign of [-1,1]){
-                const p=place('pd',x,sign*hy*.4);
-                p.closeDefense=true;p.defenseHeat=0;
-            }
-        }
-        if(mod==='mender')place('repair',hx*(mender++?-.16:.16),0);
-    }
-    for(const pair of activePairs(mods))place(pair.part,0,hy*(pairs.indexOf(pair)-1)*.4);
 }
