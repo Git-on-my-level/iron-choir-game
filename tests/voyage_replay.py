@@ -4,12 +4,12 @@ A frozen display clock keeps browser speed out of the comparison. Each key, skil
 focus and chart click enters through the shipped handler. The ordinary tour and
 helm advance a tick at a time. Only the simulation may complete an encounter.
 """
+import argparse
 import hashlib
 import json
 import os
 from datetime import timedelta
 from pathlib import Path
-import sys
 
 from playwright.sync_api import sync_playwright
 from voyage_browser import ARTIFACT, LAYOUT, ROOT, STAMP, check
@@ -74,7 +74,10 @@ def store_cover(page):
         cover.close()
 
 
-def winning_trace(directory, mode):
+REFERENCES = {'pilot': ('tern', 42, 'mix'), 'admiral': ('watch', 7104, 'brave')}
+
+
+def winning_trace(directory, mode, reference=False):
     options = []
     for file in sorted(directory.glob("**/*.json")):
         if (mode == "pilot") != file.name.startswith("keys-"):
@@ -82,11 +85,20 @@ def winning_trace(directory, mode):
         data = json.loads(file.read_text())
         if "runs" not in data or data["settings"]["mode"] != mode:
             continue
+        # This replay starts with an empty archive and the fleet's ordinary
+        # captains. The separate directed trials also issue flank and strike.
+        if data["settings"].get("archive") or data["settings"].get("direct"):
+            continue
         check(data["build"] == BUILD, f"Trace comes from another build {file}")
         for run in data["runs"]:
+            if reference and (run["starter"], run["seed"], data["settings"]["strategy"]) != REFERENCES[mode]:
+                continue
             if run["won"]:
                 options.append((file.name, run))
     check(options, f"No natural wins found for {mode}")
+    if reference:
+        check(len(options) == 1, f"Expected a single reference trace for {mode}")
+        return options[0]
     # Prefer the alternate victory, then a varied run with a paid second pick.
     return max(options, key=lambda pair: (
         pair[1]["sites"][-1].get("transmitter", {}).get("arrived", 0) > 0,
@@ -95,8 +107,8 @@ def winning_trace(directory, mode):
         -pair[1]["ticks"]))
 
 
-def play(browser, directory, mode, report, repeat=False, capture_batch=None):
-    source, run = winning_trace(directory, mode)
+def play(browser, directory, mode, report, repeat=False, capture_batch=None, reference=False):
+    source, run = winning_trace(directory, mode, reference)
     row = report[mode+("-repeat" if repeat else "")] = {
         "trace": source, "starter": run["starter"], "seed": run["seed"],
         "ending": run["ending"], "battles": [], "screens": [], "runtimeDifferences": []}
@@ -278,6 +290,11 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('--reference', action='store_true',
+                        help='Require the two named regression routes. Never substitute a faster winning crew.')
+    args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     sha = hashlib.sha256(ARTIFACT.read_bytes()).hexdigest()
     check(sha == BUILD["artifactHash"], "Stale offline build")
@@ -290,8 +307,8 @@ def main():
         try:
             for mode in ("pilot","admiral"):
                 try:
-                    play(browser, Path(sys.argv[1]), mode, report)
-                    play(browser, Path(sys.argv[1]), mode, report, repeat=True)
+                    play(browser, args.directory, mode, report, reference=args.reference)
+                    play(browser, args.directory, mode, report, repeat=True, reference=args.reference)
                     check(report[mode]["battles"] == report[mode+"-repeat"]["battles"],
                           f"{mode} replay diverged within the same browser")
                 except Exception as exc:

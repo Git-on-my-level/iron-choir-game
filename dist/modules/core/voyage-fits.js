@@ -11,8 +11,8 @@ function ship(hull, name, changes) {
     return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
 }
 const tern = () => ship('cormorant', 'Tern', { reactorType: 'fusion', engine: 1.55, utility: 'repair', armorLayout: 'prow' });
-const kite = () => ship('sundog', 'Kite', { engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
-const flint = () => ship('talon', 'Flint', { weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
+const kite = () => ship('sundog', 'Kite', { batteryLayout: 'recessed', engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
+const flint = () => ship('talon', 'Flint', { batteryLayout: 'recessed', weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
     defense: 'shield', shieldRadius: 1.02, tileStyle: 'bulkheads', doctrine: 'siege' });
 // The first two entries in each mode are the starting berths.
 exports.starters = [
@@ -35,7 +35,7 @@ exports.starters = [
             ship('fulmar', 'Lark', {})] },
     { id: 'hook', mode: 'admiral', name: 'Fishhook', role: 'Flanking pack',
         description: 'Hook takes a crossing shot with plasma. Moss launches torpedoes from behind a beam picket called Wick.',
-        fleet: [ship('talon', 'Hook', { weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
+        fleet: [ship('talon', 'Hook', { batteryLayout: 'recessed', weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
             ship('crescent', 'Moss', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }),
             ship('needle', 'Wick', { weapon: 'beam', engine: 1.8, reactorType: 'fusion', defense: 'pd', doctrine: 'picket' })] },
     { id: 'procession', mode: 'admiral', name: 'Procession', role: 'Mortar convoy',
@@ -115,6 +115,9 @@ function canFit(mode, fleet, pick, history) {
     if (patch.armorLayout === 'citadel' && content_1.HULLS[lead.hull].shape === 'ring')
         return false;
     if (patch.batteryLayout === 'broadside' && lead.utility === 'carrier')
+        return false;
+    // Bow chasers replace the flank bank. A recessed pair already bears forward.
+    if (patch.batteryLayout === 'axial' && lead.batteryLayout === 'recessed')
         return false;
     if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
         return false;

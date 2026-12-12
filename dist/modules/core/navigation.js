@@ -219,7 +219,7 @@ function avoidTraffic(w, s, desired, candidates) {
                 // whole pursuit behind one disabled escort. Close the last
                 // gap slowly, then match the screen without pushing it.
                 const follow = closingForContact && rightOfWay && o.body && !o.body.neutral &&
-                    o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
+                    o.body.cap.acceleration < .1 && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
                 const pace = follow ? Math.max(0, o.vx * n.x + o.vy * n.y +
                     (0, math_1.clamp)((d - extent) / 2, 0, collisions_1.IMPACT.harmlessSpeed * .5)) : 0;
                 const excess = velocity.x * n.x + velocity.y * n.y - pace;

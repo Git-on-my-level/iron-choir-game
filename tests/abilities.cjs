@@ -102,9 +102,15 @@ test('Forward volley uses real supplied mounts, independent of contacts, and can
     assertWorld(w);
 });
 
-test('Axial fork guns retain a working pair after both tips are lost, with real cover inside the gap',()=>{
+test('Recessed fork guns retain a working pair after both tips are lost, with real cover inside the gap',()=>{
     for(const hull of ['sundog','talon','saros']){
-        const w=arena(hull,{batteryLayout:'axial',reactorType:'fusion'}),s=w.ships[0];
+        const stock=arena(hull,{batteryLayout:'axial'}).ships[0];
+        assert(stock.parts.filter(p=>p.primary).every(p=>p.x>0),'Original axial fitting changed');
+        const carrier=arena(hull,{batteryLayout:'recessed',utility:'carrier'}).ships[0];
+        const guns=carrier.parts.filter(p=>p.primary&&p.kind===carrier.initial.weapon);
+        assert.equal(guns.length,2);
+        assert(guns.every(p=>p.x<0&&mountHasLine(carrier,p,{x:carrier.x+5000,y:carrier.y+p.y})));
+        const w=arena(hull,{batteryLayout:'recessed',reactorType:'fusion'}),s=w.ships[0];
         const bank=s.parts.filter(p=>p.primary);
         const inner=bank.filter(p=>p.x<0),outer=bank.filter(p=>p.x>0);
         assert.equal(inner.length,2);

@@ -108,3 +108,25 @@ The fork change also altered the fight in [Twelve Little Suns](https://github.co
 Both [carrier flight policies](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48926685914) exposed a broken assumption. A battle could continue after the original hull lost its last part because a separated section still had power, yet the pilot was looking for the old body. Use one rule for settlement, the single-ship helm, the fleet roster and the input studies. Keep the original section while it can act, then use the largest powered section of that same ship that still has propulsion or offensive capability. Keep its own cooldowns and the pilot’s held keys. An allied courier or sortie can never substitute. A split still produces a single yard bill.
 
 Testing the carrier steering fix against the old Blackwake plan also showed a cost to dodging slow, glancing wrecks. Use the predicted hull extent and the existing impact speed floor for debris overtaking a ship from behind. Preserve normal clearance when a ship can yield or is only approaching a stationary wreck.
+
+## 2026-12-11 · Three guardians, three different defenses
+
+In the [original shield trial](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48927385509), Votive's eight close-range trials all timed out on Old Iron. In one encounter the fighters dealt 6,570 shield damage while their carrier put just 404 damage through to the hull. A pilot could spend the entire two-minute encounter firing into the same regenerating shield.
+
+Let the first guardian teach the player to attack from a different direction. Use the standard reinforced bow, two armor belts, bulkheads and a single steel belt at the stern. Its four mortars still threaten an attacker on the bow. The [same eight pilots](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578813) all got past it, then lost later in the Glass Sea. The Facet tests shield pressure and First Voice tests sustained fire against regrowth. All three use the same physical damage rules as the player.
+
+## 2026-12-11 · Keep the two forward layouts available
+
+Changing every axial fork replaced the batteries of ships in older scenarios. In [Ebb and Rend](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578751) the altered enemy fleet changed enough of the fighting that The Returning Hunger never reached Glass Cathedral by 49 seconds. Give the protected pair its own `recessed` fitting, available under the same rules in Foundry, Shipyard and voyages. Both sides can choose it. Standard axial ships keep their wider tip arcs.
+
+The pursuit also exposed a right-of-way problem. A drifting, disabled escort can stay in front of a contact attacker indefinitely if the attacker brakes to rest. Let the attacker follow its screen at a low relative speed as the gap closes. Keep the buffer for an active escort to turn away. A [momentum filter](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928123411) missed damaging chips that barely changed the escort's speed, so use the impact-speed test for overtaking debris.
+
+## 2026-12-11 · Keep the offline release routes comparable
+
+The [mixed-runtime replay](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/48928578813) picked Fishhook at 42. At Breaker Yard Chromium finished at tick 1,120 with Hook at full armor while Node finished at 1,923 with 86% armor. A repair click from the Node trace had no equivalent in the browser. The differing outcome is evidence against treating an input trace as a portable save or guaranteeing identical physics across runtimes.
+
+Use two named traces for the release comparison, Tern on 42 with mixed choices and Night Watch on 7104 with the higher-risk choices. Hold both to nine real victories and matched independent replays in Chromium. Keep the wider matrix and its defeats separate. All saved voyages store decisions and resolved receipts, so resuming between fights requires no combat replay.
+
+## 2026-12-11 · Resolve both final objectives before timeout
+
+The transmitter is optional. When the last tick breaks the guardian but nobody reaches the beacon, the ordinary rendezvous timeout used to win the race against the encounter check. Let optional rendezvous report arrival first, then let the enclosing encounter decide any remaining victory and timeout. The mandatory rendezvous in Blackwake still enforces its own deadline. The regression checks both routes to victory, a missed window and a mandatory rendezvous at both scales.

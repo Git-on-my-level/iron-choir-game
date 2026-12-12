@@ -420,9 +420,9 @@ function makeShip(input, id, team, x, y, angle = 0) {
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = .92;
             }
-            else if (h.shape === 'fork' && bp.batteryLayout === 'axial' && (i === 2 || i === 3)) {
-                // Keep the outer pair on the tips. Give the second pair a shorter,
-                // narrower lane down the open channel, independent of the exposed spars.
+            else if (h.shape === 'fork' && bp.batteryLayout === 'recessed' && i >= guns - 2) {
+                // The last pair gets a shorter, narrower lane down the central
+                // channel. A two-gun carrier has no exposed pair on the tips.
                 surface(bp.weapon, -hx * .15, side * Math.max(1, Math.floor(hy * .18)), 0);
             }
             else {

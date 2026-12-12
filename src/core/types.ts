@@ -1,7 +1,7 @@
 /** Transport-neutral contracts. Units: metres, seconds, radians, MW, MJ. */
 export type Team = 0 | 1;
 export type VisibilityMode = 'sensors' | 'civic' | 'open';
-export type BatteryLayout = 'axial' | 'broadside' | 'distributed';
+export type BatteryLayout = 'axial' | 'recessed' | 'broadside' | 'distributed';
 /** Deployment survey, not a live copy of a hidden ship. No systems or health fields. */
 export interface ChartedStructure {id:string;name:string;x:number;y:number;angle:number;radius:number;walls:{x:number;y:number;width:number;height:number}[];}
 export interface NavigationChart {name:string;structures:ChartedStructure[];nodes:Vec[];labels:{text:string;point:Vec}[];}
@@ -417,6 +417,8 @@ export interface Terrain {
 export interface Objective {
  arrived?: number; required?: number;
  beacon?: string;
+ /** An alternate objective can win here. The enclosing encounter resolves a timeout after all paths. */
+ optionalRendezvous?: boolean;
  leadAtDeadline?: boolean;
  kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline: number; outcome?: 'success' | 'failure';
 }

@@ -336,6 +336,27 @@ test('The chord reveals another way past the same guardian. Only powered hulls a
         assert(Math.abs(guardianIntegrity(w)-1)<1e-8);
     }
 });
+test('On the last tick either route can win before the shared deadline. A mandatory rendezvous still expires',()=>{
+    for(const mode of ['pilot','admiral'])for(const path of ['guardian','transmitter','neither','mandatory']){
+        const e=encounters(mode,7,8,true)[0];
+        const w=buildEncounter(mode,7,8,0,mode==='pilot'?pilot:squad,'spear',true).world;
+        const o=w.objective;
+        w.tick=Math.round(e.deadline/DT);w.time=e.deadline;
+        if(path==='mandatory')delete o.optionalRendezvous;
+        if(path==='guardian'){
+            const boss=w.ships.find(s=>s.id==='r1');
+            for(const part of boss.parts)part.hp*=e.withdrawal/100-.01;
+            assert(guardianIntegrity(w)<e.withdrawal/100);
+        }
+        if(path==='transmitter')for(const s of w.ships.slice(0,o.required))Object.assign(s,o.point);
+        updateObjective(w);
+        assert.equal(w.ended,path==='mandatory'||path==='transmitter');
+        finishEncounter(w,e);
+        const won=path==='guardian'||path==='transmitter';
+        assert.equal(w.winner,won?0:1,mode+' '+path);
+        assert.equal(o.outcome,won?'success':'failure');
+    }
+});
 test('First Voice emerges off the pilot’s axis and retains its larger fleet anatomy',()=>{
     for(const mode of ['pilot','admiral']){
         const {world:w}=battle('voice',mode);

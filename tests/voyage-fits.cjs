@@ -9,6 +9,16 @@ const {createWorld}=require('../dist/modules/core/simulation');
 const {pilotSkills}=require('../dist/modules/core/abilities');
 const {issue}=require('../dist/modules/core/permissions');
 const {assertWorld}=require('../dist/modules/core/invariants');
+test('Recessed layouts require a fork and remain available to either crew',()=>{
+    assert.throws(()=>validateBlueprint(blueprint('cormorant',{batteryLayout:'recessed'})),/forked hull/);
+    for(const h of ['talon','sundog','saros']){
+        const bp=validateBlueprint(blueprint(h,{batteryLayout:'recessed'}));
+        for(const team of [0,1]){
+            const bank=makeShip(bp,'test',team,0,0).parts.filter(p=>p.primary);
+            assert.equal(bank.filter(p=>p.x<0).length,2);
+        }
+    }
+});
 const card=id=>upgrades.find(u=>u.id===id);
 const build=bp=>makeShip(bp,'preview',0,0,0);
 const entry=blueprint=>({blueprint,count:1});

@@ -1,5 +1,5 @@
 import {SCENARIOS} from './scenarios';
-import { HULLS, isWeapon, DOCTRINES, UTILITIES, REACTORS, ARMORS, ARMOR_LAYOUTS, TILE_STYLES, blueprint, BATTERY_LAYOUTS } from "./content";
+import { HULLS, isWeapon, DOCTRINES, UTILITIES, REACTORS, ARMORS, ARMOR_LAYOUTS, TILE_STYLES, blueprint, BATTERY_LAYOUTS, supportsRecessed } from "./content";
 import { finite } from "./math";
 import { Blueprint, ScenarioConfig } from './types';
 export function validateBlueprint(value: unknown): Blueprint {
@@ -16,6 +16,7 @@ export function validateBlueprint(value: unknown): Blueprint {
     if (!isWeapon(x.weapon) || !['shield', 'pd', 'jammer', 'flak','none'].includes(x.defense) || !Object.prototype.hasOwnProperty.call(DOCTRINES, x.doctrine) || typeof x.redundancy !== 'boolean' || (x.utility !== undefined && !Object.prototype.hasOwnProperty.call(UTILITIES, x.utility)))
         throw Error('Invalid fittings');
     for(const [key,table] of [['reactorType',REACTORS],['armorMaterial',ARMORS],['armorLayout',ARMOR_LAYOUTS],['tileStyle',TILE_STYLES],['batteryLayout',BATTERY_LAYOUTS]] as const)if(x[key]!==undefined&&!Object.prototype.hasOwnProperty.call(table,x[key]!))throw Error(`Invalid ${key}`);
+    if(x.batteryLayout==='recessed'&&!supportsRecessed(x.hull))throw Error('Recessed guns require a forked hull');
     if(x.armorLayers!==undefined&&(!Number.isInteger(x.armorLayers)||x.armorLayers<1||x.armorLayers>4))throw Error('Armor layers must be 1–4');
     if(x.shieldRadius!==undefined&&(!finite(x.shieldRadius)||x.shieldRadius<1.02||x.shieldRadius>1.85))throw Error('Shield radius must be 1.02–1.85');
     if(x.targetPolicy!==undefined&&!['threat','nearest','finish'].includes(x.targetPolicy))throw Error('Invalid target policy');

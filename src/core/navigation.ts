@@ -177,7 +177,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
                 // whole pursuit behind one disabled escort. Close the last
                 // gap slowly, then match the screen without pushing it.
                 const follow=closingForContact&&rightOfWay&&o.body&&!o.body.neutral&&
-                    o.body.currentMission.kind!=='hold'&&o.radius*3<s.radius;
+                    o.body.cap.acceleration<.1&&o.body.currentMission.kind!=='hold'&&o.radius*3<s.radius;
                 const pace=follow?Math.max(0,o.vx*n.x+o.vy*n.y+
                     clamp((d-extent)/2,0,IMPACT.harmlessSpeed*.5)):0;
                 const excess=velocity.x*n.x+velocity.y*n.y-pace;

@@ -2,7 +2,7 @@ import {reportFacts} from '../core/reporting';
 import { foundryForm, renderComparison } from './foundry';
 import {dist} from '../core/math';
 import {tileWidth,tileHeight} from '../core/tiles';
-import { blueprint, DRIFT_FITTINGS, FITTINGS, WINGS, HULLS, DOCTRINES, UTILITIES, PARTS, REACTORS, ARMOR_LAYOUTS, TILE_STYLES, BATTERY_LAYOUTS } from "../core/content";
+import { blueprint, DRIFT_FITTINGS, FITTINGS, WINGS, HULLS, DOCTRINES, UTILITIES, PARTS, REACTORS, ARMOR_LAYOUTS, TILE_STYLES, BATTERY_LAYOUTS, supportsRecessed } from "../core/content";
 import { CELL } from "../core/math";
 import { makeShip, event, damagePart, splitDisconnected, resolvePower, ownsDescendant, processBreaches } from "../core/ships";
 import { disableSubsystem, cutShip, exciseTissue, combatPower } from "../core/simulation";
@@ -78,6 +78,11 @@ foundry(preset?: Blueprint, pinned?: Blueprint) {
         this.open('foundry', foundryForm(bp, selected.length, index));
         let edited = false;
         const update = () => {
+            const layout=$<HTMLSelectElement>('design-battery');
+            const fork=supportsRecessed($<HTMLSelectElement>('design-hull').value as HullId);
+            const recessed=layout.querySelector<HTMLOptionElement>('[value=recessed]')!;
+            recessed.disabled=recessed.hidden=!fork;
+            if(!fork&&layout.value==='recessed')layout.value='axial';
             bp = validateBlueprint({ wing:$<HTMLSelectElement>('design-wing').value,flightMode:bp.flightMode||'auto',name: $<HTMLInputElement>('design-name').value || 'Untitled', hull: $<HTMLInputElement>('design-hull').value, doctrine: $<HTMLInputElement>('design-doctrine').value, armor: Number($<HTMLInputElement>('design-armor').value), reactor: Number($<HTMLInputElement>('design-reactor').value), engine: Number($<HTMLInputElement>('design-engine').value), weapon: $<HTMLInputElement>('design-weapon').value, defense: $<HTMLInputElement>('design-defense').value, utility: $<HTMLInputElement>('design-utility').value, redundancy: $<HTMLInputElement>('design-redundancy').checked,reactorType:$<HTMLSelectElement>('design-plant').value,armorLayout:$<HTMLSelectElement>('design-layout').value,armorMaterial:$<HTMLSelectElement>('design-material').value,armorLayers:Number($<HTMLSelectElement>('design-layers').value),tileStyle:$<HTMLSelectElement>('design-tiles').value,shieldRadius:Number($<HTMLInputElement>('design-shield-size').value),targetPolicy:bp.targetPolicy,batteryLayout:$<HTMLSelectElement>('design-battery').value });
             preview = makeShip(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'] as const)

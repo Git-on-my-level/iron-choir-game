@@ -1,6 +1,7 @@
 """Cut a short store preview from two unmodified, input-driven offline runs.
 
 The browser renders the selected spans one simulation tick per video frame.
+A victory within a cut can continue into the game's normal aftermath.
 The soundtrack uses the shipping synthesizer with a separate offline clock.
 Requires the study traces, Playwright Chromium and imageio-ffmpeg.
 """
@@ -33,15 +34,15 @@ EDITS = [
     ("pilot-08", 92, 99, "battle", "burst"),
     ("pilot-title", 0, 90, "title", "jump"),
     ("pilot-seats", 0, 66, "title", "select"),
-    ("pilot-hangar", 0, 52, "title", "order"),
-    ("pilot-03", 31, 132, "battle", "jump"),
-    ("pilot-04-mirrors-chart", 0, 64, "map", "order"),
+    ("pilot-hangar", 0, 64, "title", "order"),
+    ("pilot-03", 1, 91, "battle", "jump"),
+    ("pilot-04-mirrors-chart", 0, 78, "map", "order"),
     ("pilot-04", 66, 152, "battle", "scramble"),
     ("pilot-04-mirrors-signal", 0, 89, "map", "unlock"),
     ("admiral-hangar", 0, 58, "map", "select"),
     ("admiral-01", 122, 102, "battle", "order"),
-    ("admiral-02-kindle-salvage", 0, 69, "battle", "draft"),
-    ("admiral-03", 122, 125, "guardian", "jump"),
+    ("admiral-02-kindle-salvage", 0, 84, "battle", "draft"),
+    ("admiral-03", 67, 125, "guardian", "jump"),
     ("admiral-07", 117, 104, "guardian", "order"),
     ("admiral-09", 150, 100, "guardian", "salvo"),
     ("closing", 0, 99, "victory", "unlock"),
@@ -55,6 +56,21 @@ class Capture:
         self.tmp = tmp
         self.cues = {k: [] for k in SPANS}
         self.last = {}
+        self.endings = {}
+
+    def aftermath(self, page, key, tick, span):
+        # The outcome and simulation are already committed. Let the game's
+        # real presentation clock show the impact, with the debrief untouched.
+        tail = span.stop - tick - 1
+        check(0 <= tail <= 2 * FPS, f"Re-cut {key}. Only {tick} live ticks available")
+        self.endings[key] = {"terminalTick": tick, "aftermathFrames": tail}
+        self.cues[key].append([tick - span.start, "unlock"])
+        for i in range(1, tail + 1):
+            page.clock.run_for(round(i * 1000 / FPS) - round((i - 1) * 1000 / FPS))
+            page.screenshot(path=self.tmp / f"{key}-{tick + i}.jpg", type="jpeg", quality=96)
+        check(page.locator("#see-debrief").is_visible() and
+              page.evaluate("ironChoir.world.ended && ironChoir.world.tick") == tick,
+              f"{key} advanced past the last impact")
 
     def batch(self, page, mode, jump, last, stop, inputs):
         key = f"{mode}-{jump:02d}"
@@ -69,7 +85,7 @@ class Capture:
             actual = page.evaluate(DRIVE, {"orders": orders, "stop": tick})
             count += actual["orders"]
             if tick in span:
-                check(actual["tick"] == tick and not actual["ended"], f"Cut {key} exceeds live play")
+                check(actual["tick"] == tick, f"Cut {key} exceeds live play")
                 # No added heads-up display, HUD removal or camera changes.
                 page.screenshot(path=self.tmp / f"{key}-{tick}.jpg", type="jpeg", quality=96)
                 previous = self.last.get(key, actual)
@@ -82,6 +98,8 @@ class Capture:
                         self.cues[key].append([tick - span.start, "burst" if ability == "boost" else ability])
                 self.last[key] = actual
             if actual["ended"]:
+                if tick in span:
+                    self.aftermath(page, key, tick, span)
                 break
             last = tick
         actual["orders"] = count
@@ -217,6 +235,7 @@ def main(evidence):
             try:
                 for seat in ("pilot", "admiral"):
                     play(browser, evidence, seat, report, capture_batch=capture.batch)
+                report["aftermath"] = capture.endings
                 report["score"] = soundtrack(browser, capture)
             finally:
                 browser.close()

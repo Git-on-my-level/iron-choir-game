@@ -4,7 +4,7 @@ export type Team = 0 | 1;
 
 export type VisibilityMode = 'sensors' | 'civic' | 'open';
 
-export type BatteryLayout = 'axial' | 'broadside' | 'distributed';
+export type BatteryLayout = 'axial' | 'recessed' | 'broadside' | 'distributed';
 
 /** Deployment survey, not a live copy of a hidden ship. No systems or health fields. */
 export interface ChartedStructure {
@@ -382,6 +382,8 @@ export interface Objective {
     arrived?: number;
     required?: number;
     beacon?: string;
+    /** An alternate objective can win here. The enclosing encounter resolves a timeout after all paths. */
+    optionalRendezvous?: boolean;
     leadAtDeadline?: boolean;
     kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival';
     title: string;

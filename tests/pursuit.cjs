@@ -104,6 +104,9 @@ test('A contact attacker follows drifting traffic, slows for a crossing and hono
     ally.vx=16;
     ally.currentMission={kind:'hold'};
     assert.equal(approach(),0);
+    ally.currentMission={kind:'engage'};
+    ally.cap.acceleration=85;
+    assert.equal(approach(),0,'Leave an active escort room to yield');
 });
 test('An escort dodges an overtaking loose plate that cannot yield, then resumes its course',()=>{
     const {s,w}=pair('crescent');

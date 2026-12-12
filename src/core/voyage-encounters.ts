@@ -46,10 +46,10 @@ const foes = {
     kite:blueprint('crescent',{name:'Shard Kite',weapon:'shard',armor:.7,engine:1.45,doctrine:'interceptor'}),
     glint:blueprint('crescent',{name:'Glint',weapon:'beam',armor:.75,shieldRadius:1.4}),
     foil:blueprint('petrel',{name:'Foil',defense:'shield',weapon:'siphon',doctrine:'interceptor'}),
-    split:blueprint('talon',{name:'Split Light',weapon:'plasma',armor:.75,reactorType:'pulse'}),
+    split:blueprint('talon',{batteryLayout:'recessed',name:'Split Light',weapon:'plasma',armor:.75,reactorType:'pulse'}),
     iris:blueprint('chime',{name:'Iris',defense:'shield',shieldRadius:1.6,doctrine:'balanced'}),
-    facet:blueprint('talon',{name:'The Facet',weapon:'shard',utility:'firecontrol',reactorType:'fusion',shieldRadius:1.5,engine:1.35}),
-    prism:blueprint('talon',{name:'The Facet',weapon:'shard',utility:'resonator',reactorType:'fusion',shieldRadius:1.4,engine:1.45,armorLayers:2}),
+    facet:blueprint('talon',{batteryLayout:'recessed',name:'The Facet',weapon:'shard',utility:'firecontrol',reactorType:'fusion',shieldRadius:1.5,engine:1.35}),
+    prism:blueprint('talon',{batteryLayout:'recessed',name:'The Facet',weapon:'shard',utility:'resonator',reactorType:'fusion',shieldRadius:1.4,engine:1.45,armorLayers:2}),
     tooth:blueprint('gnath',{name:'Milk Tooth',armor:.65,engine:1}),
     gnath:blueprint('gnath',{name:'Rend'}),
     echo:blueprint('gnath',{name:'Echo',weapon:'siphon',armor:.8,doctrine:'aggressive'}),
@@ -333,7 +333,7 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
         // The call reveals another destination. Nothing about the hostile ships
         // changes. The existing rendezvous counts powered roots, never fighters.
         world.objective={...base,kind:'rendezvous',point:{x:1520,y:0},radius:350,duration:1,
-            required:e.transmitter,arrived:0,beacon:'DISTRESS TRANSMITTER'};
+            required:e.transmitter,arrived:0,beacon:'DISTRESS TRANSMITTER',optionalRendezvous:true};
     } else if (site.kind==='control') {
         world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!,leadAtDeadline:true};
         // Preserve each approach lane. A Move would keep the bow pointed at

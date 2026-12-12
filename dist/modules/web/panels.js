@@ -96,6 +96,12 @@ class Panels {
         this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
         let edited = false;
         const update = () => {
+            const layout = (0, dom_1.$)('design-battery');
+            const fork = (0, content_1.supportsRecessed)((0, dom_1.$)('design-hull').value);
+            const recessed = layout.querySelector('[value=recessed]');
+            recessed.disabled = recessed.hidden = !fork;
+            if (!fork && layout.value === 'recessed')
+                layout.value = 'axial';
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'])

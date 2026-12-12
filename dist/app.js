@@ -2269,6 +2269,7 @@ exports.isGuided = isGuided;
 exports.isInterceptable = isInterceptable;
 exports.blueprint = blueprint;
 exports.cost = cost;
+exports.supportsRecessed = supportsRecessed;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
 exports.deckSpecification = deckSpecification;
@@ -2446,9 +2447,11 @@ exports.CONTACT_TTL = 40;
 exports.FITTINGS.push({ name: 'Atlas / armored spear', hint: 'Three forward ceramic belts; fast shield stripping with plasma.', blueprint: blueprint('atlas', { name: 'Armored Spear', armorLayout: 'prow', armorLayers: 3, armorMaterial: 'ceramic', weapon: 'plasma', reactorType: 'fusion', tileStyle: 'bulkheads' }) }, { name: 'Regent / held lightning', hint: 'Charge finite reserves, then burst during a committed firing pass.', blueprint: blueprint('regent', { name: 'Held Lightning', reactorType: 'pulse', armorLayout: 'citadel', armorLayers: 2, weapon: 'railgun' }) }, { name: 'Regent / unquiet heart', hint: 'Exceptional sustained generation with a catastrophic containment risk.', blueprint: blueprint('regent', { name: 'Unquiet Heart', reactorType: 'volatile', armorLayout: 'spaced', armorLayers: 2, weapon: 'plasma' }) }, { name: 'Sovereign / moving fortress', hint: 'Kilometer hull; layered citadel, broad shields, separate batteries and repair stock.', blueprint: blueprint('sovereign', { name: 'Moving Fortress', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 3, shieldRadius: 1.4, tileStyle: 'bulkheads', utility: 'repair' }) }, { name: 'Wayfarer / small station', hint: 'Anchored perimeter defense with a wide shield that attackers can enter.', blueprint: blueprint('wayfarer', { name: 'Wayfarer Gate', reactorType: 'fusion', armorLayout: 'spaced', armorLayers: 3, shieldRadius: 1.65, weapon: 'railgun', doctrine: 'sentry' }) });
 exports.BATTERY_LAYOUTS = {
     axial: { label: 'Axial / chase guns', description: 'Forward-facing main battery. Chase or present the armored prow.' },
+    recessed: { label: 'Recessed / fork guns', description: 'Set a pair of guns back in the fork. They keep firing after a tip breaks, but the spars block crossing shots. Carriers bring their remaining pair inside.' },
     broadside: { label: 'Broadside / line battery', description: '50% more physical primary mounts down the flanks, with restricted arcs. More mass and power demand; needs a beam-on bearing.' },
     distributed: { label: 'Distributed coverage', description: 'Primary mounts cover multiple bearings. Less concentrated fire on one face.' }
 };
+function supportsRecessed(hull) { return exports.HULLS[hull].shape === 'fork'; }
 exports.FITTINGS.push({ name: 'Judgement / broadside battleship', hint: 'Heavy fusion, layered citadel, long-range lateral rail batteries. Use Broadside or select a firing side.', blueprint: blueprint('dominion', { name: 'Judgement', weapon: 'railgun', reactorType: 'fusion', armorLayers: 3, armorLayout: 'citadel', batteryLayout: 'broadside', doctrine: 'broadside' }) }, { name: 'Moth / breach bomber', hint: 'Accelerate in, release beneath the shield, withdraw during its 18-second reload.', blueprint: blueprint('lancer', { name: 'Moth', weapon: 'bomb', engine: 1.8, armor: .8, reactorType: 'pulse', doctrine: 'bomber' }) }, { name: 'Orison / traversable fortress', hint: 'A continuous 34 km C-shaped habitat: a real gate, nave, piers and interior docks. Compound collision respects the empty space.', blueprint: blueprint('orison', { name: 'Orison Basilica', weapon: 'railgun', reactorType: 'fusion', armorLayout: 'citadel', armorLayers: 2, defense: 'flak', tileStyle: 'bulkheads', doctrine: 'sentry' }) });
 exports.WINGS = {
     interceptor: { label: 'Mote interceptor', description: 'Twelve stored craft per bay, four active. Prepare coordinated groups; launch replacements over several minutes. Defend screens the carrier; Assault commits grouped strikes.', stock: 12, active: 4, cycle: 12 },
@@ -4111,7 +4114,7 @@ function avoidTraffic(w, s, desired, candidates) {
                 // whole pursuit behind one disabled escort. Close the last
                 // gap slowly, then match the screen without pushing it.
                 const follow = closingForContact && rightOfWay && o.body && !o.body.neutral &&
-                    o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
+                    o.body.cap.acceleration < .1 && o.body.currentMission.kind !== 'hold' && o.radius * 3 < s.radius;
                 const pace = follow ? Math.max(0, o.vx * n.x + o.vy * n.y +
                     (0, math_1.clamp)((d - extent) / 2, 0, collisions_1.IMPACT.harmlessSpeed * .5)) : 0;
                 const excess = velocity.x * n.x + velocity.y * n.y - pace;
@@ -5823,7 +5826,7 @@ function checkRendezvous(w) {
     o.arrived = roots.size;
     if (o.arrived >= o.required)
         finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
-    else if (w.time >= o.deadline)
+    else if (!o.optionalRendezvous && w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
 function updateObjective(w) {
@@ -6373,9 +6376,9 @@ function makeShip(input, id, team, x, y, angle = 0) {
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = .92;
             }
-            else if (h.shape === 'fork' && bp.batteryLayout === 'axial' && (i === 2 || i === 3)) {
-                // Keep the outer pair on the tips. Give the second pair a shorter,
-                // narrower lane down the open channel, independent of the exposed spars.
+            else if (h.shape === 'fork' && bp.batteryLayout === 'recessed' && i >= guns - 2) {
+                // The last pair gets a shorter, narrower lane down the central
+                // channel. A two-gun carrier has no exposed pair on the tips.
                 surface(bp.weapon, -hx * .15, side * Math.max(1, Math.floor(hy * .18)), 0);
             }
             else {
@@ -8865,6 +8868,8 @@ function validateBlueprint(value) {
     for (const [key, table] of [['reactorType', content_1.REACTORS], ['armorMaterial', content_1.ARMORS], ['armorLayout', content_1.ARMOR_LAYOUTS], ['tileStyle', content_1.TILE_STYLES], ['batteryLayout', content_1.BATTERY_LAYOUTS]])
         if (x[key] !== undefined && !Object.prototype.hasOwnProperty.call(table, x[key]))
             throw Error(`Invalid ${key}`);
+    if (x.batteryLayout === 'recessed' && !(0, content_1.supportsRecessed)(x.hull))
+        throw Error('Recessed guns require a forked hull');
     if (x.armorLayers !== undefined && (!Number.isInteger(x.armorLayers) || x.armorLayers < 1 || x.armorLayers > 4))
         throw Error('Armor layers must be 1–4');
     if (x.shieldRadius !== undefined && (!(0, math_1.finite)(x.shieldRadius) || x.shieldRadius < 1.02 || x.shieldRadius > 1.85))
@@ -8936,10 +8941,10 @@ const foes = {
     kite: (0, content_1.blueprint)('crescent', { name: 'Shard Kite', weapon: 'shard', armor: .7, engine: 1.45, doctrine: 'interceptor' }),
     glint: (0, content_1.blueprint)('crescent', { name: 'Glint', weapon: 'beam', armor: .75, shieldRadius: 1.4 }),
     foil: (0, content_1.blueprint)('petrel', { name: 'Foil', defense: 'shield', weapon: 'siphon', doctrine: 'interceptor' }),
-    split: (0, content_1.blueprint)('talon', { name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
+    split: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
     iris: (0, content_1.blueprint)('chime', { name: 'Iris', defense: 'shield', shieldRadius: 1.6, doctrine: 'balanced' }),
-    facet: (0, content_1.blueprint)('talon', { name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
-    prism: (0, content_1.blueprint)('talon', { name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 2 }),
+    facet: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
+    prism: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 2 }),
     tooth: (0, content_1.blueprint)('gnath', { name: 'Milk Tooth', armor: .65, engine: 1 }),
     gnath: (0, content_1.blueprint)('gnath', { name: 'Rend' }),
     echo: (0, content_1.blueprint)('gnath', { name: 'Echo', weapon: 'siphon', armor: .8, doctrine: 'aggressive' }),
@@ -9224,7 +9229,7 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
         // The call reveals another destination. Nothing about the hostile ships
         // changes. The existing rendezvous counts powered roots, never fighters.
         world.objective = { ...base, kind: 'rendezvous', point: { x: 1520, y: 0 }, radius: 350, duration: 1,
-            required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER' };
+            required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER', optionalRendezvous: true };
     }
     else if (site.kind === 'control') {
         world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds, leadAtDeadline: true };
@@ -9343,8 +9348,8 @@ function ship(hull, name, changes) {
     return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
 }
 const tern = () => ship('cormorant', 'Tern', { reactorType: 'fusion', engine: 1.55, utility: 'repair', armorLayout: 'prow' });
-const kite = () => ship('sundog', 'Kite', { engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
-const flint = () => ship('talon', 'Flint', { weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
+const kite = () => ship('sundog', 'Kite', { batteryLayout: 'recessed', engine: 1.8, reactorType: 'fusion', reactor: 1.2, armorLayout: 'prow' });
+const flint = () => ship('talon', 'Flint', { batteryLayout: 'recessed', weapon: 'lance', reactorType: 'fusion', engine: 1.6, utility: 'resonator',
     defense: 'shield', shieldRadius: 1.02, tileStyle: 'bulkheads', doctrine: 'siege' });
 // The first two entries in each mode are the starting berths.
 exports.starters = [
@@ -9367,7 +9372,7 @@ exports.starters = [
             ship('fulmar', 'Lark', {})] },
     { id: 'hook', mode: 'admiral', name: 'Fishhook', role: 'Flanking pack',
         description: 'Hook takes a crossing shot with plasma. Moss launches torpedoes from behind a beam picket called Wick.',
-        fleet: [ship('talon', 'Hook', { weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
+        fleet: [ship('talon', 'Hook', { batteryLayout: 'recessed', weapon: 'plasma', engine: 1.7, reactorType: 'fusion', utility: 'ballast', doctrine: 'crossfire' }),
             ship('crescent', 'Moss', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }),
             ship('needle', 'Wick', { weapon: 'beam', engine: 1.8, reactorType: 'fusion', defense: 'pd', doctrine: 'picket' })] },
     { id: 'procession', mode: 'admiral', name: 'Procession', role: 'Mortar convoy',
@@ -9447,6 +9452,9 @@ function canFit(mode, fleet, pick, history) {
     if (patch.armorLayout === 'citadel' && content_1.HULLS[lead.hull].shape === 'ring')
         return false;
     if (patch.batteryLayout === 'broadside' && lead.utility === 'carrier')
+        return false;
+    // Bow chasers replace the flank bank. A recessed pair already bears forward.
+    if (patch.batteryLayout === 'axial' && lead.batteryLayout === 'recessed')
         return false;
     if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
         return false;
@@ -13218,6 +13226,12 @@ class Panels {
         this.open('foundry', (0, foundry_1.foundryForm)(bp, selected.length, index));
         let edited = false;
         const update = () => {
+            const layout = (0, dom_1.$)('design-battery');
+            const fork = (0, content_1.supportsRecessed)((0, dom_1.$)('design-hull').value);
+            const recessed = layout.querySelector('[value=recessed]');
+            recessed.disabled = recessed.hidden = !fork;
+            if (!fork && layout.value === 'recessed')
+                layout.value = 'axial';
             bp = (0, validation_1.validateBlueprint)({ wing: (0, dom_1.$)('design-wing').value, flightMode: bp.flightMode || 'auto', name: (0, dom_1.$)('design-name').value || 'Untitled', hull: (0, dom_1.$)('design-hull').value, doctrine: (0, dom_1.$)('design-doctrine').value, armor: Number((0, dom_1.$)('design-armor').value), reactor: Number((0, dom_1.$)('design-reactor').value), engine: Number((0, dom_1.$)('design-engine').value), weapon: (0, dom_1.$)('design-weapon').value, defense: (0, dom_1.$)('design-defense').value, utility: (0, dom_1.$)('design-utility').value, redundancy: (0, dom_1.$)('design-redundancy').checked, reactorType: (0, dom_1.$)('design-plant').value, armorLayout: (0, dom_1.$)('design-layout').value, armorMaterial: (0, dom_1.$)('design-material').value, armorLayers: Number((0, dom_1.$)('design-layers').value), tileStyle: (0, dom_1.$)('design-tiles').value, shieldRadius: Number((0, dom_1.$)('design-shield-size').value), targetPolicy: bp.targetPolicy, batteryLayout: (0, dom_1.$)('design-battery').value });
             preview = (0, ships_1.makeShip)(bp, 'preview', 0, 0, 0);
             for (const k of ['armor', 'reactor', 'engine'])

@@ -46,7 +46,7 @@ The first command checks both playthroughs, builds the listing kit twice and rej
 | `IRON-CHOIR-preview.mp4` | 1600 × 900, 30 fps, H.264 and stereo AAC. Footage from both seats with the game's synthesized score. Use as a separate preview. |
 | `SHA256SUMS` | Hashes of both games, standalone HTML, receipt, store kit and any verified movie. |
 
-To re-cut the preview, adjust the shots in `scripts/store-preview.py`. Run `python3 scripts/store-preview.py test-results/featured` after recording the featured runs. Each moving shot has one simulation tick per frame at normal speed. The terminal check decodes both streams and counts every frame. The preview report, contact sheet and listening copy are in `test-results/preview/`. If a change ends the fight earlier, select a new span from actual play.
+To re-cut the preview, adjust the shots in `scripts/store-preview.py`. Run `python3 scripts/store-preview.py test-results/featured` after recording the featured runs. Each combat shot has one simulation tick per frame at normal speed. If the fight ends during a cut, the game can show up to two seconds of aftermath. The preview report records those frames and checks that combat stays at the terminal tick. The terminal check decodes both streams and counts every frame. The preview report, contact sheet and listening copy are in `test-results/preview/`. If a change ends the fight earlier, select a new span from actual play.
 
 ## Configure an itch.io draft
 
