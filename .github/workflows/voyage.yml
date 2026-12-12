@@ -4,6 +4,7 @@ on:
     paths:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'
+      - 'scripts/voyage-helm-study.cjs'
       - '.github/workflows/voyage.yml'
   workflow_dispatch:
 permissions:
@@ -38,6 +39,15 @@ jobs:
           for route in safe brave mix
           do
             node scripts/voyage-study.cjs --mode "$MODE" --starter "$STARTER" --seeds 42,7104,4488 --strategy "$route" > "evidence/$STARTER-$route.json"
+          done
+      - name: Fly with held keys and ordinary pilot abilities
+        if: matrix.mode == 'pilot'
+        env:
+          STARTER: ${{ matrix.starter }}
+        run: |
+          for route in safe brave mix
+          do
+            node scripts/voyage-helm-study.cjs --starter "$STARTER" --seeds 42,7104,4488 --strategy "$route" --max-seconds 280 > "evidence/keys-$STARTER-$route.json"
           done
       - uses: actions/upload-artifact@v4
         if: always()

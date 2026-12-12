@@ -1,8 +1,9 @@
+import {interceptPoint} from '../core/fire-control';
 import {pilotSkills} from '../core/abilities';
 import {clamp, dist} from '../core/math';
 import {contactsForShip} from '../core/observation';
 import {issue, winningIntent} from '../core/permissions';
-import type {Ship, World} from '../core/types';
+import type {Ship, World, Contact} from '../core/types';
 import type {GameApp} from './main';
 import {$, toast} from './dom';
 
@@ -152,7 +153,7 @@ export class Pilot {
         const current=winningIntent(w,s,'targeting')?.target;
         const next=id?tracks.find(c=>c.id===id):tracks[tracks.findIndex(c=>c.id===current)+1]??tracks[0];
         if(!next){toast('No fresh hostile track from this ship or its radio network.');return;}
-        const receipt=issue(w,'player',{type:'target',ships:[s.id],target:next.id,note:'Pilot priority'});
+        const receipt=issue(w,'player',{type:'target',ships:[s.id],target:next.id,focus:next.snapshot?.organic?'brain':undefined,note:'Pilot priority'});
         if(!receipt.ok)toast(receipt.message);
         this.update(0);
     }
@@ -172,7 +173,7 @@ export class Pilot {
         const reticle=document.createElement('div');
         reticle.id='helm-reticle';
         reticle.setAttribute('aria-hidden','true');
-        reticle.innerHTML='<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
+        reticle.innerHTML='<div id="helm-sight"><i></i></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
         const guide=document.createElement('div');
         guide.id='helm-guide';
         const views=document.createElement('button');
@@ -210,7 +211,7 @@ export class Pilot {
         this.update(0);
     }
 
-    private instruments(s:Ship,speed:number,course:number) {
+    private instruments(s:Ship,speed:number,course:number,track?:Contact) {
         const {renderer,world,view}=this.app;
         const skills=pilotSkills(world,s);
         for(const skill of skills) {
@@ -241,6 +242,18 @@ export class Pilot {
         sight.style.cssText=`transform:rotate(${s.angle}rad) translateX(${r}px);width:${preview?reach:0}px`;
         drift.style.cssText=`transform:rotate(${course}rad) translateX(${r+7}px);width:${clamp(speed*view.zoom*.4,12,90)}px`;
         drift.classList.toggle('hidden',speed<.1);
+        const pip=$('helm-lead');
+        pip.hidden=true;
+        if(preview&&track&&salvo?.speed&&salvo.range&&this.app.tour.active?.voyage){
+            const aim=interceptPoint(s,track,salvo.speed,salvo.range/salvo.speed);
+            if(!aim.possible)return;
+            const dx=aim.x-s.x,dy=aim.y-s.y;
+            const lateral=dy*Math.cos(s.angle)-dx*Math.sin(s.angle);
+            const ahead=dx*Math.cos(s.angle)+dy*Math.sin(s.angle);
+            pip.hidden=false;
+            pip.classList.toggle('aligned',ahead>0&&Math.abs(lateral)<Math.max(5,track.radius*.48));
+            pip.style.left=r+dx*view.zoom+'px';pip.style.top=r+dy*view.zoom+'px';
+        }
     }
 
     zoom(factor:number) {
@@ -278,7 +291,7 @@ export class Pilot {
         view.y=s.y+(view.reducedMotion?0:this.lead.y/view.zoom);
 
         const course=Math.atan2(s.vy,s.vx);
-        this.instruments(s,speed,course);
+
         const set=(id:string,value:string)=>{const node=$('helm-'+id);if(node.textContent!==value)node.textContent=value;};
         const thrust=keys.has('w')!==keys.has('s'), lateral=keys.has('q')!==keys.has('e');
         const state=w.paused?'Space ▶ Resume':(s.boostUntil??0)>w.tick?'Drive burst':keys.has('shift')?'Braking':
@@ -300,6 +313,7 @@ export class Pilot {
         const reports=pilotTracks(w,s);
         const track=target?reports.find(c=>c.id===target):reports.reduce<typeof reports[number]|undefined>(
             (best,c)=>!best||dist(s,c)<dist(s,best)?c:best,undefined);
+        this.instruments(s,speed,course,track);
         set('target',track?`T · ${target?track.id:'Near'} · ${Math.round(dist(s,track))} m · ${bearing(Math.atan2(track.y-s.y,track.x-s.x))}`:target?'T · Reacquire':'No fresh track');
     }
 }

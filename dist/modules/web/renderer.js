@@ -677,6 +677,34 @@ class Renderer {
         }
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
+        // Use the latest reported ganglion, never the live geometry underneath it.
+        const marked = this.firmament?.guardianRoot;
+        const track = marked && w.contacts[0].get(marked);
+        if (track && track.quality > .65 && w.time - track.seen <= .5) {
+            const brain = track.snapshot?.tiles.find(p => p.kind === 'brain');
+            if (brain) {
+                const p = (0, assault_navigation_1.toObservedWorld)(brain, track);
+                c.save();
+                c.translate(p.x, p.y);
+                c.scale(1 / z, 1 / z);
+                const r = this.view.reducedMotion ? 11 : 10 + Math.sin(time * 4) * 1.8;
+                c.strokeStyle = '#2a0d25';
+                c.lineWidth = 4;
+                c.beginPath();
+                c.moveTo(0, -r);
+                c.lineTo(r, 0);
+                c.lineTo(0, r);
+                c.lineTo(-r, 0);
+                c.closePath();
+                c.stroke();
+                c.strokeStyle = '#ffdaee';
+                c.lineWidth = 1.6;
+                c.stroke();
+                c.fillStyle = '#ff93cd';
+                c.fillRect(-2, -2, 4, 4);
+                c.restore();
+            }
+        }
         let extraSalvos = 0;
         for (const p of w.projectiles) {
             if (p.x < left || p.x > right || p.y < top || p.y > bottom)

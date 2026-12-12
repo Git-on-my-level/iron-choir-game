@@ -240,7 +240,7 @@ export function command(p:Profile,mode:Mode,a:Order):Profile {
     if(finished(r)){
         if(r.ending){next.victories++;next.endings=[...new Set([...p.endings,r.ending])];}
         else next.defeats++;
-        const entry:RecordEntry={starter:r.starter.id,seed:r.seed,cleared:r.depth,ticks:r.ticks,ending:r.ending,cause:r.cause,build:r.picks,losses:r.lost};
+        const entry:RecordEntry={starter:r.starter.id,seed:r.seed,cleared:r.depth,ticks:r.ticks,...(r.ending?{ending:r.ending}:{}),cause:r.cause,build:r.picks,losses:r.lost};
         next.records=[entry,...p.records].slice(0,12);
     }
     return next;

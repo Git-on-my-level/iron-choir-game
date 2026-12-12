@@ -14,6 +14,12 @@ body.voyage-battle {
 .voyage-pilot :is(#helm-return,#hero-button),
 .voyage-battle.mission-over :is(#helm-actions,#helm-guide,#helm-reticle,#voyage-hud),
 #voyage-hud[hidden],#voyage-hud [hidden] {display:none!important}
+#helm-lead:not([hidden]) {
+    position:absolute; translate:-50% -50%; pointer-events:none;
+    width:16px; height:16px; border:1.5px solid #c4d4e1ad; border-radius:50%;
+    box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0006;
+}
+#helm-lead.aligned:not([hidden]) {border:2px solid #f9c375; background:#f9b96627}
 #voyage-hud {
     position:absolute; inset:0; pointer-events:none; z-index:3;
     color:#e1ebf1; font:14px/1.42 var(--sans); font-variant-numeric:tabular-nums;
@@ -135,6 +141,7 @@ body.voyage-battle {
 }
 .voyage-battle #pause-plan {font-size:14px;line-height:1.35}
 .voyage-battle #pause-detail {font-size:12px;line-height:1.35}
+.voyage-battle:not(.piloting) .minimap {display:none}
 .voyage-battle .minimap {left:var(--v-edge);bottom:85px;width:165px;z-index:4;border-color:var(--v-rule)}
 .voyage-battle .minimap canvas {width:100%;height:auto}
 .voyage-battle .minimap>div {padding:4px 7px}

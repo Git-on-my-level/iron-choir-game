@@ -66,6 +66,7 @@ test('An interrupted deployment repeats the same battle, never an already claime
     step(a.world);endTick(a);assert(!a.world.ended);
     assert.throws(()=>launch(p));
     const finished=result(p,[0,0,0],'lost');
+    assert.deepEqual(command(p,'admiral',{type:'result',ticks:240,plates:[0,0,0],cause:'lost'}),finished);
     assert.equal(finished.defeats,1);
     const retry=startRun(finished,'hook',178);assert.equal(run(retry).depth,0);assert.equal(run(retry).scrap,1);
     assert.deepEqual(run(retry).fleet,run(p).fleet);

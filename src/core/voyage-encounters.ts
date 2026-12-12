@@ -130,7 +130,7 @@ const routes:Site[][] = [
     ],
     [{id:'voice',title:'First Voice',kind:'guardian',risk:3,field:'jaw',pilot:['voice','bell'],admiral:['chorus','tooth','bell'],
         story:'The first voice is small and frightened. It has been calling for help with every throat it could find.',
-        hint:'Concentrate damage. Split the body or silence the brain before the tissue regrows.'}]
+        hint:'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.'}]
 ];
 
 function choices(seed:number,depth:number):Site[] {
@@ -281,6 +281,9 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
         // Interception is an ordinary, overridable order on an observed contact.
         for(const s of hostiles.slice(0,mode==='admiral'?2:1))command(world,s,{kind:'engage',target:extra.id});
     }
+    // Organic weak points are recognized by the standard fire-control path.
+    // This sets an aim preference only. Tissue in the way still takes the shot.
+    if(site.id==='voice')issue(world,'player',{type:'target',ships:players.map(s=>s.id),focus:'brain',priority:15,note:'Trace the ganglion'});
     event(world,'system',`${e.title} · ${e.objective} · ${e.deadline}s`,0);
     return {world,roots:players.map(s=>s.root)};
 }

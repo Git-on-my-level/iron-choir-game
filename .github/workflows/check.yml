@@ -57,6 +57,7 @@ jobs:
         run: |
           node tests/packaging.cjs
           node scripts/package-game.cjs
+          python tests/package_browser.py
       - name: Check that the committed offline build matches source
         run: |
           cmp PLAY.html dist/index.html

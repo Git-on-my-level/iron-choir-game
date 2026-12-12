@@ -276,7 +276,7 @@ function command(p, mode, a) {
         }
         else
             next.defeats++;
-        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ending: r.ending, cause: r.cause, build: r.picks, losses: r.lost };
+        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ...(r.ending ? { ending: r.ending } : {}), cause: r.cause, build: r.picks, losses: r.lost };
         next.records = [entry, ...p.records].slice(0, 12);
     }
     return next;

@@ -8,8 +8,10 @@ import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, wingRepresentatives} from './car
 
 export interface PilotSkill {
     id:PilotAbility; name:string; key:'1'|'2'; detail:string;
-    remaining:number; cooldown:number; blocked?:string; active:boolean; range?:number;
+    remaining:number; cooldown:number; blocked?:string; active:boolean; range?:number; speed?:number;
 }
+
+const heavySpeed=(speed:number)=>Math.max(1100,speed*1.4);
 
 function forwardBank(s:Ship){
     const bank=[];
@@ -56,7 +58,7 @@ export function pilotSkills(w:World,s:Ship):[PilotSkill,PilotSkill] {
     const bank=forwardBank(s);
     return [drive,{id:'salvo',name:'Heavy salvo',key:'2',cooldown:10,remaining:remaining('salvo'),
         detail:'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
-        active:false,range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
+        active:false,speed:bank.length?heavySpeed(bank[0].stats.speed):undefined,range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
 }
 
 /** Called by issue() only after canonical validation and channel arbitration. */
@@ -72,7 +74,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined
     else {
         const combat=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
         for(const {p,stats,range,origin} of forwardBank(s)){
-            const speed=Math.max(1100,stats.speed*1.4),scale=p.weaponScale||1;
+            const speed=heavySpeed(stats.speed),scale=p.weaponScale||1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
             w.projectiles.push({id:++w.nextId,kind:'railgun',salvo:true,team:s.team,source:s.id,...origin,

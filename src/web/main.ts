@@ -130,7 +130,15 @@ constructor() {
             } else this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids: string[]) => { this.select(ids); }, app: this };
     }
 selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
-select(ids:string[]){this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
+select(ids:string[]){
+    const voyage=this.tour.active?.voyage;
+    if(voyage){
+        if(voyage.mode==='pilot'||this.view.hero)return;
+        const requested=ids.length;
+        ids=ids.filter(id=>this.world.ships.some(s=>s.id===id&&voyage.roots.includes(s.root)));
+        if(!ids.length&&requested){this.notice('ALLIED SHIP · AUTONOMOUS');return;}
+    }
+    this.view.selected=new Set(ids);this.selectionKey='';this.observed.add('select');
     if(ids.length===1){const ship=this.world.ships.find(s=>s.id===ids[0]);if(ship){this.view.x=ship.x;this.view.y=ship.y;}}
     this.renderUI(true);
 }
@@ -289,6 +297,7 @@ frameRelay(){
         this.view.zoom=Math.max(.05,Math.min(free/2800,Math.max(140,height-350)/2000));
     }
 frameMap(){
+        if(this.tour.active?.voyage&&!this.view.hero){this.voyage.hud.frame(this.tour.active.voyage);return;}
         const w=this.world,points=[...w.ships.filter(s=>s.team===0&&!s.neutral).map(s=>({x:s.x,y:s.y,r:s.radius})),...Array.from(w.contacts[0].values()).map(c=>({x:c.x,y:c.y,r:c.radius})),...(w.chart?.structures||[]).map(c=>({x:c.x,y:c.y,r:c.radius}))];
         if(!points.length)return;
         const minX=Math.min(...points.map(p=>p.x-p.r)),maxX=Math.max(...points.map(p=>p.x+p.r)),minY=Math.min(...points.map(p=>p.y-p.r)),maxY=Math.max(...points.map(p=>p.y+p.r));

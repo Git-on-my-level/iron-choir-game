@@ -1,3 +1,4 @@
+import type {Deployment} from '../core/voyage';
 import type {Ship, Vec} from '../core/types';
 import {clamp, dist} from '../core/math';
 import {guardianIntegrity} from '../core/voyage-encounters';
@@ -126,6 +127,25 @@ export class VoyageHud {
         if(this.expanded)this.app.deck.layout(true);
     }
 
+    // Fit the opening and the V shortcut between the real HUD panels. Chart
+    // geometry and fresh sensor tracks are the only nonfriendly positions here.
+    frame(d:Deployment) {
+        const {renderer,view}=this.app,w=d.world;
+        const points=w.ships.filter(s=>s.team===0&&!s.neutral&&s.parts.length).map(s=>({x:s.x,y:s.y,r:s.radius}));
+        for(const t of w.contacts[0].values())if(!t.neutral&&t.team===1&&w.time-t.seen<=.5)
+            points.push({x:t.x,y:t.y,r:t.radius});
+        if(w.objective?.point)points.push({...w.objective.point,r:w.objective.radius});
+        if(!points.length||!renderer.width||!renderer.height)return;
+        const x0=Math.min(...points.map(p=>p.x-p.r)),x1=Math.max(...points.map(p=>p.x+p.r));
+        const y0=Math.min(...points.map(p=>p.y-p.r)),y1=Math.max(...points.map(p=>p.y+p.r));
+        const ww=renderer.width,hh=renderer.height;
+        const l=Math.max(50,ww*.064),r=ww-Math.min(295,ww*.275);
+        const top=Math.min(211,hh*.31),bottom=hh-Math.min(146,hh*.22);
+        view.zoom=clamp(Math.min((r-l)/Math.max(600,x1-x0),(bottom-top)/Math.max(390,y1-y0)),.004,1.4);
+        view.x=(x0+x1)/2+(ww-l-r)/2/view.zoom;
+        view.y=(y0+y1)/2+(hh-top-bottom)/2/view.zoom;
+    }
+
     private fleet() {
         // The main body keeps its id after a split. Never grant a sister fragment
         // or an allied mission transport a second slot on the command roster.
@@ -144,7 +164,10 @@ export class VoyageHud {
         if(!o){
             const contact=a.world.contacts[0].get('r1');
             if(contact&&!contact.neutral&&contact.team===1&&a.world.time-contact.seen<=.5)
+            {
+                if(contact.snapshot?.organic)a.order({type:'target',focus:'brain',ships:a.selected().map(s=>s.id)},'player',false);
                 a.issueMission('engage',contact.id);
+            }
             return;
         }
         if(o.kind==='control'||o.kind==='rendezvous')a.issueMission('move',undefined,{...o.point});
@@ -201,7 +224,7 @@ export class VoyageHud {
             progress='Guardian hull · '+Math.ceil(fill*100)+'% · Goal 60%';
         } else if(marked)progress=target?'Flagship tracked':'Seeking flagship';
         else progress=tracks.length+' live contact'+(tracks.length===1?'':'s');
-        if(!o&&marked&&target)action='Engage flagship';
+        if(!o&&marked&&target)action=target.snapshot?.organic?'Hunt the ganglion':'Engage flagship';
         write($('voyage-progress'),progress);
         $('voyage-meter').hidden=fill===undefined;
         if(fill!==undefined)level($('voyage-fill'),fill);

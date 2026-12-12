@@ -202,7 +202,7 @@
 #ic .ic-card>strong { font:400 clamp(26px,2.4vw,52px)/1.05 Georgia,serif; letter-spacing:-.03em; }
 #ic .ic-sub { color:#9be1e0; }
 #ic .ic-card-text { color:#c7d2dd; line-height:1.5; text-wrap:pretty; font-weight:400; }
-#ic .ic-change { margin-top:auto; color:var(--sun); font:400 .86em/1.6 var(--mono); display:grid; text-transform:capitalize; }
+#ic .ic-change { margin-top:auto; color:var(--sun); font:400 .86em/1.6 var(--mono); display:grid; }
 #ic .ic-card-fate { border-top:1px solid var(--rule); padding-top:1em; display:flex; justify-content:space-between; align-items:center;
     gap:1em; font-size:.86em; color:#b8c9d4; }
 #ic .ic-card-fate .ic-icon { color:var(--sun); width:1.62em; height:1.62em; }
@@ -337,5 +337,5 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-tabs { flex-wrap:wrap; }
     #ic .ic-node span { font-size:.8em; }
     #ic .ic-illustration { min-height:208px; }
-    #ic .ic-title-page::after { background:#050f1990; }
+    #ic.ic-title-page::after { background:#050f1990; }
 }

@@ -86,6 +86,7 @@ const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
+const heavySpeed = (speed) => Math.max(1100, speed * 1.4);
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
@@ -136,7 +137,7 @@ function pilotSkills(w, s) {
     const bank = forwardBank(s);
     return [drive, { id: 'salvo', name: 'Heavy salvo', key: '2', cooldown: 10, remaining: remaining('salvo'),
             detail: 'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
-            active: false, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
+            active: false, speed: bank.length ? heavySpeed(bank[0].stats.speed) : undefined, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
 function activateAbility(w, s, id) {
@@ -156,7 +157,7 @@ function activateAbility(w, s, id) {
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         for (const { p, stats, range, origin } of forwardBank(s)) {
-            const speed = Math.max(1100, stats.speed * 1.4), scale = p.weaponScale || 1;
+            const speed = heavySpeed(stats.speed), scale = p.weaponScale || 1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
             w.projectiles.push({ id: ++w.nextId, kind: 'railgun', salvo: true, team: s.team, source: s.id, ...origin,
@@ -8943,7 +8944,7 @@ const routes = [
     ],
     [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
             story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
-            hint: 'Concentrate damage. Split the body or silence the brain before the tissue regrows.' }]
+            hint: 'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.' }]
 ];
 function choices(seed, depth) {
     if (!Number.isInteger(depth) || !routes[depth])
@@ -9107,6 +9108,10 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
         for (const s of hostiles.slice(0, mode === 'admiral' ? 2 : 1))
             command(world, s, { kind: 'engage', target: extra.id });
     }
+    // Organic weak points are recognized by the standard fire-control path.
+    // This sets an aim preference only. Tissue in the way still takes the shot.
+    if (site.id === 'voice')
+        (0, permissions_1.issue)(world, 'player', { type: 'target', ships: players.map(s => s.id), focus: 'brain', priority: 15, note: 'Trace the ganglion' });
     (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective} · ${e.deadline}s`, 0);
     return { world, roots: players.map(s => s.root) };
 }
@@ -9254,7 +9259,7 @@ exports.upgrades = [
     refit('tech', 'flak', 'Fire curtain', 'Flak screen and tracking computers', 'Replace the defensive fit with guns that intercept first and fire on nearby hulls second. No shields.', { defense: 'flak', utility: 'firecontrol' }),
     refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
     refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
-    refit('tech', 'scope', 'Long ear', 'Deep scanner and relay', 'Spot distant ships and share tracks beyond ordinary radio range. Rocks still block the scan.', { utility: 'lookout' }),
+    refit('tech', 'scope', 'Split second', 'Fire control computers', 'Powered computers turn turrets faster on the same electrical island. Short-range weapons benefit most on a flyby.', { utility: 'firecontrol' }),
     refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'Carry up to 4 active fighters per deck. Heavy reserves slow turns. Two side beams replace some main guns.', { utility: 'carrier', wing: 'interceptor' }),
     refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'Launch up to 3 bombers per deck. Slow cycles and heavy reserves buy close strikes. Trade main guns for side beams.', { utility: 'carrier', wing: 'bomber' }, true),
     recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
@@ -9623,7 +9628,7 @@ function command(p, mode, a) {
         }
         else
             next.defeats++;
-        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ending: r.ending, cause: r.cause, build: r.picks, losses: r.lost };
+        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ...(r.ending ? { ending: r.ending } : {}), cause: r.cause, build: r.picks, losses: r.lost };
         next.records = [entry, ...p.records].slice(0, 12);
     }
     return next;
@@ -11104,6 +11109,17 @@ class GameApp {
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
+        const voyage = this.tour.active?.voyage;
+        if (voyage) {
+            if (voyage.mode === 'pilot' || this.view.hero)
+                return;
+            const requested = ids.length;
+            ids = ids.filter(id => this.world.ships.some(s => s.id === id && voyage.roots.includes(s.root)));
+            if (!ids.length && requested) {
+                this.notice('ALLIED SHIP · AUTONOMOUS');
+                return;
+            }
+        }
         this.view.selected = new Set(ids);
         this.selectionKey = '';
         this.observed.add('select');
@@ -11294,6 +11310,10 @@ class GameApp {
         this.view.zoom = Math.max(.05, Math.min(free / 2800, Math.max(140, height - 350) / 2000));
     }
     frameMap() {
+        if (this.tour.active?.voyage && !this.view.hero) {
+            this.voyage.hud.frame(this.tour.active.voyage);
+            return;
+        }
         const w = this.world, points = [...w.ships.filter(s => s.team === 0 && !s.neutral).map(s => ({ x: s.x, y: s.y, r: s.radius })), ...Array.from(w.contacts[0].values()).map(c => ({ x: c.x, y: c.y, r: c.radius })), ...(w.chart?.structures || []).map(c => ({ x: c.x, y: c.y, r: c.radius }))];
         if (!points.length)
             return;
@@ -13407,6 +13427,7 @@ exports.pilotZoom = pilotZoom;
 exports.driveReadout = driveReadout;
 exports.releaseHelm = releaseHelm;
 exports.skillState = skillState;
+const fire_control_1 = require("../core/fire-control");
 const abilities_1 = require("../core/abilities");
 const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
@@ -13553,7 +13574,7 @@ class Pilot {
             (0, dom_1.toast)('No fresh hostile track from this ship or its radio network.');
             return;
         }
-        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, note: 'Pilot priority' });
+        const receipt = (0, permissions_1.issue)(w, 'player', { type: 'target', ships: [s.id], target: next.id, focus: next.snapshot?.organic ? 'brain' : undefined, note: 'Pilot priority' });
         if (!receipt.ok)
             (0, dom_1.toast)(receipt.message);
         this.update(0);
@@ -13573,7 +13594,7 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div>';
+        reticle.innerHTML = '<div id="helm-sight"><i></i></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
         const guide = document.createElement('div');
         guide.id = 'helm-guide';
         const views = document.createElement('button');
@@ -13612,7 +13633,7 @@ class Pilot {
         }
         this.update(0);
     }
-    instruments(s, speed, course) {
+    instruments(s, speed, course, track) {
         const { renderer, world, view } = this.app;
         const skills = (0, abilities_1.pilotSkills)(world, s);
         for (const skill of skills) {
@@ -13644,6 +13665,20 @@ class Pilot {
         sight.style.cssText = `transform:rotate(${s.angle}rad) translateX(${r}px);width:${preview ? reach : 0}px`;
         drift.style.cssText = `transform:rotate(${course}rad) translateX(${r + 7}px);width:${(0, math_1.clamp)(speed * view.zoom * .4, 12, 90)}px`;
         drift.classList.toggle('hidden', speed < .1);
+        const pip = (0, dom_1.$)('helm-lead');
+        pip.hidden = true;
+        if (preview && track && salvo?.speed && salvo.range && this.app.tour.active?.voyage) {
+            const aim = (0, fire_control_1.interceptPoint)(s, track, salvo.speed, salvo.range / salvo.speed);
+            if (!aim.possible)
+                return;
+            const dx = aim.x - s.x, dy = aim.y - s.y;
+            const lateral = dy * Math.cos(s.angle) - dx * Math.sin(s.angle);
+            const ahead = dx * Math.cos(s.angle) + dy * Math.sin(s.angle);
+            pip.hidden = false;
+            pip.classList.toggle('aligned', ahead > 0 && Math.abs(lateral) < Math.max(5, track.radius * .48));
+            pip.style.left = r + dx * view.zoom + 'px';
+            pip.style.top = r + dy * view.zoom + 'px';
+        }
     }
     zoom(factor) {
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
@@ -13685,7 +13720,6 @@ class Pilot {
         view.x = s.x + (view.reducedMotion ? 0 : this.lead.x / view.zoom);
         view.y = s.y + (view.reducedMotion ? 0 : this.lead.y / view.zoom);
         const course = Math.atan2(s.vy, s.vx);
-        this.instruments(s, speed, course);
         const set = (id, value) => { const node = (0, dom_1.$)('helm-' + id); if (node.textContent !== value)
             node.textContent = value; };
         const thrust = keys.has('w') !== keys.has('s'), lateral = keys.has('q') !== keys.has('e');
@@ -13707,6 +13741,7 @@ class Pilot {
         const target = (0, permissions_1.winningIntent)(w, s, 'targeting')?.target;
         const reports = pilotTracks(w, s);
         const track = target ? reports.find(c => c.id === target) : reports.reduce((best, c) => !best || (0, math_1.dist)(s, c) < (0, math_1.dist)(s, best) ? c : best, undefined);
+        this.instruments(s, speed, course, track);
         set('target', track ? `T · ${target ? track.id : 'Near'} · ${Math.round((0, math_1.dist)(s, track))} m · ${bearing(Math.atan2(track.y - s.y, track.x - s.x))}` : target ? 'T · Reacquire' : 'No fresh track');
     }
 }
@@ -14393,6 +14428,34 @@ class Renderer {
         }
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
+        // Use the latest reported ganglion, never the live geometry underneath it.
+        const marked = this.firmament?.guardianRoot;
+        const track = marked && w.contacts[0].get(marked);
+        if (track && track.quality > .65 && w.time - track.seen <= .5) {
+            const brain = track.snapshot?.tiles.find(p => p.kind === 'brain');
+            if (brain) {
+                const p = (0, assault_navigation_1.toObservedWorld)(brain, track);
+                c.save();
+                c.translate(p.x, p.y);
+                c.scale(1 / z, 1 / z);
+                const r = this.view.reducedMotion ? 11 : 10 + Math.sin(time * 4) * 1.8;
+                c.strokeStyle = '#2a0d25';
+                c.lineWidth = 4;
+                c.beginPath();
+                c.moveTo(0, -r);
+                c.lineTo(r, 0);
+                c.lineTo(0, r);
+                c.lineTo(-r, 0);
+                c.closePath();
+                c.stroke();
+                c.strokeStyle = '#ffdaee';
+                c.lineWidth = 1.6;
+                c.stroke();
+                c.fillStyle = '#ff93cd';
+                c.fillRect(-2, -2, 4, 4);
+                c.restore();
+            }
+        }
         let extraSalvos = 0;
         for (const p of w.projectiles) {
             if (p.x < left || p.x > right || p.y < top || p.y > bottom)
@@ -16104,6 +16167,27 @@ class VoyageHud {
         if (this.expanded)
             this.app.deck.layout(true);
     }
+    // Fit the opening and the V shortcut between the real HUD panels. Chart
+    // geometry and fresh sensor tracks are the only nonfriendly positions here.
+    frame(d) {
+        const { renderer, view } = this.app, w = d.world;
+        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length).map(s => ({ x: s.x, y: s.y, r: s.radius }));
+        for (const t of w.contacts[0].values())
+            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5)
+                points.push({ x: t.x, y: t.y, r: t.radius });
+        if (w.objective?.point)
+            points.push({ ...w.objective.point, r: w.objective.radius });
+        if (!points.length || !renderer.width || !renderer.height)
+            return;
+        const x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
+        const y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
+        const ww = renderer.width, hh = renderer.height;
+        const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
+        const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
+        view.zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(600, x1 - x0), (bottom - top) / Math.max(390, y1 - y0)), .004, 1.4);
+        view.x = (x0 + x1) / 2 + (ww - l - r) / 2 / view.zoom;
+        view.y = (y0 + y1) / 2 + (hh - top - bottom) / 2 / view.zoom;
+    }
     fleet() {
         // The main body keeps its id after a split. Never grant a sister fragment
         // or an allied mission transport a second slot on the command roster.
@@ -16121,8 +16205,11 @@ class VoyageHud {
             return;
         if (!o) {
             const contact = a.world.contacts[0].get('r1');
-            if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5)
+            if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5) {
+                if (contact.snapshot?.organic)
+                    a.order({ type: 'target', focus: 'brain', ships: a.selected().map(s => s.id) }, 'player', false);
                 a.issueMission('engage', contact.id);
+            }
             return;
         }
         if (o.kind === 'control' || o.kind === 'rendezvous')
@@ -16191,7 +16278,7 @@ class VoyageHud {
         else
             progress = tracks.length + ' live contact' + (tracks.length === 1 ? '' : 's');
         if (!o && marked && target)
-            action = 'Engage flagship';
+            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage flagship';
         write((0, dom_1.$)('voyage-progress'), progress);
         (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
         if (fill !== undefined)
@@ -16410,8 +16497,8 @@ function changes(r, u) {
     if (u.recruit)
         return `<span class="ic-change">${(0, dom_1.esc)(weapon(u.recruit))} &nbsp; / &nbsp; ${(0, dom_1.esc)((0, voyage_diagrams_1.stats)(u.recruit).speed)}</span>`;
     const old = (0, voyage_diagrams_1.stats)(r.fleet[0]), after = (0, voyage_diagrams_1.stats)((0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0]);
-    const delta = Object.keys(old).filter(k => old[k] !== after[k]).slice(0, 2);
-    return `<span class="ic-change">${delta.map(k => `<span>${k} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
+    const delta = ['range', 'guns', 'armor', 'speed', 'turn'].filter(k => old[k] !== after[k]).slice(0, 2);
+    return `<span class="ic-change">${delta.map(k => `<span>${k[0].toUpperCase() + k.slice(1)} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
 }
 function draft(r) {
     const last = r.last, visible = (0, voyage_1.offers)(r);
@@ -16785,7 +16872,7 @@ class Voyage {
         const site = d.site;
         a.panels.close(false);
         a.tour.active = { voyage: d, world: w, root: lead.root, review: new action_review_1.ActionReview(w, lead), vault: (0, aftermath_1.vaultPosition)(w), start: a.tour.state };
-        document.body.classList.remove('clean-view', 'hide-minimap');
+        document.body.classList.remove('clean-view');
         a.loadWorld(w, false);
         a.view.selected = new Set([lead.id]);
         a.view.drag = undefined;
@@ -16793,7 +16880,7 @@ class Voyage {
         a.view.traces = false;
         a.view.internals = false;
         a.renderer.resize();
-        a.renderer.frame(w.ships);
+        this.hud.frame(d);
         a.renderer.voyageScene(r.depth, site.kind === 'guardian' ? 'r1' : undefined);
         a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
         a.score.cue('jump');
@@ -17154,7 +17241,7 @@ function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Watch the drift arrow. Your ship coasts when you release thrust.</p>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Coast when you release thrust. Line up the bow with the lead circle for a heavy salvo. Check for rocks in the way.</p>
         <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Frame the battlefield'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>

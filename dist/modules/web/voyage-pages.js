@@ -159,8 +159,8 @@ function changes(r, u) {
     if (u.recruit)
         return `<span class="ic-change">${(0, dom_1.esc)(weapon(u.recruit))} &nbsp; / &nbsp; ${(0, dom_1.esc)((0, voyage_diagrams_1.stats)(u.recruit).speed)}</span>`;
     const old = (0, voyage_diagrams_1.stats)(r.fleet[0]), after = (0, voyage_diagrams_1.stats)((0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0]);
-    const delta = Object.keys(old).filter(k => old[k] !== after[k]).slice(0, 2);
-    return `<span class="ic-change">${delta.map(k => `<span>${k} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
+    const delta = ['range', 'guns', 'armor', 'speed', 'turn'].filter(k => old[k] !== after[k]).slice(0, 2);
+    return `<span class="ic-change">${delta.map(k => `<span>${k[0].toUpperCase() + k.slice(1)} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
 }
 function draft(r) {
     const last = r.last, visible = (0, voyage_1.offers)(r);

@@ -172,7 +172,7 @@ class Voyage {
         const site = d.site;
         a.panels.close(false);
         a.tour.active = { voyage: d, world: w, root: lead.root, review: new action_review_1.ActionReview(w, lead), vault: (0, aftermath_1.vaultPosition)(w), start: a.tour.state };
-        document.body.classList.remove('clean-view', 'hide-minimap');
+        document.body.classList.remove('clean-view');
         a.loadWorld(w, false);
         a.view.selected = new Set([lead.id]);
         a.view.drag = undefined;
@@ -180,7 +180,7 @@ class Voyage {
         a.view.traces = false;
         a.view.internals = false;
         a.renderer.resize();
-        a.renderer.frame(w.ships);
+        this.hud.frame(d);
         a.renderer.voyageScene(r.depth, site.kind === 'guardian' ? 'r1' : undefined);
         a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
         a.score.cue('jump');
@@ -541,7 +541,7 @@ function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Watch the drift arrow. Your ship coasts when you release thrust.</p>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Coast when you release thrust. Line up the bow with the lead circle for a heavy salvo. Check for rocks in the way.</p>
         <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Frame the battlefield'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>

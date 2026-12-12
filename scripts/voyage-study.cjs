@@ -34,6 +34,7 @@ const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
 const {starters}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
+const {guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
 const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,finished,endingAvailable,patterns}=require('../dist/modules/core/voyage');
 const {step}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
@@ -61,9 +62,11 @@ function play(d) {
     }
     assertWorld(w);
     const mark=site.target&&contacts(w).find(c=>c.name===site.target);
-    if(mark)order({type:'target',target:mark.id,ships:roots});
+    if(mark)order({type:'target',target:mark.id,focus:mark.snapshot?.organic?'brain':undefined,ships:roots});
     const pilot=w.ships.find(s=>s.id===roots[0]);
-    const limit=Math.round(site.deadline/DT);
+    const limit=Math.round(site.deadline/DT),guardian=[];
+    let low=1;
+    const gate=site.kind==='guardian';
     while(!w.ended&&w.tick<limit){
         if(mode==='pilot'&&w.tick%6===0&&pilot.parts.length){
             const skill=pilotSkills(w,pilot)[1];
@@ -80,11 +83,16 @@ function play(d) {
         }
         step(w);
         endTick(d);
+        if(gate){
+            low=Math.min(low,guardianIntegrity(w));
+            if(w.ended||w.tick%300===0)guardian.push({seconds:seconds(w.tick),low:Number(low.toFixed(3)),
+                hull:Number(guardianIntegrity(w).toFixed(3)),armaments:w.ships.filter(s=>s.root==='r1').reduce((n,s)=>n+s.cap.armed,0)});
+        }
     }
     if(!w.ended)throw Error('Missing deadline resolution at '+site.id+' seed '+w.seed);
     assertWorld(w);
     const o=w.objective;
-    return {orders,battleSeed:w.seed,shots:w.metrics.shots,collisions:w.metrics.collisions,
+    return {orders,guardian:gate?guardian:undefined,battleSeed:w.seed,shots:w.metrics.shots,collisions:w.metrics.collisions,
         progress:o?.progress,contested:o?.contested,
         captains:roots.map(id=>{
             const ship=w.ships.find(s=>s.id===id);

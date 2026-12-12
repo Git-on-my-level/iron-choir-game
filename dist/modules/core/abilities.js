@@ -7,6 +7,7 @@ const content_1 = require("./content");
 const components_1 = require("./components");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
+const heavySpeed = (speed) => Math.max(1100, speed * 1.4);
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
@@ -57,7 +58,7 @@ function pilotSkills(w, s) {
     const bank = forwardBank(s);
     return [drive, { id: 'salvo', name: 'Heavy salvo', key: '2', cooldown: 10, remaining: remaining('salvo'),
             detail: 'Fire one heavy round straight ahead from each powered forward gun. No lock required.',
-            active: false, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
+            active: false, speed: bank.length ? heavySpeed(bank[0].stats.speed) : undefined, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
 function activateAbility(w, s, id) {
@@ -77,7 +78,7 @@ function activateAbility(w, s, id) {
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         for (const { p, stats, range, origin } of forwardBank(s)) {
-            const speed = Math.max(1100, stats.speed * 1.4), scale = p.weaponScale || 1;
+            const speed = heavySpeed(stats.speed), scale = p.weaponScale || 1;
             // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
             // It enters normal swept projectile tracing, including terrain, shielding and armor.
             w.projectiles.push({ id: ++w.nextId, kind: 'railgun', salvo: true, team: s.team, source: s.id, ...origin,

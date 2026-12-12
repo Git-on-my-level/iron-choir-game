@@ -87,6 +87,8 @@ def run(page, log):
 
     def profile():
         data = js("ironChoir.app.voyage.store.data")
+        status = js("ironChoir.app.voyage.store.status")
+        check(status == "saved", f"Persistence degraded to {status}")
         check(data == js("JSON.parse(localStorage.getItem('iron-choir.profile.v1'))"), "Unsaved profile")
         return data
 
@@ -142,6 +144,7 @@ def run(page, log):
     action("berth:tern")
     find("#ic-seed").fill("42", force=True)
     capture("03-tern")
+    check(find('[data-action="berth:kite"]').is_disabled(), "Locked berth is enabled")
     action("start")
     ticket = profile()["runs"]["pilot"]
     check(ticket["seed"] == 42 and ticket["starter"] == "tern", f"Wrong route {ticket}")
@@ -156,6 +159,7 @@ def run(page, log):
     check(first["hero"] == "b1" and first["site"] == "toll" and find("#voyage-vitals").is_visible(),
           "Pilot did not take Tern's helm")
     capture("05-pilot")
+    check(find("#helm-lead").is_visible(), "Missing first-salvo lead indicator")
     key("p")
     check(js("ironChoir.app.view.hero") == "b1" and not find("#helm-return").is_visible(),
           "Pilot escaped to fleet command")

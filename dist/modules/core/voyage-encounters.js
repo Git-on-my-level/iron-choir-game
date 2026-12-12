@@ -110,7 +110,7 @@ const routes = [
     ],
     [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
             story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
-            hint: 'Concentrate damage. Split the body or silence the brain before the tissue regrows.' }]
+            hint: 'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.' }]
 ];
 function choices(seed, depth) {
     if (!Number.isInteger(depth) || !routes[depth])
@@ -274,6 +274,10 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear') {
         for (const s of hostiles.slice(0, mode === 'admiral' ? 2 : 1))
             command(world, s, { kind: 'engage', target: extra.id });
     }
+    // Organic weak points are recognized by the standard fire-control path.
+    // This sets an aim preference only. Tissue in the way still takes the shot.
+    if (site.id === 'voice')
+        (0, permissions_1.issue)(world, 'player', { type: 'target', ships: players.map(s => s.id), focus: 'brain', priority: 15, note: 'Trace the ganglion' });
     (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective} · ${e.deadline}s`, 0);
     return { world, roots: players.map(s => s.root) };
 }

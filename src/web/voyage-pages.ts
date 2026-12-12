@@ -153,8 +153,8 @@ export function route(r:Run,fork:number,shape:Formation){
 function changes(r:Run,u:Upgrade){
     if(u.recruit)return `<span class="ic-change">${esc(weapon(u.recruit))} &nbsp; / &nbsp; ${esc(stats(u.recruit).speed)}</span>`;
     const old=stats(r.fleet[0]),after=stats(fit(r.mode,r.fleet,u)[0]);
-    const delta=(Object.keys(old) as (keyof typeof old)[]).filter(k=>old[k]!==after[k]).slice(0,2);
-    return `<span class="ic-change">${delta.map(k=>`<span>${k} &nbsp; ${esc(old[k])} → ${esc(after[k])}</span>`).join('')}</span>`;
+    const delta=(['range','guns','armor','speed','turn'] as (keyof typeof old)[]).filter(k=>old[k]!==after[k]).slice(0,2);
+    return `<span class="ic-change">${delta.map(k=>`<span>${k[0].toUpperCase()+k.slice(1)} &nbsp; ${esc(old[k])} → ${esc(after[k])}</span>`).join('')}</span>`;
 }
 
 export function draft(r:Run){
