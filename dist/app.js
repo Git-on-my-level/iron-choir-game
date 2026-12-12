@@ -10142,7 +10142,7 @@ class CommandDeck {
         for (const key of Object.keys(exports.orders)) {
             if (!exports.orders[key].extra)
                 continue;
-            const b = document.querySelector('[data-action="' + key + '"]');
+            const b = (0, dom_1.$)('app').querySelector('[data-action="' + key + '"]');
             if (full)
                 bar.insertBefore(b, this.toggle);
             else
@@ -10191,7 +10191,7 @@ class CommandDeck {
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
         const kind = actionOf(assigned[0]);
         const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
-        for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
+        for (const b of Array.from((0, dom_1.$)('app').querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
             b.classList.toggle('planned', live);
@@ -12859,6 +12859,7 @@ class Panels {
     }
     open(name, html) {
         document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('modal').removeAttribute('aria-label');
         (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;
@@ -16250,7 +16251,7 @@ exports.VoyageHud = VoyageHud;
 "web/voyage-pages":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.infoStyle = exports.artAt = exports.act = exports.arrow = void 0;
+exports.artAt = exports.act = exports.arrow = void 0;
 exports.cover = cover;
 exports.top = top;
 exports.modes = modes;
@@ -16280,8 +16281,6 @@ const active = (yes) => `aria-pressed="${yes}"`;
 const links = (names) => names.map(dom_1.esc).join(' &middot; ');
 const artAt = (depth) => ['wake', 'glass', 'throat'][Math.min(2, Math.floor(depth / 3))];
 exports.artAt = artAt;
-const infoStyle = (id) => id === 'pilot' ? 'Burn hard. Drift free.' : 'Plan the ambush. Bring them home.';
-exports.infoStyle = infoStyle;
 const actions = (sound) => `<div class="ic-utilities">
     ${(0, exports.act)('sound', (0, voyage_art_1.icon)(sound ? 'sound' : 'mute') + `<span>Sound ${sound ? 'on' : 'off'}</span>`, 'ic-plain', `aria-label="Sound" ${active(sound)}`)}
     ${(0, exports.act)('settings', (0, voyage_art_1.icon)('settings') + '<span>Settings</span>', 'ic-plain', 'aria-label="Settings"')}
@@ -16323,7 +16322,7 @@ function modes(p) {
             'Pause to give orders. Recruit escorts, refit any flagship and keep the surviving crews together.'}</span>
             <b>${live ? `Continue ${(0, dom_1.esc)(r.starter.name)} · ${r.depth}/9` : 'Choose ' + (i ? 'a fleet' : 'a ship')} ${exports.arrow}</b>
           </span></button>
-         ${live ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
+         ${live && r.phase !== 'choice' ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
     }).join('')}</div>
       <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
 }

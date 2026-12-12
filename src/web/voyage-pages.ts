@@ -17,7 +17,6 @@ const muted=(label:string)=>`<small>${label}</small>`;
 const active=(yes:boolean)=>`aria-pressed="${yes}"`;
 const links=(names:string[])=>names.map(esc).join(' &middot; ');
 export const artAt=(depth:number)=>['wake','glass','throat'][Math.min(2,Math.floor(depth/3))];
-export const infoStyle=(id:string)=>id==='pilot'?'Burn hard. Drift free.':'Plan the ambush. Bring them home.';
 const actions=(sound:boolean)=>`<div class="ic-utilities">
     ${act('sound',icon(sound?'sound':'mute')+`<span>Sound ${sound?'on':'off'}</span>`,'ic-plain',`aria-label="Sound" ${active(sound)}`)}
     ${act('settings',icon('settings')+'<span>Settings</span>','ic-plain','aria-label="Settings"')}
@@ -62,7 +61,7 @@ export function modes(p:Profile){
              'Pause to give orders. Recruit escorts, refit any flagship and keep the surviving crews together.'}</span>
             <b>${live?`Continue ${esc(r.starter.name)} · ${r.depth}/9`:'Choose '+(i?'a fleet':'a ship')} ${arrow}</b>
           </span></button>
-         ${live?act('abandon:'+m,'End voyage','ic-abandon'):''}</div>`;
+         ${live&&r.phase!=='choice'?act('abandon:'+m,'End voyage','ic-abandon'):''}</div>`;
       }).join('')}</div>
       <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
 }

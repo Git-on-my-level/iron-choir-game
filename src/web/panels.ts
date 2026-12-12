@@ -34,6 +34,7 @@ constructor(public app: GameApp) {
     }
 open(name: string, html: string) {
         document.body.classList.toggle('ic-open',name==='voyage');
+        $('modal').removeAttribute('aria-label');
         $('app').toggleAttribute('inert',true);
         if (!this.app.modalOpen)
         this.wasPaused = this.app.world.paused; this.app.world.paused = true; this.app.modalOpen = true; this.current = name; $('modal-content').innerHTML = html; $('modal-backdrop').classList.remove('hidden'); $('modal').scrollTop = 0; this.app.keys.clear(); this.app.renderUI(); }

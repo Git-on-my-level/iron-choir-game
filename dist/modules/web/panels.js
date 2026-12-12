@@ -31,6 +31,7 @@ class Panels {
     }
     open(name, html) {
         document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('modal').removeAttribute('aria-label');
         (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;

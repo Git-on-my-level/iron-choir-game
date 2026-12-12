@@ -49,10 +49,14 @@ Keep your progress
   Saves are local to your browser. Keep PLAY.html in the same place and
   use the same browser profile. Moving the file, clearing site data or
   using private browsing can hide or erase progress. The web edition and
-  this download do not share saves.
+  this download use separate saves. On the main menu, open Settings to
+  export your archive and restore it in a different copy of the game.
+  Each role has one checkpoint. Resume restarts the current battle.
 
 Credits
-  IRON CHOIR uses procedural visuals and sound, and your system fonts.
+  An original game by David Zhang with Codex. Illustrations were created
+  with OpenAI image generation. The game draws ships from their parts,
+  synthesizes its music and sound locally, and uses system fonts.
   Built with Microsoft TypeScript. The compiler and browser are separate
   tools and are not bundled in this download.
 `;

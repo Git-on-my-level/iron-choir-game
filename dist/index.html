@@ -1001,7 +1001,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic .ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="3fa106e596088bf0c8bc5b1404ed4365b2139c5f3431dd63639899f886956b64"></head>
+</style><meta name="iron-choir-source" content="2441444505f056183febee7134e38671947c592f6cd2c43902dfedecedc45795"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -11179,7 +11179,7 @@ class CommandDeck {
         for (const key of Object.keys(exports.orders)) {
             if (!exports.orders[key].extra)
                 continue;
-            const b = document.querySelector('[data-action="' + key + '"]');
+            const b = (0, dom_1.$)('app').querySelector('[data-action="' + key + '"]');
             if (full)
                 bar.insertBefore(b, this.toggle);
             else
@@ -11228,7 +11228,7 @@ class CommandDeck {
         const assigned = helm.filter(i => i?.actor === 'player' && i.mission);
         const kind = actionOf(assigned[0]);
         const current = assigned.length === picked.length && assigned.every(i => actionOf(i) === kind) ? kind : undefined;
-        for (const b of Array.from(document.querySelectorAll('[data-action]'))) {
+        for (const b of Array.from((0, dom_1.$)('app').querySelectorAll('[data-action]'))) {
             const action = b.dataset.action;
             const live = (a.view.pending || current) === action;
             b.classList.toggle('planned', live);
@@ -13896,6 +13896,7 @@ class Panels {
     }
     open(name, html) {
         document.body.classList.toggle('ic-open', name === 'voyage');
+        (0, dom_1.$)('modal').removeAttribute('aria-label');
         (0, dom_1.$)('app').toggleAttribute('inert', true);
         if (!this.app.modalOpen)
             this.wasPaused = this.app.world.paused;
@@ -17287,7 +17288,7 @@ exports.VoyageHud = VoyageHud;
 "web/voyage-pages":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.infoStyle = exports.artAt = exports.act = exports.arrow = void 0;
+exports.artAt = exports.act = exports.arrow = void 0;
 exports.cover = cover;
 exports.top = top;
 exports.modes = modes;
@@ -17317,8 +17318,6 @@ const active = (yes) => `aria-pressed="${yes}"`;
 const links = (names) => names.map(dom_1.esc).join(' &middot; ');
 const artAt = (depth) => ['wake', 'glass', 'throat'][Math.min(2, Math.floor(depth / 3))];
 exports.artAt = artAt;
-const infoStyle = (id) => id === 'pilot' ? 'Burn hard. Drift free.' : 'Plan the ambush. Bring them home.';
-exports.infoStyle = infoStyle;
 const actions = (sound) => `<div class="ic-utilities">
     ${(0, exports.act)('sound', (0, voyage_art_1.icon)(sound ? 'sound' : 'mute') + `<span>Sound ${sound ? 'on' : 'off'}</span>`, 'ic-plain', `aria-label="Sound" ${active(sound)}`)}
     ${(0, exports.act)('settings', (0, voyage_art_1.icon)('settings') + '<span>Settings</span>', 'ic-plain', 'aria-label="Settings"')}
@@ -17360,7 +17359,7 @@ function modes(p) {
             'Pause to give orders. Recruit escorts, refit any flagship and keep the surviving crews together.'}</span>
             <b>${live ? `Continue ${(0, dom_1.esc)(r.starter.name)} · ${r.depth}/9` : 'Choose ' + (i ? 'a fleet' : 'a ship')} ${exports.arrow}</b>
           </span></button>
-         ${live ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
+         ${live && r.phase !== 'choice' ? (0, exports.act)('abandon:' + m, 'End voyage', 'ic-abandon') : ''}</div>`;
     }).join('')}</div>
       <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
 }
