@@ -407,7 +407,7 @@ class VoyageHud {
         if (!help.hidden && (old?.ship !== ship || !help.childElementCount || !old.paused)) {
             help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
-                    skill.id === 'boost' ? 'Burst forward. Hold Shift to brake.' :
+                    skill.id === 'boost' ? 'Burst forward, or hold Q or E + 1 to dodge.' :
                         skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
                             (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
                                 skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :

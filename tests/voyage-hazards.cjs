@@ -49,7 +49,8 @@ test('Suggest reverse only for ready, forward-facing danger, with cues for a rea
     const drive={id:'reverse',remaining:0,active:false};
     const hint=(patch={},bearing=0,ship=pilot)=>evasiveCue(ship,bearing,{...drive,...patch},false);
     assert.match(hint(),/1 .*Crash reverse/);
-    for(const patch of [{remaining:2},{blocked:'No control'},{id:'boost'}])assert.match(hint(patch),/Shift/);
+    for(const patch of [{remaining:2},{blocked:'No control'},{id:'boost',remaining:1}])assert.match(hint(patch),/Shift/);
+    assert.match(hint({id:'boost'}),/Q or E \+ 1/);
     assert.match(hint({active:true}),/Reversing/);
     assert.match(hint({},Math.PI),/Pull clear/);
     assert.match(hint({},0,{...pilot,cap:{acceleration:0}}),/offline/);

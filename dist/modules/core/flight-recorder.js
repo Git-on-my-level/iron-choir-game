@@ -3,8 +3,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CRITICAL_PARTS = exports.INCIDENT_KINDS = void 0;
 exports.followVolley = followVolley;
 exports.volleyHit = volleyHit;
+exports.forgetVolleys = forgetVolleys;
 exports.volleyResult = volleyResult;
 exports.startRecorder = startRecorder;
+exports.recordWork = recordWork;
+exports.recordPeak = recordPeak;
+exports.fittingHighlight = fittingHighlight;
 exports.sealIncidents = sealIncidents;
 exports.finalIncidents = finalIncidents;
 exports.tagBreach = tagBreach;
@@ -28,8 +32,19 @@ function volleyHit(w, p, what, amount) {
     const shot = fired.get(p);
     if (!shot)
         return;
+    if (w.visibility !== 'open') {
+        forgetVolleys(w);
+        return;
+    }
     shot[what] += amount;
     shot.tick = w.tick;
+}
+function forgetVolleys(w) {
+    for (const t of recorders.get(w)?.values() ?? []) {
+        for (const p of t.volley?.rounds ?? [])
+            fired.delete(p);
+        t.volley = undefined;
+    }
 }
 function volleyResult(w, root) {
     const v = recorders.get(w)?.get(root)?.volley;
@@ -43,8 +58,42 @@ function startRecorder(w, roots) {
     const tracks = new Map();
     for (const s of w.ships)
         if (!s.team && !s.neutral && !s.sortie && s.id === s.root && roots.includes(s.root))
-            tracks.set(s.root, { rows: [] });
+            tracks.set(s.root, { rows: [], hull: s.initial, activity: {} });
     recorders.set(w, tracks);
+}
+// Show one measured result from an upgraded system at the end of the fight.
+// A total belongs to the whole system, never a guess at the extra HP a mod
+// "saved". A sortie's own guns belong to its home wing, not the main bank.
+function recordWork(w, s, id, amount) {
+    if (s.team || s.neutral || amount <= 0 || w.visibility !== 'open')
+        return;
+    if (s.sortie && id !== 'caliber')
+        return;
+    const track = recorders.get(w)?.get(s.sortie?.carrierRoot ?? s.root);
+    if (!track)
+        return;
+    const key = s.sortie ? 'deck' : id;
+    track.activity[key] = (track.activity[key] ?? 0) + amount;
+}
+function recordPeak(w, s) {
+    const track = recorders.get(w)?.get(s.root);
+    if (!track?.hull.mods?.length)
+        return;
+    const a = track.activity;
+    a.vector = Math.max(a.vector ?? 0, Math.hypot(s.vx, s.vy));
+    a.dynamo = Math.max(a.dynamo ?? 0, s.cap.powerUse);
+}
+function fittingHighlight(w) {
+    if (w.visibility !== 'open')
+        return;
+    for (const { hull, activity } of recorders.get(w)?.values() ?? []) {
+        const mods = hull.mods ?? [];
+        for (let i = mods.length - 1; i >= 0; i--) {
+            const id = mods[i], amount = activity[id];
+            if (amount && amount >= 1)
+                return { hull, id, amount };
+        }
+    }
 }
 /** Called at the committed boundary where a command section ceases to exist.
  * Later damage to its drifting wreck must not overwrite what happened before. */
@@ -74,6 +123,8 @@ function recordDamage(w, s, p, dealt, cause) {
     const track = recorders.get(w)?.get(s.root);
     if (!track || track.sealedAt !== undefined)
         return;
+    if (p.kind === 'armor')
+        track.activity.plating = (track.activity.plating ?? 0) + dealt;
     const kind = typeof cause === 'string' ? cause :
         cause.root === s.root ? `own-${cause.kind}` : `nearby-${cause.kind}`;
     const rows = track.rows;

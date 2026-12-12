@@ -319,6 +319,7 @@ export interface ContactTile {
 export interface OrderRequest {
     type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight' | 'ability';
     ability?: PilotAbility;
+    boostSide?: 'port' | 'starboard';
     flightMode?: FlightMode;
     ships: string[];
     mission?: Mission;

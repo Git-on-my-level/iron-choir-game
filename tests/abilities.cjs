@@ -130,6 +130,40 @@ test('Recessed fork guns retain a working pair after both tips are lost, with re
     }
 });
 
+test('Light ships dodge in their own frame, counter-burn, and spend the same drive charge',()=>{
+    const {burstSide}=require('../dist/modules/web/pilot');
+    assert.equal(burstSide(new Set(['q','e'])),undefined);
+    assert.equal(burstSide(new Set(['w'])),undefined);
+    for(const [key,side,sign] of [['q','port',1],['e','starboard',-1]]){
+        const w=arena(),s=w.ships[0],x=s.x,y=s.y;
+        s.angle=Math.PI/2;s.vy=31;
+        const launch={type:'ability',ability:'boost',ships:[s.id],boostSide:burstSide(new Set([key]))};
+        assert.equal(launch.boostSide,side);
+        assert(!issue(w,'player',{...launch,boostSide:'diagonal'}).ok);
+        assert(!issue(w,'player',{...launch,ability:'salvo'}).ok);
+        assert(issue(w,'player',launch).ok);assert(!press(w,'boost').ok);
+        assert.equal(w.commandLog.at(-1).order.boostSide,side);
+        for(let i=0;i<24;i++){
+            assert(issue(w,'player',{type:'manual',ships:[s.id],manual:{heading:s.angle,turn:0,strafe:0,throttle:0}}).ok);
+            step(w);
+            if(i===11)assert(sign*s.vx>200);
+        }
+        assert(sign*(s.x-x)>100);assert(Math.abs(s.vx)<.05);
+        assert(Math.abs((s.y-y)-31*.8)<.05);
+        assert(!skills(w)[0].active&&skills(w)[0].remaining>7);
+    }
+});
+test('Fire curtain keeps its four interceptors off the rail trigger and outside Heavy bore',()=>{
+    const w=arena('cormorant',{weapon:'railgun',reactorType:'fusion',defense:'flak',mods:['caliber']});
+    const posts=w.ships[0].parts.filter(p=>p.kind==='flak');
+    assert.equal(posts.length,4);
+    assert(posts.every(p=>!p.primary&&p.closeDefense&&p.weaponScale===1));
+    const before=posts.map(p=>p.cooldown);
+    assert(press(w,'salvo').ok);
+    assert.deepEqual(w.projectiles.map(p=>p.kind),Array(4).fill('railgun'));
+    assert.deepEqual(posts.map(p=>p.cooldown),before);
+});
+
 test('The pilot hears back about this volley only after every round lands or expires',()=>{
     const {startRecorder,volleyResult}=require('../dist/modules/core/flight-recorder');
     const {volleyLine}=require('../dist/modules/web/pilot');
@@ -148,6 +182,22 @@ test('The pilot hears back about this volley only after every round lands or exp
     assert.deepEqual(volleyResult(w,s.root),hit);
     w.visibility='sensors';assert.equal(volleyResult(w,s.root),undefined);
     assert.equal(volleyLine({...hit,cover:1,shield:0,hull:0}),'Heavy salvo · Hit cover');
+});
+test('Returning to open view never reveals a salvo from a previous visibility interval',()=>{
+    const {startRecorder,volleyResult}=require('../dist/modules/core/flight-recorder');
+    const {setVisibility}=require('../dist/modules/core/observation');
+    for(const restoreBeforeImpact of [true,false]){
+        const w=arena('cormorant'),s=w.ships[0],e=w.ships[1];
+        startRecorder(w,[s.root]);
+        e.x=s.x+420;e.y=s.y;e.shields.fill(42);w.terrain=[];
+        assert(press(w,'salvo').ok);
+        setVisibility(w,'sensors');
+        if(restoreBeforeImpact)setVisibility(w,'open');
+        for(let i=0;i<60&&w.projectiles.length;i++)moveProjectiles(w);
+        assert(e.damageTaken>0);
+        setVisibility(w,'open');
+        assert.equal(volleyResult(w,s.root),undefined);
+    }
 });
 test('Rocket fan divides its finite charge across interceptable rounds and preserves ordinary reload progress',()=>{
     const w=arena('sundog',{weapon:'choir',reactorType:'fusion'}),s=w.ships[0];

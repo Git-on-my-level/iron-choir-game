@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Pilot = void 0;
+exports.burstSide = burstSide;
 exports.helm = helm;
 exports.pilotTracks = pilotTracks;
 exports.pilotZoom = pilotZoom;
@@ -15,6 +16,10 @@ const math_1 = require("../core/math");
 const observation_1 = require("../core/observation");
 const permissions_1 = require("../core/permissions");
 const dom_1 = require("./dom");
+function burstSide(keys) {
+    if (keys.has('q') !== keys.has('e'))
+        return keys.has('q') ? 'port' : 'starboard';
+}
 // Both layouts submit manual leases. Only the simulation can apply thrust.
 function helm(style, keys, heading) {
     const axis = (positive, negative) => Number(keys.has(positive)) - Number(keys.has(negative));
@@ -232,13 +237,14 @@ class Pilot {
         if (!skill)
             return;
         const blocked = skill.remaining > 0 ? skill.name + ' · ' + skillState(skill) : skill.blocked;
-        const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id });
+        const side = skill.id === 'boost' ? burstSide(this.app.keys) : undefined;
+        const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id, ...(side ? { boostSide: side } : {}) });
         const ok = result?.ok;
         if (ok)
             this.app.score.cue(skill.id === 'boost' ? 'burst' : skill.id);
         this.feedback(blocked || (!ok ? result?.message :
             skill.id === 'reverse' ? skill.name + ' · backing away' :
-                skill.id === 'boost' ? skill.name + ' · forward thrust' :
+                skill.id === 'boost' ? (side ? 'Dodge · ' + side : skill.name + ' · forward thrust') :
                     skill.id === 'salvo' ? skill.name + ' · fired' : skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
         if (ok && !this.app.view.reducedMotion) {
             const color = skill.key === '1' ? '#72f4ff' : skill.id === 'salvo' ? '#ffbe72' : '#b9a6ff';

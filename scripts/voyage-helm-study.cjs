@@ -34,7 +34,7 @@ const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offer
 const {starters}=require('../dist/modules/core/voyage-fits');
 if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
 const {encounters,guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
-const {helm,pilotTracks}=require('../dist/modules/web/pilot');
+const {burstSide,helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
 const {issue,winningIntent}=require('../dist/modules/core/permissions');
 const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
@@ -130,7 +130,7 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
     let avoiding=false,collision=false;
     for(const o of [...rocks,...tracks,...(escort?[escort]:[])]){
         const q=local(o),len=Math.max(1,Math.hypot(q.x,q.y));
-        if(drive.id==='reverse'&&closingAhead(s,o))collision=true;
+        if(closingAhead(s,o))collision=true;
         const gap=len-o.radius-s.radius-34;
         if(gap>420)continue;
         const other=rotate(o.vx||0,o.vy||0,-s.angle);
@@ -147,7 +147,7 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
     // forward momentum, then cut it when clear and backing away fast enough.
     const reverse=drive.id==='reverse'&&ready(drive)&&collision;
     const reversing=drive.id==='reverse'&&drive.active;
-    const brake=reversing?!collision&&v.x<Math.min(-40,x):
+    const brake=drive.id==='boost'&&s.boostSide&&drive.active?false:reversing?!collision&&v.x<Math.min(-40,x):
         Math.hypot(v.x,v.y)>10 && (Math.hypot(x,y)<10||
         drive.active&&dx<-a*.12||avoiding&&v.x*dx+v.y*dy<0&&Math.hypot(dx,dy)>45);
     if(!reverse&&brake)keys.add('shift');
@@ -158,7 +158,15 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
     // Short bursts are cut with the real brake. No synthetic velocity changes.
     const boost=drive.id==='boost'&&ready(drive)&&keys.has('w')&&!avoiding&&dx>Math.max(72,a*.55)&&
         delta.x>250&&Math.abs(delta.y)<delta.x*.65;
-    return {keys,first:boost||reverse?drive.id:undefined,second:secondReady?second.id:undefined,avoiding};
+    const dodge=drive.id==='boost'&&ready(drive)&&collision;
+    if(dodge||boost){
+        keys.delete('q');keys.delete('e');
+        if(dodge){
+            keys.delete('shift');keys.delete('w');
+            keys.add((dy||flank)>0?'e':'q');
+        }
+    }
+    return {keys,first:boost||dodge||reverse?drive.id:undefined,second:secondReady?second.id:undefined,avoiding};
 }
 
 function fly(d,entry) {
@@ -201,7 +209,8 @@ function fly(d,entry) {
             }
             held=plan.keys;
             for(const ability of [plan.first,plan.second])if(ability){
-                order(s,{type:'ability',ability});stats[ability]++;
+                const side=ability==='boost'?burstSide(held):undefined;
+                order(s,{type:'ability',ability,...(side?{boostSide:side}:{})});stats[ability]++;
             }
         }
         order(s,{type:'manual',manual:helm('inertial',held,s.angle)});
@@ -326,7 +335,7 @@ for(const s of sites){
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
     settings:{mode,starter,strategy,seeds,maxSeconds,upgrades:args.upgrades,archive:args.archive,skirmish:args.skirmish,battery:args.battery},
-    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Use a fitted burst on approach or crash reverse for a projected collision ahead. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
+    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Use a fitted burst on approach or dodge or reverse for a projected collision ahead. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
         route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
         approach:args.battery?'Bring the shorter guns in range. Follow the salvo guide and drop strafe on windup. Preserve the original battery and systems.':
             args.skirmish?'Strafe in firing range while keeping the original main battery and deck. Carriers hang back.':'Face the main contact and match part of its drift.',

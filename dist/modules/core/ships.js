@@ -449,8 +449,12 @@ function makeShip(input, id, team, x, y, angle = 0) {
             }
         }
         else if (bp.defense !== 'none')
-            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++)
-                place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++) {
+                const post = place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+                // Defense sockets stay on intercept duty during a manual discharge.
+                if ((0, content_2.isWeapon)(post.kind))
+                    post.primary = false;
+            }
         if (h.bays > 2 && bp.defense !== 'pd' && bp.defense !== 'flak') {
             place('pd', -hx * .3, hy * .6);
             place('pd', -hx * .3, -hy * .6);

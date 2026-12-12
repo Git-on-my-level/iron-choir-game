@@ -226,7 +226,11 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
             check(page.locator("#see-debrief").is_visible(), f"{label} missing aftermath")
             if n in (3, 6, 9):
                 snap(label+"-aftermath")
-            row["battles"].append({"site":site["id"],**observed,"inputs":applied})
+            performance = page.locator("#outcome-fit").text_content()
+            volley = page.locator("#outcome-volley").text_content()
+            check(not performance or any(fitted), f"{label} credited an upgrade before installation")
+            row["battles"].append({"site":site["id"],**observed,"inputs":applied,
+                                   "system":performance,"volley":volley})
             print("PASS", mode, label, actual["tick"], "ticks", actual["shots"], "shots", flush=True)
             click("#see-debrief")
             if "listen" in site:

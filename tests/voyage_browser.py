@@ -545,6 +545,66 @@ def run(page, log):
     advance(80)
     check(js("ironChoir.world.ships[0].vx<0") and find("#voyage-hazard").is_hidden(),
           "Reverse failed to open the gap and clear the alert")
+    # Stage a clear short shot. No HP or outcome flags change outside combat.
+    reload_menu()
+    action("continue:pilot")
+    check(deployment()["site"]=="iron", "Expected to resume at Old Iron")
+    js("""() => {
+        const w=ironChoir.world,s=w.ships[0],e=w.ships.find(b=>b.id==='r1');
+        Object.assign(s,{angle:0,vx:45,vy:0});
+        Object.assign(e,{x:s.x+s.radius+e.radius+243,y:s.y,angle:Math.PI,vx:-45,vy:0});
+    }""")
+    key("2")
+    check(js("ironChoir.world.projectiles.filter(p=>p.salvo).length") == 4, "Flak fired with the rail salvo")
+    js("ironChoir.step(24)")
+    advance(96)
+    check(find("#see-debrief").is_visible() and "Heavy salvo" in find("#outcome-volley").inner_text()
+          and "hull" in find("#outcome-volley").inner_text() and "Vector jets" in find("#outcome-fit").inner_text(),
+          "Battle result did not credit the actual shot and loadout")
+    capture("24b-assisted-hit")
+    # Use the same journey with Rook's much thinner sides. Only the starting
+    # poses and velocities are staged. The physics, chain reaction, loss,
+    # ordering of the damage report and profile round trip are all real.
+    pending["runs"]["pilot"]["starter"]="rook"
+    js("p=>localStorage.setItem('iron-choir.profile.v1',JSON.stringify(p))", pending)
+    reload_menu()
+    action("continue:pilot")
+    action("take:scrap")
+    action("launch")
+    check("Drive burst" in find("#voyage-skills").inner_text() and
+          "Pulse fan" in find("#voyage-skills").inner_text(), "Rook did not show its own pilot kit")
+    page.keyboard.down("q")
+    key("1")
+    page.keyboard.up("q")
+    js("ironChoir.step(9)")
+    check(js("ironChoir.world.ships[0].boostSide==='port' && ironChoir.world.ships[0].vy < -180"),
+          "Tapping Q with 1 did not commit the dodge")
+    capture("24c-rook-dodge")
+    reload_menu()
+    action("continue:pilot")
+    impact = js("""() => {
+        const w=ironChoir.world,s=w.ships[0],e=w.ships.find(b=>b.id==='r1');
+        Object.assign(s,{angle:1.57,vx:350,vy:0});
+        Object.assign(e,{x:s.x+s.radius+e.radius+16,y:s.y,angle:Math.PI,vx:-350,vy:0});
+        ironChoir.step(24);
+        return {tick:w.tick,ended:w.ended,winner:w.winner};
+    }""")
+    advance(120)
+    check(impact["ended"] and impact["winner"]==1 and find("#see-debrief").is_visible(),
+          f"Expected physical loss in the staged crossing {impact}")
+    capture("25-assisted-impact")
+    click("#see-debrief")
+    lines = find(".ic-blackbox").inner_text()
+    log["assistedCollision"] = {**impact, "lines":lines}
+    check(0<=lines.find("Hull collision")<lines.find("Nearby reactor blast")<lines.find("Own reactor breached"),
+          f"Collision and reactor blast were conflated {lines}")
+    last = profile()["runs"]["pilot"]["orders"][-1]
+    check(last["cause"]=="adrift" and [r["kind"] for r in last["log"]["rows"]][:3]==
+          ["impact","nearby-reactor","own-reactor"], "Damage record differs from the saved outcome")
+    resized_capture("26-assisted-loss",1390,976)
+    resized_capture("26b-assisted-loss",960,540)
+    reload_menu()
+    check(profile()["runs"]["pilot"]["orders"][-1]==last, "Damage record was lost on reload")
     clean()
 
 

@@ -4,6 +4,7 @@
  */
 import {Ship,World,Part} from './types';
 import {systemEnabled} from './components';
+import {recordWork} from './flight-recorder';
 import {isWeapon} from './content';
 import {rotate,dist} from './math';
 import {tilePolygon,tileWidth,tileHeight} from './tiles';
@@ -49,6 +50,7 @@ function mend(w:World,s:Ship,wounds:Part[],budget:number,glands?:Part[]):number 
   let amount=Math.min(budget,p.maxHp-p.hp);
   if(glands){let left=amount;for(const q of glands){const used=Math.min(left,q.charge);q.charge-=used;left-=used;w.metrics.biomassSpent=(w.metrics.biomassSpent||0)+used;}amount-=left;}
   if(amount<=0)continue;p.hp+=amount;budget-=amount;s.revision++;w.metrics.repaired+=amount;effect(w,s,p);
+  recordWork(w,s,'mender',amount);
  }
  return initial-budget;
 }

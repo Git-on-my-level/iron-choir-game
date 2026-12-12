@@ -141,7 +141,8 @@ function offers(r) {
 }
 // Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
 // refits. Salvaging a workshop job consumes that wreck's only upgrade.
-function workshop(r) {
+function workshop(r) { return workshopCards(r, false); }
+function workshopCards(r, preview) {
     const b = r.fleet[0];
     if (!b)
         return [];
@@ -152,11 +153,11 @@ function workshop(r) {
         return [];
     const salt = (r.seed ^ Math.imul(r.depth, 0x4f1bbcdc) ^ Math.imul(r.path[r.depth - 1] + 1, 0x632be5ab)) >>> 0;
     const rank = (m) => (0, math_1.hash)(salt + Math.imul(1 + hull_mods_1.modKinds.indexOf(m), 0x9e3779b1));
-    const deck = [...hull_mods_1.modKinds].sort((a, b) => rank(a) - rank(b));
+    const deck = hull_mods_1.modKinds.filter(m => !preview || m !== 'deck').sort((a, b) => rank(a) - rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
     if (r.depth === 1) {
-        const opening = b.utility === 'carrier' ? ['deck', 'caliber'] : ['caliber', 'field'];
+        const opening = !preview && b.utility === 'carrier' ? ['deck', 'caliber'] : ['caliber', 'field'];
         deck.sort((a, b) => Number(opening[0] === b) - Number(opening[0] === a) || Number(opening[1] === b) - Number(opening[1] === a));
     }
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
@@ -164,7 +165,7 @@ function workshop(r) {
         ((p.a === id && b.mods?.includes(p.b)) || (p.b === id && b.mods?.includes(p.a))));
     deck.sort((a, b) => Number(ready(b)) - Number(ready(a)));
     // After the first pair of upgrades, make room to buy back power headroom.
-    if ((b.mods?.length ?? 0) >= 2 && !b.mods?.includes('dynamo'))
+    if (!preview && (b.mods?.length ?? 0) >= 2 && !b.mods?.includes('dynamo'))
         deck.sort((a, b) => Number(b === 'dynamo') - Number(a === 'dynamo'));
     const cards = forHull(deck);
     const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
@@ -199,7 +200,7 @@ function install(r, pick) {
     // Rebuilt from the order journal. No recipe or derived rating enters the save.
     ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : 0], pick });
 }
-function update(r, a) {
+function update(r, a, savedJob) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
     const chart = r.phase === 'route', draft = r.phase === 'draft';
     switch (a.type) {
@@ -302,7 +303,12 @@ function update(r, a) {
             if (a.id === 'scrap')
                 r.scrap += 2;
             else {
-                const hand = offers(r), jobs = workshop(r), pick = [...hand, ...jobs].find(u => u.id === a.id);
+                const hand = offers(r), current = workshop(r);
+                // The seven-job preview shipped before Flight control. Only a
+                // recorded selection can request that hand. New commands must
+                // always match the cards that are on screen.
+                const jobs = savedJob && !current.some(u => u.mod === savedJob) ? workshopCards(r, true) : current;
+                const pick = [...hand, ...jobs].find(u => u.id === a.id);
                 if (!pick)
                     throw Error('That salvage was not recovered.');
                 r.spares = hand.filter(u => u !== pick).map(u => u.id);
@@ -342,8 +348,21 @@ function readRun(p, mode) {
         throw Error('Unknown voyage.');
     const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
         phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], workshop: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
-    for (const a of t.orders)
-        update(r, a);
+    // A paid job comes from the hand at the original draft, even after a
+    // promotion. Restore that hand before replaying intervening orders.
+    for (const [i, a] of t.orders.entries()) {
+        let savedJob;
+        if (a?.type === 'draft') {
+            let pick = a;
+            if (!voyage_fits_1.enhancements.some(u => u.id === a.id))
+                pick = t.orders.slice(i + 1).find(o => o?.type === 'buy' || o?.type === 'launch');
+            if (pick?.type === 'buy' || pick?.type === 'draft') {
+                const id = pick.id;
+                savedJob = voyage_fits_1.enhancements.find(u => u.id === id)?.mod;
+            }
+        }
+        update(r, a, savedJob);
+    }
     return r;
 }
 function command(p, mode, a) {
@@ -463,8 +482,10 @@ function endTick(d) {
         const survivor = commandSection(w, id);
         if (!survivor)
             (0, flight_recorder_1.sealIncidents)(w, id);
-        else
+        else {
+            (0, flight_recorder_1.recordPeak)(w, survivor);
             command ?? (command = survivor);
+        }
     }
     if (command)
         return command;

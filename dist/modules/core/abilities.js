@@ -20,7 +20,7 @@ function pilotLoadout(b) {
     const sniper = battery.range >= 1000 && !battery.guided;
     const drive = b.utility === 'carrier' || heavy || reinforced || sniper ?
         { id: 'reverse', name: 'Crash reverse', detail: 'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.' } :
-        { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Shift to cut the burn and brake.' };
+        { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.' };
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
                 detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
@@ -113,7 +113,7 @@ function rocketTrack(w, s) {
     return pin ? tracks.find(c => c.id === pin) : tracks.sort((a, b) => (0, math_1.dist)(s, a) - (0, math_1.dist)(s, b))[0];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
-function activateAbility(w, s, id) {
+function activateAbility(w, s, id, side) {
     const skill = pilotSkills(w, s).find(a => a.id === id);
     if (!skill)
         return 'Not fitted';
@@ -123,8 +123,10 @@ function activateAbility(w, s, id) {
         return 'Recharging';
     const ready = s.abilityReady ?? (s.abilityReady = {});
     ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
-    if (id === 'boost')
-        s.boostUntil = w.tick + Math.round(1 / math_1.DT);
+    if (id === 'boost') {
+        s.boostSide = side;
+        s.boostUntil = w.tick + Math.round((side ? .8 : 1) / math_1.DT);
+    }
     else if (id === 'reverse')
         s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
     else if (id === 'scramble')

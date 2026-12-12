@@ -186,7 +186,11 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
   }
   if(bp.defense==='shield'&&h.shape){for(let i=0;i<(scale>1?8:4);i++){const a=i/(scale>1?8:4)*Math.PI*2;const p=place('shield',Math.cos(a)*hx*.92,Math.sin(a)*hy*.92);p.sector=((Math.round(a/(Math.PI/2))%4)+4)%4;}}
   else if(bp.defense==='shield'){place('shield',hx*.43,0);place('shield',-hx*.65,0);if(h.bays>1){place('shield',0,hy*.65);place('shield',0,-hy*.65);}}
-  else if(bp.defense!=='none')for(let i=0;i<(bp.defense==='pd'||bp.defense==='flak'?Math.max(2,h.bays*2):Math.max(1,h.bays));i++)place(bp.defense,-hx*.55+Math.floor(i/2)*hx/Math.max(1,h.bays),(i%2?1:-1)*hy*.68);
+  else if(bp.defense!=='none')for(let i=0;i<(bp.defense==='pd'||bp.defense==='flak'?Math.max(2,h.bays*2):Math.max(1,h.bays));i++){
+   const post=place(bp.defense,-hx*.55+Math.floor(i/2)*hx/Math.max(1,h.bays),(i%2?1:-1)*hy*.68);
+   // Defense sockets stay on intercept duty during a manual discharge.
+   if(isWeapon(post.kind))post.primary=false;
+  }
   if(h.bays>2&&bp.defense!=='pd'&&bp.defense!=='flak'){place('pd',-hx*.3,hy*.6);place('pd',-hx*.3,-hy*.6);}
   if(scale>1)for(let i=0;i<Math.min(16,h.bays*2);i++){const heading=(i%2?1:-1)*Math.PI/2;const p=surface(i%3===0?'flak':'beam',-hx*.6+Math.floor(i/2)*hx*1.3/Math.max(1,h.bays-1),(i%2?1:-1)*hy*.92,heading);p.weaponScale=Math.min(3.2,Math.pow(scale,.5));p.demand=PARTS[p.kind].demand*Math.pow(scale,.65);p.mountHeading=(i%2?1:-1)*Math.PI/2;p.primary=false;}
  }

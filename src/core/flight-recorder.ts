@@ -1,6 +1,6 @@
 /** Optional, player-side damage history. Kept outside World so reading or arming
  * it never changes a checkpoint, observation, replay identity or simulation input. */
-import type {Part,Projectile,Ship,World} from './types';
+import type {Blueprint,HullMod,Part,Projectile,Ship,World} from './types';
 
 export const INCIDENT_KINDS=['impact','rock','fire','own-reactor','nearby-reactor','own-capacitor','nearby-capacitor','breach','storm','other'] as const;
 export const CRITICAL_PARTS=['reactor','capacitor','brain','hangar','engine','shield','battery'] as const;
@@ -8,7 +8,10 @@ export type IncidentKind=typeof INCIDENT_KINDS[number];
 export type CriticalPart=typeof CRITICAL_PARTS[number];
 export interface Incident {tick:number;kind:IncidentKind;damage:number;lost:CriticalPart[]}
 
-interface Track {rows:Incident[];groupStart?:number;sealedAt?:number;volley?:Volley}
+interface Track {
+    rows:Incident[];groupStart?:number;sealedAt?:number;volley?:Volley;
+    hull:Blueprint;activity:Partial<Record<HullMod,number>>;
+}
 const recorders=new WeakMap<World,Map<string,Track>>();
 const maxRows=6,windowTicks=30*12;
 
@@ -26,7 +29,14 @@ export function followVolley(w:World,s:Ship,name:string,first:number):void {
 export function volleyHit(w:World,p:Projectile,what:'hull'|'shield'|'cover',amount:number):void {
     const shot=fired.get(p);
     if(!shot)return;
+    if(w.visibility!=='open'){forgetVolleys(w);return;}
     shot[what]+=amount;shot.tick=w.tick;
+}
+export function forgetVolleys(w:World) {
+    for(const t of recorders.get(w)?.values()??[]){
+        for(const p of t.volley?.rounds??[])fired.delete(p);
+        t.volley=undefined;
+    }
 }
 export function volleyResult(w:World,root:string) {
     const v=recorders.get(w)?.get(root)?.volley;
@@ -39,8 +49,37 @@ export function volleyResult(w:World,root:string) {
 export function startRecorder(w:World,roots:readonly string[]):void {
     const tracks=new Map<string,Track>();
     for(const s of w.ships)if(!s.team&&!s.neutral&&!s.sortie&&s.id===s.root&&roots.includes(s.root))
-        tracks.set(s.root,{rows:[]});
+        tracks.set(s.root,{rows:[],hull:s.initial,activity:{}});
     recorders.set(w,tracks);
+}
+
+// Show one measured result from an upgraded system at the end of the fight.
+// A total belongs to the whole system, never a guess at the extra HP a mod
+// "saved". A sortie's own guns belong to its home wing, not the main bank.
+export function recordWork(w:World,s:Ship,id:'field'|'screen'|'mender'|'caliber',amount:number) {
+    if(s.team||s.neutral||amount<=0||w.visibility!=='open')return;
+    if(s.sortie&&id!=='caliber')return;
+    const track=recorders.get(w)?.get(s.sortie?.carrierRoot??s.root);
+    if(!track)return;
+    const key=s.sortie?'deck':id;
+    track.activity[key]=(track.activity[key]??0)+amount;
+}
+export function recordPeak(w:World,s:Ship) {
+    const track=recorders.get(w)?.get(s.root);
+    if(!track?.hull.mods?.length)return;
+    const a=track.activity;
+    a.vector=Math.max(a.vector??0,Math.hypot(s.vx,s.vy));
+    a.dynamo=Math.max(a.dynamo??0,s.cap.powerUse);
+}
+export function fittingHighlight(w:World){
+    if(w.visibility!=='open')return;
+    for(const {hull,activity} of recorders.get(w)?.values()??[]){
+        const mods=hull.mods??[];
+        for(let i=mods.length-1;i>=0;i--){
+            const id=mods[i],amount=activity[id];
+            if(amount&&amount>=1)return {hull,id,amount};
+        }
+    }
 }
 
 /** Called at the committed boundary where a command section ceases to exist.
@@ -74,6 +113,7 @@ export function recordDamage(w:World,s:Ship,p:Part,dealt:number,cause:DamageCaus
     if(s.team!==0||s.neutral||s.sortie||!(dealt>0))return;
     const track=recorders.get(w)?.get(s.root);
     if(!track||track.sealedAt!==undefined)return;
+    if(p.kind==='armor')track.activity.plating=(track.activity.plating??0)+dealt;
     const kind:IncidentKind=typeof cause==='string'?cause:
         cause.root===s.root?`own-${cause.kind}`:`nearby-${cause.kind}`;
     const rows=track.rows;

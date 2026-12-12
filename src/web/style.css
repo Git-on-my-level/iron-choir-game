@@ -162,7 +162,8 @@
 #aftermath strong{display:block;font-size:18px;font-weight:500}
 #aftermath span{display:block;color:#9eb4c4;font:11px var(--mono);margin-top:5px}
 #aftermath #outcome-volley{color:var(--gold);font-size:12px}
-#aftermath #outcome-volley:empty{display:none}
+#aftermath #outcome-fit{color:var(--cyan);font:500 13px var(--sans);margin-top:8px}
+#aftermath #outcome-volley:empty,#aftermath #outcome-fit:empty{display:none}
 #see-debrief{font-size:13px;padding:11px 17px;white-space:nowrap}
 #see-debrief kbd{color:#374351;border-color:#634f3266}
 #outcome-marker{position:absolute;width:37px;height:37px;transform:translate(-50%,-50%);border:1.5px dashed #ffa58f;border-radius:50%;pointer-events:none}

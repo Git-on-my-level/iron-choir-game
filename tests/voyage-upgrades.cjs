@@ -275,6 +275,28 @@ test('Reference 1.0 ticket with a pending Fire curtain refit keeps its exact sto
     assert(plans(r,2,false).includes('Shields &middot; Repair fabricators'));
     assert.equal(workshop(r).length,3);
 });
+test('The carrier preview’s free and paid Repair bay orders replay without opening removed cards to new commands',()=>{
+    // Both hands were [caliber, screen, mender] in the seven-job preview.
+    for(const [mode,starter] of [['pilot','votive'],['admiral','vigil']])for(const paid of [false,true]){
+        let p=startRun({...freshProfile(),patterns:[starter]},starter,42);
+        p=command(p,mode,{type:'launch',fork:1,formation:'spear'});
+        p=command(p,mode,{type:'result',cause:'clear',ticks:180,plates:mode==='pilot'?[80]:[80,80,80]});
+        assert.deepEqual(workshop(readRun(p,mode)).map(x=>x.mod),['deck','caliber','screen']);
+        if(paid)p=command(p,mode,{type:'draft',id:'rail'});
+        const pick={type:paid?'buy':'draft',id:'mod-mender-1'};
+        assert.throws(()=>command(p,mode,pick));
+        p.runs[mode].orders.push(pick);
+        const saved=JSON.stringify(p);
+        const restored=parseProfile(saved),r=readRun(restored,mode);
+        assert.equal(r.phase,'route');assert.deepEqual(r.fleet[0].mods,['mender']);
+        assert.equal(r.scrap,paid?0:3);
+        assert.equal(JSON.stringify(p),saved);
+        assert.throws(()=>parseProfile(saved.replace('mod-mender-1','mod-mender-2')));
+        const next=command(restored,mode,{type:'launch',fork:0,formation:'spear'});
+        assert.deepEqual(sail(readRun(next,mode)).world.ships[0].initial.mods,['mender']);
+    }
+});
+
 test('A surviving disarmed hull gets its own final damage record even with armor remaining',()=>{
     const {run,act,profile,launch}=trip();
     launch();const d=sail(run()),w=d.world,ship=w.ships[0];

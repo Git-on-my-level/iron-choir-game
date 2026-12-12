@@ -49,7 +49,7 @@ const foes = {
     split:blueprint('talon',{batteryLayout:'recessed',name:'Split Light',weapon:'plasma',armor:.75,reactorType:'pulse'}),
     iris:blueprint('chime',{name:'Iris',defense:'shield',shieldRadius:1.6,doctrine:'balanced'}),
     facet:blueprint('talon',{batteryLayout:'recessed',name:'The Facet',weapon:'shard',utility:'firecontrol',reactorType:'fusion',shieldRadius:1.5,engine:1.35}),
-    prism:blueprint('talon',{batteryLayout:'recessed',name:'The Facet',weapon:'shard',utility:'resonator',reactorType:'fusion',shieldRadius:1.4,engine:1.45,armorLayers:2}),
+    prism:blueprint('talon',{batteryLayout:'recessed',name:'The Facet',weapon:'shard',utility:'resonator',reactorType:'fusion',shieldRadius:1.4,engine:1.45,armorLayers:1}),
     tooth:blueprint('gnath',{name:'Milk Tooth',armor:.65,engine:1}),
     gnath:blueprint('gnath',{name:'Rend'}),
     echo:blueprint('gnath',{name:'Echo',weapon:'siphon',armor:.8,doctrine:'aggressive'}),

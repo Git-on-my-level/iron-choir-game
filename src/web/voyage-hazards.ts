@@ -72,6 +72,8 @@ export function evasiveCue(pilot:Ship,bearing:number,drive:PilotSkill,assisted:b
         if(drive.active)return 'Reversing';
         if(!drive.blocked&&!drive.remaining)return '1 · Crash reverse';
     }
+    if(drive.id==='boost'&&ahead>.62&&!drive.blocked&&!drive.remaining&&!drive.active)
+        return 'Q or E + 1 · Dodge';
     const toward=pilot.vx*Math.cos(bearing)+pilot.vy*Math.sin(bearing);
     if(toward>8)return 'Shift · Brake';
     if(assisted)return 'WASD · Dodge';

@@ -197,6 +197,7 @@ export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble';
 export interface Ship {
     abilityReady?:Partial<Record<PilotAbility,number>>; // Earliest legal simulation tick
     boostUntil?:number;
+    boostSide?:'port'|'starboard';
     reverseUntil?:number; // Like boost, active thrust stays with the original controller on split.
     scrambleUntil?:number;
     regeneration?:RegenerationStatus;lastHullDamage?:number;
@@ -329,6 +330,7 @@ export interface Actor {
 export interface OrderRequest {
     type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight' | 'ability';
     ability?: PilotAbility;
+    boostSide?:'port'|'starboard';
     flightMode?:FlightMode;
     ships: string[];
     mission?: Mission;

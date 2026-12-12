@@ -4,7 +4,8 @@ const {test,done}=require('./harness.cjs')('flight-recorder');
 const {createWorld,traceShot,step}=require('../dist/modules/core/simulation');
 const {makeShip,damagePart,processBreaches}=require('../dist/modules/core/ships');
 const {blueprint}=require('../dist/modules/core/content');
-const {startRecorder,sealIncidents,finalIncidents}=require('../dist/modules/core/flight-recorder');
+const {startRecorder,sealIncidents,finalIncidents,fittingHighlight,recordWork,recordPeak}=require('../dist/modules/core/flight-recorder');
+const {fittingLine}=require('../dist/modules/web/aftermath');
 const {rockBody}=require('../dist/modules/core/asteroids');
 const {resolveImpact}=require('../dist/modules/core/collisions');
 const {canonicalJSON,diagnosticState}=require('../dist/modules/core/invariants');
@@ -93,6 +94,35 @@ test('Only six recent groups survive, ordered even within a single tick',()=>{
  assert.equal(read().length,6);assert.deepEqual(read().slice(-3).map(r=>r.kind),['fire','impact','fire']);
  assert.deepEqual(read().map(r=>r.tick),[190,206,222,222,222,222]);
  w.tick+=361;assert.deepEqual(read(),[]);
+});
+test('The most recent upgrade with measured work gets one result, including a shield hit and repairs',()=>{
+ const {w,s,enemy}=fixture(false);
+ w.visibility='open';s.initial.mods=['plating','field','mender'];
+ startRecorder(w,[s.root]);assert(!fittingHighlight(w));
+ const plate=part(s,'armor');
+ damagePart(w,s,plate,7,enemy,'impact');
+ assert(fittingLine(w).includes('Armor took 7 damage'));
+ s.shields.fill(80);
+ const p={kind:'beam',damage:15,source:enemy.id,team:1,vx:0,vy:0,penetration:0};
+ assert(traceShot(w,p,{x:-150,y:0},{x:150,y:0}));
+ assert.equal(fittingHighlight(w).id,'field');
+ assert.equal(Math.round(fittingHighlight(w).amount),Math.round(320-s.shields.reduce((n,v)=>n+v,0)));
+ recordWork(w,enemy,'mender',2);assert.equal(fittingHighlight(w).id,'field');
+ recordWork(w,s,'mender',17);assert(fittingLine(w).includes('Repaired 17 HP'));
+ w.visibility='sensors';assert.equal(fittingLine(w),'');
+});
+test('Pilot and wing totals stay separate and peaks report a maximum rather than a sum',()=>{
+ const {w,s}=fixture(false);
+ w.visibility='open';s.initial.mods=['caliber','caliber','deck','vector','dynamo'];
+ startRecorder(w,[s.root]);recordWork(w,s,'caliber',50);recordWork(w,s,'caliber',4);
+ assert(fittingLine(w).includes('Heavy bore II')&&fittingLine(w).includes('54 hull damage'));
+ const fighter={...s,root:'sortie',sortie:{carrierRoot:s.root}};
+ recordWork(w,fighter,'caliber',12);recordWork(w,fighter,'screen',9);
+ assert(fittingLine(w).includes('Wing dealt 12 hull damage'));
+ s.vx=42;s.vy=0;s.cap.powerUse=0;recordPeak(w,s);s.vx=11;recordPeak(w,s);
+ assert(fittingLine(w).includes('42 m/s'));
+ s.cap.powerUse=188;recordPeak(w,s);s.cap.powerUse=120;recordPeak(w,s);
+ assert(fittingLine(w).includes('188 MW'));
 });
 test('Arming and reading the recorder leave queued blast and committed replay state unchanged',()=>{
  const run=armed=>{

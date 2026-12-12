@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.initializeMorphology = initializeMorphology;
 exports.repairAndRegrow = repairAndRegrow;
 const components_1 = require("./components");
+const flight_recorder_1 = require("./flight-recorder");
 const content_1 = require("./content");
 const math_1 = require("./math");
 const tiles_1 = require("./tiles");
@@ -86,6 +87,7 @@ function mend(w, s, wounds, budget, glands) {
         s.revision++;
         w.metrics.repaired += amount;
         effect(w, s, p);
+        (0, flight_recorder_1.recordWork)(w, s, 'mender', amount);
     }
     return initial - budget;
 }

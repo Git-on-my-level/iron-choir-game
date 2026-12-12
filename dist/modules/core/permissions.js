@@ -130,7 +130,7 @@ function issue(w, actorId, raw, record = true) {
             // A one-shot activation must never queue behind, erase, or outrank a stronger lease.
             const owner = winningIntent(w, s, c);
             const reason = owner && owner.actor !== a.id && owner.priority > (raw.priority ?? a.priority)
-                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability);
+                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability, raw.boostSide);
             if (reason)
                 rejected.push({ ship: id, reason });
             else

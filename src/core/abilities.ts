@@ -25,7 +25,7 @@ export function pilotLoadout(b:Blueprint):[SkillPlan,SkillPlan] {
     const sniper=battery.range>=1000&&!battery.guided;
     const drive:SkillPlan=b.utility==='carrier'||heavy||reinforced||sniper?
         {id:'reverse',name:'Crash reverse',detail:'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.'}:
-        {id:'boost',name:'Drive burst',detail:'Burst forward for 1 second. Hold Shift to cut the burn and brake.'};
+        {id:'boost',name:'Drive burst',detail:'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.'};
     if(b.utility==='carrier')return [drive,{id:'scramble',name:'Scramble',
         detail:'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.'}];
     if(battery.guided)return [drive,{id:'salvo',name:'Rocket fan',
@@ -110,14 +110,17 @@ function rocketTrack(w:World,s:Ship){
 }
 
 /** Called by issue() only after canonical validation and channel arbitration. */
-export function activateAbility(w:World,s:Ship,id:PilotAbility):string|undefined {
+export function activateAbility(w:World,s:Ship,id:PilotAbility,side?:Ship['boostSide']):string|undefined {
     const skill=pilotSkills(w,s).find(a=>a.id===id);
     if(!skill)return 'Not fitted';
     if(skill.blocked)return skill.blocked;
     if(skill.remaining>0)return 'Recharging';
     const ready=s.abilityReady??(s.abilityReady={});
     ready[id]=w.tick+Math.round(skill.cooldown/DT);
-    if(id==='boost')s.boostUntil=w.tick+Math.round(1/DT);
+    if(id==='boost'){
+        s.boostSide=side;
+        s.boostUntil=w.tick+Math.round((side?.8:1)/DT);
+    }
     else if(id==='reverse')s.reverseUntil=w.tick+Math.round(1.5/DT);
     else if(id==='scramble')s.scrambleUntil=w.tick+Math.round(5/DT);
     else {

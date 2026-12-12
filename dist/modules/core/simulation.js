@@ -547,6 +547,7 @@ function moveShip(w, s, dt) {
         if (manual.brake) {
             // A deliberate brake cuts the burn. The spent charge still has to recover.
             s.boostUntil = undefined;
+            s.boostSide = undefined;
             s.reverseUntil = undefined;
             dv = { x: -local.x / dt, y: -local.y / dt };
         }
@@ -569,12 +570,21 @@ function moveShip(w, s, dt) {
     }
     else
         dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
-    // A burn commits the longitudinal drive. The pilot can still turn.
+    // A burn commits one axis. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     let ax = (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
+    let ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * .4, s.cap.acceleration * .4);
     if (s.boostUntil !== undefined && w.tick <= s.boostUntil) {
-        const forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle);
-        ax = (0, math_1.clamp)((s.cap.maxSpeed * 1.45 - forward) / dt, 0, s.cap.acceleration * 5);
+        if (s.boostSide) {
+            // An equal counter-burn takes out the side kick on a steady
+            // heading. Turning, damage or a collision still affects the exit.
+            const outward = s.boostUntil - w.tick >= Math.round(.4 / math_1.DT);
+            ay = (s.boostSide === 'port' ? -1 : 1) * (outward ? 1 : -1) * s.cap.acceleration * 6;
+        }
+        else {
+            const forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle);
+            ax = (0, math_1.clamp)((s.cap.maxSpeed * 1.45 - forward) / dt, 0, s.cap.acceleration * 5);
+        }
     }
     else if (s.reverseUntil !== undefined && w.tick <= s.reverseUntil) {
         // Brake the closing axis first, then spend the rest of the burn backing out.
@@ -583,9 +593,8 @@ function moveShip(w, s, dt) {
         ax = forward > 0 ? -Math.min(forward / dt, s.cap.acceleration * 16)
             : -(0, math_1.clamp)((s.cap.maxSpeed * .5 + forward) / dt, 0, s.cap.acceleration * 5);
     }
-    const ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * .4, s.cap.acceleration * .4);
     const acc = (0, math_1.rotate)(ax, ay, s.angle);
-    s.controlForce = { x: (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), -1, 1), y: ay / Math.max(.01, s.cap.acceleration * .4) };
+    s.controlForce = { x: (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), -1, 1), y: (0, math_1.clamp)(ay / Math.max(.01, s.cap.acceleration * .4), -1, 1) };
     s.vx += acc.x * dt;
     s.vy += acc.y * dt;
     s.x += s.vx * dt;
@@ -653,6 +662,7 @@ function traceShot(w, p, a, b) {
         const factor = content_1.WEAPONS[p.kind].shieldFactor;
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
+        (0, flight_recorder_1.recordWork)(w, s, 'field', absorbed);
         if (p.salvo)
             (0, flight_recorder_1.volleyHit)(w, p, 'shield', absorbed);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
@@ -706,6 +716,8 @@ function traceShot(w, p, a, b) {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
             w.metrics.meleeHullDamage = (w.metrics.meleeHullDamage || 0) + dealt;
+            if (source && !s.neutral && s.team !== source.team && source.initial.weapon === p.kind)
+                (0, flight_recorder_1.recordWork)(w, source, 'caliber', dealt);
             if (source?.combat) {
                 source.combat.contactHits = (source.combat.contactHits || 0) + 1;
                 source.combat.contactDamage = (source.combat.contactDamage || 0) + dealt;
@@ -757,6 +769,8 @@ function traceShot(w, p, a, b) {
         }
         if (p.salvo && !s.neutral)
             (0, flight_recorder_1.volleyHit)(w, p, 'hull', s.damageTaken - taken);
+        if (source && !s.neutral && s.team !== source.team && (source.sortie || source.initial.weapon === p.kind))
+            (0, flight_recorder_1.recordWork)(w, source, 'caliber', s.damageTaken - taken);
         w.effects.push({ kind: (0, content_1.isInterceptable)(p.kind) || (p.caliber || 1) > 4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: (0, content_1.isGuided)(p.kind) ? .8 : .32, maxLife: (0, content_1.isGuided)(p.kind) ? .8 : .32, size: ((0, content_1.isInterceptable)(p.kind) ? 45 : 12) * Math.sqrt(p.caliber || 1), team: s.team });
     }
     return true;
@@ -809,6 +823,7 @@ function fireWeapons(w, s) {
                     if ((0, math_1.random)(w) < (flak ? .65 : .7) * (.45 + (s.cap.tracking || .25) * .65)) {
                         p.life = 0;
                         w.metrics.intercepted++;
+                        (0, flight_recorder_1.recordWork)(w, s, 'screen', 1);
                     }
                 (0, close_defense_1.heatDefense)(part);
                 part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);

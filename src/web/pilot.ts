@@ -10,6 +10,10 @@ import {$, toast} from './dom';
 
 export type PilotStyle = 'assisted' | 'inertial';
 
+export function burstSide(keys:ReadonlySet<string>):Ship['boostSide'] {
+    if(keys.has('q')!==keys.has('e'))return keys.has('q')?'port':'starboard';
+}
+
 // Both layouts submit manual leases. Only the simulation can apply thrust.
 export function helm(style:PilotStyle, keys:ReadonlySet<string>, heading:number) {
     const axis = (positive:string, negative:string) => Number(keys.has(positive))-Number(keys.has(negative));
@@ -225,12 +229,13 @@ export class Pilot {
         const skill=pilotSkills(w,s).find(a=>a.key===key);
         if(!skill)return;
         const blocked=skill.remaining>0?skill.name+' · '+skillState(skill):skill.blocked;
-        const result=blocked?undefined:issue(w,'player',{type:'ability',ships:[s.id],ability:skill.id});
+        const side=skill.id==='boost'?burstSide(this.app.keys):undefined;
+        const result=blocked?undefined:issue(w,'player',{type:'ability',ships:[s.id],ability:skill.id,...(side?{boostSide:side}:{})});
         const ok=result?.ok;
         if(ok)this.app.score.cue(skill.id==='boost'?'burst':skill.id);
         this.feedback(blocked||(!ok?result?.message:
             skill.id==='reverse'?skill.name+' · backing away':
-            skill.id==='boost'?skill.name+' · forward thrust':
+            skill.id==='boost'?(side?'Dodge · '+side:skill.name+' · forward thrust'):
             skill.id==='salvo'?skill.name+' · fired':skill.name+' · rapid launch and 4× wing reload')||'Unavailable',!ok);
         if(ok&&!this.app.view.reducedMotion) {
             const color=skill.key==='1'?'#72f4ff':skill.id==='salvo'?'#ffbe72':'#b9a6ff';

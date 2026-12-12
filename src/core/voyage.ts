@@ -3,7 +3,7 @@
 import { buildEncounter, encounters, finishEncounter, Formation, Mode, Encounter } from './voyage-encounters';
 import { starters, upgrades, enhancements, nextUpgrade, Upgrade, fit, canFit, Starter } from './voyage-fits';
 import { modKinds, pairs, supportsPair } from './hull-mods';
-import { startRecorder, sealIncidents, finalIncidents, INCIDENT_KINDS, CRITICAL_PARTS, Incident } from './flight-recorder';
+import { startRecorder, sealIncidents, finalIncidents, recordPeak, INCIDENT_KINDS, CRITICAL_PARTS, Incident } from './flight-recorder';
 import { hash } from './math';
 import { damagePart, event, resolvePower } from './ships';
 import { refreshSensors } from './observation';
@@ -147,7 +147,9 @@ export function offers(r:Run):Upgrade[] {
 
 // Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
 // refits. Salvaging a workshop job consumes that wreck's only upgrade.
-export function workshop(r:Run):Upgrade[] {
+export function workshop(r:Run):Upgrade[] {return workshopCards(r,false);}
+
+function workshopCards(r:Run,preview:boolean):Upgrade[] {
     const b=r.fleet[0];
     if(!b)return [];
     const forHull=(ids:readonly HullMod[])=>ids.flatMap(id=>nextUpgrade(b,id)??[]);
@@ -155,11 +157,11 @@ export function workshop(r:Run):Upgrade[] {
     if(r.phase!=='draft')return [];
     const salt=(r.seed^Math.imul(r.depth,0x4f1bbcdc)^Math.imul(r.path[r.depth-1]+1,0x632be5ab))>>>0;
     const rank=(m:HullMod)=>hash(salt+Math.imul(1+modKinds.indexOf(m),0x9e3779b1));
-    const deck=[...modKinds].sort((a,b)=>rank(a)-rank(b));
+    const deck=modKinds.filter(m=>!preview||m!=='deck').sort((a,b)=>rank(a)-rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
     if(r.depth===1){
-        const opening:HullMod[]=b.utility==='carrier'?['deck','caliber']:['caliber','field'];
+        const opening:HullMod[]=!preview&&b.utility==='carrier'?['deck','caliber']:['caliber','field'];
         deck.sort((a,b)=>Number(opening[0]===b)-Number(opening[0]===a)||Number(opening[1]===b)-Number(opening[1]===a));
     }
     // Allow players to pursue a pairing rather than hoping for lucky rolls.
@@ -167,7 +169,7 @@ export function workshop(r:Run):Upgrade[] {
         ((p.a===id&&b.mods?.includes(p.b))||(p.b===id&&b.mods?.includes(p.a))));
     deck.sort((a,b)=>Number(ready(b))-Number(ready(a)));
     // After the first pair of upgrades, make room to buy back power headroom.
-    if((b.mods?.length??0)>=2&&!b.mods?.includes('dynamo'))deck.sort((a,b)=>Number(b==='dynamo')-Number(a==='dynamo'));
+    if(!preview&&(b.mods?.length??0)>=2&&!b.mods?.includes('dynamo'))deck.sort((a,b)=>Number(b==='dynamo')-Number(a==='dynamo'));
     const cards=forHull(deck);
     const start=cards.length>3?(3*r.rerolls)%cards.length:0;
     return [...cards.slice(start),...cards.slice(0,start)].slice(0,3);
@@ -200,7 +202,7 @@ function install(r:Run,pick:Upgrade){
     (r.last!.fitted??=[]).push({before,ship:r.fleet[pick.recruit?r.fleet.length-1:0],pick});
 }
 
-function update(r:Run,a:Order) {
+function update(r:Run,a:Order,savedJob?:HullMod) {
     check(a&&typeof a==='object'&&!finished(r));
     const chart=r.phase==='route', draft=r.phase==='draft';
     switch(a.type){
@@ -271,7 +273,12 @@ function update(r:Run,a:Order) {
             check(draft);
             if(a.id==='scrap')r.scrap+=2;
             else {
-                const hand=offers(r),jobs=workshop(r),pick=[...hand,...jobs].find(u=>u.id===a.id);
+                const hand=offers(r),current=workshop(r);
+                // The seven-job preview shipped before Flight control. Only a
+                // recorded selection can request that hand. New commands must
+                // always match the cards that are on screen.
+                const jobs=savedJob&&!current.some(u=>u.mod===savedJob)?workshopCards(r,true):current;
+                const pick=[...hand,...jobs].find(u=>u.id===a.id);
                 if(!pick)throw Error('That salvage was not recovered.');
                 r.spares=hand.filter(u=>u!==pick).map(u=>u.id);
                 r.workshop=pick.mod?[]:jobs.map(u=>u.mod!);
@@ -302,7 +309,21 @@ export function readRun(p:Profile,mode:Mode):Run|undefined {
         (has(patterns,s.id)&&!t.known.includes(s.id))||!Array.isArray(t.orders)||t.orders.length>384)throw Error('Unknown voyage.');
     const r:Run={starter:s,mode,seed:t.seed,fleet:s.fleet.map(b=>({...b})),armor:s.fleet.map(()=>100),formation:'spear',
         phase:'route',depth:0,scrap:1,rerolls:0,picks:[],spares:[],workshop:[],signals:[],unlocks:[],known:[...t.known],path:[],lost:[],ticks:0,cause:'clear'};
-    for(const a of t.orders)update(r,a);
+    // A paid job comes from the hand at the original draft, even after a
+    // promotion. Restore that hand before replaying intervening orders.
+    for(const [i,a] of t.orders.entries()){
+        let savedJob:HullMod|undefined;
+        if(a?.type==='draft'){
+            let pick:Order|undefined=a;
+            if(!enhancements.some(u=>u.id===a.id))
+                pick=t.orders.slice(i+1).find(o=>o?.type==='buy'||o?.type==='launch');
+            if(pick?.type==='buy'||pick?.type==='draft'){
+                const id=pick.id;
+                savedJob=enhancements.find(u=>u.id===id)?.mod;
+            }
+        }
+        update(r,a,savedJob);
+    }
     return r;
 }
 
@@ -406,7 +427,7 @@ export function endTick(d:Deployment) {
     for(const id of d.roots){
         const survivor=commandSection(w,id);
         if(!survivor)sealIncidents(w,id);
-        else command??=survivor;
+        else {recordPeak(w,survivor);command??=survivor;}
     }
     if(command)return command;
     if(!w.ended||w.winner===0)event(w,'system','No command ship remains.',0);
