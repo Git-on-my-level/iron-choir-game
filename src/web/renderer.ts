@@ -3,7 +3,7 @@ import {drawDrift,drawFissures,overviewScale} from './outskirts';
 import { drawOrderPreviews, orderPreviews } from './order-preview';
 import {tissue,pulse,living,budding} from './organic-renderer';
 import {toObservedWorld} from '../core/assault-navigation';
-import {contactsForShip} from '../core/observation';
+import {contactsForShip,trackForRoot} from '../core/observation';
 import {mountStats} from '../core/fire-control';
 import {tileWidth,tileHeight,tilePolygon} from '../core/tiles';
 import { contactDisplay, smooth } from "./contact-model";
@@ -316,6 +316,8 @@ render(w: World, time: number) {
         if (!this.resize())
             return;
         this.drawnShips = 0;
+        if(this.firmament?.guardianRoot)
+            this.firmament.markedId=trackForRoot(w.contacts[0].values(),this.firmament.guardianRoot,w.time)?.id;
         const c = this.ctx;
         c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         c.globalAlpha = 1;
@@ -499,7 +501,7 @@ render(w: World, time: number) {
         if (!fullView(w))
             this.drawContacts(w, time, z);
         // Use the latest reported ganglion, never the live geometry underneath it.
-        const marked=this.firmament?.guardianRoot;
+        const marked=this.firmament?.markedId;
         const track=marked&&w.contacts[0].get(marked);
         if(track&&track.quality>.65&&w.time-track.seen<=.5){
             const brain=track.snapshot?.tiles.find(p=>p.kind==='brain');
@@ -749,7 +751,7 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic=living(s);
-        const marked=!internals && s.id===this.firmament?.guardianRoot;
+        const marked=!internals && s.id===this.firmament?.markedId;
         const trails=this.firmament && !this.view.reducedMotion && boosting && s.team===0;
         let plumes=0;
         if (s.cap.acceleration > 0) {

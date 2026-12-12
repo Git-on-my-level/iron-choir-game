@@ -1013,7 +1013,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="89c3f711a910945fe16a6eebead3a53c955ac7500ae5a455c0ad74fe0261569c"></head>
+</style><meta name="iron-choir-source" content="9e4cf53a672aeac17aac87ea982b40ed27f00b1975a71003ee794cdb54f6d743"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -5185,6 +5185,7 @@ function spreadVelocity(w, s, desired) {
 "core/observation":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.trackForRoot = trackForRoot;
 exports.obscured = obscured;
 exports.sensorFactor = sensorFactor;
 exports.contactSnapshot = contactSnapshot;
@@ -5201,6 +5202,21 @@ const content_1 = require("./content");
 const tiles_1 = require("./tiles");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
+/** Follow a marked hull after a split using only current reports. Prefer the
+ * original command body unless a detached section is still fighting alone. */
+function trackForRoot(reports, root, now) {
+    let best, score = -1;
+    for (const c of reports) {
+        if (c.neutral || (c.root ?? c.id) !== root || now - c.seen > .5)
+            continue;
+        const rank = (c.assessment === 'armed' ? 4 : c.assessment === 'unknown' ? 2 : 0) + (c.id === root ? 1 : 0);
+        if (rank > score || rank === score && c.radius > (best?.radius ?? 0)) {
+            best = c;
+            score = rank;
+        }
+    }
+    return best;
+}
 function obscured(w, a, b) { return w.terrain.some(t => t.kind === 'asteroid' && t.x + t.radius >= Math.min(a.x, b.x) && t.x - t.radius <= Math.max(a.x, b.x) && t.y + t.radius >= Math.min(a.y, b.y) && t.y - t.radius <= Math.max(a.y, b.y) && (0, math_1.pointSegment)(t, a, b) < t.radius * .93); }
 function sensorFactor(w, p) { return w.terrain.some(t => t.kind === 'nebula' && (0, math_1.dist)(t, p) < t.radius) ? .76 : 1; }
 /** Memory images are produced only at an actual observation, never from unseen world state. */
@@ -9898,6 +9914,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.encounters = encounters;
 exports.buildEncounter = buildEncounter;
 exports.guardianIntegrity = guardianIntegrity;
+exports.patrolDisabled = patrolDisabled;
 exports.finishEncounter = finishEncounter;
 /** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
  * previous victories or damage to decide what the opposition gets. */
@@ -9966,6 +9983,7 @@ const routes = [
             story: 'Every shard reflects a different sky. The relay at their center shows the way home.',
             hint: 'Get inside the ring before the crescent settles there. Brake near the center.' },
         { id: 'iris', title: 'Through the Eye', kind: 'raid', risk: 2, field: 'spiral', pilot: ['iris', 'foil'], admiral: ['iris', 'foil', 'kite', 'glint'],
+            withdrawal: { pilot: 50, admiral: 50 },
             story: 'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
             hint: 'Iris has an open center. Aim for a rim or get inside its shield.' },
         { id: 'mirrors', title: 'Twin Mirrors', kind: 'hunt', risk: 2, field: 'cut', pilot: ['glint', 'kite'], admiral: ['glint', 'kite', 'split', 'foil'],
@@ -10030,6 +10048,7 @@ const shallows = {
         hint: 'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.' },
     4: { id: 'loft', title: 'The Choir Loft', kind: 'raid', risk: 1, field: 'belfry',
         pilot: ['cantor', 'kite'], admiral: ['cantor', 'kite', 'glint', 'split'],
+        withdrawal: { pilot: 60, admiral: 60 },
         story: 'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
         hint: 'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.' },
     6: { id: 'ferryman', title: 'The Bone Ferry', kind: 'convoy', risk: 1, field: 'fault',
@@ -10055,7 +10074,10 @@ function describe(mode, depth, site, harmony) {
     const { id, title, kind, risk, hint, story, seconds } = site;
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
-    const withdrawal = kind === 'guardian' ? site.withdrawal?.[mode] ?? 60 : undefined;
+    const withdrawal = site.withdrawal?.[mode] ?? (kind === 'guardian' ? 60 : undefined);
+    // A patrol of three or more can be routed without chasing its last ship.
+    // Single ships and pairs still require a full defeat.
+    const quota = kind === 'hunt' && enemies.length >= 3 ? enemies.length - 1 : undefined;
     const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : kind === 'control' ? 75 : 100;
     const transmitter = harmony && id === 'voice' ? (mode === 'admiral' ? 2 : 1) : undefined;
     const hintText = transmitter
@@ -10064,8 +10086,8 @@ function describe(mode, depth, site, harmony) {
             ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
             : hint;
     const objective = {
-        hunt: 'Disable all hostile ships.',
-        raid: `Disable ${target}. Ignore the escorts.`,
+        hunt: quota ? `Break the patrol. Disable ${quota} of ${enemies.length} ships.` : 'Disable all hostile ships.',
+        raid: withdrawal ? `Break ${target} to ${withdrawal}% integrity or disable it.` : `Disable ${target}. Ignore the escorts.`,
         guardian: transmitter
             ? `Break ${target} to ${withdrawal}% or ${transmitter === 1 ? 'reach the transmitter' : 'bring two ships to the transmitter together'}.`
             : `Break ${target} to ${withdrawal}% integrity or disable it.`,
@@ -10074,7 +10096,7 @@ function describe(mode, depth, site, harmony) {
         control: `Hold the ring uncontested for ${seconds}s or lead when time runs out.`
     }[kind];
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
-        hint: hintText, story, risk, enemies, target, withdrawal, transmitter, deadline };
+        hint: hintText, story, risk, enemies, target, quota, withdrawal, transmitter, deadline };
 }
 function encounters(mode, seed, depth, harmony = false) {
     return choices(seed, depth).map(s => describe(mode, depth, s, harmony));
@@ -10177,6 +10199,7 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     // target indefinitely. The living hunters still close under their AI.
     const guard = (s, x, y) => command(world, s, { kind: 'hold', point: { x, y: y * mirror } });
     if (site.id === 'loft') {
+        guard(hostiles[0], 310, 50);
         guard(hostiles[1], 135, 120);
         if (hostiles[2])
             guard(hostiles[2], 325, -215);
@@ -10247,6 +10270,15 @@ function guardianIntegrity(w) {
         }
     return Math.min(1, largest / start);
 }
+/** Each original ship counts once. A dangerous fragment keeps that ship in
+ * the fight. Sorties and loose, powerless material cannot inflate the score. */
+function patrolDisabled(w, e) {
+    const active = new Set();
+    for (const s of w.ships)
+        if (s.team === 1 && !s.sortie && (0, simulation_1.combatPower)(s) > 0)
+            active.add(s.root);
+    return Math.max(0, e.enemies.length - active.size);
+}
 /** Call at committed simulation boundaries. No damage, healing or ship removal
  * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
 function finishEncounter(w, e) {
@@ -10267,6 +10299,10 @@ function finishEncounter(w, e) {
         o.point = { x: body.x, y: body.y };
         if (w.time >= e.deadline)
             return finish(true, 'Lastlight jumped clear.');
+    }
+    if (e.quota && w.tick % 30 === 0 && w.time > 4 && patrolDisabled(w, e) >= e.quota) {
+        const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
+        return finish(alive, alive ? 'The patrol broke formation. The route is clear.' : 'Both commands went silent.');
     }
     if (e.kind === 'raid' || e.kind === 'guardian') {
         const broken = e.withdrawal !== undefined && guardianIntegrity(w) <= e.withdrawal / 100;
@@ -11740,6 +11776,7 @@ class Firmament {
         this.depth = depth;
         this.guardianRoot = guardianRoot;
         this.cached = '';
+        this.markedId = guardianRoot;
         this.sky = skies[Math.floor(depth / 3)];
         this.stage = depth % 3;
         this.art = panorama(canvas, this.sky.key);
@@ -11907,9 +11944,9 @@ class Firmament {
         c.restore();
     }
     // A heraldic marker sits outside the reported body. It never outlines a
-    // supposed collision or shield surface, and detached shards get no crest.
+    // supposed collision or shield surface. Only one current track gets the crest.
     crest(c, id, x, y, radius, z, alpha) {
-        if (id !== this.guardianRoot || alpha <= 0)
+        if (id !== this.markedId || alpha <= 0)
             return;
         c.save();
         c.translate(x, y - radius - 21 / z);
@@ -15334,6 +15371,8 @@ class Renderer {
         if (!this.resize())
             return;
         this.drawnShips = 0;
+        if (this.firmament?.guardianRoot)
+            this.firmament.markedId = (0, observation_1.trackForRoot)(w.contacts[0].values(), this.firmament.guardianRoot, w.time)?.id;
         const c = this.ctx;
         c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         c.globalAlpha = 1;
@@ -15596,7 +15635,7 @@ class Renderer {
         if (!(0, observation_2.fullView)(w))
             this.drawContacts(w, time, z);
         // Use the latest reported ganglion, never the live geometry underneath it.
-        const marked = this.firmament?.guardianRoot;
+        const marked = this.firmament?.markedId;
         const track = marked && w.contacts[0].get(marked);
         if (track && track.quality > .65 && w.time - track.seen <= .5) {
             const brain = track.snapshot?.tiles.find(p => p.kind === 'brain');
@@ -15976,7 +16015,7 @@ class Renderer {
         c.translate(s.x, s.y);
         c.rotate(s.angle);
         const organic = (0, organic_renderer_1.living)(s);
-        const marked = !internals && s.id === this.firmament?.guardianRoot;
+        const marked = !internals && s.id === this.firmament?.markedId;
         const trails = this.firmament && !this.view.reducedMotion && boosting && s.team === 0;
         let plumes = 0;
         if (s.cap.acceleration > 0) {
@@ -17214,6 +17253,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.VoyageHud = void 0;
 const math_1 = require("../core/math");
 const voyage_encounters_1 = require("../core/voyage-encounters");
+const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
 function write(node, value) {
@@ -17360,9 +17400,10 @@ class VoyageHud {
             (d.roots.includes(s.id) || s.id === w.objective?.targetRoot) &&
             (s.cap.acceleration || s.cap.armed || s.cap.hangars || s.id === w.objective?.targetRoot))
             .map(s => ({ x: s.x, y: s.y, r: s.radius }));
+        const mark = d.site.target && (0, observation_1.trackForRoot)(w.contacts[0].values(), 'r1', w.time);
         for (const t of w.contacts[0].values())
             if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
-                (t.assessment !== 'unarmed' || (t.id === 'r1' && !!d.site.target)))
+                (t.assessment !== 'unarmed' || t === mark))
                 points.push({ x: t.x, y: t.y, r: t.radius });
         if (w.objective?.point)
             points.push({ ...w.objective.point, r: w.objective.radius });
@@ -17436,7 +17477,7 @@ class VoyageHud {
         if (a.view.hero || a.world.ended || !a.selected().length)
             return;
         if (!o) {
-            const contact = a.world.contacts[0].get('r1');
+            const contact = (0, observation_1.trackForRoot)(a.world.contacts[0].values(), 'r1', a.world.time);
             if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5) {
                 if (contact.snapshot?.organic)
                     a.order({ type: 'target', focus: 'brain', ships: a.selected().map(s => s.id) }, 'player', false);
@@ -17478,7 +17519,7 @@ class VoyageHud {
         const ally = this.payload();
         const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
         const marked = b.guardian || b.kind === 'raid';
-        const target = tracks.find(c => c.id === 'r1');
+        const target = (0, observation_1.trackForRoot)(tracks, 'r1', w.time);
         let progress = '', action = '', fill, rival = 0;
         if (o?.kind === 'control') {
             fill = o.progress[0] / o.duration;
@@ -17501,16 +17542,23 @@ class VoyageHud {
             progress = (b.guardian ? 'Guardian ' + Math.ceil(fill * 100) + '% · ' : '') + 'In ring ' + (o.arrived || 0) + ' / ' + o.required;
             action = o.beacon ? 'Move to transmitter' : 'Move to beacon';
         }
-        else if (b.guardian && target && w.visibility === 'open') {
+        else if (b.quota && w.visibility === 'open') {
+            const broken = (0, voyage_encounters_1.patrolDisabled)(w, b);
+            progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - broken) + ' fighting';
+            fill = broken / b.quota;
+        }
+        else if (b.withdrawal && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
-            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
+            progress = (b.guardian ? 'Guardian hull' : b.target) + ' · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
         }
         else if (marked)
-            progress = target ? 'Flagship tracked' : 'Seeking flagship';
-        else
-            progress = tracks.length + ' live contact' + (tracks.length === 1 ? '' : 's');
+            progress = target ? 'Tracking ' + target.name : 'Seeking ' + b.target;
+        else {
+            const active = tracks.filter(c => c.assessment !== 'unarmed').length;
+            progress = active + ' threat' + (active === 1 ? '' : 's') + ' tracked';
+        }
         if (!o && marked && target)
-            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage flagship';
+            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage ' + b.target;
         write((0, dom_1.$)('voyage-progress'), progress);
         (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
         if (fill !== undefined)
@@ -17522,7 +17570,7 @@ class VoyageHud {
             write(waypoint, action + ' ↗');
             waypoint.disabled = !a.selected().length || ((o?.kind === 'survival' || o?.kind === 'extract') && (!ally || a.view.selected.has(ally.id)));
         }
-        const nearest = hero ? tracks.reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
+        const nearest = hero ? tracks.filter(c => c.assessment !== 'unarmed').reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
         const point = ally || o?.point || (marked ? target : nearest);
         (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
         if (hero && point)
@@ -18135,7 +18183,7 @@ class Voyage {
         a.view.internals = false;
         a.renderer.resize();
         this.hud.frame(d);
-        a.renderer.voyageScene(r.depth, site.kind === 'guardian' ? 'r1' : undefined);
+        a.renderer.voyageScene(r.depth, site.target ? 'r1' : undefined);
         a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
         a.score.cue('jump');
         if (r.mode === 'pilot')

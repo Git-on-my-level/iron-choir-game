@@ -181,7 +181,7 @@ class Voyage {
         a.view.internals = false;
         a.renderer.resize();
         this.hud.frame(d);
-        a.renderer.voyageScene(r.depth, site.kind === 'guardian' ? 'r1' : undefined);
+        a.renderer.voyageScene(r.depth, site.target ? 'r1' : undefined);
         a.score.scene(site.kind === 'guardian' ? 'guardian' : 'battle');
         a.score.cue('jump');
         if (r.mode === 'pilot')

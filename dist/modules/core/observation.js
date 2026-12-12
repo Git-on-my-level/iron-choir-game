@@ -1,5 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.trackForRoot = trackForRoot;
 exports.obscured = obscured;
 exports.sensorFactor = sensorFactor;
 exports.contactSnapshot = contactSnapshot;
@@ -16,6 +17,21 @@ const content_1 = require("./content");
 const tiles_1 = require("./tiles");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
+/** Follow a marked hull after a split using only current reports. Prefer the
+ * original command body unless a detached section is still fighting alone. */
+function trackForRoot(reports, root, now) {
+    let best, score = -1;
+    for (const c of reports) {
+        if (c.neutral || (c.root ?? c.id) !== root || now - c.seen > .5)
+            continue;
+        const rank = (c.assessment === 'armed' ? 4 : c.assessment === 'unknown' ? 2 : 0) + (c.id === root ? 1 : 0);
+        if (rank > score || rank === score && c.radius > (best?.radius ?? 0)) {
+            best = c;
+            score = rank;
+        }
+    }
+    return best;
+}
 function obscured(w, a, b) { return w.terrain.some(t => t.kind === 'asteroid' && t.x + t.radius >= Math.min(a.x, b.x) && t.x - t.radius <= Math.max(a.x, b.x) && t.y + t.radius >= Math.min(a.y, b.y) && t.y - t.radius <= Math.max(a.y, b.y) && (0, math_1.pointSegment)(t, a, b) < t.radius * .93); }
 function sensorFactor(w, p) { return w.terrain.some(t => t.kind === 'nebula' && (0, math_1.dist)(t, p) < t.radius) ? .76 : 1; }
 /** Memory images are produced only at an actual observation, never from unseen world state. */

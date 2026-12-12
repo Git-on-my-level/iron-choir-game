@@ -27,6 +27,7 @@ class Firmament {
         this.depth = depth;
         this.guardianRoot = guardianRoot;
         this.cached = '';
+        this.markedId = guardianRoot;
         this.sky = skies[Math.floor(depth / 3)];
         this.stage = depth % 3;
         this.art = panorama(canvas, this.sky.key);
@@ -194,9 +195,9 @@ class Firmament {
         c.restore();
     }
     // A heraldic marker sits outside the reported body. It never outlines a
-    // supposed collision or shield surface, and detached shards get no crest.
+    // supposed collision or shield surface. Only one current track gets the crest.
     crest(c, id, x, y, radius, z, alpha) {
-        if (id !== this.guardianRoot || alpha <= 0)
+        if (id !== this.markedId || alpha <= 0)
             return;
         c.save();
         c.translate(x, y - radius - 21 / z);

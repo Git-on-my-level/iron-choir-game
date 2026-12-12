@@ -22,6 +22,7 @@ export interface Encounter {
     risk:1|2|3;
     enemies:string[];
     target?:string;
+    quota?:number;
     withdrawal?:number;
     transmitter?:number;
     deadline:number;
@@ -94,6 +95,7 @@ const routes:Site[][] = [
             story:'Every shard reflects a different sky. The relay at their center shows the way home.',
             hint:'Get inside the ring before the crescent settles there. Brake near the center.'},
         {id:'iris',title:'Through the Eye',kind:'raid',risk:2,field:'spiral',pilot:['iris','foil'],admiral:['iris','foil','kite','glint'],
+            withdrawal:{pilot:50,admiral:50},
             story:'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
             hint:'Iris has an open center. Aim for a rim or get inside its shield.'},
         {id:'mirrors',title:'Twin Mirrors',kind:'hunt',risk:2,field:'cut',pilot:['glint','kite'],admiral:['glint','kite','split','foil'],
@@ -159,6 +161,7 @@ const shallows:Partial<Record<number,Site>>={
         hint:'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.'},
     4:{id:'loft',title:'The Choir Loft',kind:'raid',risk:1,field:'belfry',
         pilot:['cantor','kite'],admiral:['cantor','kite','glint','split'],
+        withdrawal:{pilot:60,admiral:60},
         story:'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
         hint:'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.'},
     6:{id:'ferryman',title:'The Bone Ferry',kind:'convoy',risk:1,field:'fault',
@@ -184,7 +187,10 @@ function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
     const {id,title,kind,risk,hint,story,seconds}=site;
     const enemies=site[mode].map(key=>foes[key].name);
     const target=kind==='raid'||kind==='guardian'?enemies[0]:undefined;
-    const withdrawal=kind==='guardian'?site.withdrawal?.[mode]??60:undefined;
+    const withdrawal=site.withdrawal?.[mode]??(kind==='guardian'?60:undefined);
+    // A patrol of three or more can be routed without chasing its last ship.
+    // Single ships and pairs still require a full defeat.
+    const quota=kind==='hunt'&&enemies.length>=3?enemies.length-1:undefined;
     const deadline=kind==='survive'?seconds!:kind==='guardian'?120:kind==='control'?75:100;
     const transmitter=harmony&&id==='voice'?(mode==='admiral'?2:1):undefined;
     const hintText=transmitter
@@ -193,8 +199,8 @@ function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
         ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
         : hint;
     const objective={
-        hunt:'Disable all hostile ships.',
-        raid:`Disable ${target}. Ignore the escorts.`,
+        hunt:quota?`Break the patrol. Disable ${quota} of ${enemies.length} ships.`:'Disable all hostile ships.',
+        raid:withdrawal?`Break ${target} to ${withdrawal}% integrity or disable it.`:`Disable ${target}. Ignore the escorts.`,
         guardian:transmitter
             ? `Break ${target} to ${withdrawal}% or ${transmitter===1?'reach the transmitter':'bring two ships to the transmitter together'}.`
             : `Break ${target} to ${withdrawal}% integrity or disable it.`,
@@ -203,7 +209,7 @@ function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
         control:`Hold the ring uncontested for ${seconds}s or lead when time runs out.`
     }[kind];
     return {id,title,kind,zone:['Red Wake','Glass Sea','The Throat'][Math.floor(depth/3)],objective,
-        hint:hintText,story,risk,enemies,target,withdrawal,transmitter,deadline};
+        hint:hintText,story,risk,enemies,target,quota,withdrawal,transmitter,deadline};
 }
 
 export function encounters(mode:Mode,seed:number,depth:number,harmony=false):Encounter[] {
@@ -300,6 +306,7 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     // target indefinitely. The living hunters still close under their AI.
     const guard=(s:Ship,x:number,y:number)=>command(world,s,{kind:'hold',point:{x,y:y*mirror}});
     if(site.id==='loft'){
+        guard(hostiles[0],310,50);
         guard(hostiles[1],135,120);
         if(hostiles[2])guard(hostiles[2],325,-215);
     }
@@ -359,6 +366,14 @@ export function guardianIntegrity(w:World):number {
     return Math.min(1,largest/start);
 }
 
+/** Each original ship counts once. A dangerous fragment keeps that ship in
+ * the fight. Sorties and loose, powerless material cannot inflate the score. */
+export function patrolDisabled(w:World,e:Encounter):number {
+    const active=new Set<string>();
+    for(const s of w.ships)if(s.team===1&&!s.sortie&&combatPower(s)>0)active.add(s.root);
+    return Math.max(0,e.enemies.length-active.size);
+}
+
 /** Call at committed simulation boundaries. No damage, healing or ship removal
  * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
 export function finishEncounter(w:World,e:Encounter):void {
@@ -375,6 +390,10 @@ export function finishEncounter(w:World,e:Encounter):void {
         if(!body)return finish(false,'Lastlight’s core was destroyed.');
         o.point={x:body.x,y:body.y};
         if(w.time>=e.deadline)return finish(true,'Lastlight jumped clear.');
+    }
+    if(e.quota&&w.tick%30===0&&w.time>4&&patrolDisabled(w,e)>=e.quota){
+        const alive=w.ships.some(s=>s.team===0&&combatPower(s)>0);
+        return finish(alive,alive?'The patrol broke formation. The route is clear.':'Both commands went silent.');
     }
     if(e.kind==='raid'||e.kind==='guardian'){
         const broken=e.withdrawal!==undefined&&guardianIntegrity(w)<=e.withdrawal/100;

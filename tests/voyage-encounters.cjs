@@ -1,7 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const {test,done} = require('./harness.cjs')('voyage-encounters');
-const {buildEncounter,encounters,finishEncounter,guardianIntegrity} = require('../dist/modules/core/voyage-encounters');
+const {buildEncounter,encounters,finishEncounter,guardianIntegrity,patrolDisabled} = require('../dist/modules/core/voyage-encounters');
+const {trackForRoot} = require('../dist/modules/core/observation');
 const {issue,winningIntent} = require('../dist/modules/core/permissions');
 const {starters,fit,upgrades} = require('../dist/modules/core/voyage-fits');
 const {assertWorld} = require('../dist/modules/core/invariants');
@@ -156,7 +157,55 @@ test('A contested relay settles on visible time held. Ordinary capture still req
         updateObjective(w);assert(o.contested);assert.equal(w.winner,expected);
     }
 });
-test('Cantor is the only required kill in the Choir Loft',()=>{
+test('A patrol breaks after the advertised quota. Two independent targets still need a full defeat',()=>{
+    const {world:w,e}=battle('toll','admiral');
+    assert.equal(e.quota,2);
+    assert.match(e.objective,/2 of 3/);
+    w.tick=180;w.time=w.tick*DT;
+    disableSubsystem(w,'r1','weapons');
+    assert.equal(patrolDisabled(w,e),1);
+    finishEncounter(w,e);assert(!w.ended);
+    disableSubsystem(w,'r2','weapons');
+    assert.equal(patrolDisabled(w,e),2);
+    // Only a capable section of the disabled root can contest that credit.
+    const other=w.ships.find(s=>s.id==='r3');
+    const fragment={...other,id:'frag',root:'r2'};
+    const split={...w,ships:w.ships.concat(fragment)};
+    assert.equal(patrolDisabled(split,e),1);
+    assert.equal(patrolDisabled({...w,ships:w.ships.concat({...fragment,root:'r3'})},e),2);
+    assert.equal(patrolDisabled({...w,ships:w.ships.concat({...fragment,sortie:{}})},e),2);
+    finishEncounter(w,e);assert(w.ended&&w.winner===0&&combatPower(other)>0);
+    const duel=battle('mirrors');
+    assert.equal(duel.e.quota,undefined);
+    disableSubsystem(duel.world,'r1','weapons');
+    finishEncounter(duel.world,duel.e);
+    assert(!duel.world.ended);
+});
+test('A split mission target follows a fresh armed section, never stale wreckage or a different ship',()=>{
+    const hull={id:'r1',root:'r1',seen:3,assessment:'unarmed',radius:70};
+    const live={...hull,id:'split',assessment:'armed',radius:40};
+    const reports=[hull,{...live,root:'r2',id:'r2',radius:110},{...live,seen:2.4,radius:120},live];
+    assert.equal(trackForRoot(reports,'r1',3),live);
+    assert.equal(trackForRoot(reports,'r1',3.6),undefined);
+    hull.assessment='armed';
+    assert.equal(trackForRoot(reports.reverse(),'r1',3),hull);
+});
+test('Crippling a marked support ship frees the passage with its defensive guns intact',()=>{
+    for(const [id,limit] of [['iris',50],['loft',60]]){
+        const {world:w,e}=battle(id,'admiral');
+        assert.equal(e.withdrawal,limit);assert(e.objective.includes(limit+'%'));
+        const mark=w.ships.find(s=>s.id==='r1');
+        for(const p of mark.parts)damagePart(w,mark,p,p.maxHp*(99-limit)/100);
+        resolvePower(mark,0);
+        finishEncounter(w,e);assert(!w.ended);
+        for(const p of mark.parts)damagePart(w,mark,p,p.maxHp*.02);
+        resolvePower(mark,0);
+        assert(combatPower(mark)>0);
+        finishEncounter(w,e);assert.equal(w.winner,0);
+        assertWorld(w);
+    }
+});
+test('Cantor is the only required target in the Choir Loft',()=>{
     const {world:w,e}=battle('loft','admiral');
     assert.equal(e.target,'Cantor');
     disableSubsystem(w,'r1','reactor');

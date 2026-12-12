@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.VoyageHud = void 0;
 const math_1 = require("../core/math");
 const voyage_encounters_1 = require("../core/voyage-encounters");
+const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
 function write(node, value) {
@@ -149,9 +150,10 @@ class VoyageHud {
             (d.roots.includes(s.id) || s.id === w.objective?.targetRoot) &&
             (s.cap.acceleration || s.cap.armed || s.cap.hangars || s.id === w.objective?.targetRoot))
             .map(s => ({ x: s.x, y: s.y, r: s.radius }));
+        const mark = d.site.target && (0, observation_1.trackForRoot)(w.contacts[0].values(), 'r1', w.time);
         for (const t of w.contacts[0].values())
             if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
-                (t.assessment !== 'unarmed' || (t.id === 'r1' && !!d.site.target)))
+                (t.assessment !== 'unarmed' || t === mark))
                 points.push({ x: t.x, y: t.y, r: t.radius });
         if (w.objective?.point)
             points.push({ ...w.objective.point, r: w.objective.radius });
@@ -225,7 +227,7 @@ class VoyageHud {
         if (a.view.hero || a.world.ended || !a.selected().length)
             return;
         if (!o) {
-            const contact = a.world.contacts[0].get('r1');
+            const contact = (0, observation_1.trackForRoot)(a.world.contacts[0].values(), 'r1', a.world.time);
             if (contact && !contact.neutral && contact.team === 1 && a.world.time - contact.seen <= .5) {
                 if (contact.snapshot?.organic)
                     a.order({ type: 'target', focus: 'brain', ships: a.selected().map(s => s.id) }, 'player', false);
@@ -267,7 +269,7 @@ class VoyageHud {
         const ally = this.payload();
         const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
         const marked = b.guardian || b.kind === 'raid';
-        const target = tracks.find(c => c.id === 'r1');
+        const target = (0, observation_1.trackForRoot)(tracks, 'r1', w.time);
         let progress = '', action = '', fill, rival = 0;
         if (o?.kind === 'control') {
             fill = o.progress[0] / o.duration;
@@ -290,16 +292,23 @@ class VoyageHud {
             progress = (b.guardian ? 'Guardian ' + Math.ceil(fill * 100) + '% · ' : '') + 'In ring ' + (o.arrived || 0) + ' / ' + o.required;
             action = o.beacon ? 'Move to transmitter' : 'Move to beacon';
         }
-        else if (b.guardian && target && w.visibility === 'open') {
+        else if (b.quota && w.visibility === 'open') {
+            const broken = (0, voyage_encounters_1.patrolDisabled)(w, b);
+            progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - broken) + ' fighting';
+            fill = broken / b.quota;
+        }
+        else if (b.withdrawal && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
-            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
+            progress = (b.guardian ? 'Guardian hull' : b.target) + ' · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
         }
         else if (marked)
-            progress = target ? 'Flagship tracked' : 'Seeking flagship';
-        else
-            progress = tracks.length + ' live contact' + (tracks.length === 1 ? '' : 's');
+            progress = target ? 'Tracking ' + target.name : 'Seeking ' + b.target;
+        else {
+            const active = tracks.filter(c => c.assessment !== 'unarmed').length;
+            progress = active + ' threat' + (active === 1 ? '' : 's') + ' tracked';
+        }
         if (!o && marked && target)
-            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage flagship';
+            action = target.snapshot?.organic ? 'Hunt the ganglion' : 'Engage ' + b.target;
         write((0, dom_1.$)('voyage-progress'), progress);
         (0, dom_1.$)('voyage-meter').hidden = fill === undefined;
         if (fill !== undefined)
@@ -311,7 +320,7 @@ class VoyageHud {
             write(waypoint, action + ' ↗');
             waypoint.disabled = !a.selected().length || ((o?.kind === 'survival' || o?.kind === 'extract') && (!ally || a.view.selected.has(ally.id)));
         }
-        const nearest = hero ? tracks.reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
+        const nearest = hero ? tracks.filter(c => c.assessment !== 'unarmed').reduce((prev, c) => !prev || (0, math_1.dist)(hero, c) < (0, math_1.dist)(hero, prev) ? c : prev, undefined) : undefined;
         const point = ally || o?.point || (marked ? target : nearest);
         (0, dom_1.$)('voyage-bearing').hidden = !hero || !point;
         if (hero && point)

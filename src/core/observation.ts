@@ -5,6 +5,19 @@ import { tileWidth, tileHeight } from './tiles';
 import { pointSegment, dist, clamp } from "./math";
 import { ownsDescendant, inScope } from "./ships";
 import { Actor, Contact, Observation, OwnShipView, Ship, World, VisibilityMode } from './types';
+
+/** Follow a marked hull after a split using only current reports. Prefer the
+ * original command body unless a detached section is still fighting alone. */
+export function trackForRoot(reports:Iterable<Contact>,root:string,now:number):Contact|undefined {
+    let best:Contact|undefined, score=-1;
+    for(const c of reports){
+        if(c.neutral||(c.root??c.id)!==root||now-c.seen>.5)continue;
+        const rank=(c.assessment==='armed'?4:c.assessment==='unknown'?2:0)+(c.id===root?1:0);
+        if(rank>score||rank===score&&c.radius>(best?.radius??0)){best=c;score=rank;}
+    }
+    return best;
+}
+
 export function obscured(w: World, a: {
     x: number;
     y: number;

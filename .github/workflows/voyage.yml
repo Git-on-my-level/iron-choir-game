@@ -6,6 +6,9 @@ on:
       - 'scripts/voyage-study.cjs'
       - 'scripts/voyage-helm-study.cjs'
       - 'tests/voyage_replay.py'
+      - 'tests/store_kit.py'
+      - 'scripts/store-kit.py'
+      - 'scripts/store-cover.css'
       - 'src/web/voyage*.ts'
       - 'src/web/pilot.ts'
       - '.github/workflows/voyage.yml'
@@ -132,6 +135,9 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -148,6 +154,14 @@ jobs:
           python -m pip install -r requirements-test.txt
           python -m playwright install chromium
           python tests/voyage_replay.py evidence/
+      - name: Verify listing images and both game uploads against this replay
+        run: |
+          node scripts/package-game.cjs
+          python tests/store_kit.py test-results/voyage-replay
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: release/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
