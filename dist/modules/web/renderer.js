@@ -650,7 +650,7 @@ class Renderer {
         for (const s of w.ships) {
             if (!s.parts.length || (s.team !== 0 || s.neutral) && !(0, observation_2.fullView)(w) || s.x + s.radius < left || s.x - s.radius > right || s.y + s.radius < top || s.y - s.radius > bottom)
                 continue;
-            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time);
+            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time, (s.boostUntil ?? 0) > w.tick);
             for (const part of s.staticParts?.modules || s.parts)
                 if (part.hp > 0 && part.fireWarmup && w.time - part.fireWarmup.lastValid < .09) {
                     const p = (0, math_1.rotate)(part.x, part.y, s.angle), fraction = (0, math_1.clamp)(part.fireWarmup.progress / ((0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].windup || 1 : 1), 0, 1);
@@ -670,7 +670,28 @@ class Renderer {
                 continue;
             if (!(0, observation_2.fullView)(w) && p.team !== 0 && !w.ships.some(s => (s.team === 0 && !s.neutral || w.visibility === 'civic' && s.neutral && s.cap.comms > 100) && (0, math_1.dist)(s, p) < s.cap.sensors * (0, observation_2.sensorFactor)(w, s) * (0, observation_2.sensorFactor)(w, p) && !(0, observation_2.obscured)(w, s, p)))
                 continue;
-            if ((0, content_1.isGuided)(p.kind)) {
+            if (p.salvo) {
+                c.save();
+                c.translate(p.x, p.y);
+                c.rotate(Math.atan2(p.vy, p.vx));
+                c.scale(1 / z, 1 / z);
+                const length = Math.min(94, 24 + Math.hypot(p.vx, p.vy) * z * .04);
+                const flare = c.createLinearGradient(-length, 0, 0, 0);
+                flare.addColorStop(0, '#ff904400');
+                flare.addColorStop(.7, '#ff9e42a8');
+                flare.addColorStop(1, '#fff3cb');
+                c.fillStyle = flare;
+                c.beginPath();
+                c.moveTo(-length, 0);
+                c.lineTo(-4, -3);
+                c.lineTo(3, 0);
+                c.lineTo(-4, 3);
+                c.fill();
+                c.fillStyle = '#fffce8';
+                c.fillRect(-11, -1, 14, 2);
+                c.restore();
+            }
+            else if ((0, content_1.isGuided)(p.kind)) {
                 c.strokeStyle = p.team === 0 ? (content_1.WEAPONS[p.kind].pattern ? content_1.WEAPONS[p.kind].color : '#e2c38a70') : '#e68b6c90';
                 c.lineWidth = 1.4 / z;
                 c.beginPath();
@@ -967,7 +988,7 @@ class Renderer {
             c.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
             c.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
         }
-        if (this.view.pending) {
+        if (this.view.pending && this.view.pending !== 'ram') {
             c.fillStyle = '#e4c489';
             c.font = '11px ui-monospace,monospace';
             c.textAlign = 'center';
@@ -976,7 +997,7 @@ class Renderer {
     }
     ghost(c, t, time, z) { c.save(); c.globalAlpha = (0, math_1.clamp)(1 - (time - t.seen) / 12, 0, .5); c.strokeStyle = RED; c.setLineDash([2 / z, 4 / z]); c.lineWidth = 1 / z; c.beginPath(); c.arc(t.x, t.y, (t.radius + 20 + (time - t.seen) * 8), 0, math_1.TAU); c.stroke(); c.setLineDash([]); c.font = `${8 / z}px ui-monospace,monospace`; c.fillStyle = RED; c.textAlign = 'center'; c.fillText('LAST CONTACT', t.x, t.y); c.restore(); }
     contactIcon(c, t, z) { c.strokeStyle = t.neutral ? '#a2afb8' : RED; c.lineWidth = 1 / z; c.beginPath(); c.moveTo(t.x, t.y - 7 / z); c.lineTo(t.x + 6 / z, t.y); c.lineTo(t.x, t.y + 7 / z); c.lineTo(t.x - 6 / z, t.y); c.closePath(); c.stroke(); }
-    drawVessel(c, s, z, internals, selected, time) {
+    drawVessel(c, s, z, internals, selected, time, boosting = false) {
         this.drawnShips++;
         const color = s.neutral ? '#a2afb8' : s.team === 0 ? BLUE : RED;
         c.save();
@@ -987,9 +1008,9 @@ class Renderer {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
                     continue;
-                const len = (2 + 28 * p.supplied * s.throttle) * Math.sqrt((s.cellSize || math_1.CELL) / math_1.CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
+                const len = (2 + (boosting ? 115 : 28) * p.supplied * (boosting ? 1 : s.throttle)) * Math.sqrt((s.cellSize || math_1.CELL) / math_1.CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
                 const g = c.createLinearGradient(p.x, p.y, p.x - len, p.y);
-                g.addColorStop(0, organic ? '#c4e5b3' : s.team === 0 ? '#bdfff0' : '#ffd7a8');
+                g.addColorStop(0, boosting ? '#ffffff' : organic ? '#c4e5b3' : s.team === 0 ? '#bdfff0' : '#ffd7a8');
                 g.addColorStop(.25, organic ? '#a7c39699' : s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
                 g.addColorStop(1, organic ? '#a7c39600' : s.team === 0 ? '#378cba00' : '#d3432400');
                 c.fillStyle = g;

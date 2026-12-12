@@ -85,6 +85,8 @@ def run(page, errors):
         }""", waypoint)
         plan = find("#pause-plan")
         for kind in ("move", "orbit", "broadside"):
+            if kind in ("orbit", "broadside"):
+                click("#tactic-toggle")
             click(f'[data-order="{kind}"]')
             if kind == "move":
                 find("#space").click(position=waypoint, force=True)

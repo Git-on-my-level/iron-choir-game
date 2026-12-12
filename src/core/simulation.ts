@@ -134,6 +134,12 @@ export function createWorld(config: ScenarioConfig): World {
     chartStorm(w);
     for(const s of w.ships)s.home={x:s.x,y:s.y};
     refreshSensors(w);
+    // The comparison lab must earn its initial target through the same reports as a player.
+    if(w.mode==='ramming'){
+        const station=Array.from(w.contacts[0].values()).find(c=>!c.neutral&&c.team!==0);
+        if(station)issue(w,'player',{type:'mission',ships:w.ships.filter(s=>s.team===0).map(s=>s.id),
+            mission:{kind:'ram',target:station.id},priority:15,note:'Scenario starting order; freely overridable'});
+    }
     if(w.mode==='reactorrun'){const station=w.ships.find(s=>s.team===1&&s.hull==='umbra');if(station)for(const s of w.ships.filter(s=>s.team===0))issue(w,'player',{type:'target',ships:[s.id],target:station.id,focus:'reactors',priority:15});}
     event(w, 'system', `${w.ships.length} vessels deployed. Captains standing by.`, 0);
     return w;
@@ -154,7 +160,7 @@ export function planCaptain(w: World, s: Ship): void {
     const home=sortieHome(w,s);if(s.sortie&&home)s.sortie.home=home.id;
     let mission:Mission = nav?.mission || (home?wingMission(w,s,home):undefined) || { kind: doctrine.id === 'pusher' ? 'push' : doctrine.id === 'sentry' ? 'hold' : doctrine.id==='broadside'?'broadside':doctrine.id==='bomber'?'strike':'engage' };
     s.currentMission = { ...mission };if(mission.kind!=='hold')s.holdAt=undefined;
-    let target=chooseTacticalTarget(w,s,contacts,targetOrder?.targetPolicy||s.initial.targetPolicy||'threat',targetOrder?.target||(mission.kind==='push'?undefined:mission.target));
+    let target=chooseTacticalTarget(w,s,contacts,targetOrder?.targetPolicy||s.initial.targetPolicy||'threat',targetOrder?.target||(mission.kind==='push'||mission.kind==='ram'?undefined:mission.target));
     if(nav)orderedTactic(w,s,nav);
     else if((!home||assessShip(s).installedWeapons===0)&&dIntent?.doctrine!=='sentry'&&s.doctrine!=='sentry'&&s.doctrine!=='pusher'){
         const old=s.tactical,plan=selectTactic(w,s,contacts,doctrine,target,targetOrder?.target);
@@ -163,6 +169,9 @@ export function planCaptain(w: World, s: Ship): void {
         s.currentMission={...mission};
     }else s.tactical=undefined;
     s.aim = target?.id;
+    // A movement lease cannot redirect fire. Lock steering to this report only,
+    // even when an independent targeting lease or the guns select another hull.
+    if(nav?.mission?.kind==='ram')target=contacts.find(c=>c.id===mission.target&&c.team!==s.team);
     const d = target ? dist(s, target) : Infinity;
     const surface=target?targetSurface(s,target):undefined;
     // A long-range auxiliary or disconnected mount must not strand the working
@@ -245,6 +254,10 @@ export function planCaptain(w: World, s: Ship): void {
         }
         else
             s.trace = 'Escort reference unavailable; holding';
+    }
+    else if (mission.kind==='ram' && !target) {
+        s.desiredVelocity={x:0,y:0};
+        s.trace='Ram contact lost · braking until reacquired';
     }
     else if (target && mission.kind==='ram') {
         const point=interceptPoint(s,targetSurface(s,target),Math.max(30,s.cap.maxSpeed),150);desired={x:point.x,y:point.y};
@@ -356,7 +369,7 @@ export function planCaptain(w: World, s: Ship): void {
         const route=routeWaypoint(w,s,desired);
         if(route.routed){desired=route.point;s.desiredVelocity=arrivalVelocity(s,desired);face=Math.atan2(desired.y-s.y,desired.x-s.x);s.trace=route.blocked?'Charted passage too narrow / destination in material':'Transiting charted station passage';}
     }
-    if (policy||!target || ['move', 'hold', 'retreat', 'escort'].includes(mission.kind))
+    if (policy||!target || ['move', 'hold', 'retreat', 'escort', 'ram'].includes(mission.kind))
         s.navigation = { phase: s.trace, brakingDistance: reportedStoppingDistance(s) };
     s.navigation.reason=capabilityReason(s);
     if (s.cap.acceleration < .02 && dist(desired, s) > 40){
@@ -402,13 +415,17 @@ function moveShip(w: World, s: Ship, dt: number): void {
     s.omega+=clamp(omega-s.omega,-s.cap.turn*dt,s.cap.turn*dt);
     s.angle=normAngle(s.angle+s.omega*dt);
     const dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
-    const ax=clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
+    // A burst commits the longitudinal drive for one second. The pilot can still turn.
+    // Recompute from live acceleration every substep so damage and power loss cut thrust.
+    const boosting=s.boostUntil!==undefined&&w.tick<=s.boostUntil;
+    const ax=boosting ? clamp((s.cap.maxSpeed*1.45-(s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle)))/dt,0,s.cap.acceleration*5)
+        : clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
     const ay=clamp(dv.y,-s.cap.acceleration*.4,s.cap.acceleration*.4);
     const acc=rotate(ax,ay,s.angle);
-    s.controlForce={x:ax/Math.max(.01,s.cap.acceleration),y:ay/Math.max(.01,s.cap.acceleration*.4)};
+    s.controlForce={x:Math.min(1,ax/Math.max(.01,s.cap.acceleration)),y:ay/Math.max(.01,s.cap.acceleration*.4)};
     s.vx+=acc.x*dt;s.vy+=acc.y*dt;
     s.x+=s.vx*dt;s.y+=s.vy*dt;
-    s.throttle=Math.max(0,ax/Math.max(.01,s.cap.acceleration));
+    s.throttle=clamp(ax/Math.max(.01,s.cap.acceleration),0,1);
     s.hitFlash=Math.max(0,s.hitFlash-dt);
     s.navigation.brakingDistance=reportedStoppingDistance(s);
 }

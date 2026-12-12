@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CommandTour = void 0;
+const passage_1 = require("./passage");
 const dom_1 = require("./dom");
 const content_1 = require("../core/content");
 const ships_1 = require("../core/ships");
@@ -40,6 +41,7 @@ class CommandTour {
         this.state = (0, expedition_1.newExpedition)();
         this.persistent = true;
         this.campaign = new campaign_1.Campaign(app);
+        this.passage = new passage_1.Passage(app);
         try {
             this.state = (0, expedition_1.restoreExpedition)(localStorage.getItem(storageKey));
         }
@@ -57,8 +59,11 @@ class CommandTour {
             this.persistent = false;
         }
     }
-    get mission() { return this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
-    replan() { if (this.active?.plan)
+    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? campaign_1.blackwake : this.active && first_command_1.missions[this.active.start.index]; }
+    replan() { if (this.active?.passage) {
+        this.passage.brief();
+        return;
+    } if (this.active?.plan)
         this.campaign.brief(this.active.plan);
     else
         this.brief(); }
@@ -68,9 +73,10 @@ class CommandTour {
     }
     show(content) {
         this.app.panels.open('command', `<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The First Command</strong>
-            <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
+            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        (0, dom_1.$)('fc-trials').onclick = () => this.app.trials.open();
         (0, dom_1.$)('bw-open').onclick = () => this.campaign.brief();
         (0, dom_1.$)('fc-sandbox').onclick = () => this.app.panels.scenarios();
     }
@@ -156,6 +162,10 @@ class CommandTour {
     restart() {
         if (!this.active)
             return;
+        if (this.active.passage) {
+            this.passage.restart();
+            return;
+        }
         if (this.active.plan) {
             this.launch(this.active.plan);
             return;
@@ -177,7 +187,8 @@ class CommandTour {
             a.review.sample(a.world);
             if (before === 'control' && a.world.objective?.kind === 'rendezvous') {
                 a.world.paused = true;
-                this.app.view.hero = undefined;
+                if (this.app.view.hero)
+                    this.app.pilot.exit(false);
                 this.app.view.pending = undefined;
                 this.app.frameRelay();
                 break;
@@ -193,6 +204,10 @@ class CommandTour {
         a.world.paused = true;
         a.report = a.review.finish(a.world);
         a.aftermath = new aftermath_1.Aftermath(this.app, a.world, a.report.headline, a.vault);
+        if (a.passage) {
+            this.passage.finish(a.world);
+            return;
+        }
         if (a.plan) {
             this.campaign.record(a.world, a.plan);
             return;
@@ -206,6 +221,10 @@ class CommandTour {
         const a = this.active;
         if (!a?.report)
             return;
+        if (a.passage) {
+            this.passage.results();
+            return;
+        }
         if (a.plan) {
             this.campaign.results(a.world, a.plan, a.report);
             return;

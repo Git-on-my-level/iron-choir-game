@@ -27,6 +27,9 @@ jobs:
       - name: Exercise ship comparisons, asteroid fire and the outer storm
         if: success() || failure()
         run: python tests/drift_browser.py
+      - name: Command Deck trials, helm and Passage checkpoints
+        if: success() || failure()
+        run: python tests/command_deck_browser.py
       - run: npm run check
         if: success() || failure()
       - name: Audit the complete tour and source-only reproduction
@@ -37,6 +40,7 @@ jobs:
           node scripts/pursuit-study.cjs > test-results/pursuit-study.json
           node scripts/decks-study.cjs > test-results/decks-study.json
           node scripts/drift-study.cjs > test-results/drift-study.json
+          node scripts/passage-study.cjs > test-results/passage-study.json
           npm run verify:rebuild
       - name: Check unassisted encounters through one minute or a declared result
         run: node scripts/soak.cjs --seconds=60 --scenarios=ebbandrend,carrier,breakwater,narrows,counterpoint --name=drift-soak

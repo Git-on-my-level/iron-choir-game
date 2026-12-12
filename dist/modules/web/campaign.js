@@ -54,7 +54,7 @@ class Campaign {
         this.plan = 'line';
     }
     panel(content) {
-        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The Evacuation</strong></div>${content}</div>`);
+        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The Evacuation</strong></div>${content}</div>`);
     }
     brief(plan = this.plan) {
         const best = this.best;

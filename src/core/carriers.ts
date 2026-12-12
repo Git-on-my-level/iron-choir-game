@@ -70,6 +70,9 @@ export function updateCarriers(w:World,dt:number):void {
  for(const s of w.ships.slice()){
   const bays=(s.staticParts?.modules||s.parts).filter(p=>p.hp>0&&p.kind==='hangar'&&p.deck);
   if(!bays.length){s.flight=undefined;continue;}
+  // Scramble accelerates actual deck work and permits a defensive launch without a contact.
+  // The normal inventory, power, traffic, recall and active-wing checks remain in force.
+  const scrambling=s.scrambleUntil!==undefined&&w.tick<=s.scrambleUntil;
   const mode=flightMode(w,s),children=active.filter(a=>a.sortie!.carrierRoot===s.root&&bays.some(b=>b.id===a.sortie!.bayId));
   const status:FlightStatus={bays:bays.length,stock:0,active:children.length,available:0,mode,progress:0,reason:'Ready / awaiting observed target'};
   const contacts=contactsForShip(w,s).filter(c=>!c.neutral&&w.time-c.seen<2.5&&c.assessment!=='unarmed'&&dist(s,targetSurface(s,c))<carrierLaunchReach(s));
@@ -78,11 +81,11 @@ export function updateCarriers(w:World,dt:number):void {
    if(!deck.stock)continue;
    if(mode==='hold'||mode==='recall'){status.reason=mode==='recall'?'Recall · regroup only / no replacement or repair':'Reserve held · existing wing keeps its orders';continue;}
    if(!p.connected||p.supplied<=.05){status.reason='Launch work stopped · flight-deck power unavailable';continue;}
-   deck.progress=Math.min(deck.cycle,deck.progress+dt*Math.min(1.65,p.supplied)*clamp(p.hp/p.maxHp,.1,1));
+   deck.progress=Math.min(deck.cycle,deck.progress+dt*(scrambling?18:1)*Math.min(1.65,p.supplied)*clamp(p.hp/p.maxHp,.1,1));
    status.progress=Math.max(status.progress,deck.progress/deck.cycle);
    if(running>=deck.activeLimit){status.reason='Active wing cap · preserving reserve';continue;}
    if(teamActive[s.team]>=ACTIVE_WING_LIMIT_PER_TEAM){status.reason='Side-wide 36-craft deployment cap · reserve preserved';continue;}
-   if(!contacts.length||s.neutral){status.reason='Ready / awaiting observed target in launch envelope';continue;}
+   if(!contacts.length&&!scrambling||s.neutral){status.reason='Ready / awaiting observed target in launch envelope';continue;}
    if(deck.progress<deck.cycle){status.reason='Flight deck cycling · supplied by weapon bus';continue;}
    // Retry blocked ports at 2 Hz, not thirty expensive hull constructions per second.
    if(w.tick%15!==1)continue;

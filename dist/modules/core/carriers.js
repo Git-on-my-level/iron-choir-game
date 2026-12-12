@@ -101,6 +101,9 @@ function updateCarriers(w, dt) {
             s.flight = undefined;
             continue;
         }
+        // Scramble accelerates actual deck work and permits a defensive launch without a contact.
+        // The normal inventory, power, traffic, recall and active-wing checks remain in force.
+        const scrambling = s.scrambleUntil !== undefined && w.tick <= s.scrambleUntil;
         const mode = flightMode(w, s), children = active.filter(a => a.sortie.carrierRoot === s.root && bays.some(b => b.id === a.sortie.bayId));
         const status = { bays: bays.length, stock: 0, active: children.length, available: 0, mode, progress: 0, reason: 'Ready / awaiting observed target' };
         const contacts = (0, observation_1.contactsForShip)(w, s).filter(c => !c.neutral && w.time - c.seen < 2.5 && c.assessment !== 'unarmed' && (0, math_1.dist)(s, (0, fire_control_1.targetSurface)(s, c)) < carrierLaunchReach(s));
@@ -118,7 +121,7 @@ function updateCarriers(w, dt) {
                 status.reason = 'Launch work stopped · flight-deck power unavailable';
                 continue;
             }
-            deck.progress = Math.min(deck.cycle, deck.progress + dt * Math.min(1.65, p.supplied) * (0, math_1.clamp)(p.hp / p.maxHp, .1, 1));
+            deck.progress = Math.min(deck.cycle, deck.progress + dt * (scrambling ? 18 : 1) * Math.min(1.65, p.supplied) * (0, math_1.clamp)(p.hp / p.maxHp, .1, 1));
             status.progress = Math.max(status.progress, deck.progress / deck.cycle);
             if (running >= deck.activeLimit) {
                 status.reason = 'Active wing cap · preserving reserve';
@@ -128,7 +131,7 @@ function updateCarriers(w, dt) {
                 status.reason = 'Side-wide 36-craft deployment cap · reserve preserved';
                 continue;
             }
-            if (!contacts.length || s.neutral) {
+            if (!contacts.length && !scrambling || s.neutral) {
                 status.reason = 'Ready / awaiting observed target in launch envelope';
                 continue;
             }

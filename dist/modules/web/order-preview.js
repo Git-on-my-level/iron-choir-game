@@ -37,6 +37,8 @@ function orderPreviews(w) {
             const plan = { ship, kind: m.kind, label: m.kind.toUpperCase(), side: m.side };
             if (m.kind === 'move' || m.kind === 'hold' || m.kind === 'retreat') {
                 plan.point = m.point;
+                if (m.kind === 'retreat')
+                    plan.label = helm?.note?.startsWith('Break contact') ? 'BREAK AWAY' : 'FALL BACK';
                 plans.push(plan);
             }
             else {
@@ -51,7 +53,7 @@ function orderPreviews(w) {
                 if (m.kind === 'push')
                     plan.goal = m.point;
                 // Escort and salvage references remain independent of the guns' target lock.
-                usedTarget = m.kind === 'escort' || m.kind === 'push' ? m.target : (rock ? m.target : targeting?.target ?? m.target);
+                usedTarget = m.kind === 'escort' || m.kind === 'push' || m.kind === 'ram' ? m.target : (rock ? m.target : targeting?.target ?? m.target);
                 addTrack(plan, usedTarget);
             }
         }
@@ -106,7 +108,7 @@ function drawOrderPreviews(c, plans, selected, screen, zoom, width, height) {
         const active = !selected.size || selected.has(ship.id);
         const from = screen(ship.x, ship.y);
         const r = ship.radius * zoom + 11;
-        const color = kind === 'orbit' ? '#92e6ef' : kind === 'broadside' ? '#d0baff'
+        const color = kind === 'ram' ? '#ff826f' : kind === 'orbit' ? '#92e6ef' : kind === 'broadside' ? '#d0baff'
             : kind === 'target' ? '#ffad93' : '#ffda93';
         c.globalAlpha = active ? 1 : .62;
         c.strokeStyle = color;
@@ -120,7 +122,22 @@ function drawOrderPreviews(c, plans, selected, screen, zoom, width, height) {
             const key = [to.x, to.y, kind, side].join('/');
             if (!marks.has(key)) {
                 marks.add(key);
-                if (kind === 'orbit') {
+                if (kind === 'ram') {
+                    c.save();
+                    c.translate(to.x, to.y);
+                    for (let i = 0; i < 4; i++) {
+                        c.rotate(Math.PI / 2);
+                        c.beginPath();
+                        c.arc(0, 0, ring, .12, Math.PI / 2 - .12);
+                        c.stroke();
+                        c.beginPath();
+                        c.moveTo(ring + 6, 0);
+                        c.lineTo(ring - 8, 0);
+                        c.stroke();
+                    }
+                    c.restore();
+                }
+                else if (kind === 'orbit') {
                     const start = Math.atan2(from.y - to.y, from.x - to.x);
                     const end = start - (side || 1) * Math.PI * 1.4;
                     c.beginPath();

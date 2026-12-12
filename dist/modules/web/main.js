@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const command_deck_1 = require("./command-deck");
+const trials_1 = require("./trials");
+const pilot_1 = require("./pilot");
 const asteroids_1 = require("../core/asteroids");
 const outskirts_1 = require("./outskirts");
 const tactical_hud_1 = require("./tactical-hud");
@@ -33,7 +36,7 @@ class GameApp {
         this.effectiveSpeed = 1;
         this.lastSimTime = 0;
         this.keys = new Set();
-        this.heroHeading = 0;
+        this.pilot = new pilot_1.Pilot(this);
         this.selectionKey = '';
         this.lastFleetTick = -1;
         this.lastAgentTick = -100;
@@ -58,7 +61,6 @@ class GameApp {
         this.stepMs = 0;
         this.effectiveSpeed = 1;
         this.keys = new Set();
-        this.heroHeading = 0;
         this.selectionKey = '';
         this.lastFleetTick = -1;
         this.lastAgentTick = -100;
@@ -77,6 +79,8 @@ class GameApp {
         this.runtimeErrors = [];
         this.renderer = new renderer_1.Renderer((0, dom_1.$)('space'), this.view);
         this.panels = new panels_1.Panels(this);
+        this.deck = new command_deck_1.CommandDeck(this);
+        this.trials = new trials_1.Trials(this);
         this.tour = new command_tour_1.CommandTour(this);
         this.bridge = new bridge_1.Bridge(() => this.world, (a, s, c, n) => this.installCaptain(a, s, c, n));
         this.bind();
@@ -86,6 +90,8 @@ class GameApp {
         if (scenario && Object.prototype.hasOwnProperty.call(panels_1.SCENARIOS, scenario)) {
             this.loadScenario({ mode: scenario, seed: params.has('seed') && /^\d+$/.test(params.get('seed')) && Number(params.get('seed')) <= 4294967295 ? Number(params.get('seed')) : 42 }, params.get('autoplay') === '1');
         }
+        else if (params.has('trials') || location.hash === '#trials')
+            this.trials.open();
         else
             this.tour.brief();
         this.renderer.canvas.addEventListener('contextlost', () => this.fail('graphics', 'The graphics context was lost. Recover rendering, then resume when the battlefield is visible.'));
@@ -97,7 +103,7 @@ class GameApp {
         setInterval(() => void this.bridge.sync(), 400);
         requestAnimationFrame(t => this.frame(t));
         window.ironChoir = { version: document.querySelector('meta[name="iron-choir-version"]')?.getAttribute('content') || 'development', get world() { return app.world; }, visibility: (mode) => this.setVision(mode), observe: (actor = 'player') => (0, observation_1.observe)(this.world, actor), issue: (actor, order) => { const receipt = (0, permissions_2.issue)(this.world, actor, order); if (this.world.paused && receipt.ok)
-                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
+                this.renderUI(); return receipt; }, scenario: (mode, seed = 42) => { this.panels.close(false); this.loadScenario({ mode, seed }, false); }, step: (n = 1) => { this.tour.step(n); this.trials.sample(); this.renderUI(true); }, select: (ids) => { this.select(ids); }, app: this };
     }
     selected() { return this.world.ships.filter(s => this.view.selected.has(s.id) && s.team === 0 && !s.neutral && s.parts.length > 0); }
     select(ids) {
@@ -122,7 +128,11 @@ class GameApp {
         for (const c of this.captains.values())
             c.runner.dispose();
         this.captains.clear();
+        if (this.view.hero)
+            this.pilot.exit(false);
         this.world = w;
+        this.deck.reset(w);
+        this.trials.reset();
         const touring = !!this.tour.active;
         document.body.classList.toggle('tour-active', touring);
         (0, dom_1.$)('btn-foundry').innerHTML = touring ? 'Mission <kbd>B</kbd>' : 'Foundry <kbd>B</kbd>';
@@ -194,7 +204,14 @@ class GameApp {
         if (kind === 'escort' && target)
             mission.leash = 600;
         let count = 0;
-        if (!target && (kind === 'orbit' || kind === 'broadside' || kind === 'flank' || kind === 'strike')) {
+        if (kind === 'retreat' && !point) {
+            for (const ship of ships) {
+                const home = this.deck.home(ship.root);
+                const goal = home ?? { x: (this.world.bounds?.center.x ?? 0) - (this.world.bounds?.radius ?? 2500) * .55, y: this.world.bounds?.center.y ?? 0 };
+                count += this.order({ type: 'mission', ships: [ship.id], mission: { kind, point: goal }, note: 'Fall back to formation' }, 'player', false).applied.length;
+            }
+        }
+        else if (!target && (kind === 'orbit' || kind === 'broadside' || kind === 'flank' || kind === 'strike')) {
             for (const ship of ships) {
                 const contact = (0, tactical_hud_1.combatTarget)(this.world, ship);
                 count += this.order({ type: 'mission', ships: [ship.id], mission: { ...mission, target: contact } }, 'player', false).applied.length;
@@ -211,13 +228,16 @@ class GameApp {
             count = this.order({ type: 'mission', ships: ships.map(s => s.id), mission }, 'player', false).applied.length;
         // An accepted attack supersedes a break-rock order on either mouse button.
         // Let the mission select the contact, without pinning a stale ID over later orders.
-        if (count && target && ['engage', 'orbit', 'broadside', 'flank', 'strike', 'ram'].includes(kind)) {
+        if (count && target && ['engage', 'orbit', 'broadside', 'flank', 'strike'].includes(kind)) {
             const switching = ships.filter(ship => (0, permissions_1.winningIntent)(this.world, ship, 'movement')?.mission?.target === target &&
                 (0, asteroids_1.liveRock)(this.world, (0, permissions_1.winningIntent)(this.world, ship, 'targeting')?.target));
             if (switching.length)
                 this.order({ type: 'target', ships: switching.map(ship => ship.id), focus: 'center' }, 'player', false);
         }
-        this.view.pending = undefined;
+        if (count && kind === 'ram' && this.view.hero)
+            this.pilot.exit();
+        if (count || kind !== 'ram')
+            this.view.pending = undefined;
         this.renderUI();
         if (count && !this.world.paused)
             this.notice(`${kind.toUpperCase()} · ${count} ${count === 1 ? 'VESSEL' : 'VESSELS'}`);
@@ -227,7 +247,8 @@ class GameApp {
             (0, dom_1.toast)('Select ships to break away.');
             return;
         }
-        const contacts = (0, observation_1.observe)(this.world, 'player').contacts.filter(c => this.world.time - c.seen < 3);
+        this.view.pending = undefined;
+        const contacts = (0, observation_1.observe)(this.world, 'player').contacts.filter(c => !c.neutral && this.world.time - c.seen < 3);
         for (const ship of this.selected()) {
             const target = contacts.find(c => c.id === ship.aim) || contacts.slice().sort((a, b) => (0, math_1.dist)(ship, a) - (0, math_1.dist)(ship, b))[0];
             const away = target ? (0, math_1.normalize)(ship.x - target.x, ship.y - target.y) : (0, math_1.rotate)(-1, 0, ship.angle);
@@ -285,29 +306,25 @@ class GameApp {
         this.tour.results();
         return;
     } this.world.paused = !this.world.paused; this.accumulator = 0; this.renderUI(); }
-    hero() {
-        if (this.tour.active?.report)
-            return;
+    hero(style) {
         if (this.view.hero) {
-            const s = this.world.ships.find(s => s.id === this.view.hero);
-            if (s)
-                s.intents = s.intents.filter(i => !(i.actor === 'player' && i.manual));
-            this.view.hero = undefined;
-            this.notice('RETURNED TO FLEET COMMAND');
+            if (style)
+                this.pilot.switchStyle(style);
+            else {
+                this.pilot.exit();
+                this.notice('RETURNED TO FLEET COMMAND');
+            }
         }
         else {
+            if (this.tour.active?.report || this.world.ended)
+                return;
             const s = this.selected()[0];
             if (!s) {
                 (0, dom_1.toast)('Select a ship first.');
                 return;
             }
-            this.view.hero = s.id;
-            this.heroHeading = s.angle;
-            this.view.zoom = Math.max(this.view.zoom, Math.min(1.35, Math.min(this.renderer.width * .55, this.renderer.height * .6) / Math.max(120, s.radius * 2.8)));
-            this.view.x = s.x;
-            this.view.y = s.y;
+            this.pilot.enter(s, style ?? this.pilot.style);
             this.observed.add('hero');
-            this.notice('MANUAL MOVEMENT · MISSION PRESERVED');
         }
         this.renderUI();
     }
@@ -335,6 +352,7 @@ class GameApp {
         (0, dom_1.$)('clean-hud').onclick = clean;
         (0, dom_1.$)('strip-inspect').onclick = () => { body.classList.remove('hide-inspector', 'clean-view'); };
         (0, dom_1.$)('strip-focus').onclick = () => this.focus();
+        (0, dom_1.$)('btn-trials').onclick = () => this.trials.open();
         (0, dom_1.$)('pause').onclick = () => this.togglePause();
         (0, dom_1.$)('see-debrief').onclick = () => this.tour.results();
         (0, dom_1.$)('clear-plan').onclick = () => {
@@ -349,6 +367,8 @@ class GameApp {
         (0, dom_1.$)('brand').onclick = (0, dom_1.$)('scenario-button').onclick = () => this.panels.scenarios();
         (0, dom_1.$)('restart').onclick = () => { if (this.tour.active)
             this.tour.restart();
+        else if (this.trials.current)
+            this.trials.start(this.trials.current);
         else
             this.loadScenario(this.world.initialConfig, false); this.notice('SAME SEED · RESET'); };
         (0, dom_1.$)('btn-foundry').onclick = () => this.panels.foundry();
@@ -381,13 +401,22 @@ class GameApp {
         document.querySelectorAll('.speed').forEach(b => b.onclick = () => { this.world.speed = Number(b.dataset.speed); this.renderUI(); });
         document.querySelectorAll('[data-order]').forEach(b => b.onclick = () => {
             const k = b.dataset.order;
-            if (k === 'move' || k === 'escort' || k === 'push') {
+            if (k === 'move' || k === 'escort' || k === 'push' || k === 'ram') {
                 if (!this.selected().length) {
                     (0, dom_1.toast)('Select your ships first.');
                     return;
                 }
+                if (this.view.pending === k) {
+                    this.view.pending = undefined;
+                    this.renderUI();
+                    return;
+                }
                 this.view.pending = k;
                 this.pushTarget = undefined;
+                if (k === 'ram') {
+                    this.renderUI();
+                    return;
+                }
                 this.notice(k === 'push' ? 'CLICK OBSERVED WRECK, THEN DESTINATION' : k === 'escort' ? 'CLICK THE SHIP TO PROTECT' : 'CLICK A WAYPOINT');
             }
             else
@@ -418,6 +447,21 @@ class GameApp {
             this.keys.add(e.key.toLowerCase());
             if (e.repeat)
                 return;
+            if (this.view.hero && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                if (e.key === '1' || e.key === '2') {
+                    e.preventDefault();
+                    this.pilot.activate(e.key);
+                    return;
+                }
+                if (e.key.toLowerCase() === 'c') {
+                    this.pilot.switchStyle();
+                    return;
+                }
+                if (e.key.toLowerCase() === 't') {
+                    this.pilot.target();
+                    return;
+                }
+            }
             if (e.code === 'Tab') {
                 e.preventDefault();
                 clean();
@@ -450,7 +494,14 @@ class GameApp {
                 this.renderUI();
             }
             else if (e.key === 'Escape') {
-                this.view.pending = undefined;
+                if (this.deck.hide())
+                    return;
+                if (this.view.pending) {
+                    this.view.pending = undefined;
+                    this.pushTarget = undefined;
+                    this.renderUI();
+                    return;
+                }
                 if (this.view.hero)
                     this.hero();
                 else
@@ -472,7 +523,10 @@ class GameApp {
         let pinch = null;
         let pinched = false;
         canvas.addEventListener('contextmenu', e => e.preventDefault());
-        canvas.addEventListener('wheel', e => { e.preventDefault(); const r = canvas.getBoundingClientRect(); this.renderer.zoomAt(Math.exp(-e.deltaY * .0012), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+        canvas.addEventListener('wheel', e => { e.preventDefault(); if (this.view.hero) {
+            this.pilot.zoom(Math.exp(-e.deltaY * .0012));
+            return;
+        } const r = canvas.getBoundingClientRect(); this.renderer.zoomAt(Math.exp(-e.deltaY * .0012), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
         canvas.addEventListener('pointerdown', e => {
             canvas.focus();
             canvas.setPointerCapture(e.pointerId);
@@ -535,9 +589,20 @@ class GameApp {
                 return;
             }
             const hit = this.pick(p.x, p.y), point = this.renderer.toWorld(p.x, p.y);
+            if (this.view.hero && !this.view.pending && hit?.team === 1 && !hit.neutral) {
+                this.pilot.target(hit.id);
+                return;
+            }
             if (this.view.pending) {
                 const kind = this.view.pending;
-                if (kind === 'push') {
+                if (kind === 'ram') {
+                    if (!hit || hit.team !== 1 || hit.neutral) {
+                        (0, dom_1.toast)('Choose a live hostile contact. Esc cancels.');
+                        return;
+                    }
+                    this.issueMission('ram', hit.id);
+                }
+                else if (kind === 'push') {
                     if (!this.pushTarget) {
                         if (!hit || hit.team === 0 || hit.neutral) {
                             (0, dom_1.toast)('Choose an observed enemy hull or wreck. Grapples require power and close range.');
@@ -698,6 +763,15 @@ class GameApp {
             return;
         }
         const target = text.match(/\b([br]\d+(?:-f\d+)?)\b/)?.[1];
+        if (/\bram\b/.test(text)) {
+            if (target)
+                this.issueMission('ram', target);
+            else {
+                this.view.pending = 'ram';
+                this.renderUI();
+            }
+            return;
+        }
         if (/\b(target|aim)\b/.test(text) && /\b(engine|engines|weapons|reactors|brain|brains|center)\b/.test(text)) {
             this.order({ type: 'target', ships: ids, target, focus: /brain/.test(text) ? 'brain' : /reactor/.test(text) ? 'reactors' : /engine/.test(text) ? 'engines' : /weapon/.test(text) ? 'weapons' : 'center' });
             return;
@@ -866,7 +940,7 @@ class GameApp {
             viewport: { width: innerWidth, height: innerHeight, dpr: devicePixelRatio },
             renderer: { width: this.renderer.width, height: this.renderer.height, status: this.renderer.status,
                 frames: this.renderer.renderedFrames, drawnShips: this.renderer.drawnShips },
-            firstCommand: this.tour.active?.start, blackwake: this.tour.active?.plan, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
+            passage: this.tour.active?.passage ? this.tour.passage.start : undefined, firstCommand: this.tour.active?.passage ? undefined : this.tour.active?.start, blackwake: this.tour.active?.plan, scenario: this.world.initialConfig, tick: this.world.tick, time: this.world.time, paused: this.world.paused,
             camera: { x: this.view.x, y: this.view.y, zoom: this.view.zoom },
             performance: { fps: this.fps, meanStepMs: this.stepMs, requestedSpeed: this.world.speed, effectiveSpeed: this.effectiveSpeed },
             ...facts, errors: this.runtimeErrors.slice(),
@@ -891,20 +965,7 @@ class GameApp {
         const dt = Math.min(.1, (t - (this.last || t)) / 1000);
         this.last = t;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
-        if (this.view.hero) {
-            const s = this.world.ships.find(s => s.id === this.view.hero);
-            if (s && s.parts.length) {
-                this.view.x += (s.x - this.view.x) * .18;
-                this.view.y += (s.y - this.view.y) * .18;
-                if (!this.world.paused) {
-                    this.heroHeading += (this.keys.has('d') ? 1 : 0) * dt * 1.6 - (this.keys.has('a') ? 1 : 0) * dt * 1.6;
-                    (0, permissions_2.issue)(this.world, 'player', { type: 'manual', ships: [s.id], manual: { heading: this.heroHeading, throttle: (this.keys.has('w') ? 1 : 0) - (this.keys.has('s') ? 1 : 0), strafe: (this.keys.has('e') ? 1 : 0) - (this.keys.has('q') ? 1 : 0) } });
-                }
-            }
-            else
-                this.view.hero = undefined;
-        }
-        else if (!this.modalOpen) {
+        if (!this.view.hero && !this.modalOpen) {
             const pan = 650 * dt / this.view.zoom;
             if (this.keys.has('arrowleft'))
                 this.view.x -= pan;
@@ -923,7 +984,14 @@ class GameApp {
             while (this.accumulator >= math_1.DT && count < 36) {
                 const before = performance.now();
                 this.runLocalAgents();
+                if (this.view.hero)
+                    this.pilot.tick();
                 this.tour.step(1);
+                if (this.trials.sample()) {
+                    this.accumulator = 0;
+                    this.renderUI(true);
+                    break;
+                }
                 if (this.tour.active && (this.world.ended || this.world.paused)) {
                     this.accumulator = 0;
                     this.renderUI(true);
@@ -939,6 +1007,8 @@ class GameApp {
         }
         this.effectiveSpeed = this.effectiveSpeed * .92 + .08 * (this.world.paused ? 0 : (0, math_1.clamp)((this.world.time - this.lastSimTime) / Math.max(.001, dt), 0, this.world.speed));
         this.lastSimTime = this.world.time;
+        if (this.view.hero)
+            this.pilot.update(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
         if (t - this.lastUI > 350) {
             this.renderUI();
@@ -1011,7 +1081,7 @@ class GameApp {
         this.tour.finishIfNeeded();
         const w = this.world, mission = this.tour.mission;
         const meta = mission ? { title: mission.title.toUpperCase(), description: mission.objective, tactic: mission.hint,
-            number: this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
+            number: this.tour.active?.passage ? '0' + (this.tour.passage.start.index + 1) + ' / 03' : this.tour.active?.plan ? '01 / BLACKWAKE' : '0' + (this.tour.active.start.index + 1) + ' / 05' } : panels_1.SCENARIOS[w.mode] || panels_1.SCENARIOS.skirmish;
         document.title = `IRON CHOIR · ${meta.title}`;
         (0, dom_1.$)('sector-name').textContent = meta.title;
         (0, dom_1.$)('battle-title').textContent = meta.title;
@@ -1048,13 +1118,15 @@ class GameApp {
         (0, dom_1.$)('storm-warning').classList.toggle('hidden', !warning || this.modalOpen || finished);
         (0, tactical_hud_1.drawCampaignStatus)(this);
         (0, tactical_hud_1.drawPausePlan)(this);
+        this.deck.render();
+        this.trials.render();
         (0, dom_1.$)('break-away').disabled = !this.selected().length;
         (0, dom_1.$)('toggle-fog').textContent = w.visibility === 'open' ? 'Full visibility: on' : 'Reveal all';
         (0, dom_1.$)('toggle-fog').classList.toggle('active', w.visibility === 'open');
         (0, dom_1.$)('visibility-mode').value = w.visibility || 'sensors';
         (0, dom_1.$)('vision-note').textContent = w.visibility === 'open' ? 'Both fleets + agents receive live contacts. Tracking and physical cover still apply.' : w.visibility === 'civic' ? 'Powered civic arrays share reports with both sides. Chart outlines are a static survey.' : 'Ship sensors only. A known map does not reveal hidden moving targets.';
         (0, dom_1.$)('hero-button').classList.toggle('active', !!this.view.hero);
-        (0, dom_1.$)('hero-button').textContent = this.view.hero ? 'Return [P]' : 'Possess [P]';
+        (0, dom_1.$)('hero-button').textContent = this.view.hero ? 'Return [P]' : 'Pilot [P]';
         (0, dom_1.$)('hero-indicator').classList.toggle('hidden', !this.view.hero);
         (0, dom_1.$)('connection-state').textContent = this.bridge?.status || 'LOCAL SIMULATION';
         (0, dom_1.$)('agent-count').textContent = String(w.actors.filter(a => a.team === 0 && a.kind !== 'player' && (0, ships_1.ownsDescendant)(w, a)).length);
@@ -1248,7 +1320,7 @@ class GameApp {
             ['TAKE THE HELM', 'Enemy weapons are safed. Select Resolute. Right-click open space, or press M and click a waypoint. Space pauses.', 'move'],
             ['POWER IS CAPABILITY', 'Move the Engines power slider or choose the Thrust preset. Watch acceleration and weapon cadence change.', 'power'],
             ['ENTER THE FIGHT', 'Give Engage or Orbit. Click an enemy to focus it. Pause with Space whenever you need to think.', 'engage'],
-            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. Use W/S for thrust and A/D for heading. P returns control; the mission survives.', 'hero'],
+            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. Use WASD to steer or C for Classic controls. P returns control and resumes the mission.', 'hero'],
             ['READ A PHYSICAL FAILURE', 'Open Systems lab. Cut the main drives, then resume. Your weapons and rotational authority can survive.', 'damage'],
             ['DESIGN THE NEXT ITERATION', 'Open Foundry. Fit a hull, change armor, power, and weapons, then test your design in a duel.', 'foundry'],
             ['DELEGATE, THEN SCALE', 'Open Agents and give a local policy only movement or power authority. Then try The Iron Line or a 120-ship battle.', 'agent']

@@ -26,7 +26,7 @@ function validateOrder(value) {
     if (!record(value))
         throw Error('Command must be an object');
     const x = value;
-    const type = choice(x.type, ['mission', 'power', 'target', 'doctrine', 'release', 'manual', 'flight'], 'command type');
+    const type = choice(x.type, ['mission', 'power', 'target', 'doctrine', 'release', 'manual', 'flight', 'ability'], 'command type');
     if (!Array.isArray(x.ships) || x.ships.length < 1 || x.ships.length > 300)
         throw Error('Select 1–300 ship IDs');
     const out = { type, ships: [...new Set(x.ships.map(id => text(id, 'Ship ID')))] };
@@ -53,6 +53,8 @@ function validateOrder(value) {
             throw Error('Move needs a waypoint');
         if (m.target !== undefined)
             mission.target = text(m.target, 'Target ID');
+        if (mission.kind === 'ram' && !mission.target)
+            throw Error('Ram needs a hostile contact');
         if (m.range !== undefined)
             mission.range = number(m.range, 'range', 0, 100000);
         if (m.leash !== undefined)
@@ -79,6 +81,8 @@ function validateOrder(value) {
             power.regeneration = choice(p.regeneration, ['auto', 'hold', 'burst'], 'regeneration mode');
         out.power = power;
     }
+    if (type === 'ability')
+        out.ability = choice(x.ability, ['boost', 'salvo', 'scramble'], 'pilot ability');
     if (type === 'manual') {
         if (!record(x.manual))
             throw Error('Manual control must be an object');

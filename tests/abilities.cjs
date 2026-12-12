@@ -1,0 +1,146 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test,done}=require('./harness.cjs')('abilities');
+const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
+const {pilotSkills}=require('../dist/modules/core/abilities');
+const {blueprint}=require('../dist/modules/core/content');
+const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
+const {resolvePower}=require('../dist/modules/core/ships');
+const {assertWorld}=require('../dist/modules/core/invariants');
+const {updateCarriers}=require('../dist/modules/core/carriers');
+const measures={};
+const fleet=(h,patch)=>[{blueprint:blueprint(h,patch),count:1}];
+const arena=(h='lancer',patch={})=>createWorld({mode:'custom',visibility:'open',seed:42,
+    blue:fleet(h,patch),red:fleet('cormorant')});
+const press=(w,ability,actor='player')=>issue(w,actor,{type:'ability',ability,ships:['b1']});
+const skills=w=>pilotSkills(w,w.ships[0]);
+
+test('Activation validates shape, ownership and priority without replacing standing orders',()=>{
+    const w=arena(),s=w.ships[0];
+    for(const channel of ['movement','targeting'])createActor(w,'player',{id:channel,name:channel,
+        scope:['b1'],observe:'scope',channels:[channel],kind:'external',priority:10,enabled:true,canDelegate:false,expires:90});
+    assert(!press(w,'turbo').ok);
+    assert(!press(w,'salvo','movement').ok);
+    assert(!press(w,'boost','targeting').ok);
+    assert(!press(w,'scramble').ok);
+    assert(issue(w,'player',{type:'mission',ships:[s.id],mission:{kind:'hold'}}).ok);
+    assert(!press(w,'boost','movement').ok);
+    assert.equal(s.abilityReady,undefined);
+    assert(press(w,'boost').ok);
+    assert(press(w,'salvo','targeting').ok);
+    assert.equal(winningIntent(w,s,'movement').mission.kind,'hold');
+    assert.equal(w.commandLog.length,3);
+    assert(!press(w,'boost').ok);
+    assert(!press(w,'salvo').ok);
+    assert.equal(w.commandLog.length,3);
+    assert.equal(skills(w)[0].remaining,8);
+    assert.equal(skills(w)[1].remaining,10);
+});
+
+test('Drive burst follows the bow, loses thrust with its engines and recharges on simulation ticks',()=>{
+    const w=arena(),s=w.ships[0];
+    s.angle=Math.PI/2;
+    assert(press(w,'boost').ok);
+    step(w,5);
+    assert(s.vy>20&&Math.abs(s.vx)<s.vy*.2);
+    disableSubsystem(w,s.id,'engine');
+    const vy=s.vy;
+    step(w,5);
+    assert(Math.abs(s.vy-vy)<.001);
+    assert(skills(w)[0].blocked);
+    const normal=arena(),burst=arena();
+    assert(press(burst,'boost').ok);
+    step(normal,30);step(burst,30);
+    measures.normalSpeed=normal.ships[0].vx;
+    measures.burstSpeed=burst.ships[0].vx;
+    assert(measures.burstSpeed>3*measures.normalSpeed);
+    assert(!skills(burst)[0].active);
+    assert.equal(skills(burst)[0].remaining,7);
+    assertWorld(burst);
+});
+
+test('No double taps before the exact recharge tick, then the original channel can fire again',()=>{
+    const w=arena();
+    w.ships[1].x=2600;
+    for(const [index,actor] of ['player','opponent'].entries())
+        assert(issue(w,actor,{type:'mission',ships:[w.ships[index].id],mission:{kind:'hold'}}).ok);
+    assert(press(w,'salvo').ok);
+    step(w,299);
+    assert(skills(w)[1].remaining>0);
+    assert(!press(w,'salvo').ok);
+    step(w,1);
+    assert.equal(skills(w)[1].remaining,0);
+    assert(press(w,'salvo').ok);
+    assertWorld(w);
+});
+
+test('Forward volley uses real supplied mounts, independent of contacts, and cannot cross a rock',()=>{
+    const w=arena(),s=w.ships[0];
+    w.contacts[0].clear();w.localContacts.clear();
+    assert(press(w,'salvo').ok);
+    const shells=w.projectiles;
+    assert.equal(shells.length,4);
+    assert(shells.every(p=>p.salvo&&p.vx>0&&p.vy===0&&!p.target));
+    assert.equal(s.combat.primaryShots,4);
+    const rock={kind:'asteroid',id:'cover',seed:7,x:0,y:s.y,radius:150,hp:10000,maxHp:10000};
+    w.terrain=[rock];
+    for(let i=0;i<30;i++)moveProjectiles(w);
+    assert.equal(w.projectiles.length,0);
+    assert(w.metrics.rockDamage>0);
+    assert.equal(w.metrics.hits,0);
+    const wide=arena('leviathan');
+    assert(press(wide,'salvo').ok);
+    assert.equal(wide.projectiles.length,10);
+    const dry=arena(),ship=dry.ships[0];
+    ship.power={engines:1,weapons:0,shields:0};resolvePower(ship,0);
+    assert(!press(dry,'salvo').ok);
+    assert.equal(dry.projectiles.length,0);
+    const lost=arena();
+    disableSubsystem(lost,'b1','weapons');
+    assert(!press(lost,'salvo').ok);
+    assertWorld(w);
+});
+
+test('Separated hulls inherit independent cooldowns and no additional active bursts',()=>{
+    const w=arena('leviathan'),s=w.ships[0];
+    assert(press(w,'boost').ok);
+    assert(press(w,'salvo').ok);
+    cutShip(w,s.id);
+    const fragment=w.ships.find(x=>x.root===s.root&&x!==s);
+    assert(fragment);
+    assert.deepEqual(fragment.abilityReady,s.abilityReady);
+    assert.notEqual(fragment.abilityReady,s.abilityReady);
+    assert.equal(fragment.boostUntil,undefined);
+    assertWorld(w);
+});
+
+test('Scramble launches finite stock through normal decks and respects hold, blocked lanes and lost decks',()=>{
+    const w=arena('bastion',{utility:'carrier'}),s=w.ships[0];
+    assert.equal(skills(w)[1].id,'scramble');
+    assert(!press(w,'salvo').ok);
+    assert(issue(w,'player',{type:'flight',ships:[s.id],flightMode:'hold'}).ok);
+    assert(!press(w,'scramble').ok);
+    assert(issue(w,'player',{type:'flight',ships:[s.id],flightMode:'auto'}).ok);
+    w.contacts[0].clear();w.localContacts.clear();
+    const bay=s.parts.find(p=>p.deck),stock=bay.deck.stock,initialMass=s.originalMass;
+    w.terrain=[{kind:'asteroid',id:'block',x:s.x,y:s.y,radius:s.radius*5,seed:7}];
+    assert(press(w,'scramble').ok);
+    assert(!press(w,'scramble').ok);
+    // Isolate the existing resource phase so the obstruction fixture cannot collide.
+    function advanceDecks(n){for(let i=0;i<n;i++){w.time=++w.tick/30;updateCarriers(w,1/30);}}
+    advanceDecks(90);
+    assert.equal(bay.deck.stock,stock);
+    assert.equal(w.metrics.craftLaunched||0,0);
+    w.terrain=[];
+    advanceDecks(20);
+    assert.equal(w.metrics.craftLaunched,1);
+    assert.equal(bay.deck.stock,stock-1);
+    assert.equal(w.ships.filter(c=>c.sortie).length,1);
+    assert(Math.abs(initialMass-s.originalMass-bay.deck.craftMass)<.001);
+    assertWorld(w);
+    const lost=arena('bastion',{utility:'carrier'});
+    disableSubsystem(lost,'b1','hangar');
+    assert(!press(lost,'scramble').ok);
+});
+
+done(measures);
