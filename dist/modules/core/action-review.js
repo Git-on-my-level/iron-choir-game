@@ -43,11 +43,14 @@ function result(w) {
             return ['Extraction missed', 'Time ran out with the vault outside the zone.'];
         case 'control':
             if (won)
-                return ['Relay secured', 'Your fleet completed the control window.'];
+                return ['Relay secured', o.progress[0] < o.duration - 1e-8 ? 'Your fleet held the relay longer.' : 'Your fleet completed the control window.'];
             if (o.progress[1] >= o.duration - 1e-8)
                 return ['Relay lost', 'The opposition completed its control window.'];
             return ['Relay timed out', 'Neither fleet secured the relay before the deadline.'];
         case 'rendezvous':
+            if (o.beacon)
+                return won ? ['Passage secured', (o.arrived || 0) >= (o.required || 1) ? 'Your ships reached the transmitter.' : 'The guardian fell silent.'] :
+                    ['Passage closed', 'The distress call faded before your ships could answer.'];
             return won ? ['Escort assembled', 'The relay is secure and the convoy has its escort.']
                 : ['Rendezvous missed', `The relay was secured, but only ${o.arrived} of ${o.required} ships were in position at the deadline.`];
         case 'reactor':

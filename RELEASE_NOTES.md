@@ -1,11 +1,30 @@
-# IRON CHOIR · Command Deck playtest
+# IRON CHOIR 1.0 · The Returning Call
 
-Open **PLAY.html** in a desktop browser. Choose **Playtest** in the opening briefing or top bar. Every trial starts paused. **Space** starts the action.
+Your distress call arrived nine years before you sent it. Follow it through the Red Wake, the Glass Sea and the Throat.
 
-- **Ram** commits your ship to an intercept. Both ships take real collision damage. Use **Captain** to hand movement back. **Tactics** opens seven specialist orders and an option to keep all of them on the bar.
-- **Take the controls** of a fighter, heavy ship or carrier. **W** thrusts in the direction of the bow. **S** reverses, **A/D** turn and **Q/E** strafe. Release to coast and hold **Shift** to brake. Click to prioritize a target. Your crew handles regular fire. Press **1** to burst forward and **2** for a straight salvo or a carrier scramble. **T** cycles targets, **C** switches steering and **P** returns to fleet command.
-- **The Passage** takes Tern through a duel, an escort and a final stand. Your first battery and two upgrades combine into 18 possible fleets. Choices and armor wear carry between battles. A fresh run replaces your local checkpoint on the first win.
+## Start playing
 
-Try the same duel with different orders. Reopen **Playtest** to see the numbers and record what felt worth repeating. Notes are local. **Export notes** saves a file you can share.
+Download **IRON-CHOIR-offline.zip**, extract it and open **PLAY.html** in a desktop browser. The same file is available on its own. No installation or account needed.
 
-This preview is a short experiment. The battles use fixed seeds and the drafts still need human balance testing. See [trial findings](docs/playtests/2026-12-11-command-deck.md) and [verification](docs/VERIFICATION.md).
+Choose **New voyage**. Pilot starts you at the helm of one ship. Admiral gives you a fleet whose captains can fight while you plan. Each seat has its own checkpoint. Press **Space** to start or pause a fight.
+
+- **Pilot** · W thrusts toward the bow. A and D turn. S reverses. Q and E strafe. Coast when you let go and brake with Shift. Your crew fires automatically. Click a target, use 1 to burst forward and 2 to fire down the nose or scramble fighters.
+- **Admiral** · Drag to select, right-click to move or attack, and pause to see your orders. Use 1 to select your fleet, V to frame the map and P to take the helm. Between battles, promote a ship to refit it.
+
+## What’s new
+
+- Nine jumps drawn from 27 encounters. Both forks vary with the route seed. Three guardians stand between you and the source of the call.
+- Choose salvage after each victory on the way. Buy a second pick, repair surviving ships or pay to see a new hand. Recruits, live decks and replacement hardware all enter the battle as actual ships and parts.
+- Four starting commands are available immediately. Six more can be earned, including a light carrier for Pilot and a bomber group for Admiral. Eight alien or recovered fittings and recruits widen the draft. Discoveries survive defeat.
+- Three strange signals, three possible endings and a different way through the last fight for crews who listen.
+- An illustrated chart, ship plans, flight instruments, fleet status, original music, local saves and a reduced-motion option. The last moments of battle stay on screen until you ask for the result.
+
+**Sandbox** retains the Foundry, custom fleets and all 37 scenarios. **How to play** links to training and command drills. Existing training and Passage saves stay separate.
+
+## Saves and downloads
+
+The browser stores your voyages locally. Continuing a battle returns you to the same deployment. Before moving the HTML file or changing browsers, export your archive from Settings. Restore it from the main menu in the new copy. The hosted and downloaded editions have separate storage.
+
+**IRON-CHOIR-web.zip** is the browser upload with a root-level index.html. **IRON-CHOIR-store-kit.zip** contains the cover, screenshots and page copy. Keep these separate from the player download.
+
+Desktop Chromium is the tested target. Expect different run lengths depending on piloting, pauses and reading time. Combat outcomes can diverge across browser and JavaScript engine versions.

@@ -29,6 +29,15 @@ function capability(s) {
         return (s.cap.reserveCraft || 0) + ' craft in reserve';
     return s.cap.armed + '/' + s.cap.weapons + ' mounts linked';
 }
+function flightLine(s) {
+    if (!s.cap.hangars)
+        return;
+    const f = s.flight;
+    const reserve = f?.stock ?? s.cap.reserveCraft ?? 0;
+    const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
+        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : f && f.progress >= 1 ? 'Ready' : 'Deck ' + Math.floor((f?.progress ?? 0) * 100) + '%';
+    return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
+}
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
 // and skills keep their existing owners and input paths throughout the battle.
 class VoyageHud {
@@ -37,6 +46,7 @@ class VoyageHud {
         this.onMenu = onMenu;
         this.expanded = false;
         this.rows = new Map();
+        this.sampled = -1;
     }
     begin(data) {
         this.end();
@@ -74,7 +84,7 @@ class VoyageHud {
               </button>
             </div>
             <div id="voyage-roster">
-              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame chart and known contacts [V]">Map</button></div>
+              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame the battle and follow the fleet [V]. Pan or zoom for free view.">Track</button></div>
               <div id="voyage-ships"></div>
               <small>Shift-click to combine ships</small>
             </div>
@@ -90,7 +100,13 @@ class VoyageHud {
         (0, dom_1.$)('battlefield').append(hud);
         (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
         (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
-        (0, dom_1.$)('voyage-map').onclick = () => this.app.frameMap();
+        (0, dom_1.$)('voyage-map').onclick = () => {
+            if (this.following)
+                this.following = undefined;
+            else
+                this.app.frameMap();
+            this.cameraState();
+        };
         (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
         (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
         for (const root of data.roots) {
@@ -117,6 +133,8 @@ class VoyageHud {
         if (!this.brief)
             return;
         this.brief = undefined;
+        this.following = this.aim = undefined;
+        this.sampled = -1;
         this.rows.clear();
         document.getElementById('voyage-hud')?.remove();
         document.body.classList.remove('voyage-battle', 'voyage-pilot');
@@ -125,11 +143,15 @@ class VoyageHud {
     }
     // Fit the opening and the V shortcut between the real HUD panels. Chart
     // geometry and fresh sensor tracks are the only nonfriendly positions here.
-    frame(d) {
-        const { renderer, view } = this.app, w = d.world;
-        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length).map(s => ({ x: s.x, y: s.y, r: s.radius }));
+    extent(d) {
+        const { renderer } = this.app, w = d.world;
+        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length &&
+            (d.roots.includes(s.id) || s.id === w.objective?.targetRoot) &&
+            (s.cap.acceleration || s.cap.armed || s.cap.hangars || s.id === w.objective?.targetRoot))
+            .map(s => ({ x: s.x, y: s.y, r: s.radius }));
         for (const t of w.contacts[0].values())
-            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5)
+            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
+                (t.assessment !== 'unarmed' || (t.id === 'r1' && !!d.site.target)))
                 points.push({ x: t.x, y: t.y, r: t.radius });
         if (w.objective?.point)
             points.push({ ...w.objective.point, r: w.objective.radius });
@@ -140,9 +162,52 @@ class VoyageHud {
         const ww = renderer.width, hh = renderer.height;
         const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
         const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
-        view.zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(600, x1 - x0), (bottom - top) / Math.max(390, y1 - y0)), .004, 1.4);
-        view.x = (x0 + x1) / 2 + (ww - l - r) / 2 / view.zoom;
-        view.y = (y0 + y1) / 2 + (hh - top - bottom) / 2 / view.zoom;
+        const zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(650, x1 - x0), (bottom - top) / Math.max(420, y1 - y0)), .004, 1.4);
+        return { zoom, x: (x0 + x1) / 2 + (ww - l - r) / 2 / zoom, y: (y0 + y1) / 2 + (hh - top - bottom) / 2 / zoom };
+    }
+    frame(d) {
+        const target = this.extent(d);
+        if (!target)
+            return;
+        Object.assign(this.app.view, target);
+        this.following = d.mode === 'admiral' && !this.app.view.reducedMotion ? target : undefined;
+        this.aim = target;
+        this.sampled = d.world.tick;
+        this.cameraState();
+    }
+    cameraState() {
+        const el = document.getElementById('voyage-map');
+        if (!el)
+            return;
+        el.setAttribute('aria-pressed', String(!!this.following));
+        write(el, this.app.view.reducedMotion ? 'Map' : 'Track');
+    }
+    // Only continue to move a camera we last placed. Every existing manual
+    // camera path (including minimap and arrow keys) therefore wins immediately.
+    track(dt) {
+        const old = this.following, a = this.app, d = a.tour.active?.voyage;
+        const { view: v, world: w } = a;
+        if (!old || !d || v.hero || w.ended || a.modalOpen)
+            return;
+        if (v.reducedMotion || old.x !== v.x || old.y !== v.y || old.zoom !== v.zoom) {
+            this.following = undefined;
+            this.cameraState();
+            return;
+        }
+        if (w.paused || v.drag || v.pending || (0, dom_1.$)('space').matches(':active'))
+            return;
+        if (w.tick - this.sampled >= 3) {
+            this.aim = this.extent(d);
+            this.sampled = w.tick;
+        }
+        const target = this.aim;
+        if (!target)
+            return;
+        const ease = 1 - Math.exp(-Math.min(.1, dt) * 3.6);
+        v.x += (target.x - v.x) * ease;
+        v.y += (target.y - v.y) * ease;
+        v.zoom += (target.zoom - v.zoom) * (target.zoom < v.zoom ? ease : ease * .45);
+        this.following = { x: v.x, y: v.y, zoom: v.zoom };
     }
     fleet() {
         // The main body keeps its id after a split. Never grant a sister fragment
@@ -267,9 +332,12 @@ class VoyageHud {
         write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
         write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
         level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
-        write((0, dom_1.$)('voyage-capability'), capability(ship) + (cap.armed ? ' · Auto fire' : ''));
+        const status = (0, dom_1.$)('voyage-capability');
+        write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
+        status.title = ship.flight?.reason ?? '';
     }
     roster(fleet) {
+        this.cameraState();
         const selected = this.app.view.selected;
         write((0, dom_1.$)('voyage-selected'), this.app.selected().length + ' selected');
         for (const [root, row] of this.rows) {
@@ -284,7 +352,8 @@ class VoyageHud {
             level(meter, integrity);
             meter.classList.toggle('v-danger', integrity < .35);
             const max = ship && sum(ship.cap.shieldMax);
-            write(row.querySelector('small'), ship ? capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '') : '');
+            write(row.querySelector('small'), ship ? flightLine(ship) ?? (capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '')) : '');
+            row.title = ship?.flight?.reason ?? '';
         }
     }
 }

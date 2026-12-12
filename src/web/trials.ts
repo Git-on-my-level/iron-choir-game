@@ -110,7 +110,7 @@ export class Trials {
             '<path d="M19 48H41L71 19H95L125 48L95 77H71L41 48M41 48H125" stroke-dasharray="3 3"/><circle cx="20" cy="48" r="6" fill="currentColor"/><circle cx="81" cy="19" r="7"/><circle cx="81" cy="48" r="7" fill="currentColor"/><circle cx="81" cy="77" r="7"/><path d="M125 37L136 48L125 59L114 48Z" fill="#162835"/>'
           ][n]}</g></svg>`;
         a.panels.open('trials',`<div class="trial-hub">
-            <header><span>IRON CHOIR &nbsp; / &nbsp; PLAYTEST 01</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Open Playtest to come back.</p></header>
+            <header><span>IRON CHOIR &nbsp; / &nbsp; FLIGHT SCHOOL</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Choose Trials to come back.</p></header>
             <section>${chart(0)}<div><small>01 &nbsp; / &nbsp; FLEET ORDERS</small><h3>Close the distance</h3>
             <p>Two identical corvettes. Change just the order. Each run pauses at five seconds or first result.</p>
             <div class="trial-actions">${buttons(moves)}</div></div></section>
@@ -121,10 +121,11 @@ export class Trials {
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>
             <div class="trial-actions"><button id="trial-passage" class="primary">${a.tour.passage.state.index===3?'Run record':a.tour.passage.state.index?'Continue run':'Start a run'} ↗</button></div></div></section>
-            <footer><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
-            <button id="trial-notes" class="secondary">Playtest notes ${this.picks.some(Boolean)||this.notes?'✓':'→'}</button></footer></div>`);
+            <footer><button id="trial-home">Main menu</button><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
+            <button id="trial-notes" class="secondary">Field notes ${this.picks.some(Boolean)||this.notes?'✓':'→'}</button></footer></div>`);
         document.querySelectorAll<HTMLButtonElement>('[data-trial]').forEach(b=>b.onclick=()=>this.start(b.dataset.trial as Course));
         $('trial-passage').onclick=()=>a.tour.passage.brief();
+        $('trial-home').onclick=()=>a.voyage.home();
         $('trial-training').onclick=()=>a.tour.brief();
         $('trial-sandbox').onclick=()=>a.panels.scenarios();
         $('trial-notes').onclick=()=>this.feedback();
@@ -134,7 +135,7 @@ export class Trials {
             <h2>What felt worth repeating?</h2><p>Pick only what you tried. Your notes stay on this device.</p></header>
             <div class="trial-form">${questions.map(([q,...answers],i)=>`<fieldset><legend>${q}</legend>${answers.map(x=>`<button data-vote="${i}" aria-pressed="${this.picks[i]===x}">${x}</button>`).join('')}</fieldset>`).join('')}
             <label>What did you wish you could do?<textarea id="taste-notes" rows="3" maxlength="1200">${esc(this.notes)}</textarea></label></div>
-            <footer><button id="trial-back">← Playtest</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
+            <footer><button id="trial-back">← Command Deck</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
         $('trial-back').onclick=()=>this.open();
         $('notes-status').textContent=this.saved?'Local notes':'Session only';
         $('taste-notes').oninput=e=>{this.notes=(e.target as HTMLTextAreaElement).value;this.save();};

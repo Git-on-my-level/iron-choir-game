@@ -157,10 +157,10 @@ const shallows:Partial<Record<number,Site>>={
         pilot:['mote','foil'],admiral:['mote','foil','split','glint'],
         story:'Lastlight is wedged under a ruined telescope. Her engineer is cutting through a cabin with your name on the door.',
         hint:'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.'},
-    4:{id:'loft',title:'The Choir Loft',kind:'hunt',risk:1,field:'belfry',
-        pilot:['kite','cantor'],admiral:['kite','cantor','glint','split'],
+    4:{id:'loft',title:'The Choir Loft',kind:'raid',risk:1,field:'belfry',
+        pilot:['cantor','kite'],admiral:['cantor','kite','glint','split'],
         story:'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
-        hint:'Cantor repairs its neighbors through open space. Break the link with a rock or bring Cantor down first.'},
+        hint:'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.'},
     6:{id:'ferryman',title:'The Bone Ferry',kind:'convoy',risk:1,field:'fault',
         pilot:['tooth','bell'],admiral:['tooth','bell','echo','foil'],
         story:'The ferryman is carrying a single tooth. It is still growing. He wants it off his deck before the next molting.',
@@ -185,7 +185,7 @@ function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
     const enemies=site[mode].map(key=>foes[key].name);
     const target=kind==='raid'||kind==='guardian'?enemies[0]:undefined;
     const withdrawal=kind==='guardian'?site.withdrawal?.[mode]??60:undefined;
-    const deadline=kind==='survive'?seconds!:kind==='guardian'?120:100;
+    const deadline=kind==='survive'?seconds!:kind==='guardian'?120:kind==='control'?75:100;
     const transmitter=harmony&&id==='voice'?(mode==='admiral'?2:1):undefined;
     const hintText=transmitter
         ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
@@ -200,7 +200,7 @@ function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
             : `Break ${target} to ${withdrawal}% integrity or disable it.`,
         convoy:'Escort the vault to the eastern beacon.',
         survive:`Protect Lastlight’s core for ${seconds}s.`,
-        control:`Hold the ring uncontested for ${seconds}s.`
+        control:`Hold the ring uncontested for ${seconds}s or lead when time runs out.`
     }[kind];
     return {id,title,kind,zone:['Red Wake','Glass Sea','The Throat'][Math.floor(depth/3)],objective,
         hint:hintText,story,risk,enemies,target,withdrawal,transmitter,deadline};
@@ -300,7 +300,7 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     // target indefinitely. The living hunters still close under their AI.
     const guard=(s:Ship,x:number,y:number)=>command(world,s,{kind:'hold',point:{x,y:y*mirror}});
     if(site.id==='loft'){
-        guard(hostiles[0],130,55);
+        guard(hostiles[1],135,120);
         if(hostiles[2])guard(hostiles[2],325,-215);
     }
     if(site.id==='mirrors'){
@@ -321,7 +321,7 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
         world.objective={...base,kind:'rendezvous',point:{x:1520,y:0},radius:350,duration:1,
             required:e.transmitter,arrived:0,beacon:'DISTRESS TRANSMITTER'};
     } else if (site.kind==='control') {
-        world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!};
+        world.objective={...base,kind:'control',point:{x:0,y:0},radius:300,duration:site.seconds!,leadAtDeadline:true};
         // Preserve each approach lane. A Move would keep the bow pointed at
         // the waypoint and motors prioritized even after the ship had arrived.
         // One attacker occupies the beacon while its wing covers from outside.

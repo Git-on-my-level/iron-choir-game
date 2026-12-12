@@ -90,6 +90,7 @@ body.voyage-battle {
 #voyage-hud .v-group {display:flex;align-items:center;gap:6px;margin-bottom:8px}
 #voyage-hud .v-group b {flex:1;font:12px var(--mono);color:#ccdbe8}
 #voyage-hud .v-group button {padding:6px 9px;font-size:12px}
+#voyage-map[aria-pressed=true] {color:#99e4e4;border-color:#68bfbd91;background:#0e2c37e8}
 #voyage-ships {
     max-height:calc(100vh - 250px); overflow-y:auto; pointer-events:auto;
     scrollbar-width:thin; scrollbar-color:#537181 #0b1724;

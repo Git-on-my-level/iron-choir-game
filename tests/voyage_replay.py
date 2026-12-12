@@ -46,6 +46,7 @@ DRIVE = """({orders,stop})=>{
         }
         if(a.view.hero)a.pilot.tick();
         a.tour.step(1);
+        if(!a.view.hero)a.voyage.hud.track(1/30);
     }
     if(w.ended)controls([]);
     if(a.view.hero&&!w.ended)a.pilot.update(.1);
@@ -234,10 +235,31 @@ def play(browser, directory, mode, report, repeat=False):
         if mode == "pilot":
             page.keyboard.press("2")
             check(page.evaluate("ironChoir.world.ships[0].scrambleUntil>0"), "Scramble unavailable")
-        page.evaluate("ironChoir.step(95)")
+        if mode == "admiral":
+            toggle = page.locator("#voyage-map")
+            check(toggle.get_attribute("aria-pressed") == "true", "Missing fleet tracking")
+            page.keyboard.down("ArrowLeft")
+            page.clock.run_for(80)
+            page.keyboard.up("ArrowLeft")
+            check(toggle.get_attribute("aria-pressed") == "false", "Camera fought a manual pan")
+            page.keyboard.press("v")
+            check(toggle.get_attribute("aria-pressed") == "true", "V did not restore tracking")
+            page.evaluate("ironChoir.step(95)")
+            check("Deck" in page.locator("#voyage-ships button").first.inner_text(),
+                  "Bomber preparation was invisible to the Admiral")
+        # Bomber decks need 17 seconds of work. The Pilot burst accelerates a
+        # real interceptor launch. Stop at the first wing in either case.
+        launch = page.evaluate("""() => {
+            const {world:w}=ironChoir;
+            while(w.tick<660&&!w.ended&&!w.metrics.craftLaunched)ironChoir.step(15);
+            return {byTick:w.tick, launches:w.metrics.craftLaunched,
+                reserves:w.ships[0].cap.reserveCraft,
+                active:w.ships.filter(s=>s.team===0 && s.sortie).length};
+        }""")
+        row["carrier"] = launch
         page.clock.run_for(64)
-        check(page.evaluate("ironChoir.world.ships.some(s=>s.team===0 && s.sortie)"),
-              "Carrier did not launch a wing")
+        check(launch["active"] > 0 and launch["launches"] == (12 if mode=="pilot" else 16)-launch["reserves"],
+              f"Carrier did not spend finite deck stock on its new wing {launch}")
         snap("new-command")
         check(not report["requests"] and not report["errors"], str(report["errors"]))
         row["verified"] = True

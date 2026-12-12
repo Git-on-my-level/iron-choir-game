@@ -266,6 +266,8 @@ def run(page, log):
     check(profile()["runs"]["pilot"] == saved["runs"]["pilot"], "Admiral overwrote Pilot")
     check(not js("!!ironChoir.app.view.hero") and find("#voyage-roster").is_visible(),
           "Admiral did not start in fleet command")
+    check(find("#voyage-map").get_attribute("aria-pressed") == "false",
+          "Camera follow ignored reduced motion")
     key("1")
     check(js("ironChoir.app.selected().length") == 3, "Fleet selection missed a ship")
     key("h")

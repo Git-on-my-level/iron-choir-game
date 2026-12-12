@@ -7,25 +7,28 @@ const {parseArgs}=require('node:util');
 const {sourceHash,sha256}=require('./fingerprint.cjs');
 
 const usage=`node scripts/voyage-helm-study.cjs --starter tern --seeds 42,7104,4488 --strategy safe
-  --starter tern | rook   --strategy safe | brave | mix
+  --starter berth key     --strategy safe | brave | mix
+  --archive start with all patterns to test an earned ship
   --seeds 1 to 12 distinct unsigned 32-bit integers (default 42)
   --max-seconds total wall limit, 1 to 3600 (default 600)
 JSON on stdout. Defeats finish normally. Incomplete studies exit nonzero.`;
 const {values:args}=parseArgs({options:{
     starter:{type:'string',default:'tern'},seeds:{type:'string',default:'42'},
     strategy:{type:'string',default:'safe'},'max-seconds':{type:'string',default:'600'},
-    help:{type:'boolean',short:'h'}
+    archive:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
 }});
 if(args.help){console.log(usage);process.exit(0);}
 const {starter,strategy}=args;
 const seeds=args.seeds.split(',').map(s=>/^\d+$/.test(s)?Number(s):NaN);
 const maxSeconds=Number(args['max-seconds']);
-if(!['tern','rook'].includes(starter)||!['safe','brave','mix'].includes(strategy)||
+if(!['safe','brave','mix'].includes(strategy)||
     seeds.length>12||new Set(seeds).size!==seeds.length||seeds.some(n=>!Number.isInteger(n)||n>0xffffffff)||
     !Number.isInteger(maxSeconds)||maxSeconds<1||maxSeconds>3600)throw Error(usage);
 const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
-const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile,patterns}=require('../dist/modules/core/voyage');
+const {starters}=require('../dist/modules/core/voyage-fits');
+if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
@@ -180,7 +183,9 @@ function fly(d,entry) {
 const priority=['double','prow','rail','motes','ballast','glass','repair','citadel','bombers','keel'];
 function run(seed) {
     const sites=[];
-    let profile=startRun(freshProfile(),starter,seed),r=readRun(profile,mode);
+    const initial=freshProfile();
+    if(args.archive)initial.patterns=Object.keys(patterns);
+    let profile=startRun(initial,starter,seed),r=readRun(profile,mode);
     function act(a){profile=command(profile,mode,a);r=readRun(profile,mode);}
     while(!finished(r)){
         if(r.phase!=='route'||sites.length>=9)throw Error('Unexpected state '+r.phase);
@@ -251,9 +256,9 @@ for(const s of sites){
     else t.defeats[s.cause]=(t.defeats[s.cause]??0)+1;
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
-    settings:{mode,starter,strategy,seeds,maxSeconds},
+    settings:{mode,starter,strategy,seeds,maxSeconds,archive:args.archive},
     method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
-        route:'Fresh profile per seed. Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
+        route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
         yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap. Mix buys another priority item when possible.'},
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,

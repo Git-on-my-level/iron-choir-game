@@ -82,6 +82,10 @@ jobs:
           for starter in $BERTHS
           do
             node scripts/voyage-study.cjs --archive --mode "$MODE" --starter "$starter" --seeds 13,128 --strategy mix > "discovery/$starter.json"
+            if test "$MODE" = pilot
+            then
+              node scripts/voyage-helm-study.cjs --archive --starter "$starter" --seeds 13,128 --strategy mix > "discovery/keys-$starter.json"
+            fi
           done
       - uses: actions/upload-artifact@v4
         if: always()

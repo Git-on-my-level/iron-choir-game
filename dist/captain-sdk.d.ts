@@ -382,6 +382,7 @@ export interface Objective {
     arrived?: number;
     required?: number;
     beacon?: string;
+    leadAtDeadline?: boolean;
     kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival';
     title: string;
     point: Vec;

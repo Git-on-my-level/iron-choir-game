@@ -417,6 +417,7 @@ export interface Terrain {
 export interface Objective {
  arrived?: number; required?: number;
  beacon?: string;
+ leadAtDeadline?: boolean;
  kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline: number; outcome?: 'success' | 'failure';
 }
 export interface SiegeStatus {wave:number; next:number; interval:number; activeLimit:number; deferred:number; arrived:number; targetRoot:string;}

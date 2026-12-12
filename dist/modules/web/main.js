@@ -1078,6 +1078,8 @@ class GameApp {
         this.lastSimTime = this.world.time;
         if (this.view.hero)
             this.pilot.update(dt);
+        else if (this.tour.active?.voyage)
+            this.voyage.hud.track(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
         if (t - this.lastUI > 350) {
             this.renderUI();

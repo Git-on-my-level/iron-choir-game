@@ -903,6 +903,7 @@ advanceFrame(t: number) {
     this.effectiveSpeed=this.effectiveSpeed*.92+.08*(this.world.paused?0:clamp((this.world.time-this.lastSimTime)/Math.max(.001,dt),0,this.world.speed));
     this.lastSimTime=this.world.time;
     if(this.view.hero)this.pilot.update(dt);
+    else if(this.tour.active?.voyage)this.voyage.hud.track(dt);
     this.renderer.render(this.tour.active?.aftermath?.frame(dt)??this.world, t / 1000);
     if (t - this.lastUI > 350) {
         this.renderUI();

@@ -143,6 +143,28 @@ test('A live marked ship at the deadline closes the route, without awarding late
     finishEncounter(w,e);
     assert.equal(w.winner,1);
 });
+test('A contested relay settles on visible time held. Ordinary capture still requires its full window',()=>{
+    for(const [lead,progress,expected] of [[true,[5.7,0],0],[true,[1.1,0],0],[true,[0,1],1],
+            [true,[0,0],1],[true,[2.03,2],1],[false,[5.7,0],1]]){
+        const {world:w,e}=battle('ledger','admiral');
+        const o=w.objective;
+        assert(o.leadAtDeadline&&e.objective.includes('lead'));
+        o.leadAtDeadline=lead;o.progress=progress;
+        Object.assign(w.ships.find(s=>s.id==='b1'),{x:-100,y:0});
+        Object.assign(w.ships.find(s=>s.id==='r1'),{x:100,y:0});
+        w.tick=Math.round(e.deadline/DT);w.time=e.deadline;
+        updateObjective(w);assert(o.contested);assert.equal(w.winner,expected);
+    }
+});
+test('Cantor is the only required kill in the Choir Loft',()=>{
+    const {world:w,e}=battle('loft','admiral');
+    assert.equal(e.target,'Cantor');
+    disableSubsystem(w,'r1','reactor');
+    disableSubsystem(w,'r1','weapons');
+    finishEncounter(w,e);
+    assert(w.ships.some(s=>s.team===1&&s.id!=='r1'&&combatPower(s)>0));
+    assert.equal(w.winner,0);
+});
 test('The opening toll and courier route can finish under their own starting orders',()=>{
     // Independent full-health fixtures. No helm input, accelerated clock or forced outcomes.
     const fleet=starters.find(s=>s.id==='tern').fleet;

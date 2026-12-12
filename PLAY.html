@@ -551,6 +551,7 @@ body.voyage-battle {
 #voyage-hud .v-group {display:flex;align-items:center;gap:6px;margin-bottom:8px}
 #voyage-hud .v-group b {flex:1;font:12px var(--mono);color:#ccdbe8}
 #voyage-hud .v-group button {padding:6px 9px;font-size:12px}
+#voyage-map[aria-pressed=true] {color:#99e4e4;border-color:#68bfbd91;background:#0e2c37e8}
 #voyage-ships {
     max-height:calc(100vh - 250px); overflow-y:auto; pointer-events:auto;
     scrollbar-width:thin; scrollbar-color:#537181 #0b1724;
@@ -1012,7 +1013,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="b65b62a4b942cfb2168f84a6ac31372079f03551c79b36a5708a99cd7d6143b2"></head>
+</style><meta name="iron-choir-source" content="89c3f711a910945fe16a6eebead3a53c955ac7500ae5a455c0ad74fe0261569c"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -1270,11 +1271,14 @@ function result(w) {
             return ['Extraction missed', 'Time ran out with the vault outside the zone.'];
         case 'control':
             if (won)
-                return ['Relay secured', 'Your fleet completed the control window.'];
+                return ['Relay secured', o.progress[0] < o.duration - 1e-8 ? 'Your fleet held the relay longer.' : 'Your fleet completed the control window.'];
             if (o.progress[1] >= o.duration - 1e-8)
                 return ['Relay lost', 'The opposition completed its control window.'];
             return ['Relay timed out', 'Neither fleet secured the relay before the deadline.'];
         case 'rendezvous':
+            if (o.beacon)
+                return won ? ['Passage secured', (o.arrived || 0) >= (o.required || 1) ? 'Your ships reached the transmitter.' : 'The guardian fell silent.'] :
+                    ['Passage closed', 'The distress call faded before your ships could answer.'];
             return won ? ['Escort assembled', 'The relay is secure and the convoy has its escort.']
                 : ['Rendezvous missed', `The relay was secured, but only ${o.arrived} of ${o.required} ships were in position at the deadline.`];
         case 'reactor':
@@ -6893,8 +6897,17 @@ function updateObjective(w) {
             }
         }
     }
-    if (w.time >= o.deadline)
-        finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    if (w.time >= o.deadline) {
+        // Compare the same tenths displayed on the relay clock. A tie leaves
+        // the passage closed. Fixed-duration control missions keep their rule.
+        if (o.kind === 'control' && o.leadAtDeadline) {
+            const lead = Number(o.progress[0].toFixed(1)) - Number(o.progress[1].toFixed(1));
+            finish(w, lead > 0 ? 0 : 1, lead > 0 ? 'Relay secured on time held.' :
+                lead < 0 ? 'Rival fleet held the relay longer.' : 'Relay tied. The passage closed.');
+        }
+        else
+            finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
+    }
 }
 /** Finite scenario reinforcement reserve, distinct from material stored in a carrier. */
 function updateReinforcements(w) {
@@ -10015,10 +10028,10 @@ const shallows = {
         pilot: ['mote', 'foil'], admiral: ['mote', 'foil', 'split', 'glint'],
         story: 'Lastlight is wedged under a ruined telescope. Her engineer is cutting through a cabin with your name on the door.',
         hint: 'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.' },
-    4: { id: 'loft', title: 'The Choir Loft', kind: 'hunt', risk: 1, field: 'belfry',
-        pilot: ['kite', 'cantor'], admiral: ['kite', 'cantor', 'glint', 'split'],
+    4: { id: 'loft', title: 'The Choir Loft', kind: 'raid', risk: 1, field: 'belfry',
+        pilot: ['cantor', 'kite'], admiral: ['cantor', 'kite', 'glint', 'split'],
         story: 'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
-        hint: 'Cantor repairs its neighbors through open space. Break the link with a rock or bring Cantor down first.' },
+        hint: 'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.' },
     6: { id: 'ferryman', title: 'The Bone Ferry', kind: 'convoy', risk: 1, field: 'fault',
         pilot: ['tooth', 'bell'], admiral: ['tooth', 'bell', 'echo', 'foil'],
         story: 'The ferryman is carrying a single tooth. It is still growing. He wants it off his deck before the next molting.',
@@ -10043,7 +10056,7 @@ function describe(mode, depth, site, harmony) {
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
     const withdrawal = kind === 'guardian' ? site.withdrawal?.[mode] ?? 60 : undefined;
-    const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : 100;
+    const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : kind === 'control' ? 75 : 100;
     const transmitter = harmony && id === 'voice' ? (mode === 'admiral' ? 2 : 1) : undefined;
     const hintText = transmitter
         ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
@@ -10058,7 +10071,7 @@ function describe(mode, depth, site, harmony) {
             : `Break ${target} to ${withdrawal}% integrity or disable it.`,
         convoy: 'Escort the vault to the eastern beacon.',
         survive: `Protect Lastlight’s core for ${seconds}s.`,
-        control: `Hold the ring uncontested for ${seconds}s.`
+        control: `Hold the ring uncontested for ${seconds}s or lead when time runs out.`
     }[kind];
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
         hint: hintText, story, risk, enemies, target, withdrawal, transmitter, deadline };
@@ -10164,7 +10177,7 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     // target indefinitely. The living hunters still close under their AI.
     const guard = (s, x, y) => command(world, s, { kind: 'hold', point: { x, y: y * mirror } });
     if (site.id === 'loft') {
-        guard(hostiles[0], 130, 55);
+        guard(hostiles[1], 135, 120);
         if (hostiles[2])
             guard(hostiles[2], 325, -215);
     }
@@ -10191,7 +10204,7 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
             required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER' };
     }
     else if (site.kind === 'control') {
-        world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds };
+        world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds, leadAtDeadline: true };
         // Preserve each approach lane. A Move would keep the bow pointed at
         // the waypoint and motors prioritized even after the ship had arrived.
         // One attacker occupies the beacon while its wing covers from outside.
@@ -11154,7 +11167,7 @@ class Campaign {
         this.plan = 'line';
     }
     panel(content) {
-        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The Evacuation</strong></div>${content}</div>`);
+        this.app.panels.open('blackwake', `<div class="fc bw"><div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; BLACKWAKE</span><strong>The Evacuation</strong></div>${content}</div>`);
     }
     brief(plan = this.plan) {
         const best = this.best;
@@ -13217,6 +13230,8 @@ class GameApp {
         this.lastSimTime = this.world.time;
         if (this.view.hero)
             this.pilot.update(dt);
+        else if (this.tour.active?.voyage)
+            this.voyage.hud.track(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
         if (t - this.lastUI > 350) {
             this.renderUI();
@@ -14402,7 +14417,7 @@ class Panels {
         else
             this.app.loadScenario(w.initialConfig, true); };
     }
-    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">COMMAND REFERENCE / 0.18</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>W thrusts toward the gold bow. S reverses. A/D turn, Q/E strafe. Release to coast along the cyan line. Hold Shift to brake. Click a hostile or press T to cycle targets. C toggles Screen steering with automatic braking. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
+    help() { this.open('help', `<div class="modal-body"><span class="eyebrow">SANDBOX &nbsp; / &nbsp; COMMAND REFERENCE</span><h2>From bridge to helm.</h2><p class="intro">Weapons fire automatically. Your decisions are where to go, which face to present, what to power, and who to trust with the next order.</p><div class="help-grid"><div class="help-block"><h3>Battlefield controls</h3><dl><dt>Click / Shift-click</dt><dd>Select / add a ship</dd><dt>Drag empty space</dt><dd>Box-select friendly ships</dd><dt>Right-click</dt><dd>Move / attack a contact</dd><dt>Right / middle drag</dt><dd>Pan the camera</dd><dt>Wheel / pinch</dt><dd>Zoom continuously</dd><dt>Double-click / F</dt><dd>Focus selection</dd><dt>Space</dt><dd>Pause / resume</dd><dt>1 / 2 / 3 / 4 / 5</dt><dd>Fleet / hull-size groups</dd><dt>M / H</dt><dd>Move waypoint / hold</dd><dt>X / B</dt><dd>Systems overlay / Foundry</dd></dl></div><div class="help-block"><h3>Pilot / P</h3><p>W thrusts toward the gold bow. S reverses. A/D turn, Q/E strafe. Release to coast along the cyan line. Hold Shift to brake. Click a hostile or press T to cycle targets. C toggles Screen steering with automatic braking. The crew fires automatically. P restores fleet command.</p><p>Press 1 to burst forward. Line up your bow and press 2 for a heavy volley. A carrier uses 2 to scramble its reserves instead.</p><h3>Collision course</h3><p>Choose Ram, then click a hostile. Both ships risk hull damage. Esc cancels target selection. Captain returns movement control after giving an order. Find Orbit, Broadside and other specialist orders under Tactics.</p><h3 style="margin-top:20px">Touch</h3><p>Tap ships to select. Tap Move, then a location. Tap a hostile to focus fire with selected ships. Two fingers pan and pinch. Single-fighter keyboard possession is primarily a desktop test.</p></div><div class="help-block"><h3>Engineering and damage</h3><p>Foundry starts from generated hull templates. Fit power, engines, armor, weapons, and defense without placing hundreds of tiles. A reactor powers only modules connected through live bus links. Capacitors bridge shortfalls briefly.</p><p style="margin-top:10px">Systems lab lets you deliberately cut engines, buses, sensors, or a hull. Those buttons are sandbox experiments—not hidden combat abilities.</p></div><div class="help-block"><h3>Delegate through permissions</h3><p>Agents can be observers, local deterministic policies, or your own external tools. Pick unit scope, observation scope, independent control channels, and a priority. Delegation cannot amplify the parent’s grant.</p><p style="margin-top:10px">Manual orders win over delegates. “Release my overrides” lets their pending missions resume. Revoking a parent invalidates its descendants.</p></div></div><h3 style="margin-top:25px;font-weight:500">Offline command grammar</h3><pre>all engage                fighters orbit r1\nselected retreat          selected target engines\npower shields             move 400, -200\nall artillery             release\nall escort b18            pause / resume</pre><p class="note">The in-game text box is a small, explicitly supported grammar—not a built-in LLM. Connect Claude Code or another MCP client for free-form language, planning, and captain authoring. See the included README for setup and tested limitations.</p></div>`); }
 }
 exports.Panels = Panels;
 
@@ -16883,7 +16898,7 @@ class Trials {
             '<path d="M19 48H41L71 19H95L125 48L95 77H71L41 48M41 48H125" stroke-dasharray="3 3"/><circle cx="20" cy="48" r="6" fill="currentColor"/><circle cx="81" cy="19" r="7"/><circle cx="81" cy="48" r="7" fill="currentColor"/><circle cx="81" cy="77" r="7"/><path d="M125 37L136 48L125 59L114 48Z" fill="#162835"/>'
         ][n]}</g></svg>`;
         a.panels.open('trials', `<div class="trial-hub">
-            <header><span>IRON CHOIR &nbsp; / &nbsp; PLAYTEST 01</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Open Playtest to come back.</p></header>
+            <header><span>IRON CHOIR &nbsp; / &nbsp; FLIGHT SCHOOL</span><h2>Command Deck</h2><p>Every fight starts paused. Press Space to go. Choose Trials to come back.</p></header>
             <section>${chart(0)}<div><small>01 &nbsp; / &nbsp; FLEET ORDERS</small><h3>Close the distance</h3>
             <p>Two identical corvettes. Change just the order. Each run pauses at five seconds or first result.</p>
             <div class="trial-actions">${buttons(moves)}</div></div></section>
@@ -16894,10 +16909,11 @@ class Trials {
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>
             <div class="trial-actions"><button id="trial-passage" class="primary">${a.tour.passage.state.index === 3 ? 'Run record' : a.tour.passage.state.index ? 'Continue run' : 'Start a run'} ↗</button></div></div></section>
-            <footer><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
-            <button id="trial-notes" class="secondary">Playtest notes ${this.picks.some(Boolean) || this.notes ? '✓' : '→'}</button></footer></div>`);
+            <footer><button id="trial-home">Main menu</button><button id="trial-training">Training</button><button id="trial-sandbox">Sandbox</button>
+            <button id="trial-notes" class="secondary">Field notes ${this.picks.some(Boolean) || this.notes ? '✓' : '→'}</button></footer></div>`);
         document.querySelectorAll('[data-trial]').forEach(b => b.onclick = () => this.start(b.dataset.trial));
         (0, dom_1.$)('trial-passage').onclick = () => a.tour.passage.brief();
+        (0, dom_1.$)('trial-home').onclick = () => a.voyage.home();
         (0, dom_1.$)('trial-training').onclick = () => a.tour.brief();
         (0, dom_1.$)('trial-sandbox').onclick = () => a.panels.scenarios();
         (0, dom_1.$)('trial-notes').onclick = () => this.feedback();
@@ -16907,7 +16923,7 @@ class Trials {
             <h2>What felt worth repeating?</h2><p>Pick only what you tried. Your notes stay on this device.</p></header>
             <div class="trial-form">${questions.map(([q, ...answers], i) => `<fieldset><legend>${q}</legend>${answers.map(x => `<button data-vote="${i}" aria-pressed="${this.picks[i] === x}">${x}</button>`).join('')}</fieldset>`).join('')}
             <label>What did you wish you could do?<textarea id="taste-notes" rows="3" maxlength="1200">${(0, dom_1.esc)(this.notes)}</textarea></label></div>
-            <footer><button id="trial-back">← Playtest</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
+            <footer><button id="trial-back">← Command Deck</button><small id="notes-status"></small><button class="primary" id="trial-export">Export notes ↓</button></footer></div>`);
         (0, dom_1.$)('trial-back').onclick = () => this.open();
         (0, dom_1.$)('notes-status').textContent = this.saved ? 'Local notes' : 'Session only';
         (0, dom_1.$)('taste-notes').oninput = e => { this.notes = e.target.value; this.save(); };
@@ -17224,6 +17240,15 @@ function capability(s) {
         return (s.cap.reserveCraft || 0) + ' craft in reserve';
     return s.cap.armed + '/' + s.cap.weapons + ' mounts linked';
 }
+function flightLine(s) {
+    if (!s.cap.hangars)
+        return;
+    const f = s.flight;
+    const reserve = f?.stock ?? s.cap.reserveCraft ?? 0;
+    const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
+        f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : f && f.progress >= 1 ? 'Ready' : 'Deck ' + Math.floor((f?.progress ?? 0) * 100) + '%';
+    return state + ' · ' + (f?.active ?? 0) + ' out · ' + reserve + ' left';
+}
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
 // and skills keep their existing owners and input paths throughout the battle.
 class VoyageHud {
@@ -17232,6 +17257,7 @@ class VoyageHud {
         this.onMenu = onMenu;
         this.expanded = false;
         this.rows = new Map();
+        this.sampled = -1;
     }
     begin(data) {
         this.end();
@@ -17269,7 +17295,7 @@ class VoyageHud {
               </button>
             </div>
             <div id="voyage-roster">
-              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame chart and known contacts [V]">Map</button></div>
+              <div class="v-group"><b id="voyage-selected"></b><button id="voyage-all">Select all</button><button id="voyage-map" title="Frame the battle and follow the fleet [V]. Pan or zoom for free view.">Track</button></div>
               <div id="voyage-ships"></div>
               <small>Shift-click to combine ships</small>
             </div>
@@ -17285,7 +17311,13 @@ class VoyageHud {
         (0, dom_1.$)('battlefield').append(hud);
         (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
         (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
-        (0, dom_1.$)('voyage-map').onclick = () => this.app.frameMap();
+        (0, dom_1.$)('voyage-map').onclick = () => {
+            if (this.following)
+                this.following = undefined;
+            else
+                this.app.frameMap();
+            this.cameraState();
+        };
         (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
         (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
         for (const root of data.roots) {
@@ -17312,6 +17344,8 @@ class VoyageHud {
         if (!this.brief)
             return;
         this.brief = undefined;
+        this.following = this.aim = undefined;
+        this.sampled = -1;
         this.rows.clear();
         document.getElementById('voyage-hud')?.remove();
         document.body.classList.remove('voyage-battle', 'voyage-pilot');
@@ -17320,11 +17354,15 @@ class VoyageHud {
     }
     // Fit the opening and the V shortcut between the real HUD panels. Chart
     // geometry and fresh sensor tracks are the only nonfriendly positions here.
-    frame(d) {
-        const { renderer, view } = this.app, w = d.world;
-        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length).map(s => ({ x: s.x, y: s.y, r: s.radius }));
+    extent(d) {
+        const { renderer } = this.app, w = d.world;
+        const points = w.ships.filter(s => s.team === 0 && !s.neutral && s.parts.length &&
+            (d.roots.includes(s.id) || s.id === w.objective?.targetRoot) &&
+            (s.cap.acceleration || s.cap.armed || s.cap.hangars || s.id === w.objective?.targetRoot))
+            .map(s => ({ x: s.x, y: s.y, r: s.radius }));
         for (const t of w.contacts[0].values())
-            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5)
+            if (!t.neutral && t.team === 1 && w.time - t.seen <= .5 &&
+                (t.assessment !== 'unarmed' || (t.id === 'r1' && !!d.site.target)))
                 points.push({ x: t.x, y: t.y, r: t.radius });
         if (w.objective?.point)
             points.push({ ...w.objective.point, r: w.objective.radius });
@@ -17335,9 +17373,52 @@ class VoyageHud {
         const ww = renderer.width, hh = renderer.height;
         const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
         const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
-        view.zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(600, x1 - x0), (bottom - top) / Math.max(390, y1 - y0)), .004, 1.4);
-        view.x = (x0 + x1) / 2 + (ww - l - r) / 2 / view.zoom;
-        view.y = (y0 + y1) / 2 + (hh - top - bottom) / 2 / view.zoom;
+        const zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(650, x1 - x0), (bottom - top) / Math.max(420, y1 - y0)), .004, 1.4);
+        return { zoom, x: (x0 + x1) / 2 + (ww - l - r) / 2 / zoom, y: (y0 + y1) / 2 + (hh - top - bottom) / 2 / zoom };
+    }
+    frame(d) {
+        const target = this.extent(d);
+        if (!target)
+            return;
+        Object.assign(this.app.view, target);
+        this.following = d.mode === 'admiral' && !this.app.view.reducedMotion ? target : undefined;
+        this.aim = target;
+        this.sampled = d.world.tick;
+        this.cameraState();
+    }
+    cameraState() {
+        const el = document.getElementById('voyage-map');
+        if (!el)
+            return;
+        el.setAttribute('aria-pressed', String(!!this.following));
+        write(el, this.app.view.reducedMotion ? 'Map' : 'Track');
+    }
+    // Only continue to move a camera we last placed. Every existing manual
+    // camera path (including minimap and arrow keys) therefore wins immediately.
+    track(dt) {
+        const old = this.following, a = this.app, d = a.tour.active?.voyage;
+        const { view: v, world: w } = a;
+        if (!old || !d || v.hero || w.ended || a.modalOpen)
+            return;
+        if (v.reducedMotion || old.x !== v.x || old.y !== v.y || old.zoom !== v.zoom) {
+            this.following = undefined;
+            this.cameraState();
+            return;
+        }
+        if (w.paused || v.drag || v.pending || (0, dom_1.$)('space').matches(':active'))
+            return;
+        if (w.tick - this.sampled >= 3) {
+            this.aim = this.extent(d);
+            this.sampled = w.tick;
+        }
+        const target = this.aim;
+        if (!target)
+            return;
+        const ease = 1 - Math.exp(-Math.min(.1, dt) * 3.6);
+        v.x += (target.x - v.x) * ease;
+        v.y += (target.y - v.y) * ease;
+        v.zoom += (target.zoom - v.zoom) * (target.zoom < v.zoom ? ease : ease * .45);
+        this.following = { x: v.x, y: v.y, zoom: v.zoom };
     }
     fleet() {
         // The main body keeps its id after a split. Never grant a sister fragment
@@ -17462,9 +17543,12 @@ class VoyageHud {
         write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
         write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
         level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
-        write((0, dom_1.$)('voyage-capability'), capability(ship) + (cap.armed ? ' · Auto fire' : ''));
+        const status = (0, dom_1.$)('voyage-capability');
+        write(status, flightLine(ship) ?? (capability(ship) + (cap.armed ? ' · Auto fire' : '')));
+        status.title = ship.flight?.reason ?? '';
     }
     roster(fleet) {
+        this.cameraState();
         const selected = this.app.view.selected;
         write((0, dom_1.$)('voyage-selected'), this.app.selected().length + ' selected');
         for (const [root, row] of this.rows) {
@@ -17479,7 +17563,8 @@ class VoyageHud {
             level(meter, integrity);
             meter.classList.toggle('v-danger', integrity < .35);
             const max = ship && sum(ship.cap.shieldMax);
-            write(row.querySelector('small'), ship ? capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '') : '');
+            write(row.querySelector('small'), ship ? flightLine(ship) ?? (capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '')) : '');
+            row.title = ship?.flight?.reason ?? '';
         }
     }
 }
@@ -18426,7 +18511,7 @@ function guide(inRun) {
         <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Coast when you release thrust. Line up the bow with the lead circle for a heavy salvo. Check for rocks in the way.</p>
         <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
-        <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Frame the battlefield'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
        <p>Every fight starts paused. Press Space when ready. Spend 1 scrap to redraw, 2 to repair armor or 3 to take a second pick before jumping. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
        <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;

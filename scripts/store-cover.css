@@ -6,6 +6,6 @@
     overflow:hidden; position:relative; isolation:isolate;
 }
 #store-cover .ic-word {
-    position:absolute; width:575px; height:auto; left:78px; top:108px; color:#fff1d7;
+    position:absolute; width:527px; height:auto; left:78px; top:92px; color:#fff1d7;
     filter:drop-shadow(0 6px 20px #040f1bbb);
 }
