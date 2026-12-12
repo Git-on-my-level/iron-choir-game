@@ -7,7 +7,7 @@ import type { Incident, IncidentKind } from '../core/flight-recorder';
 import { Profile, Run, title, patterns, patternName, signals, endings, Ending, endingAvailable,
     sectors, kindName, salvage, formations, reason, offers, spares, spareCost, crewCost, secondPrice, redraw, workshop, hasSecondPick, finished, readRun, chartSites } from '../core/voyage';
 import { diagram, stats, systems } from './voyage-diagrams';
-import { trial, combination, gridLine, performanceRows, bestChange } from './fitting-preview';
+import { trial, combination, gridLine, performanceRows, bestChange, voyageGains } from './fitting-preview';
 import { chart, icon, wordmark } from './voyage-art';
 import { esc, clock } from './dom';
 import type { Blueprint } from '../core/types';
@@ -381,8 +381,8 @@ export function mystery(r:Run) {
         </div>`);
 }
 
-export function scene(image:string,label:string,headline:string,text:string,footer:string){
-    return `<div class="ic-wrap ic-scene"><div class="ic-illustration" style="background-image:var(--art-${image})"></div>
+export function scene(image:string,label:string,headline:string,text:string,footer:string,record=''){
+    return `<div class="ic-wrap ic-scene${record?' ic-result':''}"><div class="ic-illustration" style="background-image:var(--art-${image})">${record}</div>
         <div class="ic-story">${note(label)}<h2>${esc(headline)}</h2><p>${esc(text)}</p>${footer}</div></div>`;
 }
 
@@ -408,6 +408,19 @@ function incidentLines(ship:Blueprint,rows:Incident[]){
         <span>${incidentName[hit.kind]}${hit.lost.length?muted('Lost '+links(hit.lost)):''}</span>
         <b>−${hit.damage<1?'&lt;1':Math.round(hit.damage).toLocaleString('en-US')} HP</b></div>`).join('')}</div>`;
 }
+function finalFitting(r:Run){
+    const log=r.last?.log,b=log?.ship??r.fleet[0];
+    if(!b)return '';
+    const same=(ship?:Blueprint)=>ship?.name===b.name&&ship.hull===b.hull;
+    const original=r.starter.fleet.find(same)??upgrades.find(u=>same(u.recruit))?.recruit;
+    const gains=original?voyageGains(original,b):'';
+    return `<div class="ic-final">
+        <div class="ic-built"><div class="ic-scheme">${diagram(b)}</div>
+            <div>${note('Final fitting &nbsp; / &nbsp; '+esc(b.name))}
+            <strong>${loadout(b)}</strong>${equipmentList(b)}</div></div>
+        ${gains?`<div class="ic-growth">${note('Rated change since launch')}${gains}</div>`:''}
+        ${log?incidentLines(b,log.rows):''}</div>`;
+}
 export function endPage(r:Run) {
     const ending=r.ending&&endings[r.ending];
     const label=`${title(r.mode)} &nbsp; / &nbsp; ${ending?'Voyage complete':'Voyage lost'}`;
@@ -418,7 +431,7 @@ export function endPage(r:Run) {
     const tip=collision||hits.includes('nearby-reactor')||hits.includes('nearby-capacitor')?
         r.mode==='pilot'?pilotLoadout(log!.ship)[0].id==='reverse'?
             'Press 1 for Crash reverse to brake and back away. Keep your bow on target. Even a shattered hull can still hit you.':
-            'Use Shift to brake and Q or E to slide past. A drifting wreck can still hit you.':
+            'Hold Q or E and tap 1 to dodge sideways. Shift brakes. A drifting wreck can still hit you.':
             'Pull the flagship out before contact. A wreck can still drift into your formation.':
         hits.includes('own-reactor')?'A reactor on your ship ruptured. Keep a fresh belt of armor between the core and incoming fire.':
         hits.includes('storm')?'The outer storm ate into your hull. Turn back inside the ring before you lose propulsion.':'';
@@ -432,15 +445,16 @@ export function endPage(r:Run) {
         r.cause==='clock'&&site?.kind==='raid'?'Slip past the escorts and focus on '+site.target+'. The guards can be left behind.':
         site?.hint??'A fresh route waits on the chart.';
     return scene(ending?'ending':artAt(r.depth),label,ending?ending.name:log&&r.cause==='adrift'?log.ship.name+' went dark':reason[r.cause],ending?ending.story:advice,
-        `${log?incidentLines(log.ship,log.rows):''}<div class="ic-run-stats">
+        `<div class="ic-run-stats">
             <strong>${esc(r.starter.name)} · ${r.depth} / 9 clear · ${clock(r.ticks/30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last?' &nbsp; / &nbsp; '+esc(r.last.encounter.title):''}`)}
-            ${r.picks.length?muted('Recovered &nbsp; '+links(r.picks.map(patternName))):''}
+            ${r.picks.length?`<details><summary>Salvage history · ${r.picks.length} ${r.picks.length===1?'pick':'picks'}</summary>
+                ${muted(links(r.picks.map(patternName)))}</details>`:''}
             ${r.lost.length?muted('Lost &nbsp; '+links(r.lost)):''}
             ${r.unlocks.length?`<b>Unlocked &nbsp; ${links(r.unlocks.map(patternName))}</b>`:''}
         </div>
         <div class="ic-responses">${go('retry',ending?'Another voyage':'Fly again')}
-          ${act('hangar:'+r.mode,'Change '+(r.mode==='pilot'?'ship':'fleet'))}</div>`);
+          ${act('hangar:'+r.mode,'Change '+(r.mode==='pilot'?'ship':'fleet'))}</div>`,finalFitting(r));
 }
 
 export function archive(p:Profile,tab:string){

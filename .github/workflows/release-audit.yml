@@ -4,6 +4,7 @@ on:
   push:
     branches: ['**']
     paths:
+      - 'PLAY.html'
       - 'package.json'
       - 'scripts/content-matrix.cjs'
       - 'src/core/hull-mods.ts'

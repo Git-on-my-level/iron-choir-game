@@ -111,24 +111,24 @@ function order(u:Upgrade):Metric[]{
     return ['intercepts','shields','stock','regen','tracking','draw','speed'];
 }
 const format=(k:Metric,n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:metrics[k][2]??0})+metrics[k][1];
-function differences(old:Blueprint,b:Blueprint,u:Upgrade) {
+function differences(old:Blueprint,b:Blueprint,u?:Upgrade) {
     const now=systems(b),before=systems(old);
-    const keys:Metric[]=u.recruit?['guns','range','speed']:[...order(u)];
-    if(u.mod){
+    const keys:Metric[]=!u?['guns','active','damage','shots','shields','intercepts','armor','range','speed','repair','launchCycle','power','regen','cycle','turn','kinetic','energy','tracking']:
+        u.recruit?['guns','range','speed']:[...order(u)];
+    if(u?.mod){
         for(const pair of activePairs(b))if(!activePairs(old).includes(pair))
             keys.unshift(pair.part==='main'?'guns':pair.part==='shield'?'shields':pair.part==='catapult'?'launchCycle':'intercepts');
         keys.push('draw','speed','armor');
     }
-    const changed=[...new Set(keys)].filter(k=>u.recruit||format(k,now[k])!==format(k,before[k]));
-    const gain=(k:Metric)=>u.recruit||(now[k]>before[k])!==!!metrics[k][3];
+    const changed=[...new Set(keys)].filter(k=>u?.recruit||format(k,now[k])!==format(k,before[k]));
+    const gain=(k:Metric)=>!!u?.recruit||(now[k]>before[k])!==!!metrics[k][3];
     return {now,before,changed,gain};
 }
 export function bestChange(old:Blueprint,b:Blueprint,u:Upgrade){
     const {now,before,changed,gain}=differences(old,b,u),k=changed.find(gain);
     return k&&!u.recruit?metrics[k][0]+' '+format(k,before[k])+' → '+format(k,now[k]):u.summary;
 }
-export function performanceRows(old:Blueprint,b:Blueprint,u:Upgrade,limit=3) {
-    const {now,before,changed,gain}=differences(old,b,u);
+function rows({now,before,changed,gain}:ReturnType<typeof differences>,recruit:boolean,limit:number) {
     // A useful comparison includes a downside when one exists, even if the
     // first three dimensions all improve.
     const show=changed.slice(0,limit);
@@ -137,7 +137,15 @@ export function performanceRows(old:Blueprint,b:Blueprint,u:Upgrade,limit=3) {
         if(key&&!show.some(k=>gain(k)===value))show[show.length-1]=key;
     }
     return `<span class="ic-metrics">${show.map(k=>`<span class="ic-delta ${gain(k)?'ic-plus':'ic-minus'}">
-        <span>${metrics[k][0]}</span>${u.recruit?'':`<span>${format(k,before[k])} <i>→</i></span>`}<b>${format(k,now[k])}</b></span>`).join('')}</span>`;
+        <span>${metrics[k][0]}</span>${recruit?'':`<span>${format(k,before[k])} <i>→</i></span>`}<b>${format(k,now[k])}</b></span>`).join('')}</span>`;
+}
+export function performanceRows(old:Blueprint,b:Blueprint,u:Upgrade,limit=3) {
+    return rows(differences(old,b,u),!!u.recruit,limit);
+}
+/** Compare like-for-like shipyard ratings. Battle wear belongs to the damage log. */
+export function voyageGains(old:Blueprint,b:Blueprint){
+    const diff=differences(old,b);
+    return diff.changed.length?rows(diff,false,3):'';
 }
 export function gridLine(b:Blueprint){
     const {draw,power}=systems(b);

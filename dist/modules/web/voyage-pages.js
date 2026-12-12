@@ -373,8 +373,8 @@ function mystery(r) {
         ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
         </div>`);
 }
-function scene(image, label, headline, text, footer) {
-    return `<div class="ic-wrap ic-scene"><div class="ic-illustration" style="background-image:var(--art-${image})"></div>
+function scene(image, label, headline, text, footer, record = '') {
+    return `<div class="ic-wrap ic-scene${record ? ' ic-result' : ''}"><div class="ic-illustration" style="background-image:var(--art-${image})">${record}</div>
         <div class="ic-story">${note(label)}<h2>${(0, dom_1.esc)(headline)}</h2><p>${(0, dom_1.esc)(text)}</p>${footer}</div></div>`;
 }
 const incidentName = {
@@ -401,6 +401,20 @@ function incidentLines(ship, rows) {
         <span>${incidentName[hit.kind]}${hit.lost.length ? muted('Lost ' + links(hit.lost)) : ''}</span>
         <b>−${hit.damage < 1 ? '&lt;1' : Math.round(hit.damage).toLocaleString('en-US')} HP</b></div>`).join('')}</div>`;
 }
+function finalFitting(r) {
+    const log = r.last?.log, b = log?.ship ?? r.fleet[0];
+    if (!b)
+        return '';
+    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
+    const original = r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+    const gains = original ? (0, fitting_preview_1.voyageGains)(original, b) : '';
+    return `<div class="ic-final">
+        <div class="ic-built"><div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b)}</div>
+            <div>${note('Final fitting &nbsp; / &nbsp; ' + (0, dom_1.esc)(b.name))}
+            <strong>${loadout(b)}</strong>${equipmentList(b)}</div></div>
+        ${gains ? `<div class="ic-growth">${note('Rated change since launch')}${gains}</div>` : ''}
+        ${log ? incidentLines(b, log.rows) : ''}</div>`;
+}
 function endPage(r) {
     const ending = r.ending && voyage_1.endings[r.ending];
     const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
@@ -411,7 +425,7 @@ function endPage(r) {
     const tip = collision || hits.includes('nearby-reactor') || hits.includes('nearby-capacitor') ?
         r.mode === 'pilot' ? (0, abilities_1.pilotLoadout)(log.ship)[0].id === 'reverse' ?
             'Press 1 for Crash reverse to brake and back away. Keep your bow on target. Even a shattered hull can still hit you.' :
-            'Use Shift to brake and Q or E to slide past. A drifting wreck can still hit you.' :
+            'Hold Q or E and tap 1 to dodge sideways. Shift brakes. A drifting wreck can still hit you.' :
             'Pull the flagship out before contact. A wreck can still drift into your formation.' :
         hits.includes('own-reactor') ? 'A reactor on your ship ruptured. Keep a fresh belt of armor between the core and incoming fire.' :
             hits.includes('storm') ? 'The outer storm ate into your hull. Turn back inside the ring before you lose propulsion.' : '';
@@ -424,15 +438,16 @@ function endPage(r) {
                             r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
                                 r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
                                     site?.hint ?? 'A fresh route waits on the chart.';
-    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : log && r.cause === 'adrift' ? log.ship.name + ' went dark' : voyage_1.reason[r.cause], ending ? ending.story : advice, `${log ? incidentLines(log.ship, log.rows) : ''}<div class="ic-run-stats">
+    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : log && r.cause === 'adrift' ? log.ship.name + ' went dark' : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
             <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}
-            ${r.picks.length ? muted('Recovered &nbsp; ' + links(r.picks.map(voyage_1.patternName))) : ''}
+            ${r.picks.length ? `<details><summary>Salvage history · ${r.picks.length} ${r.picks.length === 1 ? 'pick' : 'picks'}</summary>
+                ${muted(links(r.picks.map(voyage_1.patternName)))}</details>` : ''}
             ${r.lost.length ? muted('Lost &nbsp; ' + links(r.lost)) : ''}
             ${r.unlocks.length ? `<b>Unlocked &nbsp; ${links(r.unlocks.map(voyage_1.patternName))}</b>` : ''}
         </div>
         <div class="ic-responses">${go('retry', ending ? 'Another voyage' : 'Fly again')}
-          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`);
+          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`, finalFitting(r));
 }
 function archive(p, tab) {
     const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions']];

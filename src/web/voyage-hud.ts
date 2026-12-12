@@ -62,6 +62,7 @@ export class VoyageHud {
     private sampled=-1;
     private guns?:{ship:Ship;tick:number;salvo?:number;reverse?:number;style:string;paused:boolean};
     private hazardId?:string;
+    private hazardTone?:string;
     private impact?:Ship['lastImpact'];
     private opening?:{width:number;height:number};
 
@@ -160,7 +161,7 @@ export class VoyageHud {
         if(!this.brief)return;
         this.brief=undefined;
         this.guns=undefined;
-        this.hazardId=this.impact=undefined;
+        this.hazardTone=this.hazardId=this.impact=undefined;
         this.opening=undefined;
         this.following=this.aim=undefined;this.sampled=-1;
         this.rows.clear();
@@ -286,7 +287,7 @@ export class VoyageHud {
         if(hero)this.instruments(hero);
         else {
             this.guns=undefined;
-            this.hazardId=this.impact=undefined;
+            this.hazardTone=this.hazardId=this.impact=undefined;
             for(const id of ['voyage-skills','voyage-hazard','voyage-impact'])$(id).hidden=true;
             if(b.mode==='admiral')this.roster(this.fleet());
         }
@@ -378,7 +379,7 @@ export class VoyageHud {
         const old=this.guns;
         if(old?.ship===ship&&old.tick===tick&&old.salvo===salvo&&old.reverse===reverse&&
             old.paused===paused&&old.style===style)return;
-        if(old?.ship!==ship)this.hazardId=this.impact=undefined;
+        if(old?.ship!==ship)this.hazardTone=this.hazardId=this.impact=undefined;
         this.guns={ship,tick,salvo,reverse,style,paused};
         paintBatteries($('voyage-banks'),readBatteries(ship,time));
         const help=$('voyage-skills');
@@ -399,13 +400,24 @@ export class VoyageHud {
         const risk=closingHull(ship,time,reports??pilotTracks(w,ship),
             w.ships.filter(s=>s.team===ship.team&&!s.neutral),this.hazardId);
         this.hazardId=risk?.id;
+        const arc=$('helm-danger');
+        arc.hidden=!risk;
+        // One quiet double note on an urgent approach. Never repeat it on
+        // pause/resume or when the estimated time fluctuates near a threshold.
+        if(!risk||risk.id!==this.hazardTone)this.hazardTone=undefined;
         const warning=$('voyage-hazard');
         warning.hidden=!risk;
         if(risk){
             const degrees=Math.round(risk.bearing*180/Math.PI);
+            arc.style.transform='rotate('+degrees+'deg)';
+            arc.classList.toggle('urgent',risk.seconds<=1.2);
+            if(!paused&&!this.hazardTone&&risk.closure>=80&&risk.seconds<=2){
+                this.hazardTone=risk.id;
+                this.app.score.cue('danger');
+            }
             warning.querySelector('path')!.setAttribute('transform','rotate('+degrees+')');
             write($('voyage-closure'),Math.round(risk.closure)+' m/s closing');
-            write($('voyage-obstacle'),risk.name);
+            write($('voyage-obstacle'),'≈ '+risk.seconds.toFixed(1)+' s · '+risk.name);
             write($('voyage-evade'),evasiveCue(ship,risk.bearing,(skills??pilotSkills(w,ship))[0],style==='assisted'));
         }
 

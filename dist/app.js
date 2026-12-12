@@ -88,6 +88,7 @@ const observation_1 = require("./observation");
 const permissions_1 = require("./permissions");
 const components_1 = require("./components");
 const flight_recorder_1 = require("./flight-recorder");
+const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
 // A fitting selects the controls. Its live hardware still has to do the work.
@@ -133,7 +134,7 @@ function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
     for (const p of s.staticParts?.modules || s.parts) {
-        if (!p.primary || !(0, content_1.isWeapon)(p.kind) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, components_1.systemEnabled)(p) ||
+        if (!(0, hull_mods_1.fittedMount)(s.initial, p) || !(0, content_1.isWeapon)(p.kind) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, components_1.systemEnabled)(p) ||
             !p.connected || p.supplied < .03 || p.defenseCooling || !(0, fire_control_1.inMountArc)(s, p, s.angle))
             continue;
         const stats = (0, fire_control_1.mountStats)(p);
@@ -3788,13 +3789,17 @@ function bodyContact(a, b) {
 "core/hull-mods":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.activePairs = exports.supportsPair = exports.pairs = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck'];
 const rankOf = (b, id) => b.mods?.filter(m => m === id).length ?? 0;
 exports.rankOf = rankOf;
 exports.maxRank = 2;
+// A dual-purpose ship can have several independent primary banks. Its
+// manual special and bore upgrades belong to the one the player fitted.
+const fittedMount = (b, p) => !!p.primary && p.kind === b.weapon;
+exports.fittedMount = fittedMount;
 // The first three pairs add destructible mounts. Launch rails work on each
 // live deck. Replacing a host system leaves its upgrades dormant.
 exports.pairs = [
@@ -3858,7 +3863,7 @@ function installMods(b, parts, place, hx, hy) {
             if (rails)
                 p.deck.cycle *= 2 / 3;
         }
-        if (bore && p.primary && p.weaponScale) {
+        if (bore && (0, exports.fittedMount)(b, p) && p.weaponScale) {
             p.weaponScale *= 1 + .16 * bore;
             p.demand *= 1 + .3 * bore;
             p.mass *= 1 + .2 * bore;
@@ -6770,12 +6775,8 @@ function makeShip(input, id, team, x, y, angle = 0) {
             }
         }
         else if (bp.defense !== 'none')
-            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++) {
-                const post = place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
-                // Defense sockets stay on intercept duty during a manual discharge.
-                if ((0, content_2.isWeapon)(post.kind))
-                    post.primary = false;
-            }
+            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++)
+                place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
         if (h.bays > 2 && bp.defense !== 'pd' && bp.defense !== 'flak') {
             place('pd', -hx * .3, hy * .6);
             place('pd', -hx * .3, -hy * .6);
@@ -11769,6 +11770,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.trial = trial;
 exports.bestChange = bestChange;
 exports.performanceRows = performanceRows;
+exports.voyageGains = voyageGains;
 exports.gridLine = gridLine;
 exports.combination = combination;
 /** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
@@ -11903,23 +11905,23 @@ function order(u) {
 const format = (k, n) => n.toLocaleString('en-US', { maximumFractionDigits: metrics[k][2] ?? 0 }) + metrics[k][1];
 function differences(old, b, u) {
     const now = (0, voyage_diagrams_1.systems)(b), before = (0, voyage_diagrams_1.systems)(old);
-    const keys = u.recruit ? ['guns', 'range', 'speed'] : [...order(u)];
-    if (u.mod) {
+    const keys = !u ? ['guns', 'active', 'damage', 'shots', 'shields', 'intercepts', 'armor', 'range', 'speed', 'repair', 'launchCycle', 'power', 'regen', 'cycle', 'turn', 'kinetic', 'energy', 'tracking'] :
+        u.recruit ? ['guns', 'range', 'speed'] : [...order(u)];
+    if (u?.mod) {
         for (const pair of (0, hull_mods_1.activePairs)(b))
             if (!(0, hull_mods_1.activePairs)(old).includes(pair))
                 keys.unshift(pair.part === 'main' ? 'guns' : pair.part === 'shield' ? 'shields' : pair.part === 'catapult' ? 'launchCycle' : 'intercepts');
         keys.push('draw', 'speed', 'armor');
     }
-    const changed = [...new Set(keys)].filter(k => u.recruit || format(k, now[k]) !== format(k, before[k]));
-    const gain = (k) => u.recruit || (now[k] > before[k]) !== !!metrics[k][3];
+    const changed = [...new Set(keys)].filter(k => u?.recruit || format(k, now[k]) !== format(k, before[k]));
+    const gain = (k) => !!u?.recruit || (now[k] > before[k]) !== !!metrics[k][3];
     return { now, before, changed, gain };
 }
 function bestChange(old, b, u) {
     const { now, before, changed, gain } = differences(old, b, u), k = changed.find(gain);
     return k && !u.recruit ? metrics[k][0] + ' ' + format(k, before[k]) + ' → ' + format(k, now[k]) : u.summary;
 }
-function performanceRows(old, b, u, limit = 3) {
-    const { now, before, changed, gain } = differences(old, b, u);
+function rows({ now, before, changed, gain }, recruit, limit) {
     // A useful comparison includes a downside when one exists, even if the
     // first three dimensions all improve.
     const show = changed.slice(0, limit);
@@ -11929,7 +11931,15 @@ function performanceRows(old, b, u, limit = 3) {
             show[show.length - 1] = key;
     }
     return `<span class="ic-metrics">${show.map(k => `<span class="ic-delta ${gain(k) ? 'ic-plus' : 'ic-minus'}">
-        <span>${metrics[k][0]}</span>${u.recruit ? '' : `<span>${format(k, before[k])} <i>→</i></span>`}<b>${format(k, now[k])}</b></span>`).join('')}</span>`;
+        <span>${metrics[k][0]}</span>${recruit ? '' : `<span>${format(k, before[k])} <i>→</i></span>`}<b>${format(k, now[k])}</b></span>`).join('')}</span>`;
+}
+function performanceRows(old, b, u, limit = 3) {
+    return rows(differences(old, b, u), !!u.recruit, limit);
+}
+/** Compare like-for-like shipyard ratings. Battle wear belongs to the damage log. */
+function voyageGains(old, b) {
+    const diff = differences(old, b);
+    return diff.changed.length ? rows(diff, false, 3) : '';
 }
 function gridLine(b) {
     const { draw, power } = (0, voyage_diagrams_1.systems)(b);
@@ -14764,7 +14774,11 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = '<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
+        reticle.innerHTML = `<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>
+            <div id="helm-danger" hidden><svg viewBox="-50 -50 100 100" fill="none">
+                <path d="M36 -27A45 45 0 0 1 44 -9 M44 9A45 45 0 0 1 36 27" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+                <path d="M48 -6L40 0L48 6Z" fill="currentColor"/>
+            </svg></div>`;
         const guide = document.createElement('div');
         guide.id = 'helm-guide';
         const views = document.createElement('button');
@@ -16543,7 +16557,7 @@ const TIDE = [
 const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
 const REST = {
     hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
-    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, hit: .19, fire: .145, fracture: .6,
+    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, danger: 4, hit: .19, fire: .145, fracture: .6,
 };
 class Score {
     constructor() {
@@ -16788,6 +16802,10 @@ class Score {
             case 'connect':
                 ring([74, 81], .048, .32, .036);
                 glide(126, 60, .24, .062);
+                break;
+            case 'danger':
+                glide(740, 610, .135, .048);
+                glide(740, 610, .165, .048, .18);
                 break;
             case 'salvo':
                 for (let i = 0; i < 3; i++)
@@ -17224,6 +17242,7 @@ exports.stats = stats;
 exports.systems = systems;
 const content_1 = require("../core/content");
 const fire_control_1 = require("../core/fire-control");
+const hull_mods_1 = require("../core/hull-mods");
 const ships_1 = require("../core/ships");
 // Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
 const plans = new Map();
@@ -17248,7 +17267,7 @@ function systems(b) { return plan(b).systems; }
 // interception weapons must not inflate the comparison for a new battery.
 function survey(s) {
     const c = s.cap, b = s.initial, plate = content_1.ARMORS[b.armorMaterial ?? 'steel'];
-    const mounts = s.parts.filter(p => p.primary && p.kind === b.weapon);
+    const mounts = s.parts.filter(p => (0, hull_mods_1.fittedMount)(b, p));
     const primary = mounts[0] && (0, fire_control_1.mountStats)(mounts[0]);
     const decks = s.parts.flatMap(p => p.deck ?? []);
     const total = (values) => values.reduce((a, b) => a + b, 0);
@@ -17708,7 +17727,7 @@ class VoyageHud {
             return;
         this.brief = undefined;
         this.guns = undefined;
-        this.hazardId = this.impact = undefined;
+        this.hazardTone = this.hazardId = this.impact = undefined;
         this.opening = undefined;
         this.following = this.aim = undefined;
         this.sampled = -1;
@@ -17849,7 +17868,7 @@ class VoyageHud {
             this.instruments(hero);
         else {
             this.guns = undefined;
-            this.hazardId = this.impact = undefined;
+            this.hazardTone = this.hazardId = this.impact = undefined;
             for (const id of ['voyage-skills', 'voyage-hazard', 'voyage-impact'])
                 (0, dom_1.$)(id).hidden = true;
             if (b.mode === 'admiral')
@@ -17951,7 +17970,7 @@ class VoyageHud {
             old.paused === paused && old.style === style)
             return;
         if (old?.ship !== ship)
-            this.hazardId = this.impact = undefined;
+            this.hazardTone = this.hazardId = this.impact = undefined;
         this.guns = { ship, tick, salvo, reverse, style, paused };
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
@@ -17970,13 +17989,25 @@ class VoyageHud {
         }
         const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId);
         this.hazardId = risk?.id;
+        const arc = (0, dom_1.$)('helm-danger');
+        arc.hidden = !risk;
+        // One quiet double note on an urgent approach. Never repeat it on
+        // pause/resume or when the estimated time fluctuates near a threshold.
+        if (!risk || risk.id !== this.hazardTone)
+            this.hazardTone = undefined;
         const warning = (0, dom_1.$)('voyage-hazard');
         warning.hidden = !risk;
         if (risk) {
             const degrees = Math.round(risk.bearing * 180 / Math.PI);
+            arc.style.transform = 'rotate(' + degrees + 'deg)';
+            arc.classList.toggle('urgent', risk.seconds <= 1.2);
+            if (!paused && !this.hazardTone && risk.closure >= 80 && risk.seconds <= 2) {
+                this.hazardTone = risk.id;
+                this.app.score.cue('danger');
+            }
             warning.querySelector('path').setAttribute('transform', 'rotate(' + degrees + ')');
             write((0, dom_1.$)('voyage-closure'), Math.round(risk.closure) + ' m/s closing');
-            write((0, dom_1.$)('voyage-obstacle'), risk.name);
+            write((0, dom_1.$)('voyage-obstacle'), '≈ ' + risk.seconds.toFixed(1) + ' s · ' + risk.name);
             write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, (skills ?? (0, abilities_1.pilotSkills)(w, ship))[0], style === 'assisted'));
         }
         // Keep one receipt for the hardest recent contact. Small follow-on
@@ -18390,8 +18421,8 @@ function mystery(r) {
         ${(0, exports.act)('leave', `<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>` + (0, voyage_art_1.icon)('scrap'))}
         </div>`);
 }
-function scene(image, label, headline, text, footer) {
-    return `<div class="ic-wrap ic-scene"><div class="ic-illustration" style="background-image:var(--art-${image})"></div>
+function scene(image, label, headline, text, footer, record = '') {
+    return `<div class="ic-wrap ic-scene${record ? ' ic-result' : ''}"><div class="ic-illustration" style="background-image:var(--art-${image})">${record}</div>
         <div class="ic-story">${note(label)}<h2>${(0, dom_1.esc)(headline)}</h2><p>${(0, dom_1.esc)(text)}</p>${footer}</div></div>`;
 }
 const incidentName = {
@@ -18418,6 +18449,20 @@ function incidentLines(ship, rows) {
         <span>${incidentName[hit.kind]}${hit.lost.length ? muted('Lost ' + links(hit.lost)) : ''}</span>
         <b>−${hit.damage < 1 ? '&lt;1' : Math.round(hit.damage).toLocaleString('en-US')} HP</b></div>`).join('')}</div>`;
 }
+function finalFitting(r) {
+    const log = r.last?.log, b = log?.ship ?? r.fleet[0];
+    if (!b)
+        return '';
+    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
+    const original = r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+    const gains = original ? (0, fitting_preview_1.voyageGains)(original, b) : '';
+    return `<div class="ic-final">
+        <div class="ic-built"><div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b)}</div>
+            <div>${note('Final fitting &nbsp; / &nbsp; ' + (0, dom_1.esc)(b.name))}
+            <strong>${loadout(b)}</strong>${equipmentList(b)}</div></div>
+        ${gains ? `<div class="ic-growth">${note('Rated change since launch')}${gains}</div>` : ''}
+        ${log ? incidentLines(b, log.rows) : ''}</div>`;
+}
 function endPage(r) {
     const ending = r.ending && voyage_1.endings[r.ending];
     const label = `${(0, voyage_1.title)(r.mode)} &nbsp; / &nbsp; ${ending ? 'Voyage complete' : 'Voyage lost'}`;
@@ -18428,7 +18473,7 @@ function endPage(r) {
     const tip = collision || hits.includes('nearby-reactor') || hits.includes('nearby-capacitor') ?
         r.mode === 'pilot' ? (0, abilities_1.pilotLoadout)(log.ship)[0].id === 'reverse' ?
             'Press 1 for Crash reverse to brake and back away. Keep your bow on target. Even a shattered hull can still hit you.' :
-            'Use Shift to brake and Q or E to slide past. A drifting wreck can still hit you.' :
+            'Hold Q or E and tap 1 to dodge sideways. Shift brakes. A drifting wreck can still hit you.' :
             'Pull the flagship out before contact. A wreck can still drift into your formation.' :
         hits.includes('own-reactor') ? 'A reactor on your ship ruptured. Keep a fresh belt of armor between the core and incoming fire.' :
             hits.includes('storm') ? 'The outer storm ate into your hull. Turn back inside the ring before you lose propulsion.' : '';
@@ -18441,15 +18486,16 @@ function endPage(r) {
                             r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
                                 r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
                                     site?.hint ?? 'A fresh route waits on the chart.';
-    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : log && r.cause === 'adrift' ? log.ship.name + ' went dark' : voyage_1.reason[r.cause], ending ? ending.story : advice, `${log ? incidentLines(log.ship, log.rows) : ''}<div class="ic-run-stats">
+    return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : log && r.cause === 'adrift' ? log.ship.name + ' went dark' : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
             <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}
-            ${r.picks.length ? muted('Recovered &nbsp; ' + links(r.picks.map(voyage_1.patternName))) : ''}
+            ${r.picks.length ? `<details><summary>Salvage history · ${r.picks.length} ${r.picks.length === 1 ? 'pick' : 'picks'}</summary>
+                ${muted(links(r.picks.map(voyage_1.patternName)))}</details>` : ''}
             ${r.lost.length ? muted('Lost &nbsp; ' + links(r.lost)) : ''}
             ${r.unlocks.length ? `<b>Unlocked &nbsp; ${links(r.unlocks.map(voyage_1.patternName))}</b>` : ''}
         </div>
         <div class="ic-responses">${go('retry', ending ? 'Another voyage' : 'Fly again')}
-          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`);
+          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`, finalFitting(r));
 }
 function archive(p, tab) {
     const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions']];
@@ -19184,7 +19230,7 @@ function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Tern can brake and reverse while facing the enemy. Rook surges forward and fires a spread of pulses. Check the two skills after a refit.</p>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
         <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / salvo, spread or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>

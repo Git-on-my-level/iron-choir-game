@@ -211,7 +211,11 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = '<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
+        reticle.innerHTML = `<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>
+            <div id="helm-danger" hidden><svg viewBox="-50 -50 100 100" fill="none">
+                <path d="M36 -27A45 45 0 0 1 44 -9 M44 9A45 45 0 0 1 36 27" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+                <path d="M48 -6L40 0L48 6Z" fill="currentColor"/>
+            </svg></div>`;
         const guide = document.createElement('div');
         guide.id = 'helm-guide';
         const views = document.createElement('button');

@@ -5,6 +5,10 @@ export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','
 export const rankOf=(b:Blueprint,id:HullMod)=>b.mods?.filter(m=>m===id).length??0;
 export const maxRank=2;
 
+// A dual-purpose ship can have several independent primary banks. Its
+// manual special and bore upgrades belong to the one the player fitted.
+export const fittedMount=(b:Blueprint,p:Part)=>!!p.primary&&p.kind===b.weapon;
+
 // The first three pairs add destructible mounts. Launch rails work on each
 // live deck. Replacing a host system leaves its upgrades dormant.
 export const pairs=[
@@ -61,7 +65,7 @@ export function installMods(b:Blueprint,parts:Part[],
             p.demand*=1+.35*deck;
             if(rails)p.deck.cycle*=2/3;
         }
-        if(bore&&p.primary&&p.weaponScale) {
+        if(bore&&fittedMount(b,p)&&p.weaponScale) {
             p.weaponScale*=1+.16*bore;
             p.demand*=1+.3*bore;
             p.mass*=1+.2*bore;

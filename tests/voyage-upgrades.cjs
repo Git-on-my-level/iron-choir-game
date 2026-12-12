@@ -297,6 +297,22 @@ test('The carrier preview’s free and paid Repair bay orders replay without ope
     }
 });
 
+test('The end screen compares the actual last fitting to the original hull, even after losing it',()=>{
+    const {run,win,act,launch}=trip();
+    for(const m of ['caliber','vector']){
+        win();
+        act({type:'draft',id:workshop(run()).find(x=>x.mod===m).id});
+    }
+    launch();
+    act({type:'result',cause:'adrift',plates:[0],ticks:100,
+        log:{index:0,rows:[{tick:91,kind:'impact',damage:140,lost:['battery']}]}});
+    const r=run(),html=endPage(r);
+    assert.equal(r.fleet.length,0);
+    assert(html.includes('Extra bow mount')&&html.includes('Salvage history · 2 picks'));
+    assert.match(html,/Main mounts<\/span><span>4 <i>→<\/i><\/span><b>5<\/b>/);
+    assert(html.includes('Last damage')&&html.includes('Lost battery')&&html.includes('Fly again'));
+    assert.equal(endPage(r),html);
+});
 test('A surviving disarmed hull gets its own final damage record even with armor remaining',()=>{
     const {run,act,profile,launch}=trip();
     launch();const d=sail(run()),w=d.world,ship=w.ships[0];

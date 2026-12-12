@@ -1,30 +1,28 @@
-# IRON CHOIR 1.0 · The Returning Call
+# IRON CHOIR 1.1 · Tempered
 
-Your distress call arrived nine years before you sent it. Follow it through the Red Wake, the Glass Sea and the Throat.
+**Build on the ship you like.** Every wreck on the way to the ninth jump offers a free pick. Open Upgrades to improve the gear you already have, or Refits to change the way you fight. Click the picture to preview. The separate install button commits the choice.
 
-## Start playing
+## First flight
 
-Download **IRON-CHOIR-offline.zip**, extract it and open **PLAY.html** in a desktop browser. The same file is available on its own. No installation or account needed.
+Extract **IRON-CHOIR-offline.zip** and open **PLAY.html** in a desktop browser, or download the single HTML file. Choose **New voyage → Pilot → Tern**. Try route **42**. Every fight opens paused. Press **Space** to start or pause and **Esc** for the menu.
 
-Choose **New voyage**. Pilot starts you at the helm of one ship. Admiral gives you a fleet whose captains can fight while you plan. Each seat has its own checkpoint. Press **Space** to start or pause a fight.
+- **W** thrusts toward the bow, **S** reverses, **A/D** turn and **Q/E** strafe. Coast when you let go. **Shift** brakes. Click a target or press **T** to cycle. The gunners fire automatically.
+- Point Tern at the lead circle and press **2** for Heavy salvo. Press **1** when a hull is bearing down on you. Crash reverse arrests forward motion and backs you away without turning your guns away from the target.
+- Pick Heavy bore, then Vector jets. Try that shot with **five rails**. Or pair Field coils with Laminate to put another shield emitter on the bow. Each choice changes the actual ship. Watch the power readout as you build.
+- Switch to **Rook** to try the other drive. Press **1** to accelerate, or hold **Q** or **E** as you press **1** to dodge sideways. Get close before firing Pulse fan. On a carrier, **2** launches reserves and speeds up attacking fighters' reloads for five seconds.
 
-- **Pilot** · W thrusts toward the bow. A and D turn. S reverses. Q and E strafe. Coast when you let go and brake with Shift. Your crew fires automatically. Click a target, use 1 to burst forward and 2 to fire down the nose or scramble fighters.
-- **Admiral** · Drag to select, right-click to move or attack, and pause to see your orders. Use 1 to select your fleet, V to frame the map and P to take the helm. Between battles, promote a ship to refit it.
+## What changed
 
-## What’s new
+A ship can take one upgrade per wreck, up to two ranks in each system. Matched upgrades add hardware or shorten the flight deck cycle. New gear can draw more power, add mass or slow down your next shot. Compare the changes side by side. Lost shields, repairs and idle upgrades are called out before you commit.
 
-- Nine jumps drawn from 27 encounters. Both forks vary with the route seed. Three guardians stand between you and the source of the call.
-- Choose salvage after each victory on the way. Compare fittings, buy a second pick, repair surviving ships or pay to see a new hand. Carriers prepare their first wave in transit. Fighters and bombers can launch after four seconds of deck work.
-- Four starting commands are available immediately. Six more can be earned, including a light carrier for Pilot and a bomber group for Admiral. Eight alien or recovered fittings and recruits widen the draft. Discoveries survive defeat.
-- Three strange signals, three possible endings and a different way through the last fight for crews who listen.
-- An illustrated chart, ship plans, flight instruments, fleet status, original music, local saves and a reduced-motion option. The closing view explains what decided the fight and stays on screen until you continue.
+In **Admiral**, pair a recruit with an upgrade for one scrap total. Click a fleet member between jumps to make it the flagship. Its upgrades stay with it. Drag to select during battle, right-click to move or attack, use **1** for the fleet and **P** to take the helm. Commands can be planned on pause.
 
-**Sandbox** retains the Foundry, custom fleets and all 37 scenarios. **How to play** links to training and command drills. Existing training and Passage saves stay separate.
+Closing ships get a warning and an evasive cue. The final impact stays visible until you continue. Read the result of your volley, see an upgraded system at work or follow a chain of impacts in a loss report. **Fly again** starts another route. Discoveries carry over. Upgrades belong to that voyage.
 
-## Saves and downloads
+## Saves and editions
 
-The browser stores your voyages locally. Continuing a battle returns you to the same deployment. Before moving the HTML file or changing browsers, export your archive from Settings. Restore it from the main menu in the new copy. The hosted and downloaded editions have separate storage.
+Export your archive in **Settings** before changing copies or switching browsers. This edition reads 1.0 voyage decisions. An interrupted battle starts again from deployment under the new rules. Keep a separate backup for use with older versions. Hosted and downloaded editions have separate browser storage.
 
-**IRON-CHOIR-web.zip** is the browser upload with a root-level index.html. **IRON-CHOIR-store-kit.zip** contains the cover, screenshots and page copy. **IRON-CHOIR-preview.mp4** shows both modes in play. Keep these separate from the player download.
+**IRON-CHOIR-web.zip** is for HTML game hosts. **IRON-CHOIR-store-kit.zip** contains page text and visuals. **IRON-CHOIR-preview.mp4** shows both seats. The player download works offline with a keyboard and mouse.
 
-Desktop Chromium has full-run coverage. The launch checks also cover the packaged game in Playwright Firefox and WebKit. Expect different run lengths depending on piloting, pauses and reading time. Combat outcomes can diverge across browser and JavaScript engine versions.
+Full voyage replay checks use desktop Chromium. Package launch checks include Firefox and WebKit. Long physical battles can diverge across engines. The [playtest record](https://github.com/Git-on-my-level/iron-choir-game/blob/v1.1.0/docs/playtests/2026-12-12-tempered.md) separates scripted measurements from the remaining playtest questions.

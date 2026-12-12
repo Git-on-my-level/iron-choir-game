@@ -77,6 +77,12 @@ def run(page, log):
         before = page.viewport_size
         page.set_viewport_size({"width":width, "height":height})
         capture(name)
+        if 'assisted-loss' in name:
+            check(find(".ic-final .ic-scheme svg").is_visible(), "Missing the final fitting")
+            for action in ("retry","hangar:pilot"):
+                box = find(f'#ic [data-action="{action}"]').bounding_box()
+                check(box and 0 <= box["y"] and box["y"] + box["height"] <= height,
+                      f"{action} outside the initial viewport at {width}×{height}: {box}")
         if "pilot" in name or "admiral" in name:
             framed = js("""() => {
                 const {app,world:w}=ironChoir, r=app.renderer;
@@ -538,12 +544,14 @@ def run(page, log):
     check(find("#voyage-hazard").is_visible() and "Crash reverse" in find("#voyage-evade").inner_text(),
           "No usable warning about a closing hostile")
     log["assistedWarning"] = find("#voyage-hazard").inner_text()
+    check(find("#helm-danger").is_visible() and "≈" in log["assistedWarning"],
+          "Collision risk needs a directional cue on the ship and an estimated time")
     capture("24-assisted-closure")
     key("1")
     check("Reversing" in find("#voyage-evade").inner_text(), "Avoidance cue ignored the active burn")
     js("ironChoir.step(24)")
     advance(80)
-    check(js("ironChoir.world.ships[0].vx<0") and find("#voyage-hazard").is_hidden(),
+    check(js("ironChoir.world.ships[0].vx<0") and find("#voyage-hazard").is_hidden() and find("#helm-danger").is_hidden(),
           "Reverse failed to open the gap and clear the alert")
     # Stage a clear short shot. No HP or outcome flags change outside combat.
     reload_menu()

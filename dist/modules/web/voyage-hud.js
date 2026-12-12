@@ -156,7 +156,7 @@ class VoyageHud {
             return;
         this.brief = undefined;
         this.guns = undefined;
-        this.hazardId = this.impact = undefined;
+        this.hazardTone = this.hazardId = this.impact = undefined;
         this.opening = undefined;
         this.following = this.aim = undefined;
         this.sampled = -1;
@@ -297,7 +297,7 @@ class VoyageHud {
             this.instruments(hero);
         else {
             this.guns = undefined;
-            this.hazardId = this.impact = undefined;
+            this.hazardTone = this.hazardId = this.impact = undefined;
             for (const id of ['voyage-skills', 'voyage-hazard', 'voyage-impact'])
                 (0, dom_1.$)(id).hidden = true;
             if (b.mode === 'admiral')
@@ -399,7 +399,7 @@ class VoyageHud {
             old.paused === paused && old.style === style)
             return;
         if (old?.ship !== ship)
-            this.hazardId = this.impact = undefined;
+            this.hazardTone = this.hazardId = this.impact = undefined;
         this.guns = { ship, tick, salvo, reverse, style, paused };
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
@@ -418,13 +418,25 @@ class VoyageHud {
         }
         const risk = (0, voyage_hazards_1.closingHull)(ship, time, reports ?? (0, pilot_1.pilotTracks)(w, ship), w.ships.filter(s => s.team === ship.team && !s.neutral), this.hazardId);
         this.hazardId = risk?.id;
+        const arc = (0, dom_1.$)('helm-danger');
+        arc.hidden = !risk;
+        // One quiet double note on an urgent approach. Never repeat it on
+        // pause/resume or when the estimated time fluctuates near a threshold.
+        if (!risk || risk.id !== this.hazardTone)
+            this.hazardTone = undefined;
         const warning = (0, dom_1.$)('voyage-hazard');
         warning.hidden = !risk;
         if (risk) {
             const degrees = Math.round(risk.bearing * 180 / Math.PI);
+            arc.style.transform = 'rotate(' + degrees + 'deg)';
+            arc.classList.toggle('urgent', risk.seconds <= 1.2);
+            if (!paused && !this.hazardTone && risk.closure >= 80 && risk.seconds <= 2) {
+                this.hazardTone = risk.id;
+                this.app.score.cue('danger');
+            }
             warning.querySelector('path').setAttribute('transform', 'rotate(' + degrees + ')');
             write((0, dom_1.$)('voyage-closure'), Math.round(risk.closure) + ' m/s closing');
-            write((0, dom_1.$)('voyage-obstacle'), risk.name);
+            write((0, dom_1.$)('voyage-obstacle'), '≈ ' + risk.seconds.toFixed(1) + ' s · ' + risk.name);
             write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, (skills ?? (0, abilities_1.pilotSkills)(w, ship))[0], style === 'assisted'));
         }
         // Keep one receipt for the hardest recent contact. Small follow-on

@@ -1,5 +1,6 @@
 import { ARMORS, isGuided, isWeapon, weaponDelivery, WEAPONS } from '../core/content';
 import { mountStats } from '../core/fire-control';
+import { fittedMount } from '../core/hull-mods';
 import { makeShip } from '../core/ships';
 import type { Blueprint, Part, Ship } from '../core/types';
 
@@ -28,7 +29,7 @@ export function systems(b:Blueprint) {return plan(b).systems;}
 // interception weapons must not inflate the comparison for a new battery.
 function survey(s:Ship) {
     const c=s.cap,b=s.initial,plate=ARMORS[b.armorMaterial??'steel'];
-    const mounts=s.parts.filter(p=>p.primary&&p.kind===b.weapon);
+    const mounts=s.parts.filter(p=>fittedMount(b,p));
     const primary=mounts[0]&&mountStats(mounts[0]);
     const decks=s.parts.flatMap(p=>p.deck??[]);
     const total=(values:number[])=>values.reduce((a,b)=>a+b,0);

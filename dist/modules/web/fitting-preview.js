@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.trial = trial;
 exports.bestChange = bestChange;
 exports.performanceRows = performanceRows;
+exports.voyageGains = voyageGains;
 exports.gridLine = gridLine;
 exports.combination = combination;
 /** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
@@ -137,23 +138,23 @@ function order(u) {
 const format = (k, n) => n.toLocaleString('en-US', { maximumFractionDigits: metrics[k][2] ?? 0 }) + metrics[k][1];
 function differences(old, b, u) {
     const now = (0, voyage_diagrams_1.systems)(b), before = (0, voyage_diagrams_1.systems)(old);
-    const keys = u.recruit ? ['guns', 'range', 'speed'] : [...order(u)];
-    if (u.mod) {
+    const keys = !u ? ['guns', 'active', 'damage', 'shots', 'shields', 'intercepts', 'armor', 'range', 'speed', 'repair', 'launchCycle', 'power', 'regen', 'cycle', 'turn', 'kinetic', 'energy', 'tracking'] :
+        u.recruit ? ['guns', 'range', 'speed'] : [...order(u)];
+    if (u?.mod) {
         for (const pair of (0, hull_mods_1.activePairs)(b))
             if (!(0, hull_mods_1.activePairs)(old).includes(pair))
                 keys.unshift(pair.part === 'main' ? 'guns' : pair.part === 'shield' ? 'shields' : pair.part === 'catapult' ? 'launchCycle' : 'intercepts');
         keys.push('draw', 'speed', 'armor');
     }
-    const changed = [...new Set(keys)].filter(k => u.recruit || format(k, now[k]) !== format(k, before[k]));
-    const gain = (k) => u.recruit || (now[k] > before[k]) !== !!metrics[k][3];
+    const changed = [...new Set(keys)].filter(k => u?.recruit || format(k, now[k]) !== format(k, before[k]));
+    const gain = (k) => !!u?.recruit || (now[k] > before[k]) !== !!metrics[k][3];
     return { now, before, changed, gain };
 }
 function bestChange(old, b, u) {
     const { now, before, changed, gain } = differences(old, b, u), k = changed.find(gain);
     return k && !u.recruit ? metrics[k][0] + ' ' + format(k, before[k]) + ' → ' + format(k, now[k]) : u.summary;
 }
-function performanceRows(old, b, u, limit = 3) {
-    const { now, before, changed, gain } = differences(old, b, u);
+function rows({ now, before, changed, gain }, recruit, limit) {
     // A useful comparison includes a downside when one exists, even if the
     // first three dimensions all improve.
     const show = changed.slice(0, limit);
@@ -163,7 +164,15 @@ function performanceRows(old, b, u, limit = 3) {
             show[show.length - 1] = key;
     }
     return `<span class="ic-metrics">${show.map(k => `<span class="ic-delta ${gain(k) ? 'ic-plus' : 'ic-minus'}">
-        <span>${metrics[k][0]}</span>${u.recruit ? '' : `<span>${format(k, before[k])} <i>→</i></span>`}<b>${format(k, now[k])}</b></span>`).join('')}</span>`;
+        <span>${metrics[k][0]}</span>${recruit ? '' : `<span>${format(k, before[k])} <i>→</i></span>`}<b>${format(k, now[k])}</b></span>`).join('')}</span>`;
+}
+function performanceRows(old, b, u, limit = 3) {
+    return rows(differences(old, b, u), !!u.recruit, limit);
+}
+/** Compare like-for-like shipyard ratings. Battle wear belongs to the damage log. */
+function voyageGains(old, b) {
+    const diff = differences(old, b);
+    return diff.changed.length ? rows(diff, false, 3) : '';
 }
 function gridLine(b) {
     const { draw, power } = (0, voyage_diagrams_1.systems)(b);

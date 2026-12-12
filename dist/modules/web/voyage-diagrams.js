@@ -5,6 +5,7 @@ exports.stats = stats;
 exports.systems = systems;
 const content_1 = require("../core/content");
 const fire_control_1 = require("../core/fire-control");
+const hull_mods_1 = require("../core/hull-mods");
 const ships_1 = require("../core/ships");
 // Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
 const plans = new Map();
@@ -29,7 +30,7 @@ function systems(b) { return plan(b).systems; }
 // interception weapons must not inflate the comparison for a new battery.
 function survey(s) {
     const c = s.cap, b = s.initial, plate = content_1.ARMORS[b.armorMaterial ?? 'steel'];
-    const mounts = s.parts.filter(p => p.primary && p.kind === b.weapon);
+    const mounts = s.parts.filter(p => (0, hull_mods_1.fittedMount)(b, p));
     const primary = mounts[0] && (0, fire_control_1.mountStats)(mounts[0]);
     const decks = s.parts.flatMap(p => p.deck ?? []);
     const total = (values) => values.reduce((a, b) => a + b, 0);

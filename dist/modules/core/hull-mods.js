@@ -1,12 +1,16 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.activePairs = exports.supportsPair = exports.pairs = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck'];
 const rankOf = (b, id) => b.mods?.filter(m => m === id).length ?? 0;
 exports.rankOf = rankOf;
 exports.maxRank = 2;
+// A dual-purpose ship can have several independent primary banks. Its
+// manual special and bore upgrades belong to the one the player fitted.
+const fittedMount = (b, p) => !!p.primary && p.kind === b.weapon;
+exports.fittedMount = fittedMount;
 // The first three pairs add destructible mounts. Launch rails work on each
 // live deck. Replacing a host system leaves its upgrades dormant.
 exports.pairs = [
@@ -70,7 +74,7 @@ function installMods(b, parts, place, hx, hy) {
             if (rails)
                 p.deck.cycle *= 2 / 3;
         }
-        if (bore && p.primary && p.weaponScale) {
+        if (bore && (0, exports.fittedMount)(b, p) && p.weaponScale) {
             p.weaponScale *= 1 + .16 * bore;
             p.demand *= 1 + .3 * bore;
             p.mass *= 1 + .2 * bore;

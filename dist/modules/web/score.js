@@ -13,7 +13,7 @@ const TIDE = [
 const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
 const REST = {
     hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
-    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, hit: .19, fire: .145, fracture: .6,
+    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, danger: 4, hit: .19, fire: .145, fracture: .6,
 };
 class Score {
     constructor() {
@@ -258,6 +258,10 @@ class Score {
             case 'connect':
                 ring([74, 81], .048, .32, .036);
                 glide(126, 60, .24, .062);
+                break;
+            case 'danger':
+                glide(740, 610, .135, .048);
+                glide(740, 610, .165, .048, .18);
                 break;
             case 'salvo':
                 for (let i = 0; i < 3; i++)

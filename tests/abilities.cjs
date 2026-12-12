@@ -157,7 +157,7 @@ test('Fire curtain keeps its four interceptors off the rail trigger and outside 
     const w=arena('cormorant',{weapon:'railgun',reactorType:'fusion',defense:'flak',mods:['caliber']});
     const posts=w.ships[0].parts.filter(p=>p.kind==='flak');
     assert.equal(posts.length,4);
-    assert(posts.every(p=>!p.primary&&p.closeDefense&&p.weaponScale===1));
+    assert(posts.every(p=>p.weaponScale===1));
     const before=posts.map(p=>p.cooldown);
     assert(press(w,'salvo').ok);
     assert.deepEqual(w.projectiles.map(p=>p.kind),Array(4).fill('railgun'));

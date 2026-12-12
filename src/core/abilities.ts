@@ -6,6 +6,7 @@ import {contactsForShip} from './observation';
 import {winningIntent} from './permissions';
 import {systemEnabled} from './components';
 import {followVolley} from './flight-recorder';
+import {fittedMount} from './hull-mods';
 import {inMountArc, mountHasLine, mountMuzzle, mountStats} from './fire-control';
 import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, linkedWing, wingRepresentatives} from './carriers';
 
@@ -55,7 +56,7 @@ function forwardBank(s:Ship){
     const bank=[];
     const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
     for(const p of s.staticParts?.modules||s.parts){
-        if(!p.primary||!isWeapon(p.kind)||weaponDelivery(p.kind)==='contact'||!systemEnabled(p)||
+        if(!fittedMount(s.initial,p)||!isWeapon(p.kind)||weaponDelivery(p.kind)==='contact'||!systemEnabled(p)||
             !p.connected||p.supplied<.03||p.defenseCooling||!inMountArc(s,p,s.angle))continue;
         const stats=mountStats(p);
         // The extra round has its own recharge. A safed mount cannot fire it.
