@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": {
     "version": "1.0.0",
-    "sourceHash": "3ac2325856acba305a1200c851b1538c48c244a51b4ab64fc21cdcdef53540cf",
-    "artifactHash": "3a8419fe49249d22f72b82a12486f2319a86af21dc4f5047e6c530fa1823cfa3"
+    "sourceHash": "b65b62a4b942cfb2168f84a6ac31372079f03551c79b36a5708a99cd7d6143b2",
+    "artifactHash": "5371981e15b96ca459ec9ad391adfd0f52dfb83bddeff8564d5248c7f5a48b5d"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -18,8 +18,8 @@
       "mode": "0o644"
     },
     ".github/workflows/voyage.yml": {
-      "bytes": 2601,
-      "sha256": "79579cf131217663f0c04882838dde7d41d140ab602c84aafe880b643780c2ba",
+      "bytes": 3546,
+      "sha256": "9a83155051a7fde476d84ca1aeb66aad063cf98c0f9dfe0e21ba1fa5a5ae468b",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -43,8 +43,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 3800505,
-      "sha256": "3a8419fe49249d22f72b82a12486f2319a86af21dc4f5047e6c530fa1823cfa3",
+      "bytes": 3804403,
+      "sha256": "5371981e15b96ca459ec9ad391adfd0f52dfb83bddeff8564d5248c7f5a48b5d",
       "mode": "0o644"
     },
     "README.md": {
@@ -123,13 +123,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 1073024,
-      "sha256": "74c6d019502957d3be6cd8bff99f9e88fcb3dad3738ac36958fadf3137c1314f",
+      "bytes": 1076922,
+      "sha256": "69f2b7cc7ae0e6b840880fd2251fa0ee8a9fb1b5493adda507739cb66c20fe8f",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 194,
-      "sha256": "44b5a57d86715fafac43662400051846aaa693827e7a0620e910b00d33c56e65",
+      "sha256": "f227476f4af9d1683c0f209667eb4ab811ce0e0df1435d638b75cc310ac14783",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -143,8 +143,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 3800505,
-      "sha256": "3a8419fe49249d22f72b82a12486f2319a86af21dc4f5047e6c530fa1823cfa3",
+      "bytes": 3804403,
+      "sha256": "5371981e15b96ca459ec9ad391adfd0f52dfb83bddeff8564d5248c7f5a48b5d",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -413,8 +413,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/voyage-encounters.js": {
-      "bytes": 24697,
-      "sha256": "d955eb4fb52abe3c96498de18506d06397befeae9a2af7c2b6e11a54493610c5",
+      "bytes": 28595,
+      "sha256": "91e12b37de85cd1506d24cc8eb55251dfcbd93c98c430024fe200355562b02a5",
       "mode": "0o644"
     },
     "dist/modules/core/voyage-fits.js": {
@@ -1723,8 +1723,8 @@
       "mode": "0o644"
     },
     "scripts/voyage-study.cjs": {
-      "bytes": 11111,
-      "sha256": "99c2deeb03a69ea0bc568a156ffa091b4dd9804338aa5a69c7918ecc05bde430",
+      "bytes": 11378,
+      "sha256": "aae5751e4c7e04af5db04f2f68602172fee45d4c496c3b350bac13afa2042b8b",
       "mode": "0o644"
     },
     "server/bridge.cjs": {
@@ -2008,8 +2008,8 @@
       "mode": "0o644"
     },
     "src/core/voyage-encounters.ts": {
-      "bytes": 23030,
-      "sha256": "fc6f47fe858d8e3a942124761537f8093c176763d9618fd05e099361ce9faf13",
+      "bytes": 26607,
+      "sha256": "932e20c2b31d861300c50c132fb8e64a09c4e1b1a45a2482d4c5f441a0b56660",
       "mode": "0o644"
     },
     "src/core/voyage-fits.ts": {
@@ -2998,8 +2998,8 @@
       "mode": "0o644"
     },
     "tests/voyage-encounters.cjs": {
-      "bytes": 10579,
-      "sha256": "906876ee669e11cf0fe28a6d471827581043e95e131c7722f73944caa39a69c2",
+      "bytes": 11138,
+      "sha256": "483f26c608f65d4f5dfd9a29dcfa9cdc00c02e6b178abb3b300cfc4524abc6a6",
       "mode": "0o644"
     },
     "tests/voyage-fits.cjs": {
@@ -3023,8 +3023,8 @@
       "mode": "0o644"
     },
     "tests/voyage_replay.py": {
-      "bytes": 11866,
-      "sha256": "96c73a8843626bf1315d625fc1b4315a97d18a9713c448a776d6d37a68e12d80",
+      "bytes": 13036,
+      "sha256": "fc442d5a06179969b0310feb863691085612cc52d2ce734cfe8e46183384ad6a",
       "mode": "0o644"
     },
     "tsconfig.json": {

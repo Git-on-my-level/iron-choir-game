@@ -28,6 +28,10 @@ export interface Encounter {
 }
 
 const foes = {
+    ember:blueprint('crescent',{name:'Cinder',weapon:'beam',armor:.7,defense:'none',engine:1.35,doctrine:'balanced'}),
+    buoy:blueprint('needle',{name:'Watchfire',weapon:'plasma',defense:'pd',doctrine:'picket'}),
+    cantor:blueprint('crescent',{name:'Cantor',weapon:'beam',utility:'nanoforge',reactorType:'fusion',engine:1.3,armor:.7,doctrine:'triage'}),
+    mote:blueprint('needle',{name:'Glass Moth',weapon:'missile',defense:'none',engine:1.6,armor:.8,doctrine:'artillery'}),
     rust:blueprint('lancer',{name:'Rustjack',weapon:'plasma',armor:.8}),
     nail:blueprint('needle',{name:'Nail',weapon:'beam',engine:1.35}),
     rake:blueprint('needle',{name:'Rake',weapon:'railgun',defense:'none',armor:.7}),
@@ -49,7 +53,7 @@ const foes = {
     chorus:blueprint('vesper',{name:'First Voice',armor:.85,doctrine:'aggressive'})
 };
 type Foe = keyof typeof foes;
-type Field = 'cut'|'gate'|'teeth'|'wake'|'shoal'|'spiral'|'jaw';
+type Field = 'cut'|'gate'|'teeth'|'wake'|'shoal'|'spiral'|'jaw'|'belfry'|'fault';
 interface Site {
     id:string; title:string; kind:Encounter['kind']; risk:Encounter['risk'];
     story:string; hint:string; field:Field; pilot:Foe[]; admiral:Foe[];
@@ -57,7 +61,7 @@ interface Site {
     withdrawal?:Partial<Record<Mode,number>>;
 }
 
-// Left-hand passage, one of two seeded alternatives, then a single named guardian.
+// Each ordinary jump draws a lower-risk and a higher-risk passage separately.
 // Enemy zero is always the marked ship. Other captains can fight on after it breaks.
 const routes:Site[][] = [
     [
@@ -138,10 +142,42 @@ const routes:Site[][] = [
         hint:'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.'}]
 ];
 
+// The pillars of the story and the encounters that guard them stay put.
+// Navigation, enemy composition and the kind of objective can all shift.
+const shallows:Partial<Record<number,Site>>={
+    0:{id:'cinder',title:'The False Light',kind:'hunt',risk:1,field:'belfry',
+        pilot:['ember'],admiral:['ember','buoy','rust'],
+        story:'Someone tied a rescue lamp to a rock. A little crescent waits in its shadow with every cabin light out.',
+        hint:'Cinder has no shield. Fire along its approach before the beam mounts come to bear.'},
+    1:{id:'knocks',title:'Three Long Knocks',kind:'control',risk:1,field:'gate',seconds:13,
+        pilot:['buoy'],admiral:['buoy','nail','ember'],
+        story:'The ships here knock on a buoy to ask permission to leave. An answer is due. The sea has gone very still.',
+        hint:'Brake just inside the near edge of the ring. Watchfire has point defense but no shield.'},
+    3:{id:'shadow',title:'Under the Observatory',kind:'survive',risk:1,field:'fault',seconds:34,
+        pilot:['mote','foil'],admiral:['mote','foil','split','glint'],
+        story:'Lastlight is wedged under a ruined telescope. Her engineer is cutting through a cabin with your name on the door.',
+        hint:'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.'},
+    4:{id:'loft',title:'The Choir Loft',kind:'hunt',risk:1,field:'belfry',
+        pilot:['kite','cantor'],admiral:['kite','cantor','glint','split'],
+        story:'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
+        hint:'Cantor repairs its neighbors through open space. Break the link with a rock or bring Cantor down first.'},
+    6:{id:'ferryman',title:'The Bone Ferry',kind:'convoy',risk:1,field:'fault',
+        pilot:['tooth','bell'],admiral:['tooth','bell','echo','foil'],
+        story:'The ferryman is carrying a single tooth. It is still growing. He wants it off his deck before the next molting.',
+        hint:'Get between Milk Tooth and the courier, then draw the hunter off the eastern approach.'},
+    7:{id:'breath',title:'One Last Breath',kind:'survive',risk:2,field:'jaw',seconds:48,
+        pilot:['echo','mote','bell'],admiral:['gnath','echo','mote','bell','tooth'],
+        story:'Lastlight has a channel open to the thing beyond the reef. The engineer holds down the key. Something inhales.',
+        hint:'Keep the hunters away from the core. Interceptors can catch incoming spores and missiles.'}
+};
+
 function choices(seed:number,depth:number):Site[] {
     if (!Number.isInteger(depth)||!routes[depth]) throw Error('Invalid voyage depth');
     const row=routes[depth];
-    return row.length===1 ? row : [row[0],row[hash(seed+depth*73)<.5?1:2]];
+    if(row.length===1)return row;
+    const alternate=shallows[depth];
+    const low=alternate&&hash((seed^Math.imul(depth+1,0x9e3779b1))>>>0)<.5?alternate:row[0];
+    return [low,row[hash(seed+depth*73)<.5?1:2]];
 }
 
 function describe(mode:Mode,depth:number,site:Site,harmony:boolean):Encounter {
@@ -183,6 +219,8 @@ const fields:Record<Field,[number,number,number][]>={
     wake:[[-550,-760,78],[-220,-550,122],[85,-410,62],[420,-290,74],[660,600,142],[-60,710,94]],
     shoal:[[-25,-760,123],[-310,-450,53],[270,-370,87],[70,430,70],[-140,565,85],[380,735,150]],
     spiral:[[-520,-650,66],[-250,-435,84],[15,-345,54],[300,-550,126],[500,720,72],[260,480,95],[-20,330,65],[-320,490,139]],
+    belfry:[[-450,-530,92],[-235,-550,66],[0,-465,135],[235,-550,66],[450,-530,92],[-300,410,65],[25,365,90],[330,405,66]],
+    fault:[[-675,-660,141],[-345,-510,88],[-60,-325,83],[270,-465,125],[560,-680,111],[-390,700,80],[-110,515,77],[168,350,110],[480,540,67]],
     jaw:[[-410,-650,160],[0,-495,121],[410,-650,160],[-410,650,160],[0,495,121],[410,650,160]]
 };
 
@@ -256,11 +294,15 @@ export function buildEncounter(mode:Mode,seed:number,depth:number,choice:number,
     setVisibility(world,'open');
     // The opening toll collector keeps its firing order even if disarmed.
     // Later autonomous opponents may switch to a desperate collision course.
-    if(site.id==='toll')command(world,hostiles[0],{kind:'engage'});
+    if(site.id==='toll'||site.id==='cinder')command(world,hostiles[0],{kind:'engage'});
     // These defenders have a place to protect. A Hold station lets a
     // ship track contacts while braking instead of pursuing a retreating
     // target indefinitely. The living hunters still close under their AI.
     const guard=(s:Ship,x:number,y:number)=>command(world,s,{kind:'hold',point:{x,y:y*mirror}});
+    if(site.id==='loft'){
+        guard(hostiles[0],130,55);
+        if(hostiles[2])guard(hostiles[2],325,-215);
+    }
     if(site.id==='mirrors'){
         guard(hostiles[0],135,-175);
         guard(hostiles[1],135,175);

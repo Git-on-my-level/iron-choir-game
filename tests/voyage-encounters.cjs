@@ -31,10 +31,10 @@ function battle(id,mode='pilot') {
     return {e,...buildEncounter(mode,seed,depth,choice,mode==='pilot'?pilot:squad)};
 }
 
-test('All 21 sites at both scales match the chart, physical cargo and observed deployment',()=>{
+test('All 27 sites at both scales match the chart, physical cargo and observed deployment',()=>{
     for(const mode of ['pilot','admiral']){
         const charts=cases(mode), fleet=mode==='pilot'?pilot:squad;
-        assert.equal(charts.size,21);
+        assert.equal(charts.size,27);
         for(const {e,seed,depth,choice} of charts.values()){
             const {world:w,roots}=buildEncounter(mode,seed,depth,choice,fleet);
             assertWorld(w);
@@ -59,6 +59,17 @@ test('All 21 sites at both scales match the chart, physical cargo and observed d
             if(e.target)assert.equal(w.ships.find(s=>s.id==='r1').name,e.target);
             if(e.kind==='guardian')assert.ok(Math.abs(guardianIntegrity(w)-1)<1e-8);
             if(mode==='pilot')assert.ok(Math.cos(w.ships[0].angle)>.9);
+        }
+    }
+});
+test('New seeds change either lane without moving story gates or scaling encounters against a fit',()=>{
+    for(const mode of ['pilot','admiral'])for(let depth=0;depth<9;depth++){
+        const rows=Array.from({length:128},(_,seed)=>encounters(mode,seed,depth));
+        const lane=index=>new Set(rows.map(xs=>xs[index].id));
+        if(depth%3===2)assert.equal(lane(0).size,1);
+        else {
+            assert.equal(lane(0).size,2);assert.equal(lane(1).size,2);
+            assert(rows.every(([a,b])=>a.risk<b.risk&&a.kind!==b.kind));
         }
     }
 });

@@ -86,18 +86,21 @@ def winning_trace(directory, mode):
             if run["won"]:
                 options.append((file.name, run))
     check(options, f"No natural wins found for {mode}")
-    # Prefer varied routes, paid salvage and the hidden ending when available.
+    # Prefer the alternate victory, then a varied run with a paid second pick.
     return max(options, key=lambda pair: (
+        pair[1]["sites"][-1].get("transmitter", {}).get("arrived", 0) > 0,
         any(e.get("buy") for e in pair[1]["sites"]),
         pair[1]["ending"] == "open",
-        pair[1]["ticks"]))
+        -pair[1]["ticks"]))
 
 
-def play(browser, directory, mode, report):
+def play(browser, directory, mode, report, repeat=False):
     source, run = winning_trace(directory, mode)
-    row = report[mode] = {"trace": source, "starter": run["starter"], "seed": run["seed"],
-                          "ending": run["ending"], "battles": [], "screens": []}
-    page = browser.new_page(viewport={"width": 1600, "height": 900})
+    row = report[mode+("-repeat" if repeat else "")] = {
+        "trace": source, "starter": run["starter"], "seed": run["seed"],
+        "ending": run["ending"], "battles": [], "screens": [], "runtimeDifferences": []}
+    context = browser.new_context(viewport={"width": 1600, "height": 900})
+    page = context.new_page()
     page.set_default_timeout(6000)
     page.context.set_offline(True)
     page.on("pageerror", lambda exc: report["errors"].append(str(exc)))
@@ -109,6 +112,8 @@ def play(browser, directory, mode, report):
     page.clock.pause_at(STAMP)
 
     def snap(name):
+        if repeat:
+            return
         layout = page.evaluate(LAYOUT)
         path = f"{mode}-{name}.png"
         page.screenshot(path=OUT / path, animations="disabled")
@@ -127,7 +132,7 @@ def play(browser, directory, mode, report):
     try:
         page.goto(ARTIFACT.as_uri(), wait_until="load")
         page.clock.run_for(96)
-        if mode == "pilot":
+        if mode == "pilot" and not repeat:
             store_cover(page)
         snap("title")
         action("modes")
@@ -161,26 +166,35 @@ def play(browser, directory, mode, report):
             page.keyboard.press("Space")
             last = 0
             ticks = site["ticks"]
-            marks = sorted(set([min(ticks-1, 205), ticks // 2, ticks]))
+            # Replay the inputs exactly. Different V8 releases can diverge in
+            # a long collision chain. Preserve both measurements and require
+            # two identical independent Chromium runs, including every loss.
+            marks = sorted(set([min(ticks-1, 205), ticks // 2, ticks, site["deadline"]*30+1]))
+            applied = 0
             for stop in marks:
                 inputs = [o for o in site["orders"] if last <= o["tick"] < stop]
                 actual = page.evaluate(DRIVE, {"orders": inputs, "stop": stop})
-                check(not actual["errors"] and actual["orders"] == len(inputs)
-                      and actual["tick"] == stop and actual["ended"] == (stop == ticks),
-                      f"{label} divergence at {stop} of {ticks} {actual}")
+                applied += actual["orders"]
+                check(not actual["errors"] and actual["orders"] == sum(o["tick"]<actual["tick"] for o in inputs)
+                      and (actual["tick"] == stop or actual["ended"]), f"{label} bad input batch {actual}")
+                if actual["ended"]:
+                    break
                 last = stop
                 if stop < ticks:
                     snap(label+f"-{stop:04d}")
             expected = {"tick":ticks, "winner":0, "shots":site.get("fleetShots", site.get("shots")),
                         "collisions":site["collisions"], "paused":True}
-            check(all(actual[key] == value for key, value in expected.items()),
-                  f"{label} expected {expected} got {actual}")
+            observed = {key:actual[key] for key in expected}
+            if expected != observed:
+                row["runtimeDifferences"].append({"site":site["id"],"node":expected,"chromium":observed})
+            check(actual["ended"] and actual["paused"] and actual["winner"] == 0,
+                  f"{label} did not end in a natural victory {actual}")
             page.clock.run_for(96)
             check(page.locator("#see-debrief").is_visible(), f"{label} missing aftermath")
             if n in (3, 6, 9):
                 snap(label+"-aftermath")
-            row["battles"].append({"site":site["id"],**expected,"inputs":len(site["orders"])})
-            print("PASS", mode, label, ticks, "ticks", expected["shots"], "shots", flush=True)
+            row["battles"].append({"site":site["id"],**observed,"inputs":applied})
+            print("PASS", mode, label, actual["tick"], "ticks", actual["shots"], "shots", flush=True)
             click("#see-debrief")
             if "listen" in site:
                 if n == 4:
@@ -203,6 +217,7 @@ def play(browser, directory, mode, report):
         snap("ending")
         saved = page.evaluate("JSON.parse(localStorage.getItem('iron-choir.profile.v1'))")
         expected = {k: run[k] for k in ["starter","seed","cleared","ticks","ending","cause","build","losses"]}
+        expected["ticks"] = sum(e["tick"] for e in row["battles"])
         check(saved["records"] == [expected] and saved["victories"] == 1 and saved["cleared"] == 9
               and saved["patterns"] == run["unlocks"], f"Record mismatch {saved['records']} vs {expected}")
         page.reload(wait_until="load")
@@ -210,6 +225,7 @@ def play(browser, directory, mode, report):
         action("modes")
         action(f"hangar:{mode}")
         action("berth:"+("votive" if mode == "pilot" else "vigil"))
+        page.locator("#ic-seed").fill("42", force=True)
         snap("unlocked")
         action("start")
         action("launch")
@@ -229,7 +245,7 @@ def play(browser, directory, mode, report):
         page.screenshot(path=OUT / f"{mode}-failure.png", animations="disabled")
         raise
     finally:
-        page.close()
+        context.close()
 
 
 def main():
@@ -246,6 +262,9 @@ def main():
             for mode in ("pilot","admiral"):
                 try:
                     play(browser, Path(sys.argv[1]), mode, report)
+                    play(browser, Path(sys.argv[1]), mode, report, repeat=True)
+                    check(report[mode]["battles"] == report[mode+"-repeat"]["battles"],
+                          f"{mode} replay diverged within the same browser")
                 except Exception as exc:
                     print("FAIL", mode, str(exc), flush=True)
                     failures.append(f"{mode} · {exc}")

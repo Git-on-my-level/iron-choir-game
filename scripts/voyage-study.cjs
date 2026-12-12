@@ -7,7 +7,8 @@ const {sourceHash,sha256} = require('./fingerprint.cjs');
 
 const usage = `node scripts/voyage-study.cjs --mode pilot --starter tern --seeds 42,7104,4488 --strategy safe
   --mode       pilot (default) or admiral
-  --starter    fresh-profile berth, tern/rook or watch/hook (default tern or watch)
+  --starter    berth key (default tern or watch)
+  --archive    start with the full collection for a separate unlocked-build survey
   --seeds      comma-separated unsigned 32-bit integers (default 42)
   --strategy   safe, brave or mix (default safe)
 Writes JSON to stdout. A legitimate defeat is a completed study run.`;
@@ -16,7 +17,7 @@ function options(args) {
     const {values:v}=parseArgs({args,options:{
         mode:{type:'string',default:'pilot'}, starter:{type:'string'},
         seeds:{type:'string',default:'42'}, strategy:{type:'string',default:'safe'},
-        help:{type:'boolean',short:'h'}
+        archive:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
     }});
     if(v.help)return;
     if(!['pilot','admiral'].includes(v.mode)||!['safe','brave','mix'].includes(v.strategy))throw Error(usage);
@@ -25,7 +26,7 @@ function options(args) {
         return Number(x);
     });
     if(new Set(seeds).size!==seeds.length)throw Error('Repeated seeds would double-count identical runs.');
-    return {mode:v.mode,starter:v.starter??(v.mode==='pilot'?'tern':'watch'),strategy:v.strategy,seeds};
+    return {mode:v.mode,starter:v.starter??(v.mode==='pilot'?'tern':'watch'),strategy:v.strategy,seeds,archive:v.archive};
 }
 
 const settings=options(process.argv.slice(2));
@@ -43,7 +44,7 @@ const {pilotSkills}=require('../dist/modules/core/abilities');
 const {assertWorld}=require('../dist/modules/core/invariants');
 const {DT,hash}=require('../dist/modules/core/math');
 const {mode,starter,strategy,seeds}=settings;
-if(!starters.some(s=>s.id===starter&&s.mode===mode)||Object.hasOwn(patterns,starter))
+if(!starters.some(s=>s.id===starter&&s.mode===mode)||(!settings.archive&&Object.hasOwn(patterns,starter)))
     throw Error('Choose an unlocked '+mode+' starter for a fresh profile.\n'+usage);
 
 const seconds=ticks=>Number((ticks*DT).toFixed(3));
@@ -121,7 +122,9 @@ function value(card) {
 }
 
 function voyage(seed) {
-    let profile=startRun(freshProfile(),starter,seed),r=readRun(profile,mode);
+    const initial=freshProfile();
+    if(settings.archive)initial.patterns=Object.keys(patterns);
+    let profile=startRun(initial,starter,seed),r=readRun(profile,mode);
     const sites=[];
     function act(a) {
         profile=command(profile,mode,a);
@@ -193,7 +196,7 @@ for(const r of runs)for(const e of r.sites){
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),settings,
     method:{
-        route:'Fresh profile per seed. Safe takes the first fork and salvages signals. Brave takes the second fork and listens. Mix uses seeded forks and listens at 80% minimum armor.',
+        route:(settings.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes the first fork and salvages signals. Brave takes the second fork and listens. Mix uses seeded forks and listens at 80% minimum armor.',
         captain:'Stock navigation and starting objective orders. Focus the advertised target when observed. Admiral sends the two quickest ships to a revealed transmitter. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
         yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap. Mix can buy another fitting.',
         timing:'Simulated combat only. Ideal speed estimates exclude menus, pauses and performance limits. Defeats end early. These are proxy runs, not human playtests.'

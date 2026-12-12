@@ -57,6 +57,37 @@ jobs:
         with:
           name: voyages-${{ matrix.starter }}
           path: evidence/
+  discovered:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - mode: pilot
+            berths: kite flint votive
+          - mode: admiral
+            berths: procession shoal vigil
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Play each earned command with a complete archive fixture
+        env:
+          MODE: ${{ matrix.mode }}
+          BERTHS: ${{ matrix.berths }}
+        run: |
+          mkdir -p discovery
+          for starter in $BERTHS
+          do
+            node scripts/voyage-study.cjs --archive --mode "$MODE" --starter "$starter" --seeds 13,128 --strategy mix > "discovery/$starter.json"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: discovered-${{ matrix.mode }}
+          path: discovery/
   replay:
     runs-on: ubuntu-24.04
     needs: study
