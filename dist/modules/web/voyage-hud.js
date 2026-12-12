@@ -227,7 +227,7 @@ class VoyageHud {
         }
         else if (b.guardian && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
-            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal 60%';
+            progress = 'Guardian hull · ' + Math.ceil(fill * 100) + '% · Goal ' + b.withdrawal + '%';
         }
         else if (marked)
             progress = target ? 'Flagship tracked' : 'Seeking flagship';

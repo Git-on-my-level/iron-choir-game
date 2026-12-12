@@ -20,8 +20,8 @@ exports.starters = [
         fleet: [tern()] },
     { id: 'rook', mode: 'pilot', name: 'Rook', role: 'Beam racer',
         description: 'Slip inside 510 m and stay on a flank. Four beams fire on sight, but the light frame hates a collision.',
-        fleet: [ship('lancer', 'Rook', { weapon: 'beam', engine: 1.9, reactorType: 'fusion', utility: 'firecontrol', armor: .85,
-                armorMaterial: 'ceramic', tileStyle: 'truss', doctrine: 'interceptor' })] },
+        fleet: [ship('lancer', 'Rook', { weapon: 'beam', engine: 1.9, reactorType: 'fusion', utility: 'firecontrol', armor: 1,
+                armorMaterial: 'ceramic', tileStyle: 'plates', doctrine: 'interceptor' })] },
     { id: 'kite', mode: 'pilot', name: 'Kite', role: 'Rocket skirmisher',
         description: 'Four racks throw 12 guided rockets per volley. Break away to recharge the pulse banks and protect the thin booms.',
         fleet: [kite()] },
@@ -44,7 +44,17 @@ exports.starters = [
             ship('needle', 'Toll', { weapon: 'shard', defense: 'pd', reactorType: 'fusion', engine: 1.65, doctrine: 'picket' })] },
     { id: 'shoal', mode: 'admiral', name: 'Silver Shoal', role: 'Guided salvo',
         description: 'Kite and a relay scout called Minnow flood the screen with rockets. Brine closes with beams during the reload.',
-        fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] }
+        fleet: [kite(), ship('petrel', 'Minnow', {}), ship('needle', 'Brine', { weapon: 'beam', reactorType: 'fusion', engine: 1.8 })] },
+    { id: 'votive', mode: 'pilot', name: 'Votive', role: 'Light carrier',
+        description: 'Scramble a wing of interceptors. Keep the deck clear and your thin hull out of reach. You have twelve fighters and no shield.',
+        fleet: [ship('petrel', 'Votive', { utility: 'carrier', wing: 'interceptor', weapon: 'beam', defense: 'pd',
+                reactorType: 'fusion', engine: 1.6, armor: .85, doctrine: 'carrier' })] },
+    { id: 'vigil', mode: 'admiral', name: 'Last Vigil', role: 'Bomber group',
+        description: 'Dusk carries sixteen bombers on two decks. Send your two pickets ahead to cover the slow turn of the unshielded carrier.',
+        fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
+                armor: .7, engine: 1.15, defense: 'pd', doctrine: 'carrier' }),
+            ship('needle', 'Ash', { weapon: 'shard', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' }),
+            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] }
 ];
 function refit(group, id, name, summary, detail, patch, rare = false, admiralOnly = false) {
     return { group, id, name, summary, detail, patch, rare, admiralOnly };

@@ -26,11 +26,12 @@ const foes = {
     split: (0, content_1.blueprint)('talon', { name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
     iris: (0, content_1.blueprint)('chime', { name: 'Iris', defense: 'shield', shieldRadius: 1.6, doctrine: 'balanced' }),
     facet: (0, content_1.blueprint)('talon', { name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
+    prism: (0, content_1.blueprint)('talon', { name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 2 }),
     tooth: (0, content_1.blueprint)('gnath', { name: 'Milk Tooth', armor: .65, engine: 1 }),
     gnath: (0, content_1.blueprint)('gnath', { name: 'Rend' }),
     echo: (0, content_1.blueprint)('gnath', { name: 'Echo', weapon: 'siphon', armor: .8, doctrine: 'aggressive' }),
     bell: (0, content_1.blueprint)('crescent', { name: 'Bone Bell', weapon: 'spore', armor: .75, doctrine: 'aggressive' }),
-    voice: (0, content_1.blueprint)('gnath', { name: 'First Voice', armor: 1.35, reactor: 1.7, engine: 1.8 }),
+    voice: (0, content_1.blueprint)('gnath', { name: 'First Voice', armor: 1.35, reactor: 1.7, engine: 1.8, armorLayers: 2 }),
     chorus: (0, content_1.blueprint)('vesper', { name: 'First Voice', armor: .85, doctrine: 'aggressive' })
 };
 // Left-hand passage, one of two seeded alternatives, then a single named guardian.
@@ -83,7 +84,7 @@ const routes = [
             story: 'The lock opens to a single sustained note. A second voice cancels the first.',
             hint: 'Force the other ships outside the circle. Even a working sensor can contest it.' }
     ],
-    [{ id: 'facet', title: 'The Facet', kind: 'guardian', risk: 3, field: 'spiral', pilot: ['facet', 'foil'], admiral: ['facet', 'iris', 'kite', 'glint'],
+    [{ id: 'facet', title: 'The Facet', kind: 'guardian', risk: 3, field: 'spiral', pilot: ['prism', 'foil'], admiral: ['facet', 'iris', 'kite', 'glint'],
             story: 'A fork of crystal unfolds around the dark point. Between its arms you see the sea pouring into a mouth.',
             hint: 'The fork has thin joints. Work one side of the shield and shear off a boom.' }],
     [
@@ -109,6 +110,7 @@ const routes = [
             hint: 'Silence Echo first. Aim for its brain before the tissue closes.' }
     ],
     [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
+            withdrawal: { pilot: 45, admiral: 80 },
             story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
             hint: 'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.' }]
 ];
@@ -122,6 +124,7 @@ function describe(mode, depth, site) {
     const { id, title, kind, risk, hint, story, seconds } = site;
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
+    const withdrawal = kind === 'guardian' ? site.withdrawal?.[mode] ?? 60 : undefined;
     const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : 100;
     const hintText = id === 'voice' && mode === 'admiral'
         ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
@@ -129,13 +132,13 @@ function describe(mode, depth, site) {
     const objective = {
         hunt: 'Disable all hostile ships.',
         raid: `Disable ${target}. Ignore the escorts.`,
-        guardian: `Break ${target} to 60% integrity or disable it.`,
+        guardian: `Break ${target} to ${withdrawal}% integrity or disable it.`,
         convoy: 'Escort the vault to the eastern beacon.',
         survive: `Protect Lastlight’s core for ${seconds}s.`,
         control: `Hold the ring uncontested for ${seconds}s.`
     }[kind];
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
-        hint: hintText, story, risk, enemies, target, deadline };
+        hint: hintText, story, risk, enemies, target, withdrawal, deadline };
 }
 function encounters(mode, seed, depth) {
     return choices(seed, depth).map(s => describe(mode, depth, s));
@@ -317,7 +320,7 @@ function finishEncounter(w, e) {
             return finish(true, 'Lastlight jumped clear.');
     }
     if (e.kind === 'raid' || e.kind === 'guardian') {
-        const broken = e.kind === 'guardian' && guardianIntegrity(w) <= .60;
+        const broken = e.withdrawal !== undefined && guardianIntegrity(w) <= e.withdrawal / 100;
         if (broken || !w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0)) {
             const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
             if (alive && e.id === 'voice') {

@@ -19,7 +19,7 @@ const localWarning = {
     conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage',
+const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck',
     pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
 const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 class Voyage {
@@ -336,6 +336,15 @@ class Voyage {
                 a.score.cue('draft');
                 this.fork = 0;
                 break;
+            case 'yard':
+                this.goto('yard');
+                return;
+            case 'buy':
+                this.commit({ type: 'buy', id: arg });
+                a.score.cue('draft');
+                this.page = 'run';
+                this.trail.pop();
+                break;
             case 'reroll':
                 this.commit({ type: 'reroll' });
                 a.score.cue('draft');
@@ -432,6 +441,10 @@ class Voyage {
                     r.phase === 'draft' ? pages.draft(r) : pages.mystery(r);
                 break;
             }
+            case 'yard':
+                art = pages.artAt(this.run.depth - 1);
+                body = pages.yard(this.run);
+                break;
             case 'pause': {
                 const r = this.run, site = (0, voyage_1.encounter)(r);
                 art = pages.artAt(r.depth);
@@ -546,7 +559,7 @@ function guide(inRun) {
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Frame the battlefield'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Every fight starts paused. Press Space when ready. Spend scrap on fresh choices or repair armor. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
+       <p>Every fight starts paused. Press Space when ready. Spend 1 scrap to redraw, 2 to repair armor or 3 to take a second pick before jumping. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
        <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
 }
 const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.0.0</div>

@@ -25,7 +25,7 @@ if(!['tern','rook'].includes(starter)||!['safe','brave','mix'].includes(strategy
     !Number.isInteger(maxSeconds)||maxSeconds<1||maxSeconds>3600)throw Error(usage);
 const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
-const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,endingAvailable,parseProfile}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile}=require('../dist/modules/core/voyage');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
@@ -147,7 +147,10 @@ function fly(d,entry) {
             const plan=steer(s,target,tracks,escort,w.objective,rocks,flank,pilotSkills(w,s));
             stats.decisions++;
             if(plan.avoiding)stats.avoidanceDecisions++;
-            if(held.size!==plan.keys.size||[...held].some(k=>!plan.keys.has(k)))stats.changes++;
+            if(held.size!==plan.keys.size||[...held].some(k=>!plan.keys.has(k))){
+                stats.changes++;
+                entry.orders.push({tick:w.tick,type:'keys',keys:[...plan.keys]});
+            }
             held=plan.keys;
             for(const ability of [plan.boost?'boost':null,plan.second])if(ability){
                 order(s,{type:'ability',ability});stats[ability]++;
@@ -217,6 +220,10 @@ function run(seed) {
                 act({type:'draft',id:entry.pick});break;
             }
         }
+        if(strategy==='mix'&&r.scrap>=spareCost){
+            const buy=priority.find(id=>spares(r).some(c=>c.id===id));
+            if(buy){entry.buy=buy;act({type:'buy',id:buy});}
+        }
         if(r.phase==='choice')act({type:'ending',id:endingAvailable(r,'open')?'open':strategy==='safe'?'warn':'sever'});
         entry.scrapAfter=r.scrap;
     }
@@ -244,7 +251,7 @@ const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__f
     settings:{mode,starter,strategy,seeds,maxSeconds},
     method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart.',
         route:'Fresh profile per seed. Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
-        yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap.'},
+        yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap. Mix buys another priority item when possible.'},
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,
         wallLimited:runs.length-completed.length,unstarted:seeds.slice(runs.length),battles:sites.length,

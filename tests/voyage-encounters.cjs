@@ -91,6 +91,19 @@ test('A battered guardian can withdraw with live escorts and surviving hardware'
     assertWorld(w);
 });
 
+test('The final chart advertises the actual withdrawal threshold of each different living body',()=>{
+    for(const mode of ['pilot','admiral']){
+        const {world:w,e}=battle('voice',mode);
+        assert.equal(e.withdrawal,mode==='pilot'?45:80);
+        assert.ok(e.objective.includes(e.withdrawal+'%'));
+        const boss=w.ships.find(s=>s.id==='r1');
+        for(const p of boss.parts)damagePart(w,boss,p,p.maxHp*(99-e.withdrawal)/100);
+        finishEncounter(w,e);assert.equal(w.ended,false);
+        for(const p of boss.parts)damagePart(w,boss,p,p.maxHp*.02);
+        finishEncounter(w,e);assert.equal(w.winner,0);
+        assert.equal(w.effects.filter(f=>f.kind==='ion').length,3);
+    }
+});
 test('The core takes precedence at jump, and a lost gun does not forfeit survival',()=>{
     for(const breached of [false,true]){
         const {world:w,e}=battle('kindle');

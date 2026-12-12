@@ -14,6 +14,7 @@ interface Brief {
     objective:string;
     hint:string;
     guardian:boolean;
+    withdrawal?:number;
     roots:string[];
     deadline:number;
     kind?:string;
@@ -221,7 +222,7 @@ export class VoyageHud {
             action='Move to beacon';
         } else if(b.guardian&&target&&w.visibility==='open'){
             fill=guardianIntegrity(w);
-            progress='Guardian hull · '+Math.ceil(fill*100)+'% · Goal 60%';
+            progress='Guardian hull · '+Math.ceil(fill*100)+'% · Goal '+b.withdrawal+'%';
         } else if(marked)progress=target?'Flagship tracked':'Seeking flagship';
         else progress=tracks.length+' live contact'+(tracks.length===1?'':'s');
         if(!o&&marked&&target)action=target.snapshot?.organic?'Hunt the ganglion':'Engage flagship';

@@ -1,8 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.endingAvailable = exports.salvage = exports.encounter = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
 exports.startRun = startRun;
 exports.offers = offers;
+exports.spares = spares;
 exports.readRun = readRun;
 exports.command = command;
 exports.parseProfile = parseProfile;
@@ -43,6 +44,7 @@ exports.endings = {
 exports.patterns = {
     kite: 'Win your first fight as Pilot.', flint: 'Break the Facet as Pilot.',
     procession: 'Win your first fight as Admiral.', shoal: 'Break the Facet as Admiral.',
+    votive: 'Finish a Pilot voyage.', vigil: 'Finish an Admiral voyage.',
     furnace: 'Take the more dangerous fork and win.', choir: 'Listen to the black box.',
     lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
     bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
@@ -63,6 +65,7 @@ const encounter = (r) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.d
 exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
+exports.spareCost = 3;
 const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
 exports.endingAvailable = endingAvailable;
 const check = (ok) => { if (!ok)
@@ -112,11 +115,29 @@ function offers(r) {
         if (!hand.some(x => x.group === 'battery'))
             take(x => x.group === 'battery');
         if (hand.length < 3)
-            take(x => x.group !== 'battery' && !x.recruit);
+            take(x => x.group !== 'battery' && !x.recruit && !hand.some(c => c.group === x.group));
+        if (hand.length < 3)
+            take(x => !hand.some(c => c.group === x.group));
         while (hand.length < 3 && pool.length)
             take(() => true);
     }
     return hand;
+}
+// The second fitting comes from the same wreck. A change of flagship can
+// make an item fit, but cannot conjure another card or restore a sold berth.
+function spares(r) {
+    if (r.phase !== 'route')
+        return [];
+    return r.spares.flatMap(id => {
+        const u = voyage_fits_1.upgrades.find(item => item.id === id);
+        return u && (0, voyage_fits_1.canFit)(r.mode, r.fleet, u, r.picks) ? [u] : [];
+    });
+}
+function install(r, pick) {
+    r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
+    r.picks.push(pick.id);
+    if (pick.recruit)
+        r.armor.push(100);
 }
 function update(r, a) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
@@ -125,6 +146,7 @@ function update(r, a) {
         case 'launch': {
             check(chart && has(exports.formations, a.formation) && (r.mode === 'admiral' || a.formation === 'spear'));
             check(int(a.fork, (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length - 1));
+            r.spares = [];
             r.path.push(a.fork);
             r.formation = a.formation;
             r.phase = 'deployed';
@@ -207,19 +229,27 @@ function update(r, a) {
             if (a.id === 'scrap')
                 r.scrap += 2;
             else {
-                const pick = offers(r).find(u => u.id === a.id);
+                const hand = offers(r), pick = hand.find(u => u.id === a.id);
                 if (!pick)
                     throw Error('That salvage was not recovered.');
-                r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
-                r.picks.push(pick.id);
-                if (pick.recruit)
-                    r.armor.push(100);
+                r.spares = hand.filter(u => u !== pick).map(u => u.id);
+                install(r, pick);
             }
             r.phase = 'route';
             break;
         }
+        case 'buy': {
+            const pick = spares(r).find(u => u.id === a.id);
+            if (!pick || r.scrap < exports.spareCost)
+                throw Error('Spare fitting unavailable.');
+            install(r, pick);
+            r.scrap -= exports.spareCost;
+            r.spares = [];
+            break;
+        }
         case 'ending':
             check(r.phase === 'choice' && has(exports.endings, a.id) && (0, exports.endingAvailable)(r, a.id));
+            learn(r, r.mode === 'pilot' ? 'votive' : 'vigil');
             r.ending = a.id;
             r.phase = 'won';
             break;
@@ -231,11 +261,11 @@ function readRun(p, mode) {
     if (t === undefined)
         return;
     const s = voyage_fits_1.starters.find(s => s.mode === mode && s.id === t.starter);
-    if (!s || !int(t.seed, 0xffffffff) || !prefix(t.known, 12, id => p.patterns.includes(id)) ||
-        (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 200)
+    if (!s || !int(t.seed, 0xffffffff) || !prefix(t.known, Object.keys(exports.patterns).length, id => p.patterns.includes(id)) ||
+        (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 384)
         throw Error('Unknown voyage.');
     const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
-        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
+        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
     for (const a of t.orders)
         update(r, a);
     return r;
@@ -255,7 +285,12 @@ function command(p, mode, a) {
         const fleet = prior.fleet;
         update(r, a);
         orders = t.orders.slice(0, base);
-        for (const b of [...r.fleet].reverse()) {
+        // Ships in the longest already ordered suffix need no promotions.
+        let head = r.fleet.length;
+        for (let i = fleet.length - 1; i >= 0 && head; i--)
+            if (fleet[i].name === r.fleet[head - 1].name)
+                head--;
+        for (const b of r.fleet.slice(0, head).reverse()) {
             const index = fleet.findIndex(item => item.name === b.name);
             if (index > 0) {
                 orders.push({ type: 'lead', index });
@@ -285,14 +320,14 @@ function parseProfile(raw) {
     check(typeof raw === 'string' && raw.length > 0 && raw.length <= 160000);
     const p = JSON.parse(raw);
     check(p && p.version === 1 && p.runs && typeof p.runs === 'object' && !Array.isArray(p.runs) && Object.keys(p.runs).every(k => exports.tracks.includes(k)));
-    check(prefix(p.patterns, 12, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(exports.endings, id)));
+    check(prefix(p.patterns, Object.keys(exports.patterns).length, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(exports.endings, id)));
     check([p.victories, p.defeats, p.cleared].every(i => int(i, 99999999)) && (p.last === undefined || (exports.tracks.includes(p.last) && p.runs[p.last])));
     check(Array.isArray(p.records) && p.records.length <= 12);
     const names = voyage_fits_1.starters.flatMap(s => s.fleet.map(b => b.name)).concat(voyage_fits_1.upgrades.filter(u => u.recruit).map(u => u.recruit.name));
     for (const e of p.records) {
         check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
         check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
-        check(prefix(e.build, 8, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
+        check(prefix(e.build, 16, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
     }
     for (const m of exports.tracks) {
         const run = readRun(p, m);

@@ -12,7 +12,7 @@ import { icon } from './voyage-art';
 import * as pages from './voyage-pages';
 import { act } from './voyage-pages';
 
-type Page='title'|'modes'|'hangar'|'log'|'run'|'pause'|'guide'|'settings'|'abandon'|'credits'|'restore';
+type Page='title'|'modes'|'hangar'|'log'|'run'|'yard'|'pause'|'guide'|'settings'|'abandon'|'credits'|'restore';
 type Preferences={sound:boolean;music:number;effects:number;reduced:boolean};
 const prefsKey='iron-choir.preferences.v1';
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0];
@@ -21,7 +21,7 @@ const localWarning={
     conflict:'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable:'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel:Record<Page,string>={title:'Main menu',modes:'Voyages',hangar:'Hangar',log:'Archive',run:'Voyage',
+const backLabel:Record<Page,string>={title:'Main menu',modes:'Voyages',hangar:'Hangar',log:'Archive',run:'Voyage',yard:'Wreck',
     pause:'Battle menu',guide:'How to play',credits:'Credits',settings:'Settings',abandon:'Voyage',restore:'Settings'};
 const clampMix=(value:unknown,fallback:number)=>typeof value==='number'&&Number.isFinite(value)?Math.min(1,Math.max(0,value)):fallback;
 
@@ -220,6 +220,10 @@ export class Voyage {
             case 'launch':this.commit({type:'launch',fork:this.fork,formation:this.formation});this.deploy();return;
             case 'repair':case 'lead':this.commit({type:key,index:Number(arg)});a.score.cue('draft');break;
             case 'take':this.commit({type:'draft',id:arg});a.score.cue('draft');this.fork=0;break;
+            case 'yard':this.goto('yard');return;
+            case 'buy':
+                this.commit({type:'buy',id:arg});a.score.cue('draft');
+                this.page='run';this.trail.pop();break;
             case 'reroll':this.commit({type:'reroll'});a.score.cue('draft');break;
             case 'listen':case 'leave':this.commit({type:'signal',listen:key==='listen'});a.score.cue(key==='listen'?'unlock':'draft');break;
             case 'ending':this.commit({type:'ending',id:arg as Ending});a.score.scene('victory');a.score.cue('unlock');break;
@@ -272,6 +276,7 @@ export class Voyage {
                 body=finished(r)?pages.endPage(r):r.phase==='route'?pages.route(r,this.fork,this.formation):
                     r.phase==='draft'?pages.draft(r):pages.mystery(r);break;
             }
+            case 'yard':art=pages.artAt(this.run.depth-1);body=pages.yard(this.run);break;
             case 'pause':{
                 const r=this.run,site=encounter(r);
                 art=pages.artAt(r.depth);
@@ -368,7 +373,7 @@ function guide(inRun:boolean){
         <article><h3>${icon('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag','Select a ship / group'],['Shift-click','Add or remove a ship'],['1','Select your fleet'],['Right-click','Move or engage a target'],['V','Frame the battlefield'],['P','Pilot a ship / return to command'],['Space / Esc','Pause time / open menu']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Every fight starts paused. Press Space when ready. Spend scrap on fresh choices or repair armor. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
+       <p>Every fight starts paused. Press Space when ready. Spend 1 scrap to redraw, 2 to repair armor or 3 to take a second pick before jumping. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
        <div class="ic-foot">${act('back','Back','ic-main')}${inRun?'':act('training','Flight school &nbsp; / &nbsp; The First Command '+pages.arrow)+act('trials','Command drills')}</div></div>`;
 }
 const credits=`<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.0.0</div>

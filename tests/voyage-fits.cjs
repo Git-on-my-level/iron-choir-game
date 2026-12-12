@@ -19,7 +19,7 @@ test('Starters deploy complete crews and powered pilot actions on ordinary ships
     assert.equal(new Set(starters.map(s=>s.id)).size,starters.length);
     for(const mode of ['pilot','admiral']){
         const list=starters.filter(s=>s.mode===mode);
-        assert(list.length>=4);
+        assert(list.length>=5);
         assert.equal(list[0].fleet[0].hull,'cormorant');
         for(const {fleet} of list){
             assert.equal(fleet.length,mode==='pilot'?1:3);
@@ -30,8 +30,10 @@ test('Starters deploy complete crews and powered pilot actions on ordinary ships
             }
             if(mode==='pilot'){
                 const ship=w.ships[0];
-                for(const ability of ['boost','salvo'])assert(issue(w,'player',{type:'ability',ability,ships:[ship.id]}).ok);
-                assert(w.projectiles.some(p=>p.salvo));
+                const second=fleet[0].utility==='carrier'?'scramble':'salvo';
+                for(const ability of ['boost',second])assert(issue(w,'player',{type:'ability',ability,ships:[ship.id]}).ok);
+                if(second==='salvo')assert(w.projectiles.some(p=>p.salvo));
+                else assert(ship.scrambleUntil>0&&ship.cap.reserveCraft===12);
             }
             assertWorld(w);
         }
@@ -78,9 +80,9 @@ test('Every offered refit changes physical hardware without mutating or renaming
 
 test('Physical decks change mass, active skill and inventory, then unload cleanly',()=>{
     for(const {fleet,mode} of starters)for(const id of ['motes','bombers']){
-        const next=fit(mode,fleet,card(id));
+        const next=canFit(mode,fleet,card(id),[])?fit(mode,fleet,card(id)):fleet;
         const w=arena(next), lead=w.ships[0];
-        assert(lead.cap.mass>build(fleet[0]).cap.mass);
+        if(fleet[0].utility!=='carrier')assert(lead.cap.mass>build(fleet[0]).cap.mass);
         assert.equal(lead.cap.reserveCraft,carrierBayCount(next[0])*WINGS[next[0].wing].stock);
         assert(issue(w,'player',{type:'ability',ability:'scramble',ships:[lead.id]}).ok);
         assertWorld(w);

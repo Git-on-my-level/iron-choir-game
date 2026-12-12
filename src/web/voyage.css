@@ -97,14 +97,14 @@
 #ic .ic-abandon { position:absolute; right:1.4em; top:1.4em; min-height:32px; padding:.52em .85em; font-size:.9em; }
 #ic .ic-center { text-align:center; max-width:none; font-size:.93em; }
 #ic .ic-hangar-grid { display:grid; grid-template-columns:minmax(270px,33fr) minmax(0,64fr); gap:2%; }
-#ic .ic-berths { display:grid; grid-template-rows:repeat(4,1fr); gap:clamp(8px,1.4vh,18px); }
+#ic .ic-berths { display:grid; grid-template-rows:repeat(5,1fr); gap:clamp(7px,1.15vh,15px); }
 #ic .ic-berth { display:flex; align-items:center; padding:1.05em 1.2em; gap:1.15em; background:#0a1a29b8; border:1px solid var(--rule); }
 #ic .ic-berth .ic-icon { width:1.08em; margin-left:auto; color:var(--sun); }
 #ic .ic-berth strong,#ic .ic-mate strong,#ic .ic-patterns strong { font-size:1.18em; }
 #ic .ic-berth small { margin-top:.2em; }
 #ic .ic-berth:disabled { opacity:.76; }
 #ic .ic-berth:disabled .ic-mini { opacity:.46; filter:grayscale(1); }
-#ic .ic-mini { width:clamp(65px,6.7vw,135px); flex-shrink:0; height:clamp(42px,7vh,84px); }
+#ic .ic-mini { width:clamp(65px,6.7vw,135px); flex-shrink:0; height:clamp(40px,6.4vh,82px); }
 #ic .ic-berth:hover:enabled,#ic .ic-fork:hover { border-color:var(--sun); }
 #ic .ic-berth[aria-pressed=true],#ic .ic-fork[aria-pressed=true] {
     border-color:var(--sun); box-shadow:inset 3px 0 var(--sun); background:#272a2de0; }
@@ -166,6 +166,10 @@
 #ic .ic-goal small { margin-top:.4em; }
 #ic .ic-brief .ic-main { margin-top:auto; }
 #ic .ic-mast { margin-bottom:.65em; }
+#ic .ic-mast .ic-yard { margin-left:auto; color:var(--sun); border-color:#d3b78580; text-transform:none; }
+#ic .ic-mast .ic-yard+.ic-plain { margin-left:0; }
+#ic .ic-spares .ic-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr)); }
+#ic .ic-spares { max-width:970px; }
 #ic .ic-mast>.ic-plain { padding:0; margin-left:auto; min-height:0; }
 #ic .ic-formation { display:flex; gap:.4em; }
 #ic .ic-chip { font-size:.9em; padding:.35em 1em; min-height:32px; color:#bfd1de; text-transform:capitalize; }
@@ -269,7 +273,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic { --h2:clamp(32px,5.55vh,45px); }
     #ic .ic-wrap { gap:2.3vh; padding-block:2.75vh; }
     #ic .ic-hangar-grid { gap:1.3em; }
-    #ic .ic-berth { padding:.8em; }
+    #ic .ic-berth { padding:.5em .9em; }
     #ic .ic-scheme { height:17.5vh; }
     #ic .ic-role-art { min-height:56vh; }
     #ic .ic-mode-wrap { max-width:1150px; }

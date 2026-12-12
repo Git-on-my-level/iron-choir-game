@@ -35,7 +35,7 @@ if(build.sourceHash!==sourceHash())throw Error('Build the current source before 
 const {starters}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
-const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,finished,endingAvailable,patterns}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,command,readRun,parseProfile,sail,endTick,receipt,offers,spares,spareCost,finished,endingAvailable,patterns}=require('../dist/modules/core/voyage');
 const {step}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
 const {contactsForActor}=require('../dist/modules/core/observation');
@@ -158,6 +158,10 @@ function voyage(seed) {
                 break;
             }
         }
+        if(strategy==='mix'&&r.scrap>=spareCost){
+            const buy=spares(r).sort((a,b)=>value(b)-value(a))[0];
+            if(buy&&value(buy)>=50){entry.buy=buy.id;act({type:'buy',id:buy.id});}
+        }
         if(r.phase==='choice')act({type:'ending',id:endingAvailable(r,'open')?'open':strategy==='safe'?'warn':'sever'});
         entry.scrapAfter=r.scrap;
         sites.push(entry);
@@ -181,7 +185,7 @@ const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__f
     method:{
         route:'Fresh profile per seed. Safe takes the first fork and salvages signals. Brave takes the second fork and listens. Mix uses seeded forks and listens at 80% minimum armor.',
         captain:'Stock navigation and starting objective orders. Focus the advertised target when observed. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
-        yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap.',
+        yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap. Mix can buy another fitting.',
         timing:'Simulated combat only. Ideal speed estimates exclude menus, pauses and performance limits. Defeats end early. These are proxy runs, not human playtests.'
     },
     totals:{voyages:runs.length,victories,defeats:runs.length-victories,battles:sum(r=>r.sites.length),

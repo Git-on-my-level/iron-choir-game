@@ -35,6 +35,7 @@ export type Ending=keyof typeof endings;
 export const patterns:Record<string,string>={
     kite:'Win your first fight as Pilot.',flint:'Break the Facet as Pilot.',
     procession:'Win your first fight as Admiral.',shoal:'Break the Facet as Admiral.',
+    votive:'Finish a Pilot voyage.',vigil:'Finish an Admiral voyage.',
     furnace:'Take the more dangerous fork and win.',choir:'Listen to the black box.',
     lance:'Look through the drowned lens.',sabot:'Capture a relay.',
     bell:'Defeat Old Iron.',spore:'Hear the hollow diver sing.',bombers:'Bring a courier through.',gnath:'Reach the Throat as Admiral.'
@@ -51,7 +52,7 @@ export const reason:Record<Cause,string>={
 type Battle={type:'result';ticks:number;plates:number[];cause:Cause};
 export type Order=
     {type:'launch';fork:number;formation:Formation}|Battle|{type:'repair';index:number}|
-    {type:'draft';id:string}|{type:'reroll'}|{type:'signal';listen:boolean}|{type:'ending';id:Ending}|
+    {type:'draft';id:string}|{type:'buy';id:string}|{type:'reroll'}|{type:'signal';listen:boolean}|{type:'ending';id:Ending}|
     {type:'lead';index:number}|{type:'abandon'};
 export interface Ticket {starter:string; seed:number; known:string[]; orders:Order[]}
 export interface RecordEntry {
@@ -73,7 +74,7 @@ export interface Run {
     seed:number; starter:Starter; mode:Mode;
     fleet:Blueprint[]; armor:number[];
     formation:Formation; phase:Phase; depth:number; scrap:number; rerolls:number;
-    picks:string[]; signals:boolean[]; unlocks:string[]; known:string[];
+    picks:string[]; spares:string[]; signals:boolean[]; unlocks:string[]; known:string[];
     path:number[]; lost:string[]; ticks:number; cause:Cause; ending?:Ending;
     last?:{encounter:Encounter;ticks:number;lost:string[];gains:string[];bounty:number};
 }
@@ -82,6 +83,7 @@ export const freshProfile=():Profile=>({version:1,patterns:[],endings:[],runs:{}
 export const finished=(r:Run)=>r.phase==='won'||r.phase==='lost';
 export const encounter=(r:Run)=>encounters(r.mode,r.seed,r.depth)[r.path[r.depth]];
 export const salvage=(e:Encounter)=>e.risk===1?1:e.risk===2?2:3;
+export const spareCost=3;
 export const endingAvailable=(r:Run,id:Ending)=>id!=='open'||r.signals.filter(Boolean).length===3;
 const check=(ok:unknown):void=>{if(!ok)throw Error('Invalid voyage record.')};
 const int=(v:number,high:number,low=0)=>Number.isInteger(v)&&v>=low&&v<=high;
@@ -123,10 +125,26 @@ export function offers(r:Run):Upgrade[] {
         if(!cycle&&r.last?.gains.length)take(x=>r.last!.gains.includes(x.id));
         if(r.mode==='admiral' && (r.fleet.length<3 || (r.depth+cycle)%2===1) && !hand.some(x=>x.recruit))take(x=>!!x.recruit);
         if(!hand.some(x=>x.group==='battery'))take(x=>x.group==='battery');
-        if(hand.length<3)take(x=>x.group!=='battery'&&!x.recruit);
+        if(hand.length<3)take(x=>x.group!=='battery'&&!x.recruit&&!hand.some(c=>c.group===x.group));
+        if(hand.length<3)take(x=>!hand.some(c=>c.group===x.group));
         while(hand.length<3 && pool.length)take(()=>true);
     }
     return hand;
+}
+
+// The second fitting comes from the same wreck. A change of flagship can
+// make an item fit, but cannot conjure another card or restore a sold berth.
+export function spares(r:Run):Upgrade[] {
+    if(r.phase!=='route')return [];
+    return r.spares.flatMap(id=>{
+        const u=upgrades.find(item=>item.id===id);
+        return u&&canFit(r.mode,r.fleet,u,r.picks)?[u]:[];
+    });
+}
+
+function install(r:Run,pick:Upgrade){
+    r.fleet=fit(r.mode,r.fleet,pick);r.picks.push(pick.id);
+    if(pick.recruit)r.armor.push(100);
 }
 
 function update(r:Run,a:Order) {
@@ -136,7 +154,7 @@ function update(r:Run,a:Order) {
         case 'launch':{
             check(chart&&has(formations,a.formation)&&(r.mode==='admiral'||a.formation==='spear'));
             check(int(a.fork,encounters(r.mode,r.seed,r.depth).length-1));
-            r.path.push(a.fork);r.formation=a.formation;r.phase='deployed';break;
+            r.spares=[];r.path.push(a.fork);r.formation=a.formation;r.phase='deployed';break;
         }
         case 'abandon':{
             check(r.phase!=='choice');
@@ -188,15 +206,21 @@ function update(r:Run,a:Order) {
             check(draft);
             if(a.id==='scrap')r.scrap+=2;
             else {
-                const pick=offers(r).find(u=>u.id===a.id);
+                const hand=offers(r),pick=hand.find(u=>u.id===a.id);
                 if(!pick)throw Error('That salvage was not recovered.');
-                r.fleet=fit(r.mode,r.fleet,pick);r.picks.push(pick.id);
-                if(pick.recruit)r.armor.push(100);
+                r.spares=hand.filter(u=>u!==pick).map(u=>u.id);
+                install(r,pick);
             }
             r.phase='route';break;
         }
+        case 'buy':{
+            const pick=spares(r).find(u=>u.id===a.id);
+            if(!pick||r.scrap<spareCost)throw Error('Spare fitting unavailable.');
+            install(r,pick);r.scrap-=spareCost;r.spares=[];break;
+        }
         case 'ending':
             check(r.phase==='choice'&&has(endings,a.id)&&endingAvailable(r,a.id));
+            learn(r,r.mode==='pilot'?'votive':'vigil');
             r.ending=a.id;r.phase='won';break;
         default:throw Error('Unknown voyage order.');
     }
@@ -206,10 +230,10 @@ export function readRun(p:Profile,mode:Mode):Run|undefined {
     const t=p.runs[mode];
     if(t===undefined)return;
     const s=starters.find(s=>s.mode===mode&&s.id===t.starter);
-    if(!s||!int(t.seed,0xffffffff)||!prefix(t.known,12,id=>p.patterns.includes(id))||
-        (has(patterns,s.id)&&!t.known.includes(s.id))||!Array.isArray(t.orders)||t.orders.length>200)throw Error('Unknown voyage.');
+    if(!s||!int(t.seed,0xffffffff)||!prefix(t.known,Object.keys(patterns).length,id=>p.patterns.includes(id))||
+        (has(patterns,s.id)&&!t.known.includes(s.id))||!Array.isArray(t.orders)||t.orders.length>384)throw Error('Unknown voyage.');
     const r:Run={starter:s,mode,seed:t.seed,fleet:s.fleet.map(b=>({...b})),armor:s.fleet.map(()=>100),formation:'spear',
-        phase:'route',depth:0,scrap:1,rerolls:0,picks:[],signals:[],unlocks:[],known:[...t.known],path:[],lost:[],ticks:0,cause:'clear'};
+        phase:'route',depth:0,scrap:1,rerolls:0,picks:[],spares:[],signals:[],unlocks:[],known:[...t.known],path:[],lost:[],ticks:0,cause:'clear'};
     for(const a of t.orders)update(r,a);
     return r;
 }
@@ -227,7 +251,10 @@ export function command(p:Profile,mode:Mode,a:Order):Profile {
         const fleet=prior.fleet;
         update(r,a);
         orders=t.orders.slice(0,base);
-        for(const b of [...r.fleet].reverse()){
+        // Ships in the longest already ordered suffix need no promotions.
+        let head=r.fleet.length;
+        for(let i=fleet.length-1;i>=0&&head;i--)if(fleet[i].name===r.fleet[head-1].name)head--;
+        for(const b of r.fleet.slice(0,head).reverse()){
             const index=fleet.findIndex(item=>item.name===b.name);
             if(index>0){
                 orders.push({type:'lead',index});fleet.unshift(fleet.splice(index,1)[0]);
@@ -250,14 +277,14 @@ export function parseProfile(raw:string):Profile {
     check(typeof raw==='string'&&raw.length>0&&raw.length<=160000);
     const p:Profile=JSON.parse(raw);
     check(p&&p.version===1&&p.runs&&typeof p.runs==='object'&&!Array.isArray(p.runs)&&Object.keys(p.runs).every(k=>tracks.includes(k as Mode)));
-    check(prefix(p.patterns,12,id=>has(patterns,id))&&prefix(p.endings,3,id=>has(endings,id)));
+    check(prefix(p.patterns,Object.keys(patterns).length,id=>has(patterns,id))&&prefix(p.endings,3,id=>has(endings,id)));
     check([p.victories,p.defeats,p.cleared].every(i=>int(i,99999999))&&(p.last===undefined||(tracks.includes(p.last)&&p.runs[p.last])));
     check(Array.isArray(p.records)&&p.records.length<=12);
     const names=starters.flatMap(s=>s.fleet.map(b=>b.name)).concat(upgrades.filter(u=>u.recruit).map(u=>u.recruit!.name));
     for(const e of p.records) {
         check(starters.some(s=>s.id===e.starter)&&int(e.seed,0xffffffff)&&int(e.cleared,9)&&int(e.ticks,9*120*30+9)&&has(reason,e.cause));
         check(e.ending!==undefined?has(endings,e.ending)&&e.cleared===9&&e.cause==='clear':e.cause!=='clear');
-        check(prefix(e.build,8,id=>upgrades.some(u=>u.id===id))&&prefix(e.losses,9,id=>names.includes(id)));
+        check(prefix(e.build,16,id=>upgrades.some(u=>u.id===id))&&prefix(e.losses,9,id=>names.includes(id)));
     }
     for(const m of tracks){
         const run=readRun(p,m);

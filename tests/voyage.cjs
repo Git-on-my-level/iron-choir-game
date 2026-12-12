@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('voyage');
-const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,patterns,endingAvailable}=require('../dist/modules/core/voyage');
+const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,spares,spareCost,patterns,endingAvailable}=require('../dist/modules/core/voyage');
 const {starters,upgrades}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
 const {step}=require('../dist/modules/core/simulation');
@@ -14,7 +14,8 @@ const result=(p,plates=run(p).fleet.map(()=>84),cause='clear')=>order(p,{type:'r
 const start=(id='tern',seed=42)=>startRun(freshProfile(),id,seed);
 const take=(p,id='scrap')=>order(p,{type:'draft',id});
 test('Every rare pattern and every locked starter has a route to discovery',()=>{
-    assert.deepEqual(Object.keys(patterns).sort(),upgrades.filter(u=>u.rare).map(u=>u.id).concat(['flint','kite','procession','shoal']).sort());
+    assert.deepEqual(Object.keys(patterns).sort(),upgrades.filter(u=>u.rare).map(u=>u.id).concat(['flint','kite','procession','shoal','votive','vigil']).sort());
+    assert.throws(()=>start('votive'));assert.throws(()=>start('vigil'));
     assert.throws(()=>start('kite'));
     assert.throws(()=>start('procession'));
     assert.throws(()=>start('tern',-1));
@@ -44,6 +45,26 @@ test('Draft commits only a member of the hand, charges for new cards and preserv
     const fixed=order(p,{type:'repair',index:0});
     assert.equal(run(fixed).armor[0],100);assert.equal(run(fixed).scrap,0);
     assert.throws(()=>order(fixed,{type:'repair',index:0}));
+});
+test('Spare salvage is one paid fitting from this exact hand and expires at the next jump',()=>{
+    const p=result(launch(start('watch'),1));
+    const hand=offers(run(p)),pick=hand.find(u=>u.recruit);
+    const q=take(p,pick.id);
+    const spare=spares(run(q))[0],buy={type:'buy',id:spare.id};
+    assert.equal(spareCost,run(q).scrap);
+    assert.throws(()=>order(q,{type:'buy',id:pick.id}));
+    assert.throws(()=>order(q,{type:'buy',id:'bogus'}));
+    assert.throws(()=>order(order(q,{type:'repair',index:0}),buy));
+    assert.throws(()=>order(take(p),buy));
+    assert.throws(()=>order(launch(q),buy));
+    const moved=order(q,{type:'lead',index:1});
+    assert.deepEqual(run(moved).spares,run(q).spares);
+    assert(spares(run(moved)).every(u=>hand.includes(u)&&u!==pick));
+    const bought=order(q,buy);assert.equal(run(bought).scrap,0);
+    assert.deepEqual(run(bought).picks,[pick.id,spare.id]);
+    assert.equal(run(bought).fleet.length,4);assert.deepEqual(spares(run(bought)),[]);
+    assert.throws(()=>order(bought,buy));
+    assertWorld(sail(run(launch(bought))).world);
 });
 test('The flagship is a job. A lost escort stays lost and the chosen hull gets the fitting',()=>{
     let p=result(launch(start('watch')),[0,89,51]);
@@ -104,6 +125,12 @@ test('Both roles can unlock the full ledger. All three endings, event choices an
     }
     assert.equal(p.victories,3);assert.equal(p.cleared,27);assert.equal(p.records.length,3);
     assert.deepEqual(p.patterns.sort(),Object.keys(patterns).sort());
+    for(const id of ['votive','vigil']){
+        const q=startRun(p,id,42);
+        assert.equal(run(load(q)).fleet[0].utility,'carrier');
+        const d=sail(run(launch(q)));
+        assert.equal(d.world.ships[0].cap.reserveCraft,id==='votive'?12:16);
+    }
 });
 test('Untrusted backups cannot inject a recipe, position, impossible draft, malformed phase or unbounded journal',()=>{
     const baseline=launch(start());

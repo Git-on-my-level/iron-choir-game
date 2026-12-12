@@ -7,6 +7,7 @@ exports.modes = modes;
 exports.hangar = hangar;
 exports.resources = resources;
 exports.route = route;
+exports.yard = yard;
 exports.draft = draft;
 exports.mystery = mystery;
 exports.scene = scene;
@@ -109,7 +110,7 @@ function loadout(b) {
     return links([weapon(b), b.defense === 'pd' ? 'Point defense' : b.defense, b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : b.reactorType || 'fission']);
 }
 function resources(r) {
-    return `<div class="ic-purse" title="Salvage pays for armor repairs and new reward choices.">${(0, voyage_art_1.icon)('scrap')} ${r.scrap} scrap
+    return `<div class="ic-purse" title="Spend scrap on spare fittings, armor repairs and new reward choices.">${(0, voyage_art_1.icon)('scrap')} ${r.scrap} scrap
       <i></i> ${(0, voyage_art_1.icon)('signal')} ${r.signals.filter(Boolean).length} / 3</div>`;
 }
 function berth(r) {
@@ -149,6 +150,7 @@ function route(r, fork, shape) {
       <div class="ic-ready">
         <div class="ic-mast">${note(r.mode === 'pilot' ? 'Your ship' : 'Your fleet')}
          ${r.mode === 'admiral' ? `<div class="ic-formation">${Object.keys(voyage_1.formations).map(f => (0, exports.act)('formation:' + f, f, 'ic-chip', active(f === shape) + ` title="${voyage_1.formations[f]}"`)).join('')}</div>` : ''}
+         ${r.spares.length ? (0, exports.act)('yard', (0, voyage_art_1.icon)('scrap') + 'Second pick · ' + voyage_1.spareCost + ' scrap', 'ic-chip ic-yard', r.scrap < voyage_1.spareCost ? 'disabled title="Earn more scrap to take a second item on a future jump."' : 'title="Pick another item before leaving this wreck."') : ''}
          ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'Controls', 'ic-plain')}</div>
          ${berth(r)}
         <div class="ic-spread ic-footnotes"><span>${r.mode === 'admiral' ? voyage_1.formations[shape] : 'W thrusts forward · A / D turn · Q / E strafe · Shift brakes · 1 / 2 skills'}</span>
@@ -162,6 +164,29 @@ function changes(r, u) {
     const delta = ['range', 'guns', 'armor', 'speed', 'turn'].filter(k => old[k] !== after[k]).slice(0, 2);
     return `<span class="ic-change">${delta.map(k => `<span>${k[0].toUpperCase() + k.slice(1)} &nbsp; ${(0, dom_1.esc)(old[k])} → ${(0, dom_1.esc)(after[k])}</span>`).join('')}</span>`;
 }
+function rewardCards(r, visible, buy) {
+    return `<div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="${buy ? 'buy' : 'take'}:${u.id}" ${buy && r.scrap < voyage_1.spareCost ? 'disabled' : ''}>
+        <span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)} ${note((u.rare ? 'Alien &nbsp; / &nbsp; ' : '') + u.group)}</span>
+        <strong>${(0, dom_1.esc)(u.name)}</strong>
+        <span class="ic-sub">${(0, dom_1.esc)(u.summary)}</span>
+        <span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>
+        ${changes(r, u)}
+        <span class="ic-card-fate">${buy ? 'Buy · ' + voyage_1.spareCost + ' scrap &nbsp; / &nbsp; ' : ''}${(0, dom_1.esc)((0, voyage_fits_1.fitHint)(r.mode, r.fleet, u))} ${exports.arrow}</span>
+      </button>`).join('') || (buy ? '<p>No spare fits this ship. Choose another flagship or return to the chart.</p>' : '<p>There is no new equipment this hull can fit. Take the scrap or promote a different ship.</p>')}</div>`;
+}
+function yard(r) {
+    return `<div class="ic-wrap ic-rewards ic-spares">
+        <div class="ic-spread"><div class="ic-heading">
+          ${note((0, dom_1.esc)(r.last.encounter.title) + ' &nbsp; / &nbsp; Last chance')}
+          <h2>Second pick</h2>
+        </div>${resources(r)}</div>
+        <div class="ic-summary"><span>Fit <strong>${(0, dom_1.esc)(r.fleet[0].name)}</strong> &nbsp; · &nbsp; ${loadout(r.fleet[0])}</span>
+        <b>One item costs ${voyage_1.spareCost} scrap. Anything left drifts away when you jump.</b></div>
+        ${rewardCards(r, (0, voyage_1.spares)(r), true)}
+        <div class="ic-foot">${(0, exports.act)('back', (0, voyage_art_1.icon)('back') + 'Return to chart')}</div>
+        ${r.mode === 'admiral' && r.fleet.length > 1 ? `<div class="ic-draft-crew">${note('Choose who gets the refit')}${berth(r)}</div>` : ''}
+    </div>`;
+}
 function draft(r) {
     const last = r.last, visible = (0, voyage_1.offers)(r);
     return `<div class="ic-wrap ic-rewards">
@@ -174,14 +199,7 @@ function draft(r) {
        ${last.lost.length ? `<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>` : ''}
        ${last.gains.length ? `<b>Archive unlocked &nbsp; ${links(last.gains.map(voyage_1.patternName))}</b>` : ''}
       </div>
-      <div class="ic-cards">${visible.map(u => `<button class="ic-card ${u.rare ? 'ic-rare' : ''}" data-action="take:${u.id}">
-        <span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)} ${note((u.rare ? 'Alien &nbsp; / &nbsp; ' : '') + u.group)}</span>
-        <strong>${(0, dom_1.esc)(u.name)}</strong>
-        <span class="ic-sub">${(0, dom_1.esc)(u.summary)}</span>
-        <span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>
-        ${changes(r, u)}
-        <span class="ic-card-fate">${(0, dom_1.esc)((0, voyage_fits_1.fitHint)(r.mode, r.fleet, u))} ${exports.arrow}</span>
-      </button>`).join('') || '<p>There is no new equipment this hull can fit. Take the scrap or promote a different ship.</p>'}</div>
+      ${rewardCards(r, visible, false)}
       <div class="ic-foot">
         ${(0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + 'New choices · 1 scrap', '', r.scrap < 1 || r.rerolls >= 2 || (0, voyage_1.offers)({ ...r, rerolls: r.rerolls + 1 }).length < 2 ? 'disabled' : '')}
         ${(0, exports.act)('take:scrap', 'Take 2 scrap instead ' + exports.arrow, 'ic-skip')}
