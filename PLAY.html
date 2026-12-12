@@ -1046,7 +1046,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
-</style><meta name="iron-choir-source" content="59aded993023bd55e5fd8c338fbf99920ff585ef8f69aea98e158c7c2dde4cb9"></head>
+</style><meta name="iron-choir-source" content="4895793dd4751e813b88ceb49e378350e3d86f6097d17a5e464102f776cc1ea8"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.0.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -1056,7 +1056,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
 <aside class="fleet-panel panel"><div class="panel-head"><span>YOUR FLEET</span><button id="select-all" title="Select fleet [1]">Select all</button></div><div id="fleet-list"></div><div class="fleet-footer"><span id="part-count"></span><button id="fleet-home">Frame fleet <kbd>F</kbd></button></div></aside>
 <aside class="inspector panel" id="inspector"><div class="panel-head"><span id="selection-label">VESSEL INSPECTOR</span><button id="clear-selection" title="Hide inspector; keep selection">×</button></div><div id="inspect-content"><div class="empty-inspect"><span>⌖</span><h3>Take command</h3><p>Select a ship to inspect its physical systems, captain, and orders.</p></div></div></aside>
 <div class="panel-switches" aria-label="Battlefield panels"><button data-panel="fleet" title="Toggle fleet list">Fleet</button><button data-panel="inspector" title="Toggle selected ship systems">Ship</button><button data-panel="minimap">Map</button><button data-panel="intel">Intel</button><button data-panel="events">Log</button><button id="clean-hud" title="Hide peripheral interface [Tab]">Clear view</button></div><div id="selection-strip" class="selection-strip panel hidden"><button id="strip-inspect"><strong id="strip-name"></strong><span id="strip-stats"></span></button><button id="strip-focus" title="Close inspection without losing selection">⌖</button></div>
-<div id="sensor-legend" class="sensor-legend"><strong id="intel-summary">SENSOR PICTURE</strong><span><i class="live"></i> Live track <i class="unknown"></i> Uncertain <i class="memory"></i> Last known</span><small id="vision-note">Shaded space: outside nominal sensor reach. Asteroids cast sensor shadows; interference can reduce tracking further.</small></div><div id="pause-state" class="pause-state hidden">TACTICAL PAUSE &nbsp; / &nbsp; SPACE TO RESUME<span id="pause-plan" aria-live="polite"></span><span id="pause-detail"></span><button id="clear-plan" class="hidden">Release helm</button></div><div class="center-notice" id="notice"></div><div id="tutorial-card" class="tutorial-card panel hidden"></div>
+<div id="sensor-legend" class="sensor-legend"><strong id="intel-summary">SENSOR PICTURE</strong><span><i class="live"></i> Live track <i class="unknown"></i> Uncertain <i class="memory"></i> Last known</span><small id="vision-note">Shaded space: outside nominal sensor reach. Asteroids cast sensor shadows; interference can reduce tracking further.</small></div><div id="pause-state" class="pause-state hidden">TACTICAL PAUSE &nbsp; / &nbsp; SPACE TO RESUME<span id="pause-plan" aria-live="polite"></span><span id="pause-detail"></span><button id="clear-plan" class="hidden" title="Return movement to the captain and keep targeting and power orders">Clear movement order</button></div><div class="center-notice" id="notice"></div><div id="tutorial-card" class="tutorial-card panel hidden"></div>
 <div id="bw-status" class="hidden">
   <div class="bw-meter"><div><strong id="bw-clock"></strong><span id="bw-lead"></span></div>
     <div class="bw-bars"><progress id="bw-blue" aria-label="Friendly control"></progress><progress id="bw-red" aria-label="Enemy control"></progress></div>
@@ -5178,10 +5178,14 @@ function avoidTraffic(w, s, desired, candidates) {
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
         // When it overtakes us, braking the approach alone cannot help.
-        // Leave ordinary forward clearance and our own fragments alone.
+        // Treat the collision as inelastic to estimate the change in our speed.
+        // Below the same 1 m/s resolution as the lookahead, stay on course.
+        // Capital ships must not swerve to dodge a single loose plate.
+        const impactSpeed = actual.x * n.x + actual.y * n.y;
         const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
             s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
-            actual.x * n.x + actual.y * n.y > collisions_1.IMPACT.harmlessSpeed && miss < extent;
+            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent &&
+            impactSpeed * o.body.cap.mass / (s.cap.mass + o.body.cap.mass) > 1;
         if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.

@@ -97,6 +97,9 @@ test('An escort dodges an overtaking loose plate that cannot yield, then resumes
     fragment.cap.mass=4;fragment.cap.acceleration=0;fragment.vx=236;
     const steer=()=>avoidTraffic(w,s,{x:150,y:0},[fragment]).velocity;
     assert(Math.abs(steer().y)>1);
+    fragment.cap.mass=.5;
+    assert.deepEqual(steer(),{x:150,y:0},'Negligible momentum should not deflect the whole ship');
+    fragment.cap.mass=4;
     fragment.cap.acceleration=80;
     assert.deepEqual(steer(),{x:150,y:0});
     fragment.cap.acceleration=0;fragment.vx=100;

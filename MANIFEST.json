@@ -2,8 +2,8 @@
   "version": "1.0.0",
   "build": {
     "version": "1.0.0",
-    "sourceHash": "59aded993023bd55e5fd8c338fbf99920ff585ef8f69aea98e158c7c2dde4cb9",
-    "artifactHash": "a62b8406fe2ca35f61f65996ff4c62695e32c14e7f052724577429067cbcb04c"
+    "sourceHash": "4895793dd4751e813b88ceb49e378350e3d86f6097d17a5e464102f776cc1ea8",
+    "artifactHash": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -28,8 +28,8 @@
       "mode": "0o644"
     },
     ".github/workflows/voyage.yml": {
-      "bytes": 7708,
-      "sha256": "df7dd5ffbb90cdb90db2c7a2feee687214f2099d46839a225f7f9548d2b78010",
+      "bytes": 8359,
+      "sha256": "0c6c14ecc01ea7f91bfad5e4cd4e6caff44d1137b07029ea1d85f06257c4e6c6",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -53,8 +53,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 3833517,
-      "sha256": "a62b8406fe2ca35f61f65996ff4c62695e32c14e7f052724577429067cbcb04c",
+      "bytes": 3833880,
+      "sha256": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d",
       "mode": "0o644"
     },
     "README.md": {
@@ -133,13 +133,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 1103984,
-      "sha256": "a516ed9ebfde19cfac15132a52bd106f6509f86a19387b47b267856ad1f6360e",
+      "bytes": 1104264,
+      "sha256": "1af18fae20557659c27588694d8d589728adba73d32a73fc6685ceb992c5339d",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 194,
-      "sha256": "8c4eb9d59336b16dbba3003ea066b9dfa5733ffc8cc8441c70cc7a35df29f9e5",
+      "sha256": "2c1e21d6d8035e9747928c3409d32bbbef6ec4aade926651fdb30c53bd7d56d8",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -153,8 +153,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 3833517,
-      "sha256": "a62b8406fe2ca35f61f65996ff4c62695e32c14e7f052724577429067cbcb04c",
+      "bytes": 3833880,
+      "sha256": "21ed1d5ba2b260da54f6ed1e4f2ec49e66dae72e1f794ba0abd2b83a6b1c3c8d",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -308,8 +308,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/navigation.js": {
-      "bytes": 18833,
-      "sha256": "0dc4faf14c9813c0278de31bae8d85d7a95cdeec47c75a3c08f7bc6e7f05229f",
+      "bytes": 19113,
+      "sha256": "c5388764b4158b7140d008c5114a23fae55f821003a74e8320878a7352175fdd",
       "mode": "0o644"
     },
     "dist/modules/core/observation.js": {
@@ -1583,8 +1583,8 @@
       "mode": "0o644"
     },
     "public/template.html": {
-      "bytes": 8726,
-      "sha256": "56161ab528548e7aae3e7004c3e348efe984a9adbc1168c7552e2fab6e2fb518",
+      "bytes": 8809,
+      "sha256": "cdece29985bc0089fc0c7688f888d199b6e347b9848df75111599d184134ba7c",
       "mode": "0o644"
     },
     "requirements-test.txt": {
@@ -1797,6 +1797,11 @@
       "sha256": "e5d0cbd7394e0e44f531536eec3f227cec48be149ed7c818ffb8c19182d80723",
       "mode": "0o644"
     },
+    "scripts/voyage-summary.py": {
+      "bytes": 5321,
+      "sha256": "906afe0817d3ced12d3b12d35e90c099e9d3abba281c990006dd2e07aab62048",
+      "mode": "0o644"
+    },
     "server/bridge.cjs": {
       "bytes": 10294,
       "sha256": "e412e4bd6e1acb8fb531e21236996f4d7eeed42f6d4523f29cc0d5f0e80f43ce",
@@ -1963,8 +1968,8 @@
       "mode": "0o644"
     },
     "src/core/navigation.ts": {
-      "bytes": 16167,
-      "sha256": "1100b0f1896e66231d5990882e7516e7d41486a302f7633f0a2b73dfa66e0522",
+      "bytes": 16436,
+      "sha256": "6e216af81c63dbfa65f15e1263e98b5d97ff6c0a897e862272a39f55dd197c2b",
       "mode": "0o644"
     },
     "src/core/observation.ts": {
@@ -3018,8 +3023,8 @@
       "mode": "0o644"
     },
     "tests/pursuit.cjs": {
-      "bytes": 5097,
-      "sha256": "528fa3d2be5829629a9b1e90123c641fec94f842ead1340b307b8fe4af454fbb",
+      "bytes": 5247,
+      "sha256": "14418bc74ce865f3133fa859072f47f11e47b23bfc9698f2b58866f1a0153ab0",
       "mode": "0o644"
     },
     "tests/ram-command.cjs": {
@@ -3103,8 +3108,8 @@
       "mode": "0o644"
     },
     "tests/voyage_browser.py": {
-      "bytes": 22405,
-      "sha256": "b9c8049d6e0a6a14252796a2cb0fd3953007e98729b4226244e660acccf1cfbe",
+      "bytes": 22773,
+      "sha256": "36b54576f73364d2c6df6457a3202762eb862ccc0842076395625a25d0680beb",
       "mode": "0o644"
     },
     "tests/voyage_live.py": {

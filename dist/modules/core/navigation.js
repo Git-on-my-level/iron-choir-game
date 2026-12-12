@@ -204,10 +204,14 @@ function avoidTraffic(w, s, desired, candidates) {
         // This affects steering only: actual contacts still exchange momentum and damage.
         // A drifting section of a different ship cannot obey right of way.
         // When it overtakes us, braking the approach alone cannot help.
-        // Leave ordinary forward clearance and our own fragments alone.
+        // Treat the collision as inelastic to estimate the change in our speed.
+        // Below the same 1 m/s resolution as the lookahead, stay on course.
+        // Capital ships must not swerve to dodge a single loose plate.
+        const impactSpeed = actual.x * n.x + actual.y * n.y;
         const incomingWreck = o.body && o.body.root !== s.root && o.body.cap.acceleration < .1 &&
             s.vx * n.x + s.vy * n.y < -collisions_1.IMPACT.harmlessSpeed &&
-            actual.x * n.x + actual.y * n.y > collisions_1.IMPACT.harmlessSpeed && miss < extent;
+            impactSpeed > collisions_1.IMPACT.harmlessSpeed && miss < extent &&
+            impactSpeed * o.body.cap.mass / (s.cap.mass + o.body.cap.mass) > 1;
         if (rightOfWay && !incomingWreck || o.observedRadius !== undefined && s.radius > o.observedRadius * 6) {
             // Small escorts already reserve our swept envelope; they must yield to our turn.
             // Holding both bodies here caused an indefinite captain/escort deadlock.

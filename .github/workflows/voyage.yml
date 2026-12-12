@@ -6,6 +6,7 @@ on:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'
       - 'scripts/voyage-helm-study.cjs'
+      - 'scripts/voyage-summary.py'
       - 'tests/voyage_replay.py'
       - 'tests/store_kit.py'
       - 'scripts/store-kit.py'
@@ -192,6 +193,22 @@ jobs:
         with:
           name: batteries-${{ matrix.pilot }}
           path: batteries/
+  measurements:
+    runs-on: ubuntu-24.04
+    needs: [study, discovered, directed, specialists, batteries]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: evidence/
+          pattern: '{voyages,discovered,directed,specialists,batteries}-*'
+      - name: Match the studies to this build and account for every victory and defeat
+        run: python3 scripts/voyage-summary.py evidence/ > measurements.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measurements
+          path: measurements.json
   replay:
     runs-on: ubuntu-24.04
     needs: study

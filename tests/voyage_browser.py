@@ -372,6 +372,11 @@ def run(page, log):
     capture("15-compact-admiral")
     resized_capture("15b-embed-admiral", 960, 540)
     resized_capture("15c-window-admiral", 1246, 975)
+    check("Clear movement" in find("#clear-plan").inner_text(), "Ambiguous pause order control")
+    click("#clear-plan")
+    check(js("""ironChoir.app.selected().length===3 && ironChoir.app.selected().every(s=>
+              !s.intents.some(i=>i.actor==='player'&&i.mission?.kind==='hold'))"""),
+          "Clearing the maneuver lost selection or left a stale Hold")
     assisted_result(1)
     capture("16-assisted-defeat")
     check(profile()["defeats"] == 1, "Defeat was not recorded")
