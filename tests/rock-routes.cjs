@@ -37,6 +37,7 @@ for(const [label,rocks] of Object.entries({single:[[0,0,160]],pair,pocket,
         const {w,s,enemy,mission}=fixture(rocks,kind);
         step(w,1);
         assert(s.navigation.rockRoute);
+        if(kind==='move')assert.deepEqual(s.desired,goal,'A bend must not replace the reported destination');
         if(label==='pair'||label==='pocket'){
             assert(s.desiredVelocity.x<0,'Must back out before going around');
             assert.equal(s.desiredAngle,0);

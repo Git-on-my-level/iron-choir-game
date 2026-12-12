@@ -1,5 +1,9 @@
 # IRON CHOIR · The Returning Call
 
+**1.2 playtest · Visible choices**
+
+Open this branch’s **PLAY.html** for the playtest. Pilot highlights a change of fighting style alongside upgrades. Admiral can spend a whole wreck on fleet gear or fit an escort without changing command. See [playtest evidence](docs/playtests/2026-12-12-visible-choices.md). The public downloads below are for 1.1.
+
 **1.1 · Tempered**
 
 **Your distress call arrived nine years before you sent it.**

@@ -1,0 +1,108 @@
+{
+  "runtime": "v24.15.0",
+  "passed": 10,
+  "total": 10,
+  "elapsedMs": 387.772291,
+  "tests": [
+    {
+      "name": "single / move clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 65.245
+    },
+    {
+      "name": "single / engage clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 56.038208
+    },
+    {
+      "name": "pair / move clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 51.88454100000001
+    },
+    {
+      "name": "pair / engage clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 48.45712499999999
+    },
+    {
+      "name": "pocket / move clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 38.76525000000001
+    },
+    {
+      "name": "pocket / engage clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 38.76825000000002
+    },
+    {
+      "name": "drifting / move clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 36.09533399999998
+    },
+    {
+      "name": "drifting / engage clears the chart without hitting or destroying rocks",
+      "passed": true,
+      "ms": 34.67629099999999
+    },
+    {
+      "name": "Fracture removes an obsolete leg on the next captain update",
+      "passed": true,
+      "ms": 3.393457999999953
+    },
+    {
+      "name": "Manual thrust overrides the escape leg. The same Move order resumes when the lease expires",
+      "passed": true,
+      "ms": 4.110458999999992
+    }
+  ],
+  "measurements": {
+    "single-move": {
+      "tick": 900,
+      "separation": 400.24418896877495,
+      "error": 0.34507590847581143,
+      "collisions": 0
+    },
+    "single-engage": {
+      "tick": 900,
+      "separation": 418.2653842951011,
+      "error": 76.76710283051747,
+      "collisions": 0
+    },
+    "pair-move": {
+      "tick": 900,
+      "separation": 401.27797625544645,
+      "error": 1.6356754716271489,
+      "collisions": 0
+    },
+    "pair-engage": {
+      "tick": 900,
+      "separation": 422.4210446051226,
+      "error": 187.9553980396234,
+      "collisions": 0
+    },
+    "pocket-move": {
+      "tick": 900,
+      "separation": 402.0047814470336,
+      "error": 2.5216218853639427,
+      "collisions": 0
+    },
+    "pocket-engage": {
+      "tick": 900,
+      "separation": 422.0272273306457,
+      "error": 171.08854347662205,
+      "collisions": 0
+    },
+    "drifting-move": {
+      "tick": 900,
+      "separation": 400.2873142441863,
+      "error": 0.601169734786594,
+      "collisions": 0
+    },
+    "drifting-engage": {
+      "tick": 900,
+      "separation": 420.11250623399457,
+      "error": 274.3912455608814,
+      "collisions": 0
+    }
+  }
+}

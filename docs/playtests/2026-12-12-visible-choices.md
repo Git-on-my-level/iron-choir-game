@@ -1,0 +1,20 @@
+# Visible choices · 12 December 2026
+
+**Playtest 1.2.0-playtest.1.** Open the checkout’s PLAY.html. Keep using the same browser profile and location. Export a backup under Settings before returning to an older build. A 1.1 reader cannot interpret the new package, escort or radio orders.
+
+## What prompted this pass
+
+Tern won route 652597897 in 4 minutes 19 seconds of combat, keeping all three signals. The player liked the growth but finished with the original battery and controls. Night Watch felt like upgrading a single flagship. A separate report described ships grinding against rocks after Move or Engage.
+
+The old draft always opened on the three individual jobs. The alternative fittings existed in a second tab. The [Pilot screen](visible-choices/09c-upgrades-compact.jpg) now puts a refit on the opening page beside a hardware job and skill tuning when available. The [Admiral screen](visible-choices/16d-salvage-flagship.jpg) opens with group work and recruitment. Choosing an escort by name inspects that ship without issuing a promotion. The [signal choice](visible-choices/10-assisted-signal.jpg) explains repairs, blueprints and the last encounter. The [finale](visible-choices/20b-assisted-ending.jpg) connects the answer to the collected signals.
+
+These captures are from the [first candidate’s assisted offline walkthrough](https://github.com/Git-on-my-level/iron-choir-game/actions/runs/49013354454). That build failed a separate Drift regression when the first detour replaced the reported Move waypoint. The corrected build keeps the issued destination and uses velocity and facing for detours. The pictures illustrate the screens and do not measure difficulty.
+
+## Corrected candidate
+
+Standalone SHA-256 `7b0712f3b4e4f5557de43996a24391843a94fc33608229bb9fec192557c3ce8a`. Type checking passed for 89 modules, 5 captains and extension contracts. The focused run passed 62 contracts, 23 abilities, 3 signal, 6 fleet, 8 fitting, 20 upgrade, 4 diagram, 17 flight recorder, 5 store, 21 encounter, 12 voyage, 16 Drift and 10 rock checks. Packaging fixtures passed. Use the commit’s GitHub Actions for broad acceptance and the browser rerun.
+
+- **Reconstructed decisions.** In tests/voyage-upgrades.cjs, choose fork 0, accept every signal, supply assisted wins and take Field coils, Laminate, Field coils, Laminate, Picket guns, Dynamo, Repair bay and Dynamo. All eight choices still fit. All eight opening screens also show a battery or carrier option. The original forks, combat inputs and rerolls were unavailable. The final ratings reproduce 3,390 MJ of shielding and three defense guns.
+- **Deployment.** With seed 652597897, first fork 1 and an assisted clear, deploy to Knocks on fork 0. A Night Watch Field coils package produced 1,950, 2,884 and 1,812 MJ on Tern, Pip and Lark. In separate branches, targeting Pip installed Heavy bore on Pip alone, recruiting Wisp deployed four ships, and Tern’s first Quick cycle shortened Heavy salvo from 10 to 8 seconds. Ratings matched the built ships. Each world passed invariant checks at deployment and after 60 ticks.
+- **Movement.** [Seed 42 measurements](visible-choices/rock-routes.json) use isolated terrain, stationary opposition and weapons held on cooldown. A Cormorant starting at (−700, 0) between two 110 m rocks at (−540, ±130) formerly finished about 1,418 m from a Move destination of (700, 0). It now backs out and ends 1.64 m away at tick 900. Engage finishes 422 m from the contact and lands shots after the guns are enabled. All eight movement trials cleared without collisions. Additional checks break a rock mid-order and temporarily take the helm.
+- **Limits.** Routing considers eight nearby rocks for ordered Move and ordinary closing Engage. Manual input, specialist orders and station charts retain their own logic. A wall without a passable gap or a ship without braking authority can still stop a crossing. The wider balance studies use established scripted strategies. The value of spending a whole wreck on group gear versus growing the roster needs a human playtest.

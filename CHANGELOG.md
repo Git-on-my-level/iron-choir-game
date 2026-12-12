@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0-playtest.1 · Visible choices · 2026-12-12
+
+- Admiral can equip eligible ships together, recruit, or fit a specific escort. Preview each affected ship. Group upgrades close the yard.
+- Pilot shows current ratings, a highlighted refit, weapon upgrades and two ranks of Quick cycle for the fitted second skill. Powered communications hardware enables the shorter cooldown.
+- Signals show their immediate consequences, the requirements for the transmitter and the effect on the ending.
+- Move and closing Engage can back out of a rock cluster and route around it while keeping the original order.
+
 ## 1.1.0 · Tempered · 2026-12-12
 
 - Earn two ranks in eight upgrade paths during a voyage. Combine two different upgrades to build a bow mount, a bow shield, a flak turret or faster launch rails. Hardware, mass, power draw and finite reserves govern the trade.

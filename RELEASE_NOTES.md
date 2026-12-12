@@ -1,4 +1,12 @@
-# IRON CHOIR 1.1 · Tempered
+# IRON CHOIR · The Returning Call
+
+## 1.2 playtest · Visible choices
+
+Choose Admiral and open Fleet after a win. Preview a fleet upgrade to see what each ship gains, or click an escort name to fit it while the flagship stays in command. A fleet upgrade closes the yard. Recruit and upgrade one ship for one scrap total when both are offered.
+
+Pilot shows current ratings above the cards. Try changing batteries and compare the name of skill 2. Quick cycle speeds it up while the radio is powered. A signal now shows what you give up before you decide.
+
+This is a playtest. The notes and downloads below are for the public 1.1 build.
 
 **Build on the ship you like.** Every wreck on the way to the ninth jump offers a free pick. Open Upgrades to improve the gear you already have, or Refits to change the way you fight. Click the picture to preview. The separate install button commits the choice.
 

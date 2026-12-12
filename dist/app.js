@@ -8050,7 +8050,9 @@ function planCaptain(w, s) {
         s.trace = s.navigation.reason + ' · remaining weapon orders continue';
     }
     if (!nav?.manual) {
-        s.desired = desired;
+        // A rock detour supplies velocity and facing only. Keep the operator's
+        // Move destination visible, including waypoints beyond the storm front.
+        s.desired = s.navigation.rockRoute && mission.kind === 'move' && mission.point ? { ...mission.point } : desired;
         s.desiredAngle = face;
     }
     if (power?.power)

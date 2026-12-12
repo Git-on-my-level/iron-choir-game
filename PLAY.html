@@ -1411,7 +1411,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-rollout>div { grid-template-columns:1fr; }
     #ic .ic-rollout .ic-mini { display:none; }
 }
-</style><meta name="iron-choir-source" content="7b9a38c9a5d60707a14b87efb4259b78cd2c25d7e7c49378c063a773ba148f5f"></head>
+</style><meta name="iron-choir-source" content="456edc23a73847d4c79ca3d0ce2bf53c498ae8d520fe666381e7b90f8d174d2f"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.2.0-playtest.1</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>
@@ -9497,7 +9497,9 @@ function planCaptain(w, s) {
         s.trace = s.navigation.reason + ' · remaining weapon orders continue';
     }
     if (!nav?.manual) {
-        s.desired = desired;
+        // A rock detour supplies velocity and facing only. Keep the operator's
+        // Move destination visible, including waypoints beyond the storm front.
+        s.desired = s.navigation.rockRoute && mission.kind === 'move' && mission.point ? { ...mission.point } : desired;
         s.desiredAngle = face;
     }
     if (power?.power)

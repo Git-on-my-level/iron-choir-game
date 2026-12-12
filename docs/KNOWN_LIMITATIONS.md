@@ -1,5 +1,9 @@
 # Known limitations · Tempered
 
+## Visible choices playtest
+
+Updated journals with new orders need the 1.2 reader. Keep an archive export before switching versions. Fleet jobs affect current compatible ships only. Local route finding uses a bounded neighborhood on explicit Move and closing Engage. Drift, insufficient thrust and physically impassable gaps can still defeat it. See the [test cases](playtests/2026-12-12-visible-choices.md).
+
 **Voyage saves.** One active voyage per seat is stored in the current browser and location. Leaving during a battle preserves the deployment, so continuing restarts that encounter. Battle results become durable when the terminal tick resolves. Use one tab and export your archive before changing locations. Storage can be isolated, blocked or cleared. The game checks the last value before writing and reads back the result. Simultaneous tabs can still race. Restore replaces both voyages and the shared archive after confirmation. Older training saves and local preferences are separate.
 
 **Voyage balance and pace.** The [scripted runs](playtests/2026-12-12-tempered.md) use a few fixed seeds, simple yard preferences and repeatable inputs. They measure simulated combat. Pauses, reading, planning and player skill determine much of the actual session length. The 10–15 minute target needs human playtesting. Expect very short defeats and some fast wins. Some fleet builds can still stall or lose to an objective timer. Independent engine versions can diverge on long collision chains.

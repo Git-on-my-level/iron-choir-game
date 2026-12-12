@@ -1,4 +1,8 @@
-# Verification · IRON CHOIR 1.1
+# Verification · IRON CHOIR
+
+## Current playtest · 1.2.0-playtest.1
+
+See [Visible choices](playtests/2026-12-12-visible-choices.md) for the candidate hash, explicit assisted fixtures, failure and correction, deployment checks and actual movement trials. The 1.1 evidence below is historical.
 
 The [build](../dist/build.json) identifies source and standalone HTML by SHA-256. The [release playtest record](playtests/2026-12-12-tempered.md) links the corresponding runs and captures. The starting point was [1.0.0](playtests/2026-12-11-returning-call.md), following the earlier verification of Keystone, Drift and Command Deck. Committed files in `test-results/` are historical snapshots. Use the workflow artifacts for current results.
 

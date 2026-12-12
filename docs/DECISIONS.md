@@ -148,3 +148,9 @@ Warn on a projected crossing with a hull or charted asteroid, with a time estima
 A top speed in a quiet flight says little about a fifth gun. Give a completed pair a gold preview, show what came aboard during the opening pause and report measured work after combat. Track rounds from the extra bow mount and interceptions by the new turret separately. Shared shields report absorption for the forward arc. Flight decks report actual launches. The result never estimates a hypothetical save.
 
 Keep the automatic behavior of dual-purpose turrets. A defensive post and an upgraded main gun can fire the same kind of round. Socket identity decides what responds to the trigger, receives Heavy bore and earns the damage credit. Verify those boundaries on a ship fitted with flak in both roles.
+
+## 2026-12-12 · Give each seat a different first decision
+
+Pilot compares a job, an equipment change and a radio upgrade where available. Admiral first sees group upgrades and recruits. A group upgrade uses the wreck and installs one ordinary rank per eligible current ship. Later recruits arrive with their own gear. A single-ship order can name an escort without moving the flagship. This keeps the cost of concentrating power distinct from the cost of spreading it.
+
+Keep highlights separate from the seeded decks so existing journals still replay. Derive gains, losses, ability labels and cooling times from the fitting. Keep event receipts in the reconstructed voyage. For rock avoidance, steer toward the next clear leg while preserving the issued order and reported destination. See [the playtest record](playtests/2026-12-12-visible-choices.md).

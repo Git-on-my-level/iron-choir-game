@@ -1,4 +1,8 @@
-# IRON CHOIR 1.1 · Tempered
+# IRON CHOIR · The Returning Call
+
+## Current playtest · 1.2.0-playtest.1
+
+Try Night Watch on seed 652597897, second opening fork. Compare upgrading three ships with Field coils, hiring Wisp and fitting Pip alone. Try Tern on the first fork for a missile refit. See [current evidence and limits](docs/playtests/2026-12-12-visible-choices.md). The material below describes the 1.1 baseline.
 
 Open **PLAY.html** to play the desktop game offline. For a quick comparison, try seed 42 as Pilot in Tern, then switch to Admiral with Night Watch. Keep a checkpoint for each. [Release files](docs/PUBLISHING.md) and [verification](docs/VERIFICATION.md) describe how to produce and check each edition.
 
