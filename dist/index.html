@@ -961,6 +961,8 @@ body.voyage-battle {
 #ic .ic-summary b.ic-danger { color:#ffac93; }
 #ic .ic-draft-crew summary { cursor:pointer; }
 #ic .ic-draft-crew summary:focus-visible { outline:2px solid var(--sun); outline-offset:3px; }
+/* A collapsed roster must not leave measurable buttons over the cards. */
+#ic .ic-draft-crew:not([open]) .ic-crew { display:none; }
 #ic .ic-draft-crew .ic-crew { margin-top:.7em; }
 #ic .ic-manage { display:inline-flex; align-items:center; gap:.6em; margin-left:auto; padding:.36em .8em;
     border:1px solid #ebc28a75; border-radius:3px; color:var(--sun); font-size:.91em; font-weight:500; }
@@ -1308,7 +1310,7 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-plans .ic-mini { width:45px; }
     #ic .ic-plans .ic-blueprint .ic-spread { gap:.45em; }
 }
-</style><meta name="iron-choir-source" content="5b3f02f9b0ef3fe8e7b1684b197d51f25123ee8815044994d9cb2fa1032e078b"></head>
+</style><meta name="iron-choir-source" content="477a789825c2740629acf9b87c98a34d9a82b076454d0104322d7b6a2cb094c2"></head>
 <body>
 <div id="app">
 <header class="topbar"><button class="wordmark" id="brand" title="Scenarios"><span class="brand-icon">◈</span> IRON CHOIR<span class="tag">FLEET COMMAND</span></button><div class="sector"><i></i><span id="sector-name">THE IRON LINE</span><span class="subtle">/ 1.1.0</span></div><nav><button id="btn-home">Main menu</button><button id="btn-trials">Trials</button><button id="btn-report" title="Export a local report with seed and diagnostics">Report</button><button id="btn-foundry">Foundry <kbd>B</kbd></button><button id="btn-agents">Agents <span id="agent-count">0</span></button><button id="btn-analysis">After action</button><button id="btn-help" title="Controls">?</button></nav></header>

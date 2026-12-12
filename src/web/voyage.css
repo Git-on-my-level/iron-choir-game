@@ -216,6 +216,8 @@
 #ic .ic-summary b.ic-danger { color:#ffac93; }
 #ic .ic-draft-crew summary { cursor:pointer; }
 #ic .ic-draft-crew summary:focus-visible { outline:2px solid var(--sun); outline-offset:3px; }
+/* A collapsed roster must not leave measurable buttons over the cards. */
+#ic .ic-draft-crew:not([open]) .ic-crew { display:none; }
 #ic .ic-draft-crew .ic-crew { margin-top:.7em; }
 #ic .ic-manage { display:inline-flex; align-items:center; gap:.6em; margin-left:auto; padding:.36em .8em;
     border:1px solid #ebc28a75; border-radius:3px; color:var(--sun); font-size:.91em; font-weight:500; }

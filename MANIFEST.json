@@ -2,8 +2,8 @@
   "version": "1.1.0",
   "build": {
     "version": "1.1.0",
-    "sourceHash": "5b3f02f9b0ef3fe8e7b1684b197d51f25123ee8815044994d9cb2fa1032e078b",
-    "artifactHash": "9b202626a25243f3c16d777197a569bb76608c7004232fee78482fe2fb28f12b"
+    "sourceHash": "477a789825c2740629acf9b87c98a34d9a82b076454d0104322d7b6a2cb094c2",
+    "artifactHash": "f2aaec40cbf62fde8e211e4f2dc04dccdffa84f6a5369ee00c523063a6cf0a52"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -58,13 +58,13 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 3937030,
-      "sha256": "9b202626a25243f3c16d777197a569bb76608c7004232fee78482fe2fb28f12b",
+      "bytes": 3937163,
+      "sha256": "f2aaec40cbf62fde8e211e4f2dc04dccdffa84f6a5369ee00c523063a6cf0a52",
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 11908,
-      "sha256": "5a0ad2c7ff20521fc796b3b426ab2e9f1e5ce91f0519aca9983d1d8369d6b278",
+      "bytes": 11955,
+      "sha256": "6c5eec4170a2d7d971ce093e4b56adc69bb839c0937f4b67540b6b93bcc73f46",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
@@ -144,7 +144,7 @@
     },
     "dist/build.json": {
       "bytes": 194,
-      "sha256": "e2b00897fa55a7aa311cb5536c23cbf46a3d505aa1d2e389207126620cb42433",
+      "sha256": "4eaa22f9ae15eda72d27d088cf422c19f81720070b64f35f0b6fca5b2fea77bd",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -158,8 +158,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 3937030,
-      "sha256": "9b202626a25243f3c16d777197a569bb76608c7004232fee78482fe2fb28f12b",
+      "bytes": 3937163,
+      "sha256": "f2aaec40cbf62fde8e211e4f2dc04dccdffa84f6a5369ee00c523063a6cf0a52",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -2338,8 +2338,8 @@
       "mode": "0o644"
     },
     "src/web/voyage.css": {
-      "bytes": 26683,
-      "sha256": "1bdd18bb89543aabec67d6f1e00de8aa3fbd2f0aabace77784c6bff629fdb5da",
+      "bytes": 26816,
+      "sha256": "58e2d8293fb88e0dd6eff421b3b8c11e73367883a7e00ce8fcc8886dd09b504b",
       "mode": "0o644"
     },
     "src/web/voyage.ts": {
@@ -3203,8 +3203,8 @@
       "mode": "0o644"
     },
     "tests/voyage_browser.py": {
-      "bytes": 35200,
-      "sha256": "5d15a2b5d58d82271a4a00e31876e5fb5c4d3d5a41506fba78be486fbf033e07",
+      "bytes": 35203,
+      "sha256": "e8782f81bd54702912fb757a08caa3931b00709def1cc1f487e3d30334ab73fc",
       "mode": "0o644"
     },
     "tests/voyage_live.py": {
