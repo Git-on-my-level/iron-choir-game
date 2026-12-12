@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 · Tempered · 2026-12-12
+
+- Earn two ranks in eight upgrade paths during a voyage. Combine two different upgrades to build a bow mount, a bow shield, a flak turret or faster launch rails. Hardware, mass, power draw and finite reserves govern the trade.
+- Compare the actual hulls before spending a pick. Both the salvage card and comparison call out lost equipment. A fitting can put an upgrade to sleep until its host system returns. Look for gold when a pair is ready. Check the chart for the new capability, draw and capacity. Ship plans track the change since launch.
+- Recruit and upgrade in either order for one scrap total in Admiral. Upgrades follow the ship when you change flagship.
+- Heavy or reinforced ships can brake and back away. Light ships can spend their drive charge on a sideways dodge. Pilot specials use the fitted bank. Scramble keeps a deployed wing useful even with all berths occupied. Defensive flak stays on watch even if the main battery also fires flak. Broadside guns and mandibles can cycle faster for four seconds when you take the helm.
+- See an approaching hull or asteroid, an evasive control and the result of a special volley. The victory strip measures an upgraded system’s work, down to the hull damage from the extra gun. Ship losses can show a timeline of collisions, fire, failing parts and separate breaches.
+- Changed crossing angles for early targets and gave the shield guardian a lighter hull in Pilot. Kept the original nine jumps, profile reader, story choices and Sandbox. See [testing and limits](docs/playtests/2026-12-12-tempered.md).
+
 ## 1.0.0 · The Returning Call · 2026-12-11
 
 Follow a distress call across nine jumps in **Pilot** or **Admiral**. Each seat has its own voyage, a choice of five starting commands and an emergency restart at the result screen. The two share 14 discoverable blueprints, a voyage log and three possible endings. Open Sandbox at any time to use the whole shipyard.

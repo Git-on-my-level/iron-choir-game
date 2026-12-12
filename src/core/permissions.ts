@@ -70,7 +70,8 @@ export function issue(w: World, actorId: string, raw: OrderRequest, record = tru
         return reject('Unknown, revoked, or expired actor');
     try { raw = validateOrder(raw); } catch(error) { return reject(error instanceof Error ? error.message : 'Invalid command'); }
     if (raw.priority !== undefined && raw.priority > a.priority) return reject('Priority exceeds authority');
-    const c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight'||raw.type==='ability'&&raw.ability!=='boost') ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+    const weaponSkill=raw.type==='ability'&&raw.ability!=='boost'&&raw.ability!=='reverse';
+    const c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight'||weaponSkill) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
@@ -113,7 +114,7 @@ export function issue(w: World, actorId: string, raw: OrderRequest, record = tru
             // A one-shot activation must never queue behind, erase, or outrank a stronger lease.
             const owner=winningIntent(w,s,c);
             const reason=owner && owner.actor!==a.id && owner.priority>(raw.priority??a.priority)
-                ? 'Higher priority order' : activateAbility(w,s,raw.ability);
+                ? 'Higher priority order' : activateAbility(w,s,raw.ability,raw.boostSide);
             if(reason)rejected.push({ship:id,reason});
             else applied.push(id);
             continue;

@@ -2,8 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.diagram = diagram;
 exports.stats = stats;
+exports.systems = systems;
 const content_1 = require("../core/content");
 const fire_control_1 = require("../core/fire-control");
+const hull_mods_1 = require("../core/hull-mods");
 const ships_1 = require("../core/ships");
 // Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
 const plans = new Map();
@@ -23,6 +25,29 @@ function diagram(b, showScale = false) {
     return showScale ? drawing.scale : drawing.plain;
 }
 function stats(b) { return { ...plan(b).ratings }; }
+function systems(b) { return plan(b).systems; }
+// Nominal per-shot values for the fitted main bank. Side guns and
+// interception weapons must not inflate the comparison for a new battery.
+function survey(s) {
+    const c = s.cap, b = s.initial, plate = content_1.ARMORS[b.armorMaterial ?? 'steel'];
+    const mounts = s.parts.filter(p => (0, hull_mods_1.fittedMount)(b, p));
+    const primary = mounts[0] && (0, fire_control_1.mountStats)(mounts[0]);
+    const decks = s.parts.flatMap(p => p.deck ?? []);
+    const total = (values) => values.reduce((a, b) => a + b, 0);
+    const armor = total(s.parts.filter(p => p.kind === 'armor').map(p => p.maxHp));
+    return Object.freeze({
+        speed: c.maxSpeed, turn: Math.min(1.35, Math.sqrt(.8 * c.turn)) * 180 / Math.PI, armor,
+        shields: total(c.shieldMax), regen: total(c.shieldRegen), intercepts: s.parts.filter(p => p.kind === 'pd' || p.kind === 'flak').length,
+        reserve: c.reserveCraft ?? 0, repair: c.repairRate, stock: c.repairStock,
+        active: total(decks.map(d => d.activeLimit)), launchCycle: decks[0]?.cycle ?? 0,
+        draw: total(s.parts.map(p => p.demand)), power: c.generation, stored: c.stored, mass: c.mass,
+        tracking: c.fireControl ?? 1, kinetic: plate.kinetic, energy: plate.energy,
+        guns: mounts.length, shots: mounts.length * (primary?.pattern?.count ?? 1), damage: primary?.damage ?? 0,
+        range: primary?.range ?? 0, cycle: primary?.cooldown ?? 0,
+        penetration: primary?.penetration ?? 0, splash: primary?.splash ?? 0,
+        shieldHit: (primary?.damage ?? 0) * (primary?.shieldFactor ?? 1)
+    });
+}
 /** Factory condition, default power. The helm's steady yaw target comes from moveShip.
  * Count installed primary mounts, including deck beams, and quote the longest nominal
  * reach. Supply, contact quality, line of fire and pilot actions can change delivery. */
@@ -190,5 +215,5 @@ function draw(s) {
             'preserveAspectRatio="xMidYMid meet" viewBox="' + [left - back, top - margin, width + back + Math.max(13, margin), height + margin * 2].join(' ') +
             '" stroke-linejoin="round">' + guides + art + '</svg>';
     };
-    return { ratings: ratings(s), plain: svg(false), scale: svg(true) };
+    return { ratings: ratings(s), systems: survey(s), plain: svg(false), scale: svg(true) };
 }

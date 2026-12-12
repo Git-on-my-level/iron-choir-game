@@ -65,6 +65,17 @@ test('All 27 sites at both scales match the chart, physical cargo and observed d
         }
     }
 });
+test('The opening salvo needs aim against Old Iron and the crossing raid leaders',()=>{
+    for(const id of ['iron','loft','iris']){
+        const {seed,depth,choice}=cases('pilot').get(id);
+        const {world:w}=buildEncounter('pilot',id==='iron'?1551680385:seed,depth,choice,starters[0].fleet);
+        const mark=w.ships.find(s=>s.id==='r1');
+        assert(mark.y*mark.vy<0&&Math.abs(mark.y)>mark.radius);
+        assert(issue(w,'player',{type:'ability',ships:['b1'],ability:'salvo'}).ok);
+        step(w,60);
+        assert(!w.ended&&guardianIntegrity(w)>.9,id);
+    }
+});
 test('The three guardians expose different physical defenses in both seats',()=>{
     for(const mode of ['pilot','admiral']){
         const guardian=id=>battle(id,mode).world.ships.find(s=>s.id==='r1');

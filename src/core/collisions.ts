@@ -16,13 +16,14 @@ function localImpact(w:World,s:Ship,point:Vec,budget:number,other?:Ship):number 
     const reach=(s.cellSize||CELL)*(2+Math.min(5,Math.sqrt(budget/55)));
     const nearest=candidates[0]?.d??0;
     const before=s.damageTaken;
+    const cause=other&&w.rockBodies?.get(other.id)===other?'rock':'impact';
     let remaining=budget;
     for(const {part,d} of candidates){
         if(remaining<.01 || d>nearest+reach)break;
         if(part.hp<=0)continue;
         const resistance=(part.kind==='armor'||part.armored)?.78:1;
         const cost=Math.min(remaining,part.hp/resistance);
-        damagePart(w,s,part,cost*resistance,other);remaining-=cost;
+        damagePart(w,s,part,cost*resistance,other,cause);remaining-=cost;
     }
     return s.damageTaken-before;
 }

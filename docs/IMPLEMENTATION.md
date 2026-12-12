@@ -1,4 +1,4 @@
-# Implementation map · The Returning Call
+# Implementation map · Tempered
 
 ## Voyages
 
@@ -9,6 +9,9 @@ Read paths below relative to `src/`. The entry in `web/main.ts` offers voyages f
 3. `web/command-tour.ts` calls the normal simulation followed by `endTick` at each committed boundary. Existing objective types still decide control, extraction, survival and rendezvous. Voyage rules add a patrol quota, a marked hull and a deadline. The final check requires a surviving command ship. `commandSection` follows the powered section of each original hull. When the old section stops working, the Pilot can take over another section of the same ship with held keys and cooldowns intact. A courier or deployed wing cannot replace a vanished fleet.
 4. `receipt` measures surviving roots once per result. `web/aftermath.ts` continues visual effects without advancing combat. The next page offers a signal choice, salvage, an ending or a restart. A reload during the visual coda lands on the resolved choice.
 5. `web/voyage-hud.ts` owns the roster, instruments and automatic fleet camera. Its controls call the existing command and pilot APIs. `web/voyage-battery.ts` groups live mounts, reads their individual charge, power and reload state, and provides the same observations to the flight study. The marker and objective shortcut select the same recent contact when a hull splits. `web/firmament.ts` and `web/score.ts` supply the sky, heraldry and [music](SCORE.md). None may consume simulation randomness.
+
+6. `core/hull-mods.ts` installs ranks and paired parts during construction. It shares the battery selection rule with `core/abilities.ts` and the plan survey. `fittedMount` checks the configured weapon type and excludes `supportMount` sockets. An auxiliary deck beam or defensive flak post keeps its ordinary automatic behavior even with a matching main battery. `pilotLoadout` sends contact and side banks through a timed reload change that leaves their ordinary line, power and reach checks intact. `web/fitting-preview.ts` renders selected changes and illustrative diagrams using ratings from actual ship construction.
+7. `core/flight-recorder.ts` tracks the player's hulls outside the serialized simulation. One record follows a special volley. Another groups actual damage by cause and notes parts lost before the command section goes silent. The result order may include up to six of these groups. `web/voyage-hazards.ts` estimates closing time using only recent tracks and own-team material.
 
 See [extension recipes](EXTENDING.md), [test procedures](TESTING.md) and [save compatibility](../HANDOFF.md#keep-saves-reproducible).
 

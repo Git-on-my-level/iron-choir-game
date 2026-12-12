@@ -91,7 +91,8 @@ function issue(w, actorId, raw, record = true) {
     }
     if (raw.priority !== undefined && raw.priority > a.priority)
         return reject('Priority exceeds authority');
-    const c = raw.type === 'power' ? 'power' : (raw.type === 'target' || raw.type === 'flight' || raw.type === 'ability' && raw.ability !== 'boost') ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+    const weaponSkill = raw.type === 'ability' && raw.ability !== 'boost' && raw.ability !== 'reverse';
+    const c = raw.type === 'power' ? 'power' : (raw.type === 'target' || raw.type === 'flight' || weaponSkill) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
@@ -130,7 +131,7 @@ function issue(w, actorId, raw, record = true) {
             // A one-shot activation must never queue behind, erase, or outrank a stronger lease.
             const owner = winningIntent(w, s, c);
             const reason = owner && owner.actor !== a.id && owner.priority > (raw.priority ?? a.priority)
-                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability);
+                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability, raw.boostSide);
             if (reason)
                 rejected.push({ ship: id, reason });
             else

@@ -3,9 +3,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Aftermath = void 0;
 exports.vaultPosition = vaultPosition;
 exports.voyageResult = voyageResult;
+exports.fittingLine = fittingLine;
 const math_1 = require("../core/math");
 const voyage_encounters_1 = require("../core/voyage-encounters");
 const simulation_1 = require("../core/simulation");
+const flight_recorder_1 = require("../core/flight-recorder");
+const voyage_fits_1 = require("../core/voyage-fits");
+const hull_mods_1 = require("../core/hull-mods");
+const pilot_1 = require("./pilot");
 const dom_1 = require("./dom");
 // Capture the last known location on friendly hardware. A lost payload need not destroy its carrier.
 function vaultPosition(w) {
@@ -62,6 +67,32 @@ function voyageResult(w, site) {
     }
     return '';
 }
+function fittingLine(w) {
+    const moment = (0, flight_recorder_1.fittingHighlight)(w);
+    if (!moment)
+        return '';
+    const { hull, id, amount, pair } = moment, n = Math.round(amount).toLocaleString('en-US');
+    if (pair) {
+        const work = {
+            main: `Dealt ${n} hull damage`,
+            shield: `Forward arc absorbed ${n} MJ`,
+            flak: `Stopped ${n} incoming round${amount === 1 ? '' : 's'}`,
+            catapult: `Launched ${n} craft`
+        };
+        return `${hull.name} · ${pair.label}  /  ${work[pair.part]}`;
+    }
+    const work = {
+        caliber: `Main battery dealt ${n} hull damage`,
+        deck: `Wing dealt ${n} hull damage`,
+        field: `Shields absorbed ${n} MJ`,
+        plating: `Armor took ${n} damage`,
+        mender: `Repaired ${n} HP in flight`,
+        screen: `Defense stopped ${n} incoming round${amount === 1 ? '' : 's'}`,
+        vector: `Reached ${n} m/s`,
+        dynamo: `Peak demand served · ${n} MW`
+    };
+    return `${hull.name} · ${(0, voyage_fits_1.modName)(id)} ${(0, hull_mods_1.rankOf)(hull, id) > 1 ? 'II' : 'I'}  /  ${work[id]}`;
+}
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 class Aftermath {
     constructor(app, w, headline, lastVault, site) {
@@ -76,6 +107,10 @@ class Aftermath {
                 app.view.y = lastVault.y;
             }
         }
+        const pilot = site && w.ships.find(s => s.id === app.view.hero);
+        const hit = pilot && (0, flight_recorder_1.volleyResult)(w, pilot.root);
+        (0, dom_1.$)('outcome-volley').textContent = hit && w.tick - hit.tick <= 90 && hit.hull + hit.shield > 0 ? (0, pilot_1.volleyLine)(hit) : '';
+        (0, dom_1.$)('outcome-fit').textContent = site && w.winner === 0 ? fittingLine(w) : '';
         if (app.view.hero)
             app.pilot.exit(false);
         app.view.pending = undefined;

@@ -129,7 +129,7 @@ class Trials {
             <div class="trial-actions">${buttons(moves)}</div></div></section>
             ${!rows.length ? '' : `<div class="trial-reads">${rows.map(r => `<div><b>${r.order}${r.changed ? ' *' : ''}</b>${r.time.toFixed(1)} s · ${r.speed} m/s${r.angle === undefined ? '' : ' · target ' + r.angle + '° off bow'} · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r => r.changed) ? '<small>* Orders changed during the trial</small>' : ''}</div>`}
             <section>${chart(1)}<div><small>02 &nbsp; / &nbsp; SOLO HELM</small><h3>Take the controls</h3>
-            <p>W thrusts forward. A/D turn. Release to coast, Shift to brake. Your crew fires. Press 1 to boost or 2 for a salvo or carrier scramble.</p>
+            <p>W thrusts forward. A/D turn. Release to coast, Shift to brake. Your crew fires. Press 1 for the fitted drive skill or 2 to fire a special volley or launch fighters.</p>
             <div class="trial-actions">${buttons(pilots)}</div></div></section>
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>

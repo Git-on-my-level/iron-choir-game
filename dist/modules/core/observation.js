@@ -12,6 +12,7 @@ exports.ownView = ownView;
 exports.contactsForActor = contactsForActor;
 exports.observe = observe;
 const spatial_1 = require("./spatial");
+const flight_recorder_1 = require("./flight-recorder");
 const geometry_1 = require("./geometry");
 const content_1 = require("./content");
 const tiles_1 = require("./tiles");
@@ -154,6 +155,8 @@ function refreshSensors(w) {
 function setVisibility(w, mode) {
     if (!['sensors', 'civic', 'open'].includes(mode))
         throw Error('Invalid visibility mode');
+    if (mode !== 'open')
+        (0, flight_recorder_1.forgetVolleys)(w);
     w.visibility = mode;
     w.omniscient = false;
     w.contacts = [new Map(), new Map()];

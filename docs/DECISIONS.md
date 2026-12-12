@@ -130,3 +130,21 @@ Use two named traces for the release comparison, Tern on 42 with mixed choices a
 ## 2026-12-11 · Resolve both final objectives before timeout
 
 The transmitter is optional. When the last tick breaks the guardian but nobody reaches the beacon, the ordinary rendezvous timeout used to win the race against the encounter check. Let optional rendezvous report arrival first, then let the enclosing encounter decide any remaining victory and timeout. The mandatory rendezvous in Blackwake still enforces its own deadline. The regression checks both routes to victory, a missed window and a mandatory rendezvous at both scales.
+
+## 2026-12-12 · Give a working hull a future
+
+A Pilot reached the eighth encounter of a nine-jump run without feeling much stronger. Fire curtain appeared to add guns while the loss of shields and fabrication was easy to miss. The first [Returning Call](playtests/2026-12-11-returning-call.md) fitting deck was good at changing a job. It offered too few ways to get better at that job.
+
+Keep the fitting deck and give each wreck an independently seeded workshop. One free pick, one possible paid pick, at most one workshop upgrade. Each rank modifies actual hardware. A pair either adds another physical part or improves an existing deck. Carry ranks on the hull through changes of captain and equipment. Keep discoveries horizontal between runs. Preview both gains and removals, including power demand and sleeping upgrades, on the same constructed ship used in battle. A rescued crew helps with the workshop job, so an Admiral can grow a fleet and improve the flagship for one scrap total.
+
+## 2026-12-12 · Spend a drive charge on the problem the ship has
+
+A forward burst on a slow-turning corvette made it easy to arrive inside a dying target. Fit a braking burn to heavy hulls, reinforced bows, long-range direct fire and carriers. Keep a forward or lateral burst on agile ships. Use the other key for the bank or wing that is actually fitted. Broadside banks and mandibles need a short reload window because their attacks cannot travel down the bow. Automatic point defense keeps its job. Never feed a new order around the shared command path.
+
+Warn on a projected crossing with a hull or charted asteroid, with a time estimate, an arc and a suggestion based on available thrust. Preserve collision damage and stored energy. Attribute a blast to the hull that stored the energy. Preserve the final events alongside the last fitting even when the ship is gone. The earlier playtest supplied a result and a recollection, so the new [staged reproduction](playtests/2026-12-12-tempered.md) documents a possible chain of events without claiming to reconstruct that flight.
+
+## 2026-12-12 · Show what the new hardware did
+
+A top speed in a quiet flight says little about a fifth gun. Give a completed pair a gold preview, show what came aboard during the opening pause and report measured work after combat. Track rounds from the extra bow mount and interceptions by the new turret separately. Shared shields report absorption for the forward arc. Flight decks report actual launches. The result never estimates a hypothetical save.
+
+Keep the automatic behavior of dual-purpose turrets. A defensive post and an upgraded main gun can fire the same kind of round. Socket identity decides what responds to the trigger, receives Heavy bore and earns the damage credit. Verify those boundaries on a ship fitted with flak in both roles.

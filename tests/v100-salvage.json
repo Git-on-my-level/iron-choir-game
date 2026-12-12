@@ -1,0 +1,17 @@
+{
+  "version": 1, "patterns": ["kite", "bombers", "choir"], "endings": [],
+  "runs": {
+    "pilot": {
+      "starter": "tern", "seed": 323, "known": [],
+      "orders": [
+        {"type":"launch","fork":0,"formation":"spear"},
+        {"type":"result","ticks":90,"plates":[90],"cause":"clear"},
+        {"type":"draft","id":"scrap"},
+        {"type":"launch","fork":0,"formation":"spear"},
+        {"type":"result","ticks":230,"plates":[78],"cause":"clear"},
+        {"type":"signal","listen":true}
+      ]
+    }
+  },
+  "records": [], "victories": 0, "defeats": 0, "cleared": 2, "last": "pilot"
+}

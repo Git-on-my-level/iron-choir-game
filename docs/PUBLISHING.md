@@ -12,7 +12,7 @@ node tests/packaging.cjs
 node scripts/package-game.cjs
 ```
 
-Packaging checks version 1.0.0, the current source fingerprint, the HTML's
+Packaging checks version 1.1.0, the current source fingerprint, the HTML's
 embedded build identity, the artifact SHA-256 in `dist/build.json`, and
 byte equality between `PLAY.html` and `dist/index.html`. A mismatch calls
 for a fresh build and verification. Packaging itself runs no browser tests.

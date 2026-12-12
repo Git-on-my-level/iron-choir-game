@@ -42,6 +42,9 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     background:linear-gradient(to right,#ffe0a5d9,#eeb7670d);
     filter:drop-shadow(0 1px 1px #000);
 }
+#helm-sight.fan span {position:absolute; inset:0; transform-origin:left center; transform:rotate(var(--spread));
+    background:linear-gradient(to right,#ffd59680,#ffc98a00 85%)}
+#helm-sight.fan span:last-child {transform:rotate(calc(-1 * var(--spread)))}
 #helm-sight i {position:absolute; inset:-3px 0; background:repeating-linear-gradient(90deg,transparent 0 37px,#ffe4ad94 37px 38px); mask-image:linear-gradient(90deg,#000,transparent)}
 #helm-sight::before {content:''; position:absolute; left:-6px; top:-6px; width:10px; height:10px; transform:rotate(45deg); border:solid var(--gold); border-width:2px 2px 0 0}
 #helm-drift {background:#7cebf5; box-shadow:0 0 4px #000}
@@ -56,7 +59,7 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     background:linear-gradient(110deg,#142c38fa,#0a1521fa); border:1px solid #47737d;
     box-shadow:0 4px 16px #040a1066; border-radius:5px; position:relative; overflow:hidden;
 }
-#helm-actions [data-skill=salvo] {--ink:#f6be7d; background:linear-gradient(110deg,#30271ffa,#101923fa);border-color:#796147}
+#helm-actions :is([data-skill=salvo],[data-skill=barrage]) {--ink:#f6be7d; background:linear-gradient(110deg,#30271ffa,#101923fa);border-color:#796147}
 #helm-actions [data-skill=scramble] {--ink:#c6b3ff; background:linear-gradient(110deg,#232139fa,#101923fa);border-color:#665984}
 #helm-actions button:hover {border-color:var(--ink)}
 #helm-actions kbd {margin:0; padding:3px 5px; border-color:#7d91988c; color:#fff; font:12px var(--mono)}

@@ -1,0 +1,680 @@
+{
+  "build": {
+    "version": "1.1.0",
+    "sourceHash": "477a789825c2740629acf9b87c98a34d9a82b076454d0104322d7b6a2cb094c2",
+    "artifactHash": "f2aaec40cbf62fde8e211e4f2dc04dccdffa84f6a5369ee00c523063a6cf0a52"
+  },
+  "runtime": "v22.23.5",
+  "studyHashes": {
+    "orders": "a1bafd5f8212f4451686ce1dbd2cba7ba408ca764c1860e763a863480d99ac4c",
+    "helm": "c89ef9d1845a4532d3c6e2db5fc163ffa4d26d8d20edea1ba18b8031774244af"
+  },
+  "method": "Programmed policies on matched routes. Winning seconds are min, median and max of combat time at 1x.",
+  "total": {
+    "trials": 162,
+    "victories": 62,
+    "battles": 1196,
+    "defeats": {
+      "adrift": 19,
+      "cargo": 6,
+      "clock": 36,
+      "disarmed": 31,
+      "lost": 6,
+      "relay": 2
+    },
+    "winningSeconds": [
+      139.2,
+      264.1,
+      502.8
+    ]
+  },
+  "groups": [
+    {
+      "mode": "admiral",
+      "archive": false,
+      "policy": "captain",
+      "trials": 18,
+      "victories": 10,
+      "battles": 144,
+      "defeats": {
+        "clock": 4,
+        "lost": 2,
+        "relay": 2
+      },
+      "winningSeconds": [
+        243.3,
+        342.8,
+        498.9
+      ],
+      "starters": {
+        "hook": {
+          "trials": 9,
+          "victories": 3,
+          "battles": 69,
+          "defeats": {
+            "clock": 2,
+            "lost": 2,
+            "relay": 2
+          },
+          "winningSeconds": [
+            243.3,
+            341.4,
+            374.4
+          ]
+        },
+        "watch": {
+          "trials": 9,
+          "victories": 7,
+          "battles": 75,
+          "defeats": {
+            "clock": 2
+          },
+          "winningSeconds": [
+            280.9,
+            344.1,
+            498.9
+          ]
+        }
+      }
+    },
+    {
+      "mode": "admiral",
+      "archive": false,
+      "policy": "orders",
+      "trials": 18,
+      "victories": 9,
+      "battles": 148,
+      "defeats": {
+        "clock": 3,
+        "disarmed": 3,
+        "lost": 3
+      },
+      "winningSeconds": [
+        215.6,
+        258.9,
+        380.9
+      ],
+      "starters": {
+        "hook": {
+          "trials": 9,
+          "victories": 4,
+          "battles": 73,
+          "defeats": {
+            "clock": 2,
+            "disarmed": 2,
+            "lost": 1
+          },
+          "winningSeconds": [
+            265.8,
+            288.5,
+            380.9
+          ]
+        },
+        "watch": {
+          "trials": 9,
+          "victories": 5,
+          "battles": 75,
+          "defeats": {
+            "clock": 1,
+            "disarmed": 1,
+            "lost": 2
+          },
+          "winningSeconds": [
+            215.6,
+            241.1,
+            258.9
+          ]
+        }
+      }
+    },
+    {
+      "mode": "admiral",
+      "archive": true,
+      "policy": "captain",
+      "trials": 6,
+      "victories": 1,
+      "battles": 53,
+      "defeats": {
+        "cargo": 1,
+        "clock": 2,
+        "disarmed": 1,
+        "lost": 1
+      },
+      "winningSeconds": [
+        259.8,
+        259.8,
+        259.8
+      ],
+      "starters": {
+        "procession": {
+          "trials": 2,
+          "victories": 1,
+          "battles": 18,
+          "defeats": {
+            "clock": 1
+          },
+          "winningSeconds": [
+            259.8,
+            259.8,
+            259.8
+          ]
+        },
+        "shoal": {
+          "trials": 2,
+          "victories": 0,
+          "battles": 18,
+          "defeats": {
+            "clock": 1,
+            "disarmed": 1
+          },
+          "winningSeconds": []
+        },
+        "vigil": {
+          "trials": 2,
+          "victories": 0,
+          "battles": 17,
+          "defeats": {
+            "cargo": 1,
+            "lost": 1
+          },
+          "winningSeconds": []
+        }
+      }
+    },
+    {
+      "mode": "admiral",
+      "archive": true,
+      "policy": "orders",
+      "trials": 24,
+      "victories": 8,
+      "battles": 190,
+      "defeats": {
+        "cargo": 1,
+        "clock": 7,
+        "disarmed": 8
+      },
+      "winningSeconds": [
+        224.7,
+        317.4,
+        407.4
+      ],
+      "starters": {
+        "procession": {
+          "trials": 8,
+          "victories": 2,
+          "battles": 68,
+          "defeats": {
+            "clock": 2,
+            "disarmed": 4
+          },
+          "winningSeconds": [
+            240.2,
+            290.8,
+            341.4
+          ]
+        },
+        "shoal": {
+          "trials": 8,
+          "victories": 3,
+          "battles": 52,
+          "defeats": {
+            "cargo": 1,
+            "clock": 3,
+            "disarmed": 1
+          },
+          "winningSeconds": [
+            224.7,
+            314.4,
+            343.8
+          ]
+        },
+        "vigil": {
+          "trials": 8,
+          "victories": 3,
+          "battles": 70,
+          "defeats": {
+            "clock": 2,
+            "disarmed": 3
+          },
+          "winningSeconds": [
+            275.8,
+            320.4,
+            407.4
+          ]
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": false,
+      "policy": "captain",
+      "trials": 18,
+      "victories": 8,
+      "battles": 139,
+      "defeats": {
+        "adrift": 6,
+        "clock": 4
+      },
+      "winningSeconds": [
+        176.1,
+        271.4,
+        322.1
+      ],
+      "starters": {
+        "rook": {
+          "trials": 9,
+          "victories": 4,
+          "battles": 67,
+          "defeats": {
+            "adrift": 3,
+            "clock": 2
+          },
+          "winningSeconds": [
+            202.0,
+            271.4,
+            322.1
+          ]
+        },
+        "tern": {
+          "trials": 9,
+          "victories": 4,
+          "battles": 72,
+          "defeats": {
+            "adrift": 3,
+            "clock": 2
+          },
+          "winningSeconds": [
+            176.1,
+            283.6,
+            308.5
+          ]
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": false,
+      "policy": "keys",
+      "trials": 18,
+      "victories": 8,
+      "battles": 132,
+      "defeats": {
+        "adrift": 4,
+        "clock": 1,
+        "disarmed": 5
+      },
+      "winningSeconds": [
+        173.3,
+        208.2,
+        245.1
+      ],
+      "starters": {
+        "rook": {
+          "trials": 9,
+          "victories": 2,
+          "battles": 54,
+          "defeats": {
+            "adrift": 3,
+            "clock": 1,
+            "disarmed": 3
+          },
+          "winningSeconds": [
+            187.2,
+            216.2,
+            245.1
+          ]
+        },
+        "tern": {
+          "trials": 9,
+          "victories": 6,
+          "battles": 78,
+          "defeats": {
+            "adrift": 1,
+            "disarmed": 2
+          },
+          "winningSeconds": [
+            173.3,
+            208.2,
+            244.3
+          ]
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": true,
+      "policy": "battery",
+      "trials": 24,
+      "victories": 8,
+      "battles": 154,
+      "defeats": {
+        "adrift": 3,
+        "cargo": 2,
+        "clock": 5,
+        "disarmed": 6
+      },
+      "winningSeconds": [
+        139.2,
+        189.2,
+        452.2
+      ],
+      "starters": {
+        "flint": {
+          "trials": 8,
+          "victories": 7,
+          "battles": 71,
+          "defeats": {
+            "cargo": 1
+          },
+          "winningSeconds": [
+            139.2,
+            185.4,
+            239.5
+          ]
+        },
+        "kite": {
+          "trials": 8,
+          "victories": 0,
+          "battles": 24,
+          "defeats": {
+            "adrift": 1,
+            "clock": 1,
+            "disarmed": 6
+          },
+          "winningSeconds": []
+        },
+        "votive": {
+          "trials": 8,
+          "victories": 1,
+          "battles": 59,
+          "defeats": {
+            "adrift": 2,
+            "cargo": 1,
+            "clock": 4
+          },
+          "winningSeconds": [
+            452.2,
+            452.2,
+            452.2
+          ]
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": true,
+      "policy": "captain",
+      "trials": 6,
+      "victories": 3,
+      "battles": 44,
+      "defeats": {
+        "adrift": 1,
+        "cargo": 1,
+        "disarmed": 1
+      },
+      "winningSeconds": [
+        331.0,
+        351.3,
+        502.8
+      ],
+      "starters": {
+        "flint": {
+          "trials": 2,
+          "victories": 0,
+          "battles": 15,
+          "defeats": {
+            "cargo": 1,
+            "disarmed": 1
+          },
+          "winningSeconds": []
+        },
+        "kite": {
+          "trials": 2,
+          "victories": 2,
+          "battles": 18,
+          "defeats": {},
+          "winningSeconds": [
+            331.0,
+            341.2,
+            351.3
+          ]
+        },
+        "votive": {
+          "trials": 2,
+          "victories": 1,
+          "battles": 11,
+          "defeats": {
+            "adrift": 1
+          },
+          "winningSeconds": [
+            502.8,
+            502.8,
+            502.8
+          ]
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": true,
+      "policy": "keys",
+      "trials": 6,
+      "victories": 2,
+      "battles": 44,
+      "defeats": {
+        "cargo": 1,
+        "clock": 3
+      },
+      "winningSeconds": [
+        242.2,
+        302.7,
+        363.1
+      ],
+      "starters": {
+        "flint": {
+          "trials": 2,
+          "victories": 0,
+          "battles": 14,
+          "defeats": {
+            "cargo": 1,
+            "clock": 1
+          },
+          "winningSeconds": []
+        },
+        "kite": {
+          "trials": 2,
+          "victories": 2,
+          "battles": 18,
+          "defeats": {},
+          "winningSeconds": [
+            242.2,
+            302.7,
+            363.1
+          ]
+        },
+        "votive": {
+          "trials": 2,
+          "victories": 0,
+          "battles": 12,
+          "defeats": {
+            "clock": 2
+          },
+          "winningSeconds": []
+        }
+      }
+    },
+    {
+      "mode": "pilot",
+      "archive": true,
+      "policy": "skirmish",
+      "trials": 24,
+      "victories": 5,
+      "battles": 148,
+      "defeats": {
+        "adrift": 5,
+        "clock": 7,
+        "disarmed": 7
+      },
+      "winningSeconds": [
+        196.4,
+        241.3,
+        396.5
+      ],
+      "starters": {
+        "flint": {
+          "trials": 8,
+          "victories": 3,
+          "battles": 55,
+          "defeats": {
+            "adrift": 1,
+            "disarmed": 4
+          },
+          "winningSeconds": [
+            196.4,
+            232.4,
+            241.3
+          ]
+        },
+        "kite": {
+          "trials": 8,
+          "victories": 1,
+          "battles": 42,
+          "defeats": {
+            "adrift": 1,
+            "clock": 3,
+            "disarmed": 3
+          },
+          "winningSeconds": [
+            315.4,
+            315.4,
+            315.4
+          ]
+        },
+        "votive": {
+          "trials": 8,
+          "victories": 1,
+          "battles": 51,
+          "defeats": {
+            "adrift": 3,
+            "clock": 4
+          },
+          "winningSeconds": [
+            396.5,
+            396.5,
+            396.5
+          ]
+        }
+      }
+    }
+  ],
+  "sites": {
+    "borrowed": {
+      "entries": 46,
+      "clears": 39
+    },
+    "breath": {
+      "entries": 16,
+      "clears": 16
+    },
+    "brood": {
+      "entries": 36,
+      "clears": 27
+    },
+    "cinder": {
+      "entries": 17,
+      "clears": 17
+    },
+    "claim": {
+      "entries": 17,
+      "clears": 17
+    },
+    "facet": {
+      "entries": 132,
+      "clears": 117
+    },
+    "ferryman": {
+      "entries": 11,
+      "clears": 11
+    },
+    "iris": {
+      "entries": 40,
+      "clears": 38
+    },
+    "iron": {
+      "entries": 157,
+      "clears": 142
+    },
+    "kindle": {
+      "entries": 52,
+      "clears": 52
+    },
+    "knocks": {
+      "entries": 18,
+      "clears": 17
+    },
+    "ledger": {
+      "entries": 86,
+      "clears": 86
+    },
+    "letter": {
+      "entries": 72,
+      "clears": 72
+    },
+    "loft": {
+      "entries": 73,
+      "clears": 69
+    },
+    "map": {
+      "entries": 13,
+      "clears": 13
+    },
+    "mirrors": {
+      "entries": 36,
+      "clears": 34
+    },
+    "molars": {
+      "entries": 24,
+      "clears": 24
+    },
+    "names": {
+      "entries": 34,
+      "clears": 27
+    },
+    "prism": {
+      "entries": 29,
+      "clears": 29
+    },
+    "pulse": {
+      "entries": 29,
+      "clears": 28
+    },
+    "refrain": {
+      "entries": 22,
+      "clears": 19
+    },
+    "shadow": {
+      "entries": 35,
+      "clears": 34
+    },
+    "shoals": {
+      "entries": 31,
+      "clears": 30
+    },
+    "shunt": {
+      "entries": 17,
+      "clears": 16
+    },
+    "sleeper": {
+      "entries": 21,
+      "clears": 21
+    },
+    "toll": {
+      "entries": 42,
+      "clears": 39
+    },
+    "voice": {
+      "entries": 90,
+      "clears": 62
+    }
+  }
+}

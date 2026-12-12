@@ -10,7 +10,7 @@ const read = name => fs.readFileSync(path.join(root, name));
 const {version} = JSON.parse(read('package.json'));
 const build = JSON.parse(read('dist/build.json'));
 const html = read('PLAY.html');
-if (version !== '1.0.0' || build.version !== version) throw Error('Expected the 1.0.0 release build');
+if (version !== '1.1.0' || build.version !== version) throw Error('Expected the 1.1.0 release build');
 if (!html.equals(read('dist/index.html'))) throw Error('PLAY.html differs from dist/index.html');
 if (sha256(html) !== build.artifactHash) throw Error('Artifact hash mismatch');
 if (sourceHash() !== build.sourceHash) throw Error('Source hash mismatch. Rebuild before packaging.');
@@ -33,17 +33,25 @@ Your first battle
 Pilot  /  Fly one ship
   W/S      Thrust forward or reverse       A/D    Turn
   Q/E      Strafe left or right            Shift  Brake
-  1        Boost                           2      Ship special
+  1        Drive skill                     2      Ship special
   T        Cycle targets                   C      Switch steering layout
+  Tern, Flint and Votive brake and reverse on 1. Rook and Kite burst
+  forward, or dodge sideways if you hold Q or E when pressing 1.
 
 Admiral  /  Command the fleet
   Click a ship or drag a box around a group. Right-click open space to move
   or an enemy contact to attack. Pause to give orders, then press Space
   to watch them unfold. Select a ship and press P to fly it.
+  Fire broadsides or bite with Thorn at triple speed for four seconds
+  by pressing 2 at the helm. Bring the guns or jaws in range first.
 
 After battle
-  Choose your route and try new fittings over three sectors and nine
-  battles. For a free hand with the fleet, open Sandbox.
+  Each wreck gives one free pick. Upgrades strengthen current gear.
+  Combine matching upgrades for extra modules. Refits change equipment
+  or add crew. Click a card to preview, then use its install button.
+  Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick.
+  Only one upgrade per wreck. Pair it with a recruit for 1 scrap total.
+  For free play, open Sandbox.
 
 Keep your progress
   Saves are local to your browser. Keep PLAY.html in the same place and

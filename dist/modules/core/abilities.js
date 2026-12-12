@@ -1,19 +1,70 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.pilotLoadout = pilotLoadout;
 exports.pilotSkills = pilotSkills;
 exports.activateAbility = activateAbility;
 const math_1 = require("./math");
 const content_1 = require("./content");
+const observation_1 = require("./observation");
+const permissions_1 = require("./permissions");
 const components_1 = require("./components");
+const flight_recorder_1 = require("./flight-recorder");
+const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
+// A fitting selects the controls. Its live hardware still has to do the work.
+function pilotLoadout(b) {
+    const hull = content_1.HULLS[b.hull], battery = content_1.WEAPONS[b.weapon];
+    const reinforced = b.armorLayout === 'prow' && (b.armor >= 1 || (b.armorLayers ?? 1) > 1);
+    const length = hull.nx * (hull.cell ?? math_1.CELL);
+    const heavy = length >= 250 || length >= 175 && b.armor >= 1;
+    const sniper = battery.range >= 1000 && !battery.guided;
+    const drive = b.utility === 'carrier' || heavy || reinforced || sniper ?
+        { id: 'reverse', name: 'Crash reverse', detail: 'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.' } :
+        { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.' };
+    if (b.utility === 'carrier')
+        return [drive, { id: 'scramble', name: 'Scramble',
+                detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
+    if (battery.delivery === 'contact')
+        return [drive, { id: 'barrage', name: 'Feeding frenzy',
+                detail: 'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.' }];
+    if (b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed')
+        return [drive, { id: 'barrage', name: 'Rolling barrage',
+                detail: 'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.' }];
+    if (battery.guided)
+        return [drive, { id: 'salvo', name: 'Rocket fan',
+                detail: 'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.' }];
+    if (battery.delivery === 'beam' && battery.windup)
+        return [drive, { id: 'salvo', name: 'Snap lance',
+                detail: 'Fire down the bow without waiting for a lock. Line up a clear shot first. The beams cannot bend.' }];
+    if (battery.delivery === 'beam' && !battery.windup)
+        return [drive, { id: 'salvo', name: 'Pulse fan',
+                detail: 'Fire three fast energy pulses per clear bow emitter. Close in to land the whole spread.' }];
+    if (battery.pattern)
+        return [drive, { id: 'salvo', name: 'Scatter burst',
+                detail: 'Throw a tight fan of heavy darts. Catch a crossing ship at close range.' }];
+    if (battery.damageType === 'energy')
+        return [drive, { id: 'salvo', name: 'Shield breaker',
+                detail: 'Fire a fast line of energy bolts. Aim at a fresh shield arc to open a gap for the gunners.' }];
+    if (battery.splash)
+        return [drive, { id: 'salvo', name: 'Blast salvo',
+                detail: 'Send explosive rounds straight ahead. Aim for clustered targets. Interceptors can stop them.' }];
+    return [drive, { id: 'salvo', name: 'Heavy salvo',
+            detail: 'Fire a heavy round straight ahead from each powered bow gun. No lock required.' }];
+}
 const heavySpeed = (speed) => Math.max(1100, speed * 1.4);
+const salvoSpeed = (stats) => stats.guided ? stats.speed * 1.65 :
+    stats.delivery === 'beam' ? stats.windup ? stats.range * 1.8 / math_1.DT : 1700 : heavySpeed(stats.speed);
+const salvoSpread = (stats) => stats.guided ? (stats.pattern?.spacing ?? .14) :
+    stats.delivery === 'beam' && !stats.windup ? .083 : stats.pattern?.spacing ?? 0;
+function liveMount(s, p) {
+    return (0, hull_mods_1.fittedMount)(s.initial, p) && (0, content_1.isWeapon)(p.kind) && (0, components_1.systemEnabled)(p) && p.connected && p.supplied >= .03 && !p.defenseCooling;
+}
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
     for (const p of s.staticParts?.modules || s.parts) {
-        if (!p.primary || !(0, content_1.isWeapon)(p.kind) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, components_1.systemEnabled)(p) ||
-            !p.connected || p.supplied < .03 || p.defenseCooling || !(0, fire_control_1.inMountArc)(s, p, s.angle))
+        if (!liveMount(s, p) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, fire_control_1.inMountArc)(s, p, s.angle))
             continue;
         const stats = (0, fire_control_1.mountStats)(p);
         // The extra round has its own recharge. A safed mount cannot fire it.
@@ -23,7 +74,7 @@ function forwardBank(s) {
         const end = { x: s.x + offset.x + dx * range, y: s.y + offset.y + dy * range };
         if (!(0, fire_control_1.mountHasLine)(s, p, end))
             continue;
-        bank.push({ p, stats, range, origin: (0, fire_control_1.mountMuzzle)(s, p, end) });
+        bank.push({ p, stats, range, offset, origin: (0, fire_control_1.mountMuzzle)(s, p, end) });
     }
     return bank;
 }
@@ -33,35 +84,50 @@ function deckBlock(w, s, decks) {
         return 'Reserve held';
     if (!decks.length)
         return 'Decks lost';
+    const active = (0, carriers_1.wingRepresentatives)(w.ships).filter(c => c.team === s.team);
+    if (active.some(c => (0, carriers_1.linkedWing)(s, c)))
+        return;
     if (!decks.some(p => p.deck.stock > 0))
         return 'Reserve empty';
     const ready = decks.filter(p => p.deck.stock > 0 && (0, components_1.systemEnabled)(p) && p.connected && p.supplied > .05);
     if (!ready.length)
         return 'No deck power';
-    const active = (0, carriers_1.wingRepresentatives)(w.ships).filter(c => c.team === s.team);
     if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => active.filter(c => c.sortie.carrierRoot === s.root && c.sortie.bayId === p.id).length < p.deck.activeLimit))
         return 'Wing limit reached';
 }
 function pilotSkills(w, s) {
     const remaining = (id) => Math.max(0, (s.abilityReady?.[id] ?? 0) - w.tick) * math_1.DT;
     const blocked = w.ended ? 'Battle ended' : s.neutral || !s.parts.length || s.cap.controlledFraction === 0 ? 'No control' : undefined;
-    const drive = { id: 'boost', name: 'Drive burst', key: '1', cooldown: 8, remaining: remaining('boost'),
-        detail: 'Burst forward for 1 second. Hold Shift to cut the burn and brake.',
-        active: (s.boostUntil ?? 0) > w.tick, blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
-    const decks = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.kind === 'hangar' && p.deck);
-    if (decks.length || s.initial.utility === 'carrier')
-        return [drive, {
-                id: 'scramble', name: 'Scramble', key: '2', cooldown: 18, remaining: remaining('scramble'),
-                detail: 'Cycle decks rapidly for 5 seconds. Launches spend reserves and need clear lanes.',
-                active: (s.scrambleUntil ?? 0) > w.tick, blocked: blocked || deckBlock(w, s, decks)
-            }];
+    const [movement, special] = pilotLoadout(s.initial);
+    const drive = { ...movement, key: '1', cooldown: 8, remaining: remaining(movement.id),
+        active: s.cap.acceleration > 0 && ((movement.id === 'reverse' ? s.reverseUntil : s.boostUntil) ?? 0) > w.tick,
+        blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
+    if (special.id === 'scramble') {
+        const decks = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.kind === 'hangar' && p.deck);
+        return [drive, { ...special, key: '2', cooldown: 18, remaining: remaining('scramble'),
+                active: (s.scrambleUntil ?? 0) > w.tick, blocked: blocked || deckBlock(w, s, decks) }];
+    }
+    if (special.id === 'barrage') {
+        const mounts = (s.staticParts?.modules ?? s.parts).filter(p => liveMount(s, p)).length;
+        return [drive, { ...special, key: '2', cooldown: 13, remaining: remaining('barrage'), mounts,
+                active: (s.barrageUntil ?? 0) > w.tick, blocked: blocked || (!mounts ? 'No powered mounts' : undefined) }];
+    }
     const bank = forwardBank(s);
-    return [drive, { id: 'salvo', name: 'Heavy salvo', key: '2', cooldown: 10, remaining: remaining('salvo'),
-            detail: 'Fire straight ahead from each powered bow gun. Multiple barrels combine into one round. No lock required.',
-            active: false, speed: bank.length ? heavySpeed(bank[0].stats.speed) : undefined, range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
+    return [drive, { ...special, key: '2', cooldown: 10, remaining: remaining('salvo'),
+            active: false, mounts: bank.length, speed: bank.length ? salvoSpeed(bank[0].stats) : undefined,
+            spread: bank.length ? salvoSpread(bank[0].stats) : undefined,
+            range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
+}
+// A manual pin never silently switches contacts. A cold launch is still legal.
+function rocketTrack(w, s) {
+    if (s.cap.comms <= 100)
+        return;
+    const pin = (0, permissions_1.winningIntent)(w, s, 'targeting')?.target;
+    const tracks = (0, observation_1.contactsForShip)(w, s).filter(c => !c.neutral && c.team !== s.team && w.time - c.seen <= .5);
+    return pin ? tracks.find(c => c.id === pin) : tracks.sort((a, b) => (0, math_1.dist)(s, a) - (0, math_1.dist)(s, b))[0];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
-function activateAbility(w, s, id) {
+function activateAbility(w, s, id, side) {
     const skill = pilotSkills(w, s).find(a => a.id === id);
     if (!skill)
         return 'Not fitted';
@@ -71,23 +137,48 @@ function activateAbility(w, s, id) {
         return 'Recharging';
     const ready = s.abilityReady ?? (s.abilityReady = {});
     ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
-    if (id === 'boost')
-        s.boostUntil = w.tick + Math.round(1 / math_1.DT);
+    if (id === 'boost') {
+        s.boostSide = side;
+        s.boostUntil = w.tick + Math.round((side ? .8 : 1) / math_1.DT);
+    }
+    else if (id === 'reverse')
+        s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
     else if (id === 'scramble')
         s.scrambleUntil = w.tick + Math.round(5 / math_1.DT);
+    else if (id === 'barrage')
+        s.barrageUntil = w.tick + Math.round(4 / math_1.DT);
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
-        for (const { p, stats, range, origin } of forwardBank(s)) {
-            const speed = heavySpeed(stats.speed), scale = p.weaponScale || 1;
-            // An auxiliary kinetic round uses the mount's caliber, condition and present bus supply.
-            // It enters normal swept projectile tracing, including terrain, shielding and armor.
-            // A rack spends its whole pattern on one skill shot. Discount the
-            // extra barrels because the fire is concentrated instead of spread.
+        const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;
+        const first = w.projectiles.length;
+        for (const { p, stats, range, origin, offset: mount } of forwardBank(s)) {
+            if (!(0, content_1.isWeapon)(p.kind))
+                continue;
+            const speed = salvoSpeed(stats), scale = p.weaponScale || 1;
+            const pulse = stats.delivery === 'beam' && !stats.windup;
+            const spacing = salvoSpread(stats);
+            const count = spacing ? 3 : 1;
+            // One finite discharge per mount. A blocked side lane loses its share.
+            // Fan shots retain the fitted damage type and normal interception rules.
             const charge = Math.sqrt(stats.pattern?.count ?? 1);
-            w.projectiles.push({ id: ++w.nextId, kind: 'railgun', salvo: true, team: s.team, source: s.id, ...origin,
-                px: origin.x, py: origin.y, vx: Math.cos(s.angle) * speed, vy: Math.sin(s.angle) * speed,
-                damage: stats.damage * 3 * charge * Math.min(1, p.supplied * 2) * p.hp / p.maxHp, life: range / speed,
-                penetration: stats.penetration, caliber: scale, trail: [] });
+            const budget = stats.damage * (pulse ? 5 : 3) * charge * Math.min(1, p.supplied * 2) * p.hp / p.maxHp;
+            for (let i = 0; i < count; i++) {
+                const offset = (i - (count - 1) / 2) * spacing, angle = s.angle + offset;
+                const aim = { x: s.x + mount.x + Math.cos(angle) * range, y: s.y + mount.y + Math.sin(angle) * range };
+                if (offset && (!(0, fire_control_1.inMountArc)(s, p, angle) || !(0, fire_control_1.mountHasLine)(s, p, aim)))
+                    continue;
+                const muzzle = offset ? (0, fire_control_1.mountMuzzle)(s, p, aim) : origin;
+                w.projectiles.push({ id: ++w.nextId, kind: p.kind, salvo: true,
+                    ...(p.pairedMount === 'main' ? { bank: 'extra' } : {}),
+                    team: s.team, source: s.id, ...muzzle, px: muzzle.x, py: muzzle.y,
+                    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                    damage: budget / count, life: range / speed, penetration: stats.penetration, caliber: scale, trail: [],
+                    ...(stats.splash ? { splashScale: Math.sqrt(scale) } : {}),
+                    ...(stats.guided ? { target: track?.id, guidanceTurn: stats.turnRate } : {}) });
+                combat.shots++;
+                combat.primaryShots++;
+                w.metrics.shots++;
+            }
             w.effects.push({ kind: 'muzzle', ...origin, vx: s.vx, vy: s.vy, life: .35, maxLife: .35,
                 size: Math.max(22, (s.cellSize || 7) * 3), team: s.team, angle: s.angle });
             p.lastShot = s.lastFired = combat.lastVolley = w.time;
@@ -95,9 +186,7 @@ function activateAbility(w, s, id) {
             // normal shot, but never restarts a full heavy battery cycle.
             const recoil = Math.min(stats.cooldown, skill.cooldown / 4) / Math.max(.15, p.supplied);
             p.cooldown = Math.max(p.cooldown, recoil);
-            combat.shots++;
-            combat.primaryShots++;
-            w.metrics.shots++;
         }
+        (0, flight_recorder_1.followVolley)(w, s, skill.name, first);
     }
 }

@@ -35,7 +35,7 @@ const foes = {
     split: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'Split Light', weapon: 'plasma', armor: .75, reactorType: 'pulse' }),
     iris: (0, content_1.blueprint)('chime', { name: 'Iris', defense: 'shield', shieldRadius: 1.6, doctrine: 'balanced' }),
     facet: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'firecontrol', reactorType: 'fusion', shieldRadius: 1.5, engine: 1.35 }),
-    prism: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 2 }),
+    prism: (0, content_1.blueprint)('talon', { batteryLayout: 'recessed', name: 'The Facet', weapon: 'shard', utility: 'resonator', reactorType: 'fusion', shieldRadius: 1.4, engine: 1.45, armorLayers: 1 }),
     tooth: (0, content_1.blueprint)('gnath', { name: 'Milk Tooth', armor: .65, engine: 1 }),
     gnath: (0, content_1.blueprint)('gnath', { name: 'Rend' }),
     echo: (0, content_1.blueprint)('gnath', { name: 'Echo', weapon: 'siphon', armor: .8, doctrine: 'aggressive' }),
@@ -252,6 +252,14 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     const front = site.kind === 'control' ? 510 : site.kind === 'guardian' ? 665 : 560;
     deploy(players, front, formation, mirror);
     deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), site.kind === 'raid' ? 'screen' : 'spear', -mirror);
+    // A marked hull crossing the lane gives the pilot a shot to line up.
+    // These targets previously spawned inside the opening bow salvo.
+    if (mode === 'pilot' && ['iron', 'loft', 'iris'].includes(site.id)) {
+        const lead = hostiles[0];
+        position(lead, lead.x, -mirror * (site.kind === 'guardian' ? 295 : 245));
+        lead.angle = lead.desiredAngle = Math.atan2(-lead.y, players[0].x - lead.x);
+        lead.vy = mirror * 48;
+    }
     if (site.id === 'voice') {
         // The last pair emerges from opposite edges of the jaw. The larger
         // spore bearer exposes its stalk while turning to face the fleet.

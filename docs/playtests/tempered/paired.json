@@ -1,0 +1,920 @@
+{
+  "build": {
+    "version": "1.1.0",
+    "sourceHash": "477a789825c2740629acf9b87c98a34d9a82b076454d0104322d7b6a2cb094c2",
+    "artifactHash": "f2aaec40cbf62fde8e211e4f2dc04dccdffa84f6a5369ee00c523063a6cf0a52"
+  },
+  "method": "Mixed route and the same controls per starter. The upgrades policy takes one workshop job where possible, and can also buy refits. Both policies may spend scrap. Each pair shares the route until one run ends. Trials capture simulated time and include defeats.",
+  "groups": [
+    {
+      "mode": "admiral",
+      "policy": "refits",
+      "trials": 15,
+      "results": {
+        "cargo": 1,
+        "clear": 5,
+        "clock": 5,
+        "disarmed": 2,
+        "lost": 2
+      },
+      "battles": 117,
+      "cleared": 107,
+      "upgrades": 0,
+      "paidPicks": 47,
+      "medianWinningSeconds": 334.7
+    },
+    {
+      "mode": "admiral",
+      "policy": "upgrades",
+      "trials": 15,
+      "results": {
+        "cargo": 1,
+        "clear": 5,
+        "clock": 4,
+        "disarmed": 1,
+        "lost": 4
+      },
+      "battles": 123,
+      "cleared": 113,
+      "upgrades": 108,
+      "paidPicks": 67,
+      "medianWinningSeconds": 338.8
+    },
+    {
+      "mode": "pilot",
+      "policy": "refits",
+      "trials": 15,
+      "results": {
+        "adrift": 5,
+        "clear": 5,
+        "clock": 2,
+        "disarmed": 3
+      },
+      "battles": 105,
+      "cleared": 95,
+      "upgrades": 0,
+      "paidPicks": 16,
+      "medianWinningSeconds": 257.2
+    },
+    {
+      "mode": "pilot",
+      "policy": "upgrades",
+      "trials": 15,
+      "results": {
+        "adrift": 4,
+        "clear": 7,
+        "clock": 3,
+        "disarmed": 1
+      },
+      "battles": 117,
+      "cleared": 109,
+      "upgrades": 102,
+      "paidPicks": 37,
+      "medianWinningSeconds": 229.5
+    }
+  ],
+  "pairs": [
+    {
+      "mode": "admiral",
+      "starter": "hook",
+      "seed": 42,
+      "refits": {
+        "clears": 7,
+        "cause": "clock",
+        "lastSite": "refrain",
+        "ticks": 9980,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "clock",
+        "lastSite": "voice",
+        "ticks": 9438,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "hook",
+      "seed": 7104,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10243,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 11425,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "hook",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 7,
+        "cause": "cargo",
+        "lastSite": "names",
+        "ticks": 9319,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10163,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "procession",
+      "seed": 42,
+      "refits": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 14555,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 10930,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "procession",
+      "seed": 7104,
+      "refits": {
+        "clears": 6,
+        "cause": "clock",
+        "lastSite": "brood",
+        "ticks": 8798,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 3,
+        "cause": "clock",
+        "lastSite": "iris",
+        "ticks": 6090,
+        "upgrades": 3
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "procession",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10041,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 9917,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "shoal",
+      "seed": 42,
+      "refits": {
+        "clears": 1,
+        "cause": "clock",
+        "lastSite": "letter",
+        "ticks": 4440,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 16239,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "shoal",
+      "seed": 7104,
+      "refits": {
+        "clears": 8,
+        "cause": "disarmed",
+        "lastSite": "voice",
+        "ticks": 12096,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 2,
+        "cause": "clock",
+        "lastSite": "iron",
+        "ticks": 6589,
+        "upgrades": 2
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "shoal",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 13310,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 7,
+        "cause": "cargo",
+        "lastSite": "names",
+        "ticks": 11537,
+        "upgrades": 7
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "vigil",
+      "seed": 42,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 9016,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 8220,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "vigil",
+      "seed": 7104,
+      "refits": {
+        "clears": 2,
+        "cause": "clock",
+        "lastSite": "iron",
+        "ticks": 7068,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "clock",
+        "lastSite": "voice",
+        "ticks": 12624,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "vigil",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 8,
+        "cause": "disarmed",
+        "lastSite": "voice",
+        "ticks": 9308,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10455,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "watch",
+      "seed": 42,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 9406,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 13775,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "watch",
+      "seed": 7104,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 14567,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "disarmed",
+        "lastSite": "voice",
+        "ticks": 8982,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "admiral",
+      "starter": "watch",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 7,
+        "cause": "clock",
+        "lastSite": "names",
+        "ticks": 13030,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "lost",
+        "lastSite": "voice",
+        "ticks": 9147,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "flint",
+      "seed": 42,
+      "refits": {
+        "clears": 6,
+        "cause": "adrift",
+        "lastSite": "brood",
+        "ticks": 6730,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "adrift",
+        "lastSite": "voice",
+        "ticks": 7971,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "flint",
+      "seed": 7104,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 7716,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 8,
+        "cause": "adrift",
+        "lastSite": "voice",
+        "ticks": 9182,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "flint",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 8193,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 6884,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "kite",
+      "seed": 42,
+      "refits": {
+        "clears": 7,
+        "cause": "adrift",
+        "lastSite": "refrain",
+        "ticks": 10861,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 6,
+        "cause": "clock",
+        "lastSite": "brood",
+        "ticks": 9303,
+        "upgrades": 6
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "kite",
+      "seed": 7104,
+      "refits": {
+        "clears": 6,
+        "cause": "adrift",
+        "lastSite": "brood",
+        "ticks": 14089,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 3,
+        "cause": "clock",
+        "lastSite": "iris",
+        "ticks": 7327,
+        "upgrades": 3
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "kite",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 8,
+        "cause": "adrift",
+        "lastSite": "voice",
+        "ticks": 10080,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10920,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "rook",
+      "seed": 42,
+      "refits": {
+        "clears": 2,
+        "cause": "disarmed",
+        "lastSite": "iron",
+        "ticks": 1869,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 2,
+        "cause": "disarmed",
+        "lastSite": "iron",
+        "ticks": 2221,
+        "upgrades": 2
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "rook",
+      "seed": 7104,
+      "refits": {
+        "clears": 2,
+        "cause": "adrift",
+        "lastSite": "iron",
+        "ticks": 3170,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 7,
+        "cause": "adrift",
+        "lastSite": "breath",
+        "ticks": 7174,
+        "upgrades": 7
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "rook",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 2,
+        "cause": "disarmed",
+        "lastSite": "iron",
+        "ticks": 1380,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 6,
+        "cause": "adrift",
+        "lastSite": "molars",
+        "ticks": 7009,
+        "upgrades": 6
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "tern",
+      "seed": 42,
+      "refits": {
+        "clears": 7,
+        "cause": "disarmed",
+        "lastSite": "refrain",
+        "ticks": 4545,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 4456,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "tern",
+      "seed": 7104,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 6869,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 4933,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "tern",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 7401,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 6130,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "votive",
+      "seed": 42,
+      "refits": {
+        "clears": 5,
+        "cause": "clock",
+        "lastSite": "facet",
+        "ticks": 9040,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 6,
+        "cause": "clock",
+        "lastSite": "brood",
+        "ticks": 9926,
+        "upgrades": 6
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "votive",
+      "seed": 7104,
+      "refits": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 9799,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10052,
+        "upgrades": 8
+      }
+    },
+    {
+      "mode": "pilot",
+      "starter": "votive",
+      "seed": 1551680385,
+      "refits": {
+        "clears": 5,
+        "cause": "clock",
+        "lastSite": "facet",
+        "ticks": 7027,
+        "upgrades": 0
+      },
+      "upgrades": {
+        "clears": 9,
+        "cause": "clear",
+        "lastSite": "voice",
+        "ticks": 10757,
+        "upgrades": 8
+      }
+    }
+  ],
+  "example": [
+    {
+      "id": "cinder",
+      "title": "The False Light",
+      "battleSeed": 3259742768,
+      "ticks": 150,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [],
+      "armorAfter": [
+        100
+      ],
+      "cause": "clear",
+      "pick": "mod-caliber-1"
+    },
+    {
+      "id": "letter",
+      "title": "Dead Letter",
+      "battleSeed": 1611804899,
+      "ticks": 517,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber"
+      ],
+      "armorAfter": [
+        100
+      ],
+      "cause": "clear",
+      "pick": "mod-vector-1",
+      "buy": "double"
+    },
+    {
+      "id": "iron",
+      "title": "Old Iron",
+      "battleSeed": 2262478482,
+      "ticks": 512,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector"
+      ],
+      "armorAfter": [
+        89
+      ],
+      "cause": "clear",
+      "pick": "mod-dynamo-1"
+    },
+    {
+      "id": "shoals",
+      "title": "Silver Shoals",
+      "battleSeed": 614540613,
+      "ticks": 871,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo"
+      ],
+      "armorAfter": [
+        100
+      ],
+      "cause": "clear",
+      "pick": "mod-plating-1"
+    },
+    {
+      "id": "sleeper",
+      "title": "The Glass Diver",
+      "battleSeed": 1265214452,
+      "ticks": 1200,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo",
+        "plating"
+      ],
+      "armorAfter": [
+        54
+      ],
+      "cause": "clear",
+      "pick": "mod-field-1"
+    },
+    {
+      "id": "facet",
+      "title": "The Facet",
+      "battleSeed": 3912243623,
+      "ticks": 170,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "salvo",
+          "name": "Heavy salvo"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo",
+        "plating",
+        "field"
+      ],
+      "armorAfter": [
+        100
+      ],
+      "cause": "clear",
+      "pick": "mod-caliber-2",
+      "buy": "motes"
+    },
+    {
+      "id": "molars",
+      "title": "Between Teeth",
+      "battleSeed": 267948118,
+      "ticks": 1320,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "scramble",
+          "name": "Scramble"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo",
+        "plating",
+        "field",
+        "caliber"
+      ],
+      "armorAfter": [
+        71
+      ],
+      "cause": "clear",
+      "pick": "mod-deck-1"
+    },
+    {
+      "id": "names",
+      "title": "The Names We Carry",
+      "battleSeed": 674022498,
+      "ticks": 1178,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "scramble",
+          "name": "Scramble"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo",
+        "plating",
+        "field",
+        "caliber",
+        "deck"
+      ],
+      "armorAfter": [
+        58
+      ],
+      "cause": "clear",
+      "pick": "mod-mender-1"
+    },
+    {
+      "id": "voice",
+      "title": "First Voice",
+      "battleSeed": 3549398200,
+      "ticks": 212,
+      "ship": "Tern",
+      "loadout": [
+        {
+          "id": "reverse",
+          "name": "Crash reverse"
+        },
+        {
+          "id": "scramble",
+          "name": "Scramble"
+        }
+      ],
+      "weapon": "railgun",
+      "armor": 100,
+      "mods": [
+        "caliber",
+        "vector",
+        "dynamo",
+        "plating",
+        "field",
+        "caliber",
+        "deck",
+        "mender"
+      ],
+      "armorAfter": [
+        100
+      ],
+      "cause": "clear"
+    }
+  ]
+}

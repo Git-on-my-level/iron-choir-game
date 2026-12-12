@@ -1,5 +1,6 @@
 import {interceptPoint} from '../core/fire-control';
 import {pilotSkills} from '../core/abilities';
+import {volleyResult} from '../core/flight-recorder';
 import {clamp, dist} from '../core/math';
 import {contactsForShip} from '../core/observation';
 import {issue, winningIntent} from '../core/permissions';
@@ -8,6 +9,10 @@ import type {GameApp} from './main';
 import {$, toast} from './dom';
 
 export type PilotStyle = 'assisted' | 'inertial';
+
+export function burstSide(keys:ReadonlySet<string>):Ship['boostSide'] {
+    if(keys.has('q')!==keys.has('e'))return keys.has('q')?'port':'starboard';
+}
 
 // Both layouts submit manual leases. Only the simulation can apply thrust.
 export function helm(style:PilotStyle, keys:ReadonlySet<string>, heading:number) {
@@ -50,14 +55,34 @@ const bearing=(r:number)=>String((Math.round(r*180/Math.PI)+450)%360).padStart(3
 
 type Skill=ReturnType<typeof pilotSkills>[number];
 const skillIcons={
+    reverse:'M6 6L16 14L26 6M6 14L16 22L26 14M6 28H26',
     boost:'M6 25L16 16L26 25M6 17L16 8L26 17M11 27L16 23L21 27',
-    salvo:'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    salvo:'M8 24V8M24 24V8M12 18V9L16 3L20 9V18ZM16 21V30M12 22V26M20 22V26',
+    barrage:'M12 26V7L16 2L20 7V26L16 30ZM3 9H9M3 16H9M3 23H9M23 9H29M23 16H29M23 23H29',
     scramble:'M16 4L19 13L29 18V22L19 20L18 25L22 28H10L14 25L13 20L3 22V18L13 13ZM3 10L9 7M29 10L23 7'
+};
+const specialArt:Record<string,string>={
+    'Feeding frenzy':'M13 29Q1 22 4 5L11 11L7 12L13 19L10 20ZM19 29Q31 22 28 5L21 11L25 12L19 19L22 20ZM16 10V16',
+    'Pulse fan':'M13 26L4 10M16 24V3M19 26L28 10M8 28Q16 21 24 28M3 5L6 7M29 5L26 7',
+    'Rocket fan':'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    'Snap lance':'M14 24L16 2L18 24ZM6 13Q3 26 13 28M26 13Q29 26 19 28M9 8H23',
+    'Blast salvo':'M11 16L4 13L11 10L9 3L16 7L23 3L21 10L28 13L21 16M16 12V28M11 21V30M21 21V30',
+    'Shield breaker':'M13 27Q4 20 4 8L13 4M21 5L28 8Q28 21 19 27M19 2L12 16H20L15 30',
+    'Scatter burst':'M4 6L10 18M11 4L14 16M21 4L18 16M28 6L22 18M10 23L16 20L22 23M10 29L16 26L22 29'
 };
 
 export function skillState(skill:Skill) {
     const seconds=(Math.ceil(skill.remaining*10)/10).toFixed(1)+' s';
     return skill.active?'Active':skill.remaining>0?seconds:skill.blocked||'Ready';
+}
+
+export function volleyLine(hit:NonNullable<ReturnType<typeof volleyResult>>):string {
+    const amount=(n:number)=>n<1?'<1':Math.round(n).toLocaleString('en-US');
+    const fields=[hit.name];
+    if(hit.shield>0)fields.push(amount(hit.shield)+' shield');
+    if(hit.hull>0)fields.push(amount(hit.hull)+' hull');
+    if(fields.length===1)fields.push(hit.cover?'Hit cover':'No damage');
+    return fields.join(' · ');
 }
 
 export class Pilot {
@@ -66,6 +91,7 @@ export class Pilot {
     private lead={x:0,y:0};
     private chart?:{x:number;y:number;zoom:number};
     private zoomGoal?:number;
+    private lastVolley?:number;
     private opening?:{width:number;height:number;zoom:number};
 
     constructor(private app:GameApp) {}
@@ -75,6 +101,7 @@ export class Pilot {
         this.app.deck.hide();
         this.chart={x:view.x,y:view.y,zoom:view.zoom};
         this.lead={x:0,y:0};
+        this.lastVolley=volleyResult(this.app.world,s.root)?.id;
         this.zoomGoal=undefined;
         view.hero=s.id;
         view.pending=undefined;
@@ -187,7 +214,11 @@ export class Pilot {
         const reticle=document.createElement('div');
         reticle.id='helm-reticle';
         reticle.setAttribute('aria-hidden','true');
-        reticle.innerHTML='<div id="helm-sight"><i></i></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>';
+        reticle.innerHTML=`<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>
+            <div id="helm-danger" hidden><svg viewBox="-50 -50 100 100" fill="none">
+                <path d="M36 -27A45 45 0 0 1 44 -9 M44 9A45 45 0 0 1 36 27" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+                <path d="M48 -6L40 0L48 6Z" fill="currentColor"/>
+            </svg></div>`;
         const guide=document.createElement('div');
         guide.id='helm-guide';
         const views=document.createElement('button');
@@ -199,24 +230,30 @@ export class Pilot {
         $('battlefield').append(reticle,actions,guide);
     }
 
+    private feedback(message:string,failed=false){
+        const output=$('helm-feedback');
+        output.textContent=message;
+        output.classList.toggle('failed',failed);
+        output.getAnimations().forEach(a=>a.cancel());
+        output.animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],{duration:1750});
+    }
     activate(key:'1'|'2') {
         const w=this.app.world,s=this.ship();
         if(!s||w.ended||this.app.modalOpen)return;
         const skill=pilotSkills(w,s).find(a=>a.key===key);
         if(!skill)return;
         const blocked=skill.remaining>0?skill.name+' · '+skillState(skill):skill.blocked;
-        const result=blocked?undefined:issue(w,'player',{type:'ability',ships:[s.id],ability:skill.id});
-        const output=$('helm-feedback');
+        const side=skill.id==='boost'?burstSide(this.app.keys):undefined;
+        const result=blocked?undefined:issue(w,'player',{type:'ability',ships:[s.id],ability:skill.id,...(side?{boostSide:side}:{})});
         const ok=result?.ok;
         if(ok)this.app.score.cue(skill.id==='boost'?'burst':skill.id);
-        output.textContent=blocked||(!ok?result?.message:
-            skill.id==='boost'?'Drive burst · forward thrust':
-            skill.id==='salvo'?'Heavy salvo · rounds away':'Scramble · launching when clear')||'Unavailable';
-        output.classList.toggle('failed',!ok);
-        output.getAnimations().forEach(a=>a.cancel());
-        output.animate([{opacity:1},{opacity:1,offset:.72},{opacity:0}],{duration:1750});
+        this.feedback(blocked||(!ok?result?.message:
+            skill.id==='reverse'?skill.name+' · backing away':
+            skill.id==='boost'?(side?'Dodge · '+side:skill.name+' · forward thrust'):
+            skill.id==='salvo'?skill.name+' · fired':skill.id==='barrage'?skill.name+' · 3× reload for 4 s':
+            skill.name+' · rapid launch and 4× wing reload')||'Unavailable',!ok);
         if(ok&&!this.app.view.reducedMotion) {
-            const color=skill.id==='boost'?'#72f4ff':skill.id==='salvo'?'#ffbe72':'#b9a6ff';
+            const color=skill.key==='1'?'#72f4ff':skill.id==='scramble'?'#b9a6ff':'#ffbe72';
             $('helm-skill-'+key).animate([{boxShadow:'inset 0 0 26px '+color+'99, 0 0 16px '+color+'66'},
                 {boxShadow:'none'}],{duration:530});
             $('helm-reticle').animate([{outline:'2px solid '+color,outlineOffset:'0px',opacity:1},
@@ -225,18 +262,19 @@ export class Pilot {
         this.update(0);
     }
 
-    private instruments(s:Ship,speed:number,course:number,track?:Contact) {
-        const {renderer,world,view}=this.app;
-        const skills=pilotSkills(world,s);
+    private instruments(s:Ship,speed:number,course:number,skills:[Skill,Skill],track?:Contact) {
+        const {renderer,view}=this.app;
         for(const skill of skills) {
             const b=$('helm-skill-'+skill.key);
-            if(b.dataset.skill!==skill.id) {
+            if(b.dataset.skill!==skill.id||b.querySelector('b')!.textContent!==skill.name) {
                 b.dataset.skill=skill.id;
-                b.querySelector('path')!.setAttribute('d',skillIcons[skill.id]);
+                b.querySelector('path')!.setAttribute('d',specialArt[skill.name]??skillIcons[skill.id]);
                 b.querySelector('b')!.textContent=skill.name;
             }
             const cooling=skill.remaining>0;
-            const status=skillState(skill);
+            const status=skill.active&&skill.id==='barrage'?'3× reload':
+                skill.active&&skill.id==='boost'&&s.boostSide?'Dodge · '+s.boostSide:
+                skillState(skill)+(!cooling&&!skill.blocked&&skill.mounts?' · '+skill.mounts+(skill.mounts===1?' mount':' mounts'):'');
             const label=b.querySelector('small')!;
             if(label.textContent!==status)label.textContent=status;
             b.title=skill.detail;
@@ -254,6 +292,10 @@ export class Pilot {
         const reach=Math.max(0,(salvo?.range??0)*view.zoom-r);
         const preview=salvo && !salvo.blocked && (!salvo.remaining || $('helm-skill-2').matches(':hover'));
         sight.style.cssText=`transform:rotate(${s.angle}rad) translateX(${r}px);width:${preview?reach:0}px`;
+        // Fan lines show the outer launch angles. A rack can still lose a lane to its own hull.
+        const spread=preview?salvo.spread:0;
+        sight.classList.toggle('fan',!!spread);
+        if(spread)sight.style.setProperty('--spread',spread+'rad');
         drift.style.cssText=`transform:rotate(${course}rad) translateX(${r+7}px);width:${clamp(speed*view.zoom*.4,12,90)}px`;
         drift.classList.toggle('hidden',speed<.1);
         const pip=$('helm-lead');
@@ -318,7 +360,8 @@ export class Pilot {
 
         const set=(id:string,value:string)=>{const node=$('helm-'+id);if(node.textContent!==value)node.textContent=value;};
         const thrust=keys.has('w')!==keys.has('s'), lateral=keys.has('q')!==keys.has('e');
-        const state=w.paused?'Space ▶ Resume':(s.boostUntil??0)>w.tick?'Drive burst':keys.has('shift')?'Braking':
+        const skills=pilotSkills(w,s);
+        const state=w.paused?'Space ▶ Resume':skills[0].active?skills[0].name:keys.has('shift')?'Braking':
             this.style!=='inertial'?'Screen steering':thrust?(keys.has('w')?'Thrust ahead':'Reverse'):
             lateral?(keys.has('q')?'Strafe left':'Strafe right'):speed>.1?'Coasting':'Idle';
         set('state',state);
@@ -337,8 +380,15 @@ export class Pilot {
         const reports=pilotTracks(w,s);
         const track=target?reports.find(c=>c.id===target):reports.reduce<typeof reports[number]|undefined>(
             (best,c)=>!best||dist(s,c)<dist(s,best)?c:best,undefined);
-        this.instruments(s,speed,course,track);
-        if(this.app.tour.active?.voyage)this.app.voyage.hud.batteries(s);
+        this.instruments(s,speed,course,skills,track);
+        const hit=volleyResult(w,s.root);
+        if(hit&&hit.id!==this.lastVolley){
+            this.lastVolley=hit.id;
+            const landed=hit.hull+hit.shield>0;
+            this.feedback(volleyLine(hit),!landed);
+            if(landed)this.app.score.cue('connect');
+        }
+        if(this.app.tour.active?.voyage)this.app.voyage.hud.batteries(s,skills,reports);
         const range=track?Math.round(dist(s,track))+' m · '+bearing(Math.atan2(track.y-s.y,track.x-s.x)):'';
         const caption=track&&this.app.tour.active?.voyage?
             `T · ${target?track.name:'Nearest'}\n${range}`:track?`T · ${target?track.id:'Near'} · ${range}`:'';

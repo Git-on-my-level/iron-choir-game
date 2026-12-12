@@ -1,8 +1,11 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.endingAvailable = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.hasSecondPick = exports.endingAvailable = exports.crewCost = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.secondPrice = secondPrice;
 exports.startRun = startRun;
 exports.offers = offers;
+exports.workshop = workshop;
+exports.redraw = redraw;
 exports.spares = spares;
 exports.readRun = readRun;
 exports.command = command;
@@ -15,6 +18,8 @@ exports.receipt = receipt;
  * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
 const voyage_encounters_1 = require("./voyage-encounters");
 const voyage_fits_1 = require("./voyage-fits");
+const hull_mods_1 = require("./hull-mods");
+const flight_recorder_1 = require("./flight-recorder");
 const math_1 = require("./math");
 const ships_1 = require("./ships");
 const observation_1 = require("./observation");
@@ -50,7 +55,7 @@ exports.patterns = {
     lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
     bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
 };
-const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? id;
+const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? voyage_fits_1.enhancements.find(u => u.id === id)?.name ?? id;
 exports.patternName = patternName;
 const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
 exports.title = title;
@@ -70,6 +75,13 @@ exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
 exports.spareCost = 3;
+// A rescued crew can help the flagship's engineers with a single upgrade.
+// Both orders cost the same. Ordinary refit pairs keep their original price.
+exports.crewCost = 1;
+function secondPrice(r, pick) {
+    const first = r.last?.fitted?.[0]?.pick;
+    return first && (first.mod && pick.recruit || first.recruit && pick.mod) ? exports.crewCost : exports.spareCost;
+}
 const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
 exports.endingAvailable = endingAvailable;
 const check = (ok) => { if (!ok)
@@ -127,6 +139,47 @@ function offers(r) {
     }
     return hand;
 }
+// Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
+// refits. Salvaging a workshop job consumes that wreck's only upgrade.
+function workshop(r) { return workshopCards(r, false); }
+function workshopCards(r, preview) {
+    const b = r.fleet[0];
+    if (!b)
+        return [];
+    const forHull = (ids) => ids.flatMap(id => (0, voyage_fits_1.nextUpgrade)(b, id) ?? []);
+    if (r.phase === 'route')
+        return forHull(r.workshop);
+    if (r.phase !== 'draft')
+        return [];
+    const salt = (r.seed ^ Math.imul(r.depth, 0x4f1bbcdc) ^ Math.imul(r.path[r.depth - 1] + 1, 0x632be5ab)) >>> 0;
+    const rank = (m) => (0, math_1.hash)(salt + Math.imul(1 + hull_mods_1.modKinds.indexOf(m), 0x9e3779b1));
+    const deck = hull_mods_1.modKinds.filter(m => !preview || m !== 'deck').sort((a, b) => rank(a) - rank(b));
+    // The first win teaches the trade between the current battery, defenses
+    // and a third system. Redraws cycle past the previous three options.
+    if (r.depth === 1) {
+        const opening = !preview && b.utility === 'carrier' ? ['deck', 'caliber'] : ['caliber', 'field'];
+        deck.sort((a, b) => Number(opening[0] === b) - Number(opening[0] === a) || Number(opening[1] === b) - Number(opening[1] === a));
+    }
+    // Allow players to pursue a pairing rather than hoping for lucky rolls.
+    const ready = (id) => !b.mods?.includes(id) && hull_mods_1.pairs.some(p => (0, hull_mods_1.supportsPair)(b, p) &&
+        ((p.a === id && b.mods?.includes(p.b)) || (p.b === id && b.mods?.includes(p.a))));
+    deck.sort((a, b) => Number(ready(b)) - Number(ready(a)));
+    // After the first pair of upgrades, make room to buy back power headroom.
+    if (!preview && (b.mods?.length ?? 0) >= 2 && !b.mods?.includes('dynamo'))
+        deck.sort((a, b) => Number(b === 'dynamo') - Number(a === 'dynamo'));
+    const cards = forHull(deck);
+    const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
+    return [...cards.slice(start), ...cards.slice(0, start)].slice(0, 3);
+}
+function redraw(r) {
+    const next = { ...r, rerolls: r.rerolls + 1 }, jobs = workshop(r);
+    const upgradesChange = workshop(next).some(u => !jobs.includes(u));
+    const refits = offers(next);
+    return { allowed: r.phase === 'draft' && r.rerolls < 2 && r.scrap >= 1 && (refits.length >= 2 || upgradesChange),
+        label: upgradesChange ? (refits.length || offers(r).length ? 'Redraw both' : 'Redraw upgrades') : 'Redraw refits' };
+}
+const hasSecondPick = (r) => r.phase === 'route' && !!(spares(r).length || workshop(r).length);
+exports.hasSecondPick = hasSecondPick;
 // The second fitting comes from the same wreck. A change of flagship can
 // make an item fit, but cannot conjure another card or restore a sold berth.
 function spares(r) {
@@ -138,12 +191,16 @@ function spares(r) {
     });
 }
 function install(r, pick) {
+    var _a;
+    const before = r.fleet[0];
     r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
     r.picks.push(pick.id);
     if (pick.recruit)
         r.armor.push(100);
+    // Rebuilt from the order journal. No recipe or derived rating enters the save.
+    ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : 0], pick });
 }
-function update(r, a) {
+function update(r, a, savedJob) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
     const chart = r.phase === 'route', draft = r.phase === 'draft';
     switch (a.type) {
@@ -151,6 +208,7 @@ function update(r, a) {
             check(chart && has(exports.formations, a.formation) && (r.mode === 'admiral' || a.formation === 'spear'));
             check(int(a.fork, (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length - 1));
             r.spares = [];
+            r.workshop = [];
             r.path.push(a.fork);
             r.formation = a.formation;
             r.phase = 'deployed';
@@ -169,6 +227,18 @@ function update(r, a) {
             check(Array.isArray(a.plates) && a.plates.length === r.fleet.length && a.plates.every(hp => hp === 0 || int(hp, 100, 40)));
             const lost = r.fleet.filter((_, i) => !a.plates[i]).map(s => s.name);
             r.last = { encounter: target, ticks: a.ticks, gains: [], lost, bounty: a.cause === 'clear' ? (0, exports.salvage)(target) : 0 };
+            if (a.log !== undefined) {
+                const log = a.log;
+                check(log && int(log.index, r.fleet.length - 1) && (a.plates[log.index] === 0 || a.cause === 'disarmed') && a.cause !== 'clear' &&
+                    Array.isArray(log.rows) && log.rows.length >= 1 && log.rows.length <= 6);
+                let tick = 0;
+                for (const row of log.rows) {
+                    check(row && int(row.tick, a.ticks, tick) && flight_recorder_1.INCIDENT_KINDS.includes(row.kind) && Number.isFinite(row.damage) &&
+                        row.damage > 0 && row.damage <= 1e10 && prefix(row.lost, flight_recorder_1.CRITICAL_PARTS.length, k => flight_recorder_1.CRITICAL_PARTS.some(id => id === k)));
+                    tick = row.tick;
+                }
+                r.last.log = { ship: r.fleet[log.index], rows: log.rows };
+            }
             r.ticks += a.ticks;
             r.lost.push(...lost);
             r.cause = a.cause;
@@ -224,7 +294,7 @@ function update(r, a) {
             break;
         }
         case 'reroll':
-            check(draft && r.rerolls < 2 && r.scrap >= 1 && offers({ ...r, rerolls: r.rerolls + 1 }).length >= 2);
+            check(redraw(r).allowed);
             r.rerolls++;
             r.scrap--;
             break;
@@ -233,22 +303,30 @@ function update(r, a) {
             if (a.id === 'scrap')
                 r.scrap += 2;
             else {
-                const hand = offers(r), pick = hand.find(u => u.id === a.id);
+                const hand = offers(r), current = workshop(r);
+                // The seven-job preview shipped before Flight control. Only a
+                // recorded selection can request that hand. New commands must
+                // always match the cards that are on screen.
+                const jobs = savedJob && !current.some(u => u.mod === savedJob) ? workshopCards(r, true) : current;
+                const pick = [...hand, ...jobs].find(u => u.id === a.id);
                 if (!pick)
                     throw Error('That salvage was not recovered.');
                 r.spares = hand.filter(u => u !== pick).map(u => u.id);
+                r.workshop = pick.mod ? [] : jobs.map(u => u.mod);
                 install(r, pick);
             }
             r.phase = 'route';
             break;
         }
         case 'buy': {
-            const pick = spares(r).find(u => u.id === a.id);
-            if (!pick || r.scrap < exports.spareCost)
+            check(chart);
+            const pick = [...spares(r), ...workshop(r)].find(u => u.id === a.id);
+            if (!pick || r.scrap < secondPrice(r, pick))
                 throw Error('Spare fitting unavailable.');
+            r.scrap -= secondPrice(r, pick);
             install(r, pick);
-            r.scrap -= exports.spareCost;
             r.spares = [];
+            r.workshop = [];
             break;
         }
         case 'ending':
@@ -269,9 +347,22 @@ function readRun(p, mode) {
         (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 384)
         throw Error('Unknown voyage.');
     const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
-        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
-    for (const a of t.orders)
-        update(r, a);
+        phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], workshop: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
+    // A paid job comes from the hand at the original draft, even after a
+    // promotion. Restore that hand before replaying intervening orders.
+    for (const [i, a] of t.orders.entries()) {
+        let savedJob;
+        if (a?.type === 'draft') {
+            let pick = a;
+            if (!voyage_fits_1.enhancements.some(u => u.id === a.id))
+                pick = t.orders.slice(i + 1).find(o => o?.type === 'buy' || o?.type === 'launch');
+            if (pick?.type === 'buy' || pick?.type === 'draft') {
+                const id = pick.id;
+                savedJob = voyage_fits_1.enhancements.find(u => u.id === id)?.mod;
+            }
+        }
+        update(r, a, savedJob);
+    }
     return r;
 }
 function command(p, mode, a) {
@@ -331,7 +422,8 @@ function parseProfile(raw) {
     for (const e of p.records) {
         check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
         check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
-        check(prefix(e.build, 16, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
+        // Different flagships can each carry the same rank in one voyage.
+        check(Array.isArray(e.build) && e.build.length <= 16 && prefix(e.build.filter(id => !voyage_fits_1.enhancements.some(u => u.id === id)), 16, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
     }
     for (const m of exports.tracks) {
         const run = readRun(p, m);
@@ -359,6 +451,7 @@ function sail(r) {
         return armor.reduce((n, p) => n + p.maxHp, 0);
     });
     (0, observation_1.refreshSensors)(world);
+    (0, flight_recorder_1.startRecorder)(world, roots);
     return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
 }
 // A ship can split along the bus with the reactor in the smaller section.
@@ -384,11 +477,18 @@ function endTick(d) {
     const w = d.world;
     (0, voyage_encounters_1.finishEncounter)(w, d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
+    let command;
     for (const id of d.roots) {
         const survivor = commandSection(w, id);
-        if (survivor)
-            return survivor;
+        if (!survivor)
+            (0, flight_recorder_1.sealIncidents)(w, id);
+        else {
+            (0, flight_recorder_1.recordPeak)(w, survivor);
+            command ?? (command = survivor);
+        }
     }
+    if (command)
+        return command;
     if (!w.ended || w.winner === 0)
         (0, ships_1.event)(w, 'system', 'No command ship remains.', 0);
     w.ended = true;
@@ -416,5 +516,14 @@ function receipt(d) {
     const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
         w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
             !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
-    return { type: 'result', ticks: w.tick, plates, cause };
+    let log;
+    if (cause !== 'clear')
+        for (const [index, root] of d.roots.entries()) {
+            if (plates[index] && cause !== 'disarmed')
+                continue;
+            const rows = (0, flight_recorder_1.finalIncidents)(w, root);
+            if (rows.length && (!log || rows[rows.length - 1].tick > log.rows[log.rows.length - 1].tick))
+                log = { index, rows };
+        }
+    return { type: 'result', ticks: w.tick, plates, cause, ...(log ? { log } : {}) };
 }

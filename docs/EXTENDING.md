@@ -11,7 +11,8 @@ Keep an exported 1.0 save with an unfinished run before changing the rules that 
 | Goal | Authoring path | What to prove |
 | --- | --- | --- |
 | New departure | Add a `Starter` in `src/core/voyage-fits.ts` using validated shipyard recipes. Pick one ship for Pilot or a roster with unique names for Admiral. | Actual connected mounts, drive and power at spawn. A usable second skill. A clear tradeoff from another starter. Try the opening and the first guardian with no special instructions. |
-| New pick | Use `refit` for hardware and `recruit` for an existing blueprint. Declare replacements and compatibility in `canFit`, `fit` and `fitHint`. | The constructed vessel changes and remains viable. Plans match the receipt. A paid pick from the same wreck still fits after promotion. Check ring gaps, living anatomy and carrier layouts. |
+| New pick | Use `refit` for hardware and `recruit` for an existing blueprint. Declare replacements and compatibility in `canFit`, `fit` and `previewFit`. | The constructed vessel changes and remains viable. Plans match the receipt. A paid pick from the same wreck still fits after promotion. Check ring gaps, living anatomy and carrier layouts. |
+| New upgrade | Extend `HullMod`, `modKinds`, `installMods` and the workshop descriptions. Keep prior deck generation replayable. Set the measured comparison in `web/fitting-preview.ts`. | Both ranks improve the promised rating on each eligible hull, each trade appears before purchase and a pair triggers once in either order. Test losing and restoring its host, physical disconnection, reserve conservation and journal replay. |
 | New discovery | Declare the requirement in `patterns` and use `learn` at a successful transition in `src/core/voyage.ts`. Mark rare gear in the fitting catalog. | A fresh crew can earn it. Defeat keeps it. An unrelated pending hand stays unchanged. The new option works in the next departure without a passive multiplier. |
 | New passage | Choose a `Site` in `src/core/voyage-encounters.ts` with both fleets, terrain, risk, objective, short story and actionable hint. | Both roles can complete it. The chart, HUD, victory rule and aftermath agree. Test losses, fragments, ties and completion on the last possible tick. |
 
@@ -51,6 +52,8 @@ npm run check
 The release-rebuild audit executes this recipe in a disposable source-only copy. It is **not** added to the shipping roster. Terrain deployment may omit an asteroid that would overlap initial material; test actual placement and routes. New victory conditions are a different change: use the existing objective/update seam and test success, failure, timeout and fragment ownership. Do not force damage or victory in a level script to make a tactic look effective.
 
 ## Add a fitting before inventing a hull
+
+Try both helm keys on the stock ship, its refits and its escorts. Admirals can take over a new recruit with P. Choose a special in `pilotLoadout` from the delivery, hull and mount layout. A broadside needs its own firing angles. A contact weapon must stay in reach. Give auxiliary guns a `supportMount` role even when they share the main gun's weapon type. The manual bank, Heavy bore and the plan survey all call `fittedMount`. Run `node scripts/audit-workshop.cjs --sample` for a quick hardware check. The release audit covers every roster and legal single refit.
 
 Use `blueprint(existingHull, overrides)` and `validateBlueprint()`; all authored fleets use these same physical fittings. In the Foundry, change armor, engine/reactor scale, weapons, defenses, utility, layout and doctrine, then test the result in a custom battle. A fitting has no free capability beyond its installed parts.
 

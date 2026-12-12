@@ -72,7 +72,7 @@ test('Independent normalized buses, throttled repeats and finite sources for eve
     assert.deepEqual(ctx.gains.map(g => g.gain.value), [0, 1]);
     score.frame(0);
     assert.equal(ctx.sources.length, 0);
-    for (const name of 'hover select back jump draft unlock order burst salvo scramble hit fire fracture'.split(' ')) {
+    for (const name of 'hover select back jump draft unlock order burst reverse connect salvo scramble barrage danger hit fire fracture'.split(' ')) {
         const before = ctx.sources.length;
         score.cue(name);
         const after = ctx.sources.length;

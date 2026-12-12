@@ -20,6 +20,7 @@ function localImpact(w, s, point, budget, other) {
     const reach = (s.cellSize || math_1.CELL) * (2 + Math.min(5, Math.sqrt(budget / 55)));
     const nearest = candidates[0]?.d ?? 0;
     const before = s.damageTaken;
+    const cause = other && w.rockBodies?.get(other.id) === other ? 'rock' : 'impact';
     let remaining = budget;
     for (const { part, d } of candidates) {
         if (remaining < .01 || d > nearest + reach)
@@ -28,7 +29,7 @@ function localImpact(w, s, point, budget, other) {
             continue;
         const resistance = (part.kind === 'armor' || part.armored) ? .78 : 1;
         const cost = Math.min(remaining, part.hp / resistance);
-        (0, ships_1.damagePart)(w, s, part, cost * resistance, other);
+        (0, ships_1.damagePart)(w, s, part, cost * resistance, other, cause);
         remaining -= cost;
     }
     return s.damageTaken - before;

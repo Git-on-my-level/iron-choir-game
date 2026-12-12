@@ -15,7 +15,7 @@ Follow the call across nine jumps in a space roguelite. Fly a single ship or lea
 ## Decide what to bring home
 
 - Follow a courier through the teeth of a wreck, steal a relay or strike a named ship and leave its guards alive. Both branches of the chart change between voyages.
-- Take one salvage pick after every crossing before the last. Spend scrap to patch armor, redraw the hand or haul out a second find.
+- Build on your ship after each of the first eight crossings. Add a fifth rail to Tern or give its bow another shield. Compare before and after, then decide whether to install. Spend scrap on repairs, new choices or a second find.
 - The signal is worth listening to. The wire inside the receiver is worth something, too.
 - Defeat ends the run. Discoveries open up different ships, fleets and equipment for the next attempt. There are ten starting commands to try and three endings to find.
 
@@ -25,8 +25,8 @@ Follow the call across nine jumps in a space roguelite. Fly a single ship or lea
 
 Desktop browser, keyboard and mouse. Every fight opens paused. Press **Space** to begin. **Esc** opens the voyage menu.
 
-- **Pilot** · W and S thrust and reverse. A and D turn. Q and E strafe. Release to coast. Shift brakes. Click a target or tap T. Press 1 for a drive burst and 2 for a heavy salvo or carrier scramble.
-- **Admiral** · Drag to select ships. Right-click space to move or an enemy to engage. Press 1 for the fleet, V to frame the battle and P to take the helm of a selected ship.
+- **Pilot** · W and S thrust and reverse. A and D turn. Q and E strafe. Release to coast. Shift brakes. Click a target or tap T. Press 1 to reverse on Tern. On Rook, hold Q or E and tap 1 to dodge. Press 2 for your fitted special.
+- **Admiral** · Drag to select ships. Right-click space to move or an enemy to engage. Press 1 for the fleet, V to frame the battle and P to take the helm of a selected ship. On a broadside ship, turn one side to the target and press 2 for Rolling barrage.
 
 The downloadable edition works offline. Extract the ZIP and open **PLAY.html**. Progress lives in your browser, with one checkpoint per seat. Resuming a fight restarts its deployment. Use **Settings → Export archive** to move your progress between copies.
 

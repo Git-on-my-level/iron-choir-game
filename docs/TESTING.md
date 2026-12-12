@@ -16,17 +16,17 @@ python3 tests/voyage_live.py
 - `package_browser.py` extracts and verifies both ZIPs. It plays the upload in an iframe served by a different local origin and opens the offline download on disk. It exercises real focus transfer and the animation loop. Set `IC_PACKAGE_ENGINE=firefox` or `webkit` to try the other Playwright browsers. All three block external HTTP and socket requests. Chromium and Firefox additionally emulate an offline connection for the disk run.
 - `voyage_live.py` takes the extracted download through the first encounter in each seat at 1×. It uses normal clicks, key events and animation frames. The game decides the result. The test reads the saved decision before opening the debrief, leaves the impact visible for two seconds, then checks that the following chart survives reload. Frame intervals belong to that headless runner only.
 
-The fast voyage suites in `npm run check` also run individually as `node tests/voyage.cjs`, `voyage-store.cjs`, `voyage-encounters.cjs`, `voyage-fits.cjs` and `voyage-diagrams.cjs` under `tests/`. They check the decision log, compatibility and physical handoff at the boundaries of the existing simulation.
+The fast voyage suites in `npm run check` also run individually as `node tests/voyage.cjs`, `voyage-store.cjs`, `voyage-encounters.cjs`, `voyage-fits.cjs`, `voyage-diagrams.cjs`, `voyage-upgrades.cjs`, `voyage-hazards.cjs`, `flight-recorder.cjs` and `abilities.cjs` under `tests/`. They check the decision log, compatibility and physical handoff at the boundaries of the existing simulation.
 
 ## Reproduce two full voyages
 
-These commands generate the featured trailer routes. Save the JSON in a fresh directory. To reproduce the release regression, download the four `voyages-*` study artifacts from the [balance workflow](../.github/workflows/voyage.yml) into a separate folder called `evidence`. Run `python3 tests/voyage_replay.py evidence --reference`. That command requires Tern on the mixed route at 42 and Night Watch on the higher-risk route at 7104. It fails if either trace is missing or loses. Without `--reference`, the harness can select a successful trace per seat from a hand-picked folder.
+These commands generate the featured trailer routes. Save the JSON in a fresh directory. To reproduce the release regression, download `growth-tern` and `voyages-watch` from the [balance workflow](../.github/workflows/voyage.yml) into a separate folder called `evidence`. Run `python3 tests/voyage_replay.py evidence --reference`. That command requires Tern with upgrades on the mixed route at 42 and Night Watch on the higher-risk route at 7104. It fails if either trace is missing or loses. Without `--reference`, the harness can select a successful trace per seat from a hand-picked folder.
 
 ```sh
 mkdir -p test-results/featured
-node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy brave > test-results/featured/keys-tern-brave.json
+node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy mix --upgrades > test-results/featured/keys-tern-upgrades.json
 node scripts/voyage-study.cjs --mode admiral --starter watch --seeds 7104 --strategy brave > test-results/featured/watch-brave.json
-python3 tests/voyage_replay.py test-results/featured
+python3 tests/voyage_replay.py test-results/featured --reference
 python3 tests/store_kit.py test-results/voyage-replay
 ```
 
@@ -38,7 +38,11 @@ The additional `--battery` trials repeat those eight routes per earned Pilot shi
 
 To audit the sample, download the 15 study folders from a single successful run. Preserve the artifact names. Run `python3 scripts/voyage-summary.py evidence/` with their parent directory as the argument. The tool rejects missing or duplicate trials, mismatched builds or study scripts, inconsistent tick totals and incomplete runs. It recomputes the `measurements` artifact, including wins by starter and policy, causes of defeat and exposure to each encounter. Times in that file are minimum, median and maximum winning combat seconds at 1×.
 
-See [the measured release runs](playtests/2026-12-11-returning-call.md) and [publishing instructions](PUBLISHING.md).
+Separately, `growth-*` holds 30 pairs at seeds 42, 7104 and 1551680385. Compare the same starter and seed with the same controls and route policy. One policy chooses ordinary fittings. The other pursues workshop upgrades and can spend its remaining scrap on equipment or a recruit. A different ending may change later exposure, so compare the full outcome and the number of jumps as well as individual encounters.
+
+`node scripts/audit-workshop.cjs` constructs the starting rosters, available recruits and every compatible single refit. It checks both ranks of each eligible upgrade, then stacks ranks to test pair activations, reserve conservation and the two helm keys in both modes. `--sample` covers Tern, Votive and Thorn. The browser tests use a synthetic old draft, a staged approach and a collision at equal and opposite starting speeds. Evasion, impact and reactor damage use the ordinary simulation. The layout checks include mouse and keyboard flagship changes from salvage, laptop and desktop footer placement and the second and fifth reward hands in full voyages.
+
+See [the measured release runs](playtests/2026-12-12-tempered.md) and [publishing instructions](PUBLISHING.md).
 
 ## Command Deck
 

@@ -2,6 +2,10 @@ import type {Vec, World} from '../core/types';
 import {dist, rotate} from '../core/math';
 import {Encounter, guardianIntegrity, patrolDisabled} from '../core/voyage-encounters';
 import {combatPower} from '../core/simulation';
+import {fittingHighlight,volleyResult} from '../core/flight-recorder';
+import {modName} from '../core/voyage-fits';
+import {rankOf} from '../core/hull-mods';
+import {volleyLine} from './pilot';
 import type {GameApp} from './main';
 import {$} from './dom';
 
@@ -53,6 +57,32 @@ export function voyageResult(w:World,site:Encounter):string {
     return '';
 }
 
+export function fittingLine(w:World){
+    const moment=fittingHighlight(w);
+    if(!moment)return '';
+    const {hull,id,amount,pair}=moment,n=Math.round(amount).toLocaleString('en-US');
+    if(pair){
+        const work={
+            main:`Dealt ${n} hull damage`,
+            shield:`Forward arc absorbed ${n} MJ`,
+            flak:`Stopped ${n} incoming round${amount===1?'':'s'}`,
+            catapult:`Launched ${n} craft`
+        };
+        return `${hull.name} · ${pair.label}  /  ${work[pair.part]}`;
+    }
+    const work={
+        caliber:`Main battery dealt ${n} hull damage`,
+        deck:`Wing dealt ${n} hull damage`,
+        field:`Shields absorbed ${n} MJ`,
+        plating:`Armor took ${n} damage`,
+        mender:`Repaired ${n} HP in flight`,
+        screen:`Defense stopped ${n} incoming round${amount===1?'':'s'}`,
+        vector:`Reached ${n} m/s`,
+        dynamo:`Peak demand served · ${n} MW`
+    };
+    return `${hull.name} · ${modName(id)} ${rankOf(hull,id)>1?'II':'I'}  /  ${work[id]}`;
+}
+
 // Keep the committed World intact. Only copies of the effects have a post-battle clock.
 export class Aftermath {
     private scene:World;
@@ -67,6 +97,10 @@ export class Aftermath {
                 app.view.x=lastVault.x; app.view.y=lastVault.y;
             }
         }
+        const pilot=site&&w.ships.find(s=>s.id===app.view.hero);
+        const hit=pilot&&volleyResult(w,pilot.root);
+        $('outcome-volley').textContent=hit&&w.tick-hit.tick<=90&&hit.hull+hit.shield>0?volleyLine(hit):'';
+        $('outcome-fit').textContent=site&&w.winner===0?fittingLine(w):'';
         if(app.view.hero)app.pilot.exit(false);
         app.view.pending=undefined;
         $('outcome-title').textContent=headline;

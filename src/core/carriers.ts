@@ -12,6 +12,7 @@ import {bodyContact,rebuildHull,materialPolygonContact,polygonContact} from './g
 import {dist,rotate,normalize,clamp,pointSegment} from './math';
 import {targetSurface} from './fire-control';
 import {rockPolygon} from './asteroids';
+import {recordWork} from './flight-recorder';
 import {arrivalVelocity,limited} from './navigation';
 export const ACTIVE_WING_LIMIT_PER_TEAM=36;
 
@@ -31,6 +32,23 @@ export function flightMode(w:World,s:Ship):FlightMode {return winningIntent(w,s,
 export function sortieHome(w:World,s:Ship):Ship|undefined {
  if(!s.sortie)return;
  return w.ships.find(h=>h.root===s.sortie!.carrierRoot&&h.parts.some(p=>p.id===s.sortie!.bayId&&p.hp>0&&p.deck));
+}
+
+/** A deck can coordinate the reloads of its own deployed wing. This never
+ * selects targets or supplies a craft that has lost its own weapons or power. */
+export function linkedWing(home:Ship,craft:Ship):boolean {
+ const plan=home.wingPlan;
+ return plan?.phase==='attack'&&craft.wingAssigned===plan.cycle&&!craft.departure&&
+    craft.sortie?.carrierRoot===home.root&&craft.team===home.team&&
+    (home.staticParts?.modules||home.parts).some(p=>p.id===craft.sortie!.bayId&&p.deck&&
+        p.hp>0&&p.connected&&p.supplied>.05);
+}
+export function wingReload(w:World,craft:Ship):number {
+ if(!craft.sortie||!craft.wingAssigned)return 1;
+ const home=w.ships.find(s=>w.tick<(s.scrambleUntil??0)&&linkedWing(s,craft));
+ if(!home)return 1;
+ const mode=flightMode(w,home);
+ return mode==='recall'||mode==='hold'?1:4;
 }
 /** Clearance is a safety check, not added sensor intelligence: no hidden positions are returned. */
 function clearLaunch(w:World,mother:Ship,p:Part,craft:Ship):boolean {
@@ -83,7 +101,7 @@ export function updateCarriers(w:World,dt:number):void {
   if(!bays.length){s.flight=undefined;continue;}
   // Scramble accelerates actual deck work and permits a defensive launch without a contact.
   // The normal inventory, power, traffic, recall and active-wing checks remain in force.
-  const scrambling=s.scrambleUntil!==undefined&&w.tick<=s.scrambleUntil;
+  const scrambling=s.scrambleUntil!==undefined&&w.tick<s.scrambleUntil;
   const mode=flightMode(w,s),children=active.filter(a=>a.sortie!.carrierRoot===s.root&&bays.some(b=>b.id===a.sortie!.bayId));
   const status:FlightStatus={bays:bays.length,stock:0,active:children.length,available:0,mode,progress:0,reason:'Ready / awaiting observed target'};
   const contacts=contactsForShip(w,s).filter(c=>!c.neutral&&w.time-c.seen<2.5&&c.assessment!=='unarmed'&&dist(s,targetSurface(s,c))<carrierLaunchReach(s));
@@ -115,6 +133,7 @@ export function updateCarriers(w:World,dt:number):void {
    // Add IDs to every ancestor that already owns this parent, preserving all channel/expiry limits.
    for(const actor of w.actors)if(Array.isArray(actor.scope)&&inScope(actor,s)&&!actor.scope.includes(craft.id))actor.scope.push(craft.id);
    w.metrics.craftLaunched=(w.metrics.craftLaunched||0)+1;
+   recordWork(w,s,'catapult',1);
    w.effects.push({kind:'launch',x:craft.x,y:craft.y,vx:s.vx,vy:s.vy,life:1.2,maxLife:1.2,size:Math.max(40,craft.radius*1.3),team:s.team,angle:craft.angle});
    event(w,'system',`${s.name}: ${WINGS[deck.wing].label} launched · ${deck.stock} in this bay`,s.team,s.id);
    resolvePower(s,0);status.reason='Wing away · finite reserves';
@@ -123,7 +142,7 @@ export function updateCarriers(w:World,dt:number):void {
   if(mode==='hold'||mode==='recall')status.reason=mode==='recall'?'Recall · regroup only / no replacement or repair':'Reserve held · existing wing keeps its orders';
   else if(status.stock===0)status.reason='Reserve exhausted · survivors remain independent';
   s.flight=status;
-  if(w.tick%6===1)coordinateWing(w,s,contacts);
+  if(w.tick%6===1)coordinateWing(w,s,contacts,bays,scrambling);
   status.phase=s.wingPlan?.phase;status.sorties=s.wingPlan?.cycle||0;status.mustering=active.filter(a=>a.sortie?.carrierRoot===s.root&&a.wingAssigned!==s.wingPlan?.cycle).length;
  }
 }
@@ -167,7 +186,7 @@ export function rallyPoint(w:World,home:Ship,craft:Ship,target?:Contact):Vec {
  return{x:home.x+Math.cos(angle)*r,y:home.y+Math.sin(angle)*r};
 }
 /** Finite launches are batched by readiness. Replacement craft muster instead of streaming solo. */
-function coordinateWing(w:World,home:Ship,contacts:Contact[]):void {
+function coordinateWing(w:World,home:Ship,contacts:Contact[],bays:Part[],scrambling:boolean):void {
  const mode=flightMode(w,home),children=wingRepresentatives(w.ships).filter(s=>s.sortie?.carrierRoot===home.root);
  const target=wingTarget(w,home,contacts);let plan=home.wingPlan;
  if(!plan)plan=home.wingPlan={phase:'muster',since:w.time,cycle:0};
@@ -175,16 +194,27 @@ function coordinateWing(w:World,home:Ship,contacts:Contact[]):void {
  if(mode==='hold')return;
  if(plan.phase==='recover'&&w.time-plan.since>5){plan.phase='muster';plan.since=w.time;}
  const deployed=children.filter(s=>s.wingAssigned===plan!.cycle&&plan!.cycle>0);
- if(plan.phase==='attack'&&(w.time-plan.since>48||deployed.length<2||!target)){
+ // A light deck may have fewer live berths than a standard six-ship wing.
+ // A destroyed or unpowered bay cannot fill the remaining places.
+ const available=bays.reduce((n,p)=>{
+  const active=children.filter(c=>c.sortie!.bayId===p.id).length;
+  return n+(p.connected&&p.supplied>.05?Math.min(p.deck!.activeLimit,active+p.deck!.stock):active);
+ },0);
+ const batch=Math.max(1,Math.min(home.initial.wing==='bomber'?3:6,available));
+ if(plan.phase==='attack'&&(w.time-plan.since>48||deployed.length<Math.min(2,batch)||!target)){
   plan.phase='recover';plan.since=w.time;return;
  }
- if(plan.phase==='attack')return;
- const fresh=children.filter(s=>(!s.wingAssigned||plan!.phase!=='attack')&&!s.departure);
+ if(plan.phase==='attack'){
+  // Scramble commits the whole launch window to this sortie. Reinforcements
+  // still clear the actual flight deck before joining, even on a moving hull.
+  if(scrambling)for(const craft of children)if(!craft.departure)craft.wingAssigned=plan.cycle;
+  return;
+ }
+ const fresh=children.filter(s=>!s.departure);
  const ready=fresh.filter(s=>dist(s,rallyPoint(w,home,s,target))<1000);
- const batch=home.initial.wing==='bomber'?3:6,stock=home.cap.reserveCraft||0;
  const emergency=target&&dist(home,target)-target.radius<home.radius+1500;
- const minimum=emergency?2:stock===0?Math.min(batch,fresh.length):batch;
- if(target&&fresh.length>=Math.max(1,minimum)&&(ready.length>=minimum||w.time-plan.since>50&&fresh.length>=Math.max(2,minimum))){
+ const minimum=emergency||scrambling?Math.min(2,batch):batch;
+ if(target&&fresh.length>=minimum&&(scrambling||ready.length>=minimum||w.time-plan.since>50)){
   plan.phase='attack';plan.since=w.time;plan.cycle++;plan.target=target.id;
   for(const craft of fresh)craft.wingAssigned=plan.cycle;
   w.metrics.wingSorties=(w.metrics.wingSorties||0)+1;

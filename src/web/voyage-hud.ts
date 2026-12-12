@@ -1,5 +1,8 @@
 import {commandSection,type Deployment} from '../core/voyage';
-import type {Ship, Vec} from '../core/types';
+import type {Ship, Vec, Contact} from '../core/types';
+import {pilotSkills, type PilotSkill} from '../core/abilities';
+import {isGuided} from '../core/content';
+import {closingHull, evasiveCue, limitedPower} from './voyage-hazards';
 import {clamp, dist} from '../core/math';
 import {Encounter,guardianIntegrity,patrolDisabled} from '../core/voyage-encounters';
 import {trackForRoot} from '../core/observation';
@@ -13,6 +16,7 @@ interface Brief extends Encounter {
     depth:number;
     guardian:boolean;
     roots:string[];
+    changes:({items:string;pair?:string}|undefined)[];
 }
 
 function write(node:HTMLElement, value:string) {
@@ -42,7 +46,8 @@ function flightLine(s:Ship) {
         p.deck?Math.max(n,p.deck.progress/p.deck.cycle):n,0);
     const state=!reserve?'Empty':f&&!f.available?'No power':
         f?.mode==='hold'||f?.mode==='recall'?'Held':progress>=1?'Ready':'Deck '+Math.floor(progress*100)+'%';
-    return state+' · '+(f?.active??0)+' out · '+reserve+' left';
+    const limit=(s.staticParts?.modules??s.parts).reduce((sum,p)=>sum+(p.hp>0&&p.deck?p.deck.activeLimit:0),0);
+    return state+' · '+(f?.active??0)+'/'+limit+' out · '+reserve+' left';
 }
 
 type Camera={x:number;y:number;zoom:number};
@@ -56,7 +61,10 @@ export class VoyageHud {
     private following?:Camera;
     private aim?:Camera;
     private sampled=-1;
-    private guns?:{ship:Ship;tick:number;salvo?:number};
+    private guns?:{ship:Ship;tick:number;salvo?:number;reverse?:number;style:string;paused:boolean};
+    private hazardId?:string;
+    private hazardTone?:string;
+    private impact?:Ship['lastImpact'];
     private opening?:{width:number;height:number};
 
     constructor(private app:GameApp,private onMenu:()=>void) {}
@@ -86,6 +94,18 @@ export class VoyageHud {
               <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
               <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
             <p id="voyage-hint">${esc(data.hint)}</p>
+            <section id="voyage-skills" aria-label="Fitted pilot skills" hidden></section>
+            <div id="voyage-hazard" hidden>
+              <svg width="28" height="28" viewBox="-14 -14 28 28" aria-hidden="true">
+                <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="3 3.28"/>
+                <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/>
+              </svg>
+              <div><strong>Collision risk</strong> <span id="voyage-closure"></span>
+                <div id="voyage-obstacle"></div>
+              </div>
+              <b id="voyage-evade" role="status"></b>
+            </div>
+            <div id="voyage-impact" role="status" hidden></div>
           </section>
           <aside class="v-wing" aria-label="Battle controls">
             <div class="v-controls">
@@ -106,7 +126,9 @@ export class VoyageHud {
               <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
               <div class="v-gauge"><i id="voyage-shield"></i></div>
               <small id="voyage-capability"></small>
+              <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
+              <section id="voyage-new" hidden></section>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -141,6 +163,7 @@ export class VoyageHud {
         if(!this.brief)return;
         this.brief=undefined;
         this.guns=undefined;
+        this.hazardTone=this.hazardId=this.impact=undefined;
         this.opening=undefined;
         this.following=this.aim=undefined;this.sampled=-1;
         this.rows.clear();
@@ -264,7 +287,12 @@ export class VoyageHud {
         $('voyage-roster').hidden=!!hero||b.mode==='pilot';
         $('voyage-vitals').hidden=!hero;
         if(hero)this.instruments(hero);
-        else if(b.mode==='admiral')this.roster(this.fleet());
+        else {
+            this.guns=undefined;
+            this.hazardTone=this.hazardId=this.impact=undefined;
+            for(const id of ['voyage-skills','voyage-hazard','voyage-impact'])$(id).hidden=true;
+            if(b.mode==='admiral')this.roster(this.fleet());
+        }
 
         const ally=this.payload();
         const tracks=hero?pilotTracks(w,hero):[...w.contacts[0].values()].filter(c=>!c.neutral&&c.team===1&&w.time-c.seen<=.5);
@@ -335,19 +363,81 @@ export class VoyageHud {
         write($('voyage-charge'),organic?Math.round((cap.controlledFraction||0)*100)+'%':max?Math.round(charge)+' MJ':ship.initial.defense==='shield'?'Offline':'None fitted');
         level($('voyage-shield'),organic?cap.controlledFraction||0:max?charge/max:0);
         const status=$('voyage-capability');
-        write(status,flightLine(ship)??(capability(ship)+(cap.armed?' · Auto fire':'')));
+        const wing=flightLine(ship),surging=(ship.scrambleUntil??0)>this.app.world.tick;
+        write(status,wing?wing+(surging?' · 4× reload':''):capability(ship)+(cap.armed?' · Auto fire':''));
         status.title=ship.flight?.reason??'';
+        const power=limitedPower(ship);
+        $('voyage-power').hidden=!power;
+        write($('voyage-power'),power);
         this.batteries(ship);
     }
 
     // The normal roster refresh is slower than a short windup. Sample with
     // the helm, including a player salvo fired while the clock is paused.
-    batteries(ship:Ship) {
-        if(!this.brief||this.app.modalOpen)return;
-        const {tick,time}=this.app.world,salvo=ship.abilityReady?.salvo;
-        if(this.guns?.ship===ship&&this.guns.tick===tick&&this.guns.salvo===salvo)return;
-        this.guns={ship,tick,salvo};
+    batteries(ship:Ship,skills?:readonly PilotSkill[],reports?:readonly Contact[]) {
+        const w=this.app.world;
+        if(!this.brief||this.app.modalOpen||w.ended)return;
+        const {tick,time,paused}=w,{salvo,reverse}=ship.abilityReady??{},style=this.app.pilot.style;
+        const old=this.guns;
+        if(old?.ship===ship&&old.tick===tick&&old.salvo===salvo&&old.reverse===reverse&&
+            old.paused===paused&&old.style===style)return;
+        if(old?.ship!==ship)this.hazardTone=this.hazardId=this.impact=undefined;
+        this.guns={ship,tick,salvo,reverse,style,paused};
         paintBatteries($('voyage-banks'),readBatteries(ship,time));
+        const help=$('voyage-skills');
+        help.hidden=!!tick||!paused;
+        const gear=$('voyage-new');
+        if((tick||!paused)&&!gear.hidden)gear.hidden=true;
+        if(!help.hidden&&(old?.ship!==ship||!help.childElementCount||!old.paused)){
+            const change=this.brief.changes[this.brief.roots.indexOf(ship.root)];
+            gear.hidden=!change;
+            if(change)gear.innerHTML=`<b>New this jump</b>${esc(change.items)}${change.pair?`<strong>+ ${esc(change.pair)}</strong>`:''}`;
+            help.innerHTML=(skills??pilotSkills(w,ship)).map(skill=>{
+                const hint=skill.id==='reverse'?'Brake, then back away. Shift cuts the burn.':
+                    skill.id==='boost'?'Burst forward, or hold Q or E + 1 to dodge.':
+                    skill.id==='scramble'?'Rapid launch and 4× wing reload for 5 s.':
+                    skill.id==='barrage'?(skill.name==='Feeding frenzy'?'Stay close. 3× bite rate for 4 s.':'Turn side-on. 3× reload for 4 s.'):
+                    isGuided(ship.initial.weapon)?'Press T to mark a target before launch.':
+                    skill.name==='Snap lance'?'Aim straight at the hull. No charge time.':
+                    skill.spread?'Catch them up close in the spread.':
+                    'Aim your bow at the lead circle, then fire.';
+                return `<div><kbd>${skill.key}</kbd><div><b>${esc(skill.name)}</b><span>${hint}</span></div></div>`;
+            }).join('');
+        }
+
+        const risk=closingHull(ship,time,reports??pilotTracks(w,ship),
+            w.ships.filter(s=>s.team===ship.team&&!s.neutral),this.hazardId,w.terrain);
+        this.hazardId=risk?.id;
+        const arc=$('helm-danger');
+        arc.hidden=!risk;
+        // One quiet double note on an urgent approach. Never repeat it on
+        // pause/resume or when the estimated time fluctuates near a threshold.
+        if(!risk||risk.id!==this.hazardTone)this.hazardTone=undefined;
+        const warning=$('voyage-hazard');
+        warning.hidden=!risk;
+        if(risk){
+            const degrees=Math.round(risk.bearing*180/Math.PI);
+            arc.style.transform='rotate('+degrees+'deg)';
+            arc.classList.toggle('urgent',risk.seconds<=1.2);
+            if(!paused&&!this.hazardTone&&risk.closure>=80&&risk.seconds<=2){
+                this.hazardTone=risk.id;
+                this.app.score.cue('danger');
+            }
+            warning.querySelector('path')!.setAttribute('transform','rotate('+degrees+')');
+            write($('voyage-closure'),Math.round(risk.closure)+' m/s closing');
+            write($('voyage-obstacle'),'≈ '+risk.seconds.toFixed(1)+' s · '+risk.name);
+            write($('voyage-evade'),evasiveCue(ship,risk.bearing,(skills??pilotSkills(w,ship))[0],style==='assisted'));
+        }
+
+        // Keep one receipt for the hardest recent contact. Small follow-on
+        // scrapes must not overwrite it, and tactical pause freezes its clock.
+        const hit=ship.lastImpact,receipt=$('voyage-impact');
+        if(this.impact&&time-this.impact.time>1.8)this.impact=undefined;
+        if(hit&&time-hit.time<=1.8&&hit.damage>=1&&hit.damage>(this.impact?.damage??0)){
+            this.impact=hit;
+            write(receipt,'Hull impact · '+Math.round(hit.speed)+' m/s · −'+Math.round(hit.damage)+' HP');
+        }
+        receipt.hidden=!this.impact;
     }
 
     private roster(fleet:Ship[]) {

@@ -35,7 +35,7 @@ DRIVE = """({orders,stop})=>{
             const {tick,...o}=orders[i++];
             if(o.type==='keys')controls(o.keys);
             else if(o.type==='ability'){
-                const k=o.ability==='boost'?'1':'2';
+                const k=['boost','reverse'].includes(o.ability)?'1':'2';
                 key(k,true);key(k,false);
             }else if(o.type==='mission'&&o.mission.kind==='move'&&!a.view.hero){
                 if(!a.order(o).ok)throw Error('Move was rejected');
@@ -74,7 +74,7 @@ def store_cover(page):
         cover.close()
 
 
-REFERENCES = {'pilot': ('tern', 42, 'mix'), 'admiral': ('watch', 7104, 'brave')}
+REFERENCES = {'pilot': ('keys-tern-upgrades.json', 42), 'admiral': ('watch-brave.json', 7104)}
 
 
 def winning_trace(directory, mode, reference=False):
@@ -91,7 +91,7 @@ def winning_trace(directory, mode, reference=False):
             continue
         check(data["build"] == BUILD, f"Trace comes from another build {file}")
         for run in data["runs"]:
-            if reference and (run["starter"], run["seed"], data["settings"]["strategy"]) != REFERENCES[mode]:
+            if reference and (file.name, run["seed"]) != REFERENCES[mode]:
                 continue
             if run["won"]:
                 options.append((file.name, run))
@@ -142,6 +142,20 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
     def action(name):
         click(f'#ic [data-action="{name}"]')
 
+    def show_lane(lane):
+        tab = page.locator(f'[data-action="lane:{lane}"]')
+        if tab.get_attribute('aria-pressed') != "true":
+            action('lane:'+lane)
+
+    def verify_cards(lane, expected):
+        tab = page.locator(f'[data-action="lane:{lane}"]')
+        if not expected:
+            check(tab.is_disabled(), f"{label} unexpected {lane} options")
+            return
+        show_lane(lane)
+        got = page.locator(".ic-card").evaluate_all("els=>els.map(e=>e.dataset.action.split(':')[1])")
+        check(got == expected, f"{label} {lane} hand changed {got} vs {expected}")
+
     try:
         page.goto(ARTIFACT.as_uri(), wait_until="load")
         page.clock.run_for(96)
@@ -170,9 +184,12 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
             action("launch")
             opening = page.evaluate("""() => {
                 const {app:a,world:w}=ironChoir;
-                return {seed:w.seed,site:a.tour.active.voyage.site.id,tick:w.tick,paused:w.paused};
+                const d=a.tour.active.voyage;
+                return {seed:w.seed,site:d.site.id,tick:w.tick,paused:w.paused,
+                    mods:d.roots.map(id=>w.ships.find(s=>s.id===id).initial.mods??[])};
             }""")
-            check(opening == {"seed":site["battleSeed"],"site":site["id"],"tick":0,"paused":True},
+            fitted = [site["mods"]] if mode == "pilot" else [s["mods"] for s in site["fleet"]]
+            check(opening == {"seed":site["battleSeed"],"site":site["id"],"tick":0,"paused":True,"mods":fitted},
                   f"{label} on wrong deployment {opening}")
             # Start normally. The browser clock stays frozen during each batch,
             # so screenshots do not grant one side extra simulation ticks.
@@ -209,7 +226,11 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
             check(page.locator("#see-debrief").is_visible(), f"{label} missing aftermath")
             if n in (3, 6, 9):
                 snap(label+"-aftermath")
-            row["battles"].append({"site":site["id"],**observed,"inputs":applied})
+            performance = page.locator("#outcome-fit").text_content()
+            volley = page.locator("#outcome-volley").text_content()
+            check(not performance or any(fitted), f"{label} credited an upgrade before installation")
+            row["battles"].append({"site":site["id"],**observed,"inputs":applied,
+                                   "system":performance,"volley":volley})
             print("PASS", mode, label, actual["tick"], "ticks", actual["shots"], "shots", flush=True)
             click("#see-debrief")
             if "listen" in site:
@@ -220,13 +241,19 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
                 for index, hand in enumerate(site["hands"]):
                     if index:
                         action("reroll")
-                    got = page.locator(".ic-card").evaluate_all("els=>els.map(e=>e.dataset.action.split(':')[1])")
-                    check(got == hand, f"{label} draft changed {got} vs {hand}")
+                    verify_cards('refit', hand)
+                    verify_cards('upgrade', site['workshops'][index])
                 if n in (2, 5):
                     snap(label+"-salvage")
+                    footer = page.locator(".ic-rewards .ic-foot").bounding_box()
+                    check(footer and 0 <= footer["y"] and footer["y"] + footer["height"] <= page.viewport_size["height"],
+                          f"{label} clipped salvage controls at {page.viewport_size}: {footer}")
+                if site["lane"] != 'scrap':
+                    show_lane(site["lane"])
                 action("take:"+site["pick"])
                 if "buy" in site:
                     action("yard")
+                    show_lane("upgrade" if site["buy"].startswith("mod-") else "refit")
                     snap(label+"-spares")
                     action("buy:"+site["buy"])
         action("ending:"+run["ending"])

@@ -5,6 +5,8 @@ import {tissue,pulse,living,budding} from './organic-renderer';
 import {toObservedWorld} from '../core/assault-navigation';
 import {contactsForShip,trackForRoot} from '../core/observation';
 import {mountStats} from '../core/fire-control';
+import {rankOf} from '../core/hull-mods';
+import {wingReload} from '../core/carriers';
 import {tileWidth,tileHeight,tilePolygon} from '../core/tiles';
 import { contactDisplay, smooth } from "./contact-model";
 import { sensorFactor, obscured, fullView } from "../core/observation";
@@ -492,7 +494,17 @@ render(w: World, time: number) {
         for (const s of w.ships) {
             if (!s.parts.length || (s.team !== 0||s.neutral) && !fullView(w) || s.x + s.radius < left || s.x - s.radius > right || s.y + s.radius < top || s.y - s.radius > bottom)
                 continue;
-            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || fullView(w)), this.view.selected.has(s.id), time,(s.boostUntil??0)>w.tick);
+            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || fullView(w)), this.view.selected.has(s.id), time,(s.boostUntil??0)>w.tick,(s.reverseUntil??0)>w.tick);
+            // A small pair of gold chevrons follows only the craft actually
+            // receiving Scramble. The carrier can lose its link mid-burn.
+            if(this.firmament&&s.team===0&&s.sortie&&wingReload(w,s)>1){
+                c.save();c.translate(s.x,s.y);c.rotate(s.angle);c.scale(1/z,1/z);
+                c.translate(-Math.max(7,s.radius*z),0);
+                c.strokeStyle='#ffcf78';c.lineWidth=1.7;
+                c.beginPath();c.moveTo(-5,-4);c.lineTo(0,0);c.lineTo(-5,4);
+                c.moveTo(-10,-4);c.lineTo(-5,0);c.lineTo(-10,4);c.stroke();
+                c.restore();
+            }
             for(const part of s.staticParts?.modules||s.parts)if(part.hp>0&&part.fireWarmup&&w.time-part.fireWarmup.lastValid<.09){
                 const p=rotate(part.x,part.y,s.angle),fraction=clamp(part.fireWarmup.progress/(isWeapon(part.kind)?WEAPONS[part.kind].windup||1:1),0,1);
                 c.save();c.strokeStyle=isWeapon(part.kind)?WEAPONS[part.kind].color:'#c6f1ff';c.lineWidth=1.5/z;c.beginPath();c.arc(s.x+p.x,s.y+p.y,Math.max(4/z,(s.cellSize||7)*.7),-Math.PI/2,-Math.PI/2+TAU*fraction);c.stroke();c.restore();
@@ -533,7 +545,10 @@ render(w: World, time: number) {
                     c.stroke();
                 }
                 const flare=c.createLinearGradient(-length,0,0,0);
-                flare.addColorStop(0,'#ff904400');flare.addColorStop(.7,'#ff9e42a8');flare.addColorStop(1,'#fff3cb');
+                const pulse=WEAPONS[p.kind].damageType==='energy';
+                flare.addColorStop(0,pulse?'#55efff00':'#ff904400');
+                flare.addColorStop(.7,pulse?'#63f6ffe0':'#ff9e42a8');
+                flare.addColorStop(1,pulse?'#dcffff':'#fff3cb');
                 c.fillStyle=flare;c.beginPath();c.moveTo(-length,0);c.lineTo(-4,-3);c.lineTo(3,0);c.lineTo(-4,3);c.fill();
                 c.fillStyle='#fffce8';c.fillRect(-11,-1,14,2);
                 c.restore();
@@ -744,7 +759,7 @@ render(w: World, time: number) {
     }
 ghost(c: CanvasRenderingContext2D, t: Contact, time: number, z: number) { c.save(); c.globalAlpha = clamp(1 - (time - t.seen) / 12, 0, .5); c.strokeStyle = RED; c.setLineDash([2 / z, 4 / z]); c.lineWidth = 1 / z; c.beginPath(); c.arc(t.x, t.y, (t.radius + 20 + (time - t.seen) * 8), 0, TAU); c.stroke(); c.setLineDash([]); c.font = `${8 / z}px ui-monospace,monospace`; c.fillStyle = RED; c.textAlign = 'center'; c.fillText('LAST CONTACT', t.x, t.y); c.restore(); }
 contactIcon(c: CanvasRenderingContext2D, t: Contact, z: number) { c.strokeStyle = t.neutral?'#a2afb8':RED; c.lineWidth = 1 / z; c.beginPath(); c.moveTo(t.x, t.y - 7 / z); c.lineTo(t.x + 6 / z, t.y); c.lineTo(t.x, t.y + 7 / z); c.lineTo(t.x - 6 / z, t.y); c.closePath(); c.stroke(); }
-drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, selected: boolean, time: number, boosting=false) {
+drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, selected: boolean, time: number, boosting=false, reversing=false) {
         this.drawnShips++;
         const color = s.neutral?'#a2afb8':s.team === 0 ? BLUE : RED;
         c.save();
@@ -752,13 +767,16 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
         c.rotate(s.angle);
         const organic=living(s);
         const marked=!internals && s.id===this.firmament?.markedId;
+        const dodging=boosting&&!!s.boostSide;
+        if(dodging)boosting=false;
         const trails=this.firmament && !this.view.reducedMotion && boosting && s.team===0;
+        const jets=rankOf(s.initial,'vector'),field=rankOf(s.initial,'field');
         let plumes=0;
         if (s.cap.acceleration > 0) {
             for (const p of s.parts) {
                 if (p.kind !== 'engine' || p.hp <= 0 || p.supplied < .03)
                     continue;
-                const len = (2 + (boosting?115:28) * p.supplied * (boosting?1:s.throttle))*Math.sqrt((s.cellSize||CELL)/CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
+                const len = (2 + (boosting?115:28) * p.supplied * (boosting?1:s.throttle)*(1+.33*jets))*Math.sqrt((s.cellSize||CELL)/CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
                 const g = c.createLinearGradient(p.x, p.y, p.x - len, p.y);
                 g.addColorStop(0, boosting?'#ffffff':organic?'#c4e5b3':s.team === 0 ? '#bdfff0' : '#ffd7a8');
                 g.addColorStop(.25, organic?'#a7c39699':s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
@@ -778,18 +796,42 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 }
             }
         }
+        // Pair the retro plumes with surviving bow material, including split spars.
+        // With no actual reverse thrust there is no jet, even during the cooldown.
+        if(reversing && s.cap.acceleration>0 && (s.controlForce?.x??0)<-.08){
+            for(const side of [-1,1]){
+                let lip:Part|undefined;
+                for(const p of s.parts)if(p.hp>0 && p.y*side>0 &&
+                    (!lip||p.x>lip.x||p.x===lip.x&&Math.abs(p.y)>Math.abs(lip.y)))lip=p;
+                if(!lip)continue;
+                const x=lip.x+tileWidth(lip)*.5,y=lip.y;
+                const len=clamp(s.radius*z*.85,26,93)/z,half=clamp(tileHeight(lip)*z*.58,2,7)/z;
+                const plume=c.createLinearGradient(x,y,x+len,y);
+                plume.addColorStop(0,'#f4ffff');plume.addColorStop(.22,'#73efff');
+                plume.addColorStop(1,'#3398ff00');c.fillStyle=plume;
+                c.beginPath();c.moveTo(x,y-half);c.lineTo(x+len,y+side*len*.12);
+                c.lineTo(x,y+half);c.closePath();c.fill();
+            }
+        }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
             const force = s.controlForce;
             c.fillStyle = '#9dedf0b0';
             const jet = (x:number, y:number, dx:number, dy:number, f:number) => { if (f < .08)
                 return; const len = 3 + f * 14; c.beginPath(); c.moveTo(x - dy * 2, y + dx * 2); c.lineTo(x + dx * len, y + dy * len); c.lineTo(x + dy * 2, y - dx * 2); c.closePath(); c.fill(); };
-            if (force.x < -.08) {
+            if (force.x < -.08 && !reversing) {
                 const front = Math.max(...s.collisionHull.map(p => p.x));
                 jet(front, 0, 1, 0, -force.x);
             }
             if (Math.abs(force.y) > .08) {
                 const sign = Math.sign(force.y), edge = s.collisionHull.reduce((a, b) => sign * b.y < sign * a.y ? b : a, s.collisionHull[0] || { x: 0, y: 0 });
-                jet(edge.x, edge.y, 0, -sign, Math.abs(force.y));
+                if(dodging){
+                    const len=clamp(s.radius*z*.84,29,74)/z;
+                    const nozzle=c.createLinearGradient(edge.x,edge.y,edge.x,edge.y-sign*len);
+                    nozzle.addColorStop(0,'#f4ffff');nozzle.addColorStop(.25,'#70f2ff');nozzle.addColorStop(1,'#3398ff00');
+                    c.fillStyle=nozzle;
+                    c.beginPath();c.moveTo(edge.x-5/z,edge.y);c.lineTo(edge.x,edge.y-sign*len);
+                    c.lineTo(edge.x+5/z,edge.y);c.closePath();c.fill();
+                }else jet(edge.x, edge.y, 0, -sign, Math.abs(force.y));
             }
         }
         if (s.radius * z < 9) {
@@ -845,6 +887,16 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
             c.beginPath();
             c.arc(0, 0, (s.cap.shieldRadius||s.radius*1.08), i * Math.PI / 2 - Math.PI / 4 + .03, i * Math.PI / 2 + Math.PI / 4 - .03);
             c.stroke();
+            if(field && s.radius*z>14){
+                c.lineWidth=1/z;
+                c.strokeStyle=`rgba(131,236,255,${.15+ratio*.24+s.flash[i]*.39})`;
+                const angle=i*Math.PI/2,span=ratio*.64;
+                for(let j=1;j<=field;j++){
+                    c.beginPath();
+                    c.arc(0,0,Math.max(1,(s.cap.shieldRadius||s.radius*1.08)-j*3/z),angle-span,angle+span);
+                    c.stroke();
+                }
+            }
         }
         c.restore();
         this.firmament?.crest(c,s.id,s.x,s.y,s.radius,z,1);

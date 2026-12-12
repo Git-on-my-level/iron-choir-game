@@ -28,7 +28,7 @@ jobs:
       - name: Record the two featured crews
         run: |
           mkdir -p featured
-          node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy brave > featured/keys-tern-brave.json
+          node scripts/voyage-helm-study.cjs --starter tern --seeds 42 --strategy mix --upgrades > featured/keys-tern-upgrades.json
           node scripts/voyage-study.cjs --mode admiral --starter watch --seeds 7104 --strategy brave > featured/watch-brave.json
       - name: Capture the game, render the score and verify the final video
         run: |

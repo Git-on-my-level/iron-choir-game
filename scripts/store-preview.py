@@ -31,7 +31,7 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 # Files refer to actual views of the game. Motion cuts are inclusive of the
 # first tick. A region also has a score scene and an optional downbeat sound.
 EDITS = [
-    ("pilot-08", 92, 99, "battle", "burst"),
+    ("pilot-01", 92, 99, "battle", "burst"),
     ("pilot-title", 0, 90, "title", "jump"),
     ("pilot-seats", 0, 66, "title", "select"),
     ("pilot-hangar", 0, 64, "title", "order"),

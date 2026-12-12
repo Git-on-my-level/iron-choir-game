@@ -6,7 +6,7 @@ const {blueprint,carrierBayCount,WINGS}=require('../dist/modules/core/content');
 const {validateBlueprint}=require('../dist/modules/core/validation');
 const {makeShip}=require('../dist/modules/core/ships');
 const {createWorld}=require('../dist/modules/core/simulation');
-const {pilotSkills}=require('../dist/modules/core/abilities');
+const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
 const {issue}=require('../dist/modules/core/permissions');
 const {assertWorld}=require('../dist/modules/core/invariants');
 test('Recessed layouts require a fork and remain available to either crew',()=>{
@@ -41,7 +41,10 @@ test('Starters deploy complete crews and powered pilot actions on ordinary ships
             if(mode==='pilot'){
                 const ship=w.ships[0];
                 const second=fleet[0].utility==='carrier'?'scramble':'salvo';
-                for(const ability of ['boost',second])assert(issue(w,'player',{type:'ability',ability,ships:[ship.id]}).ok);
+                const planned=pilotLoadout(fleet[0]);
+                assert.deepEqual(planned,pilotSkills(w,ship).map(({id,name,detail})=>({id,name,detail})));
+                assert.equal(planned[1].id,second);
+                for(const {id:ability} of planned)assert(issue(w,'player',{type:'ability',ability,ships:[ship.id]}).ok);
                 if(second==='salvo')assert(w.projectiles.some(p=>p.salvo));
                 else assert(ship.scrambleUntil>0&&ship.cap.reserveCraft===12);
             }
@@ -87,11 +90,9 @@ test('Every offered refit changes physical hardware without mutating or renaming
             assert.equal(connected.size,ship.parts.length,label+' launches as one body');
             assert(ship.parts.some(p=>p.kind===changed.weapon && p.primary && p.connected && p.supplied>0),label);
             if(!pick.recruit)assert.notDeepEqual(ship.parts,before.parts,label);
-            if(mode==='pilot'){
-                const skills=pilotSkills({ships:[ship],tick:0},ship);
-                assert(skills.every(skill=>!skill.blocked),label);
-                assert.equal(skills[1].id,changed.utility==='carrier'?'scramble':'salvo',label);
-            }
+            const skills=pilotSkills({ships:[ship],tick:0,time:0,actors:[],intents:[]},ship);
+            assert(skills.every(skill=>!skill.blocked),label);
+            if(mode==='pilot')assert.equal(skills[1].id,changed.utility==='carrier'?'scramble':'salvo',label);
             checks.pairings++;
         }
     }
@@ -144,7 +145,7 @@ test('Eight common picks can stack without exhausting the draft or disabling the
             history.push(pick.id);
         }
         const w=arena(fleet);
-        if(mode==='pilot')assert(pilotSkills(w,w.ships[0]).every(s=>!s.blocked));
+        for(const ship of w.ships.filter(s=>s.team===0))assert(pilotSkills(w,ship).every(s=>!s.blocked));
         assertWorld(w);
     }
 });

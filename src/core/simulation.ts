@@ -1,4 +1,6 @@
 import {validateScenario} from './validation';
+import {recordWork,recordBattery,volleyHit} from './flight-recorder';
+import {fittedMount} from './hull-mods';
 import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
 import {specialistMotion} from './specialist-behaviors';
@@ -9,7 +11,7 @@ import {meleeMotion,screeningMotion,supportBatteryMotion,recoveryMotion} from '.
 import {behaviorMotion} from './behaviors';
 import {trafficSlot,signedLane} from './traffic';
 import {hasHeavyBank} from './fire-control';
-import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery} from './components';
+import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery,systemEnabled} from './components';
 import {indexPhase,endIndexPhase,queryBodies} from './spatial';
 import {coolDefense,defenseReady,heatDefense} from './close-defense';
 import {planPusher,updateGrapples} from './salvage';
@@ -19,7 +21,7 @@ import {spreadVelocity} from './navigation';
 import {gapRun,weakpointAim} from './assault-navigation';
 import {chartStorm,erodeOutskirts} from './drift';
 import {seedOutskirts,advanceRocks,fractureRocks,strikeRock,firstRockHit,liveRock} from './asteroids';
-import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation} from './carriers';
+import {updateCarriers,sortieHome,flightMode,drainLocalEnergy,wingMission,carrierStation,wingReload} from './carriers';
 import {routeWaypoint} from './station-navigation';
 import {strikeRun} from './strike-runs';
 import {mountStats,interceptPoint,targetSurface,chooseTarget,inMountArc,broadsideBearing,guideProjectile,targetScore} from './fire-control';
@@ -426,6 +428,8 @@ function moveShip(w: World, s: Ship, dt: number): void {
         if(manual.brake){
             // A deliberate brake cuts the burn. The spent charge still has to recover.
             s.boostUntil=undefined;
+            s.boostSide=undefined;
+            s.reverseUntil=undefined;
             dv={x:-local.x/dt,y:-local.y/dt};
         }
         else {
@@ -446,14 +450,29 @@ function moveShip(w: World, s: Ship, dt: number): void {
             }
         }
     }else dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
-    // A burst commits the longitudinal drive for one second. The pilot can still turn.
+    // A burn commits one axis. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
-    const boosting=s.boostUntil!==undefined&&w.tick<=s.boostUntil;
-    const ax=boosting ? clamp((s.cap.maxSpeed*1.45-(s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle)))/dt,0,s.cap.acceleration*5)
-        : clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
-    const ay=clamp(dv.y,-s.cap.acceleration*.4,s.cap.acceleration*.4);
+    let ax=clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
+    let ay=clamp(dv.y,-s.cap.acceleration*.4,s.cap.acceleration*.4);
+    if(s.boostUntil!==undefined&&w.tick<=s.boostUntil){
+        if(s.boostSide){
+            // An equal counter-burn takes out the side kick on a steady
+            // heading. Turning, damage or a collision still affects the exit.
+            const outward=s.boostUntil-w.tick>=Math.round(.4/DT);
+            ay=(s.boostSide==='port'?-1:1)*(outward?1:-1)*s.cap.acceleration*6;
+        }else{
+            const forward=s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle);
+            ax=clamp((s.cap.maxSpeed*1.45-forward)/dt,0,s.cap.acceleration*5);
+        }
+    }else if(s.reverseUntil!==undefined&&w.tick<=s.reverseUntil){
+        // Brake the closing axis first, then spend the rest of the burn backing out.
+        // Never pull an already faster retreat forward or erase lateral momentum.
+        const forward=s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle);
+        ax=forward>0?-Math.min(forward/dt,s.cap.acceleration*16)
+            :-clamp((s.cap.maxSpeed*.5+forward)/dt,0,s.cap.acceleration*5);
+    }
     const acc=rotate(ax,ay,s.angle);
-    s.controlForce={x:Math.min(1,ax/Math.max(.01,s.cap.acceleration)),y:ay/Math.max(.01,s.cap.acceleration*.4)};
+    s.controlForce={x:clamp(ax/Math.max(.01,s.cap.acceleration),-1,1),y:clamp(ay/Math.max(.01,s.cap.acceleration*.4),-1,1)};
     s.vx+=acc.x*dt;s.vy+=acc.y*dt;
     s.x+=s.vx*dt;s.y+=s.vy*dt;
     s.throttle=clamp(ax/Math.max(.01,s.cap.acceleration),0,1);
@@ -505,6 +524,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         p.x = a.x + (b.x - a.x) * terrainHit;
         p.y = a.y + (b.y - a.y) * terrainHit;
         if(hitRock)strikeRock(w,hitRock,p.damage,undefined,{x:p.vx,y:p.vy});
+        if(p.salvo&&hitRock)volleyHit(w,p,'cover',1);
         w.effects.push({ kind: 'spark', x: p.x, y: p.y, vx: 0, vy: 0, life: .35, maxLife: .35, size: 15, team: p.team });
         return true;
     }
@@ -518,6 +538,9 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         const factor = WEAPONS[p.kind].shieldFactor;
         const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
         s.shields[i] -= absorbed;
+        recordWork(w,s,'field',absorbed);
+        if(i===0)recordWork(w,s,'shield',absorbed);
+        if(p.salvo)volleyHit(w,p,'shield',absorbed);
         if(weaponDelivery(p.kind)==='contact'){w.metrics.meleeShieldDamage=(w.metrics.meleeShieldDamage||0)+absorbed;if(source?.combat)source.combat.contactShieldDamage=(source.combat.contactShieldDamage||0)+absorbed;}
         s.flash[i] = 1;
         p.damage = Math.max(0, p.damage - absorbed / factor);
@@ -536,6 +559,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         return true;
     }
     if (hit.part) {
+        const taken=s.damageTaken;
         if(dist(a,s)<(s.cap.shieldRadius||s.radius)&&s.shields.some(v=>v>.1))w.metrics.underShieldHits=(w.metrics.underShieldHits||0)+1;
         let damage = p.damage;
         if(WEAPONS[p.kind].drainFactor){const drained=drainLocalEnergy(w,s,hit.part,p.damage*(WEAPONS[p.kind].drainFactor||0));if(source?.combat)source.combat.ionDrain+=drained;if(drained>0)w.effects.push({kind:'ion',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.5,maxLife:.5,size:Math.max(30,(s.cellSize||7)*2),team:s.team});}
@@ -543,9 +567,10 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         const resistance = (hit.part.kind === 'armor'||hit.part.armored) ? WEAPONS[p.kind].armorFactor*(WEAPONS[p.kind].damageType==='energy'?material.energy:material.kinetic) : 1;
         const hpBefore=hit.part.hp;
         const burst=splitImpact(p.kind,s.parts,hit.part,damage,p.splashScale||1);
-        damagePart(w, s, hit.part, (burst?.direct??damage) * resistance, source);
+        damagePart(w, s, hit.part, (burst?.direct??damage) * resistance, source,'fire');
         if(weaponDelivery(p.kind)==='contact'){
          const dealt=hpBefore-hit.part.hp;w.metrics.meleeHits=(w.metrics.meleeHits||0)+1;w.metrics.meleeHullDamage=(w.metrics.meleeHullDamage||0)+dealt;
+         recordBattery(w,source,s,p,dealt);
          if(source?.combat){source.combat.contactHits=(source.combat.contactHits||0)+1;source.combat.contactDamage=(source.combat.contactDamage||0)+dealt;}
          const residual=Math.max(0,damage-dealt/Math.max(.0001,resistance));
          if(hit.part.hp<=0&&p.penetration>0&&residual>1e-7){
@@ -560,7 +585,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
             for(const [part,amount] of burst.neighbors){
                 const armor=ARMORS[part.material||'steel'];
                 const factor=part.kind==='armor'||part.armored?profile.armorFactor*(profile.damageType==='energy'?armor.energy:armor.kinetic):1;
-                damagePart(w,s,part,amount*factor,source);
+                damagePart(w,s,part,amount*factor,source,'fire');
             }
         }else if (WEAPONS[p.kind].splash > 0) {
             for (const part of s.parts) {
@@ -568,7 +593,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
                     continue;
                 const d = Math.hypot(part.x - hit.part.x, part.y - hit.part.y);
                 if (d < WEAPONS[p.kind].splash*(p.splashScale||1))
-                    damagePart(w, s, part, damage * .5 * (1 - d / (WEAPONS[p.kind].splash*(p.splashScale||1))) * (part.kind === 'armor'||part.armored ? WEAPONS[p.kind].armorFactor : 1), source);
+                    damagePart(w, s, part, damage * .5 * (1 - d / (WEAPONS[p.kind].splash*(p.splashScale||1))) * (part.kind === 'armor'||part.armored ? WEAPONS[p.kind].armorFactor : 1), source,'fire');
             }
         }
         else if (p.penetration > 0 && hit.part.hp <= 0) {
@@ -580,12 +605,14 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
                 const extra = castPart(s, start, weaponDelivery(p.kind)==='contact'?b:{ x: start.x + dir.x * (s.cellSize||CELL) * 8, y: start.y + dir.y * (s.cellSize||CELL) * 8 });
                 if (!extra || damage < 4)
                     break;
-                damagePart(w, s, extra.part, damage, source);
+                damagePart(w, s, extra.part, damage, source,'fire');
                 start = { x: extra.point.x + dir.x * (s.cellSize||CELL)*.1, y: extra.point.y + dir.y * (s.cellSize||CELL)*.1 };
                 if (extra.part.hp > 0)
                     break;
             }
         }
+        if(p.salvo&&!s.neutral)volleyHit(w,p,'hull',s.damageTaken-taken);
+        recordBattery(w,source,s,p,s.damageTaken-taken);
         w.effects.push({ kind: isInterceptable(p.kind) || (p.caliber||1)>4 ? 'blast' : 'spark', x: p.x, y: p.y, vx: s.vx, vy: s.vy, life: isGuided(p.kind) ? .8 : .32, maxLife: isGuided(p.kind) ? .8 : .32, size: (isInterceptable(p.kind)?45:12)*Math.sqrt(p.caliber||1), team: s.team });
     }
     return true;
@@ -611,10 +638,15 @@ export function fireWeapons(w: World, s: Ship): void {
     const intruders=contacts.filter(c=>!c.neutral&&c.assessment!=='unarmed'&&w.time-c.seen<1&&c.radius<s.radius*.25&&dist(s,c)<(s.cap.shieldRadius||s.radius)+500);
     const candidates=()=>rankedContacts??(rankedContacts=contacts.map(c=>({c,score:targetScore(s,c,pref?.targetPolicy||s.initial.targetPolicy,heavyBank)}))
         .sort((a,b)=>a.score-b.score).map(v=>v.c));
+    const reload=wingReload(w,s);
     for (const part of s.staticParts?.modules||s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - DT);
+        // A barrage spends its window even without a line of fire. It never
+        // grants a target, turn authority, power or extra reach.
+        const barrage=w.tick<=(s.barrageUntil??-1)&&fittedMount(s.initial,part)&&systemEnabled(part)&&part.connected;
+        const cycle=barrage&&part.supplied>=.03?Math.max(reload,3):part.primary&&part.supplied>.03?reload:1;
+        part.cooldown = Math.max(0, part.cooldown - DT*cycle);
         coolDefense(part,DT);
         if(part.defenseCooling){telemetry.coolingMounts!++;continue;}
         if (part.supplied < .03){resetCharge(part);continue;}
@@ -628,6 +660,8 @@ export function fireWeapons(w: World, s: Ship): void {
                     if (random(w) < (flak ? .65 : .7)*(.45+(s.cap.tracking||.25)*.65)) {
                         p.life = 0;
                         w.metrics.intercepted++;
+                        recordWork(w,s,'screen',1);
+                        if(part.pairedMount==='flak')recordWork(w,s,'flak',1);
                     }
                 heatDefense(part);
                 part.cooldown = (flak ? 1.8 : .6) / Math.max(.1, part.supplied);
@@ -703,6 +737,8 @@ s.aimQuality=tracking;s.lastFired=w.time;part.lastShot=w.time;if(part.kind==='bo
         part.cooldown = weapon.cooldown / Math.max(.15, part.supplied * clamp(part.hp / part.maxHp, .2, 1));
         w.metrics.shots++;telemetry.shots++;if(part.primary)telemetry.primaryShots++;else telemetry.secondaryShots++;telemetry.lastVolley=w.time;telemetry.blocked=undefined;
         const p: Projectile = { id: ++w.nextId, kind: part.kind, team: s.team, source: s.id, x: pos.x, y: pos.y, px: pos.x, py: pos.y, vx: Math.cos(angle) * weapon.speed+(part.kind==='bomb'?s.vx:0), vy: Math.sin(angle) * weapon.speed+(part.kind==='bomb'?s.vy:0), damage: weapon.damage, life: weapon.range / Math.max(1, weapon.speed) + 1, target: target.id, penetration: weapon.penetration, splashScale: Math.sqrt(part.weaponScale||1), caliber:part.weaponScale||1, guidanceAim:isGuided(part.kind)?rotate(surface.x-target.x,surface.y-target.y,-target.bearing):undefined,guidanceTurn:weapon.turnRate, trail: [] };
+        if(part.pairedMount==='main')p.bank='extra';
+        else if(!fittedMount(s.initial,part))p.bank='auxiliary';
         if((part.weaponScale||1)>2)w.effects.push({kind:'muzzle',x:pos.x,y:pos.y,vx:s.vx,vy:s.vy,life:.3,maxLife:.3,size:Math.max(15,(s.cellSize||7)*3),team:s.team,angle});
         if (weaponDelivery(part.kind) === 'beam'||weaponDelivery(part.kind)==='contact') {
             const sweep=weapon.contactSweep,rays=sweep?.rays||1;
@@ -738,6 +774,13 @@ export function moveProjectiles(w: World): void {
         p.y += p.vy * DT;
         if (traceShot(w, p, old, { x: p.x, y: p.y }))
             p.life = 0;
+        // A discharged lance spans its full reach on the first physics
+        // step. Queue it like other salvos so firing on pause never hits early.
+        if(p.salvo&&WEAPONS[p.kind].windup&&weaponDelivery(p.kind)==='beam'){
+            w.effects.push({kind:'beam',weapon:p.kind,...old,vx:0,vy:0,life:.44,maxLife:.44,
+                size:4.8,team:p.team,to:{x:p.x,y:p.y}});
+            p.life=0;
+        }
         if (isGuided(p.kind) && w.tick % 2 === 0) {
             p.trail.push(old);
             if (p.trail.length > 12)

@@ -1,4 +1,5 @@
 import {BodyIndex} from './spatial';
+import {forgetVolleys} from './flight-recorder';
 import { worldHull } from './geometry';
 import { CONTACT_TTL, isWeapon } from './content';
 import { tileWidth, tileHeight } from './tiles';
@@ -109,6 +110,7 @@ export function refreshSensors(w:World):void {
 /** Sandbox administration, not an actor privilege. Both sides receive the same rule. */
 export function setVisibility(w:World,mode:VisibilityMode):void {
     if(!['sensors','civic','open'].includes(mode))throw Error('Invalid visibility mode');
+    if(mode!=='open')forgetVolleys(w);
     w.visibility=mode;w.omniscient=false;w.contacts=[new Map(),new Map()];w.localContacts.clear();w.contactCache.clear();refreshSensors(w);
 }
 export function fullView(w:World):boolean{return w.omniscient||w.visibility==='open';}

@@ -30,7 +30,7 @@ export function erodeOutskirts(w:World) {
             const rate=.012+.055*clamp(depth/b.band,0,1);
             const dose=p.maxHp*(.8+.4*hash(p.id+317))*rate*pulseTicks*DT;
             const before=p.hp;
-            damagePart(w,s,p,dose);
+            damagePart(w,s,p,dose,undefined,'storm');
             w.metrics.stormDamage=(w.metrics.stormDamage||0)+before-p.hp;
         }
     }

@@ -1,0 +1,182 @@
+/** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
+import { isGuided, WEAPONS, weaponDelivery } from '../core/content';
+import { activePairs, pairs, rankOf, supportsPair } from '../core/hull-mods';
+import type { Blueprint, HullMod } from '../core/types';
+import { modName, nextUpgrade, Upgrade } from '../core/voyage-fits';
+import { diagram, systems } from './voyage-diagrams';
+import { esc } from './dom';
+
+const burst=(x:number,y:number,size=1)=>`<g transform="translate(${x} ${y}) scale(${size})">
+    <g class="ic-impact"><circle r="11" fill="#ec884a" opacity=".17"/>
+    <path d="M-17 0H17M0-13V13M-9-8L9 8M-8 9L8-9" stroke="#ffcc80" stroke-width="1.2"/>
+    <circle r="4" fill="#fff6d8"/></g></g>`;
+const beam=(path:string,ink:string,width:number,kind='ic-trace')=>`<path d="${path}" stroke="${ink}" opacity=".22"
+    stroke-width="${width+1}"/><path class="${kind}" d="${path}" stroke="${ink}" stroke-width="${width}"
+    pathLength="100" stroke-dasharray="15 85" stroke-dashoffset="-54"/>`;
+function volley(b:Blueprint){
+    const w=WEAPONS[b.weapon],energy=weaponDelivery(b.weapon)==='beam';
+    if(weaponDelivery(b.weapon)==='contact')return '<path d="M148 30Q225 33 209 61M148 82Q225 79 209 51" stroke="#fcad85" stroke-width="4"/>'+burst(210,56);
+    // A section of one volley on a common range scale. Before and after
+    // must visibly differ even if changing bore leaves the silhouette intact.
+    const rank=rankOf(b,'caliber'),far=177+Math.round(139*Math.min(1,systems(b).range/1550));
+    const n=w.pattern?.count??(b.batteryLayout==='broadside'?2:1);
+    let fire='';
+    for(let i=0;i<n;i++){
+        const y=(i-(n-1)/2)/Math.max(1,(n-1)/2);
+        const path=isGuided(b.weapon)?`M143 ${56+y*9}Q202 ${56+y*64} ${far} ${56+y*4}`:
+            `M144 ${56+y*5}L${far} ${56+y*36}`;
+        fire+=energy?`<path class="ic-pulse" d="${path}" stroke="${w.color}" stroke-width="${4+rank*3}" opacity=".4"/>
+            <path d="${path}" stroke="#ecfffa" stroke-width="1.6"/>`:
+            beam(path,w.color,Math.min(5,(n>3?1.5:2)+rank*1.35));
+    }
+    return `<path d="M177 98H316m-139 -4v8m46 -8v8m46 -8v8m47 -8v8" stroke="#618595"/>
+       <path d="M177 98H${far}" stroke="${w.color}" stroke-width="2.5"/>`+
+        fire+burst(far,56,(w.splash>0?1.25:n>2?.65:.77)+rank*.3);
+}
+
+/** Fixed schematic viewport. The hull itself is the exact factory drawing;
+ * illustrated arcs and timing communicate roles, not a predicted hit. */
+export function trial(b:Blueprint,u:Upgrade,scale=false) {
+    const s=systems(b),m=u.mod;
+    const pair=activePairs(b).find(p=>p.a===m||p.b===m);
+    const defense=m==='field'||m==='screen'||(!m&&u.patch?.defense!==undefined);
+    const plate=u.group==='armor',engine=m==='vector'||(!m&&u.group==='drive'&&u.patch?.engine!==undefined);
+    const launch=b.utility==='carrier'&&(u.group==='wing'||u.recruit);
+    const left=engine||plate||m==='mender'||m==='dynamo'||u.group==='drive'?171:100;
+    const size=left===171?173:134;
+    const r=Math.round(71*(b.shieldRadius??1.08)/1.08);
+    let under='',over='';
+    if(s.shields>0){
+        const emph=defense&&m!=='screen';
+        under+=`<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53,r*.64)}"
+          fill="#42c7e6" fill-opacity="${emph?'.13':'.04'}" stroke="#6be3eb" stroke-opacity="${emph?'.94':'.37'}"
+          stroke-width="${emph?1.6+rankOf(b,'field')*1.2:1}" stroke-dasharray="${emph?'none':'4 5'}"/>`;
+        if(activePairs(b).some(p=>p.part==='shield'))over+=`<path d="M${left+r-11} 27Q${left+r+18} 56 ${left+r-11} 85" stroke="#ffc066" stroke-width="3"/>`;
+    }
+    if(launch){
+        for(let i=0;i<Math.min(12,s.active);i++){
+            const col=Math.floor(i/6),rows=Math.min(6,s.active-6*col),t=i%6-(rows-1)/2;
+            over+=`<g transform="translate(${250+col*58-Math.abs(t)*18} ${56+t*16})">
+              <g class="ic-wing"><path d="M-32 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
+              <path d="M-10 -6L12 0L-10 6L-5 0Z" fill="${b.wing==='bomber'?'#ffb671':'#74e0df'}" stroke="#fff1ca"/></g></g>`;
+        }
+    } else if(defense) {
+        const screen=s.intercepts>0&&(m==='screen'||b.defense!=='shield');
+        const end=screen?240:s.shields?left+r:155;
+        over+=beam(`M321 56H${end}`,'#ff9072',3,'ic-incoming')+burst(end,56,screen?1.2:.85);
+        if(screen)over+=beam('M128 42L240 56M128 70L240 56','#ffdb84',1.7,'ic-defense');
+        else if(s.shields)over+=`<path d="M${end-15} 29Q${end+14} 56 ${end-15} 83" stroke="#b6fffd" stroke-width="3" class="ic-pulse"/>`;
+    } else if(plate){
+        const inner=b.armorLayout==='citadel';
+        const x=inner?135:98,y=inner?34:17,w=inner?78:151,h=112-y*2;
+        for(let i=0;i<(b.armorLayers??1);i++)over+=`<rect x="${x-i*5}" y="${y-i*5}" width="${w+i*10}" height="${h+i*10}"
+          rx="8" stroke="#ffce80" stroke-width="${1.8+rankOf(b,'plating')*1.4}" stroke-dasharray="14 4" class="ic-pulse"/>`;
+        if(b.armorLayout==='prow')over+='<path d="M238 21L258 32V80L238 91" stroke="#ffdda3" stroke-width="5"/>';
+    } else if(engine){
+        for(const y of [42,56,70])under+=beam(`M119 ${y}H${(y===56?52:68)-rankOf(b,'vector')*22}`,'#70edfe',4);
+    } else if(u.group==='drive'){
+        const c=b.reactorType==='volatile'?'#ff8867':'#82edff';
+        for(const x of [148,196])over+=`<circle cx="${x}" cy="56" r="13" stroke="${c}" fill="#081d30" stroke-width="2"/>
+          <circle class="ic-pulse" cx="${x}" cy="56" r="${6+rankOf(b,'dynamo')*2}" fill="${c}"/>`;
+    } else if(m==='mender'||(u.group==='tech'&&s.stock>0)){
+        for(let i=0;i<Math.min(4,Math.round(s.stock/220));i++)over+=`<path class="ic-pulse"
+          d="M${left-32+i*31} 56h15m-7.5 -7.5v15" stroke="#7af9b2" stroke-width="5"/>`;
+    } else if(u.group==='tech')over+='<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
+    else over+=volley(b);
+    if(pair){
+        // The gold trace belongs to the extra hardware. It appears only
+        // in the preview for one of its two host upgrades.
+        let trace='';
+        const bow=left+size*.41;
+        if(pair.part==='main'){
+            trace=weaponDelivery(b.weapon)==='contact'?
+                `<path d="M${bow-8} 42q27 0 30 14M${bow-8} 70q27 0 30-14" stroke="#ffc066" stroke-width="3"/>`+burst(bow+22,56):
+                beam(`M${bow} 56H305`,'#ffca70',3.5)+burst(305,56,.95);
+        }else if(pair.part==='flak')trace=beam(`M${bow-22} 41L284 19`,'#ffca70',2.5,'ic-defense')+burst(284,19,.83);
+        else if(pair.part==='catapult')for(const y of [34,78])
+            trace+=beam(`M${bow-42} ${y}h96`,'#ffca70',3);
+        if(trace)over+=`<g data-pair="${pair.part}">${trace}</g>`;
+    }
+    return `<svg class="ic-trial" viewBox="0 0 336 112" aria-hidden="true" fill="none" stroke-linecap="round">
+        <path d="M6 12V6H14M322 6H330V12M330 100V106H322M14 106H6V100" stroke="#93b7c0" opacity=".45"/>
+        ${under}<svg x="${left-size/2}" y="9" width="${size}" height="94">${diagram(b,scale)}</svg>${over}</svg>`;
+}
+
+type Metric=keyof ReturnType<typeof systems>;
+const metrics:Record<Metric,[string,string,number?,boolean?]>={
+    damage:['Damage per hit',''],cycle:['Base reload',' s',2,true],range:['Reach',' m'],shots:['Shots per volley',''],guns:['Main mounts',''],
+    armor:['Armor',' HP'],shields:['Shields',' MJ'],regen:['Recharge',' MJ/s',1],mass:['Mass',' t',1,true],
+    tracking:['Fire control','×',2],power:['Output',' MW'],draw:['Demand',' MW',0,true],speed:['Speed',' m/s'],
+    turn:['Turn','°/s',1],reserve:['Reserve craft',''],intercepts:['Defense guns',''],repair:['Repair',' HP/s',1],
+    stock:['Repair stock',''],kinetic:['Kinetic taken','×',2,true],energy:['Energy taken','×',2,true],
+    stored:['Storage',' MJ'],penetration:['Pierce',''],splash:['Blast',' m'],shieldHit:['Shield hit',''],
+    active:['In flight',''],launchCycle:['Deck cycle',' s',1,true]
+};
+const priorities:Record<HullMod,Metric[]>={
+    caliber:['damage','range','cycle','draw'],field:['shields','draw','regen'],screen:['intercepts','draw','speed'],
+    plating:['armor','speed','turn'],vector:['speed','turn','draw'],mender:['stock','repair','draw'],dynamo:['power','mass','speed'],
+    deck:['active','launchCycle','draw']
+};
+function order(u:Upgrade):Metric[]{
+    if(u.mod)return priorities[u.mod];
+    if(u.group==='wing')return ['reserve','active','guns','speed','mass'];
+    if(u.group==='battery')return ['shots','splash','range','cycle','damage','shieldHit','guns','penetration'];
+    if(u.group==='armor')return ['kinetic','energy','armor','speed','turn'];
+    if(u.group==='drive')return ['power','stored','speed','turn','mass'];
+    return ['intercepts','shields','stock','regen','tracking','draw','speed'];
+}
+const format=(k:Metric,n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:metrics[k][2]??0})+metrics[k][1];
+function differences(old:Blueprint,b:Blueprint,u?:Upgrade) {
+    const now=systems(b),before=systems(old);
+    const keys:Metric[]=!u?['guns','active','damage','shots','shields','intercepts','armor','range','speed','repair','launchCycle','power','regen','cycle','turn','kinetic','energy','tracking']:
+        u.recruit?['guns','range','speed']:[...order(u)];
+    if(u?.mod){
+        for(const pair of activePairs(b))if(!activePairs(old).includes(pair))
+            keys.unshift(pair.part==='main'?'guns':pair.part==='shield'?'shields':pair.part==='catapult'?'launchCycle':'intercepts');
+        keys.push('draw','speed','armor');
+    }
+    const changed=[...new Set(keys)].filter(k=>u?.recruit||format(k,now[k])!==format(k,before[k]));
+    const gain=(k:Metric)=>!!u?.recruit||(now[k]>before[k])!==!!metrics[k][3];
+    return {now,before,changed,gain};
+}
+export function bestChange(old:Blueprint,b:Blueprint,u:Upgrade){
+    const {now,before,changed,gain}=differences(old,b,u),k=changed.find(gain);
+    return k&&!u.recruit?metrics[k][0]+' '+format(k,before[k])+' → '+format(k,now[k]):u.summary;
+}
+function rows({now,before,changed,gain}:ReturnType<typeof differences>,recruit:boolean,limit:number) {
+    // A useful comparison includes a downside when one exists, even if the
+    // first three dimensions all improve.
+    const show=changed.slice(0,limit);
+    for(const value of [true,false]){
+        const key=changed.find(k=>gain(k)===value);
+        if(key&&!show.some(k=>gain(k)===value))show[show.length-1]=key;
+    }
+    return `<span class="ic-metrics">${show.map(k=>`<span class="ic-delta ${gain(k)?'ic-plus':'ic-minus'}">
+        <span>${metrics[k][0]}</span>${recruit?'':`<span>${format(k,before[k])} <i>→</i></span>`}<b>${format(k,now[k])}</b></span>`).join('')}</span>`;
+}
+export function performanceRows(old:Blueprint,b:Blueprint,u:Upgrade,limit=3) {
+    return rows(differences(old,b,u),!!u.recruit,limit);
+}
+/** Compare like-for-like shipyard ratings. Battle wear belongs to the damage log. */
+export function voyageGains(old:Blueprint,b:Blueprint){
+    const diff=differences(old,b);
+    return diff.changed.length?rows(diff,false,3):'';
+}
+export function gridLine(b:Blueprint){
+    const {draw,power}=systems(b);
+    return `<span class="ic-gridline ${draw>power?'ic-minus':''}">${draw>power?'Over capacity':'Power'} &nbsp;${Math.round(draw).toLocaleString('en-US')} / ${format('power',power)}</span>`;
+}
+export function combination(b:Blueprint,u:Upgrade){
+    const m=u.mod;
+    if(!m)return '';
+    const pair=pairs.find(p=>p.a===m||p.b===m);
+    if(!pair)return '';
+    const other=pair.a===m?pair.b:pair.a;
+    const both=activePairs(b).includes(pair);
+    if(both)return `<span class="ic-linkage paired">${esc(pair.label)} online · ${esc(pair.benefit)}</span>`;
+    if(!supportsPair(b,pair))return '';
+    if(rankOf(b,other))return `<span class="ic-linkage paired"><b>+ ${esc(pair.label)}</b> · ${esc(pair.benefit)}</span>`;
+    if(!nextUpgrade(b,other))return '';
+    const article=pair.part==='main'?'an ':pair.part==='catapult'?'':'a ';
+    return `<span class="ic-linkage">Pair with <b>${modName(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;
+}

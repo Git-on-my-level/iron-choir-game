@@ -1,3 +1,4 @@
+import {breachCause,DamageCause,recordDamage,tagBreach} from './flight-recorder';
 import {emptyCapabilities,fragmentBody} from './lifecycle';
 export {emptyCapabilities} from './lifecycle';
 import {dischargePower,drawCapacitors} from './resources';
@@ -15,6 +16,7 @@ import { rebuildHull } from "./geometry";
 import { key, CELL, clamp, rotate } from "./math";
 import { HULLS, PARTS, DEFAULT_POWER, isWeapon, blueprint, ARMORS, REACTORS } from "./content";
 import { Actor, Blueprint, Capabilities, Part, PartKind, Ship, Team, World } from './types';
+import { installMods } from './hull-mods';
 
 export function rebuildGrid(s: Ship): void { populateGrid(s); s.radius=Math.max(5,...s.parts.filter(p=>p.hp>0).map(p=>Math.hypot(p.x,p.y)+Math.hypot(tileWidth(p),tileHeight(p))*.5)); rebuildHull(s); s.powerGroups=undefined; s.staticParts=undefined; }
 
@@ -63,9 +65,9 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
   const mass=v.mass*scale*scale*(armored?bp.armor*material.mass:structuralMass)*(wedge?.5:1);
   parts.push({id:++n,gx,gy,x:gx*unit,y:gy*unit,width:unit,height:unit,spanX:1,spanY:1,shape:wedge?'wedge':'rect',wedgeSide:gy>0?1:-1,material:armored?bp.armorMaterial:undefined,layer:armored?d:undefined,kind,hp,maxHp:hp,mass,demand:0,output:0,charge:0,maxCharge:0,supplied:0,cooldown:(n%13)/20,sector:0,links:[],bus:-1,connected:false});
  }
- const place=(kind:PartKind,gx:number,gy:number,surface=false):Part=>{
+ const place=(kind:PartKind,gx:number,gy:number,surface=false,interior=false):Part=>{
   const choices=parts.filter(p=>p.kind==='armor'||p.kind==='structure');let p=choices[0],best=Infinity;
-  for(const q of choices){const score=Math.hypot(q.gx-gx,q.gy-gy)+(!surface&&scale>1&&q.kind==='armor'&&kind!=='engine'&&kind!=='hangar'&&!isWeapon(kind)?2:0);if(score<best){best=score;p=q;}}
+  for(const q of choices){const score=Math.hypot(q.gx-gx,q.gy-gy)+(interior&&q.kind==='armor'?h.nx+h.ny:!surface&&scale>1&&q.kind==='armor'&&kind!=='engine'&&kind!=='hangar'&&!isWeapon(kind)?2:0);if(score<best){best=score;p=q;}}
   if(!p)throw Error('Hull has no remaining hardware sockets');const v=PARTS[kind];
   p.kind=kind;p.shape='rect';p.layer=undefined;p.material=undefined;p.hp=p.maxHp=v.hp*Math.pow(scale,1.35);p.mass=v.mass*scale*scale;
   const outputScale=Math.pow(scale,1.25);p.demand=v.demand*outputScale;p.output=v.output*outputScale;
@@ -184,7 +186,12 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
   }
   if(bp.defense==='shield'&&h.shape){for(let i=0;i<(scale>1?8:4);i++){const a=i/(scale>1?8:4)*Math.PI*2;const p=place('shield',Math.cos(a)*hx*.92,Math.sin(a)*hy*.92);p.sector=((Math.round(a/(Math.PI/2))%4)+4)%4;}}
   else if(bp.defense==='shield'){place('shield',hx*.43,0);place('shield',-hx*.65,0);if(h.bays>1){place('shield',0,hy*.65);place('shield',0,-hy*.65);}}
-  else if(bp.defense!=='none')for(let i=0;i<(bp.defense==='pd'||bp.defense==='flak'?Math.max(2,h.bays*2):Math.max(1,h.bays));i++)place(bp.defense,-hx*.55+Math.floor(i/2)*hx/Math.max(1,h.bays),(i%2?1:-1)*hy*.68);
+  else if(bp.defense!=='none')for(let i=0;i<(bp.defense==='pd'||bp.defense==='flak'?Math.max(2,h.bays*2):Math.max(1,h.bays));i++){
+   const post=place(bp.defense,-hx*.55+Math.floor(i/2)*hx/Math.max(1,h.bays),(i%2?1:-1)*hy*.68);
+   // Preserve the original automatic dual-purpose bank. Its socket, not its
+   // calibre or weapon type, excludes it from manual fire and bore changes.
+   if(isWeapon(post.kind))post.supportMount='defense';
+  }
   if(h.bays>2&&bp.defense!=='pd'&&bp.defense!=='flak'){place('pd',-hx*.3,hy*.6);place('pd',-hx*.3,-hy*.6);}
   if(scale>1)for(let i=0;i<Math.min(16,h.bays*2);i++){const heading=(i%2?1:-1)*Math.PI/2;const p=surface(i%3===0?'flak':'beam',-hx*.6+Math.floor(i/2)*hx*1.3/Math.max(1,h.bays-1),(i%2?1:-1)*hy*.92,heading);p.weaponScale=Math.min(3.2,Math.pow(scale,.5));p.demand=PARTS[p.kind].demand*Math.pow(scale,.65);p.mountHeading=(i%2?1:-1)*Math.PI/2;p.primary=false;}
  }
@@ -200,7 +207,7 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
  // destructible, powered guns with modest caliber, not a carrier-class damage multiplier.
  if(bp.utility==='carrier'&&!h.station){
   for(const side of [-1,1])for(const t of [.25]){
-   const p=surface('beam',hx*t,side*hy*.90,side*Math.PI/2);p.primary=true;p.mountHeading=side*Math.PI/2;p.mountArc=1.75;
+   const p=surface('beam',hx*t,side*hy*.90,side*Math.PI/2);p.primary=true;p.supportMount='deck';p.mountHeading=side*Math.PI/2;p.mountArc=1.75;
    p.weaponScale=Math.min(3.4,Math.sqrt(scale)*1.25);p.demand=PARTS.beam.demand*Math.pow(scale,.8);
   }
  }
@@ -230,6 +237,8 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
  else if(bp.utility&&bp.utility!=='standard')for(let i=0;i<(bp.utility==='cargo'?1:Math.max(1,Math.ceil(h.bays/2)));i++)place(bp.utility,-hx*.27+i*3,hy*.48);
  place('sensor',hx*.25,-hy*.35);place('comms',-hx*.18,-hy*.5);
  if(scale>1){place('sensor',-hx*.5,hy*.35);place('comms',hx*.4,hy*.4);}
+ if(bp.mods?.length)installMods(bp,parts,(kind,x,y,heading)=>h.shape&&heading!==undefined?
+    surface(kind,x,y,heading):place(kind,x,y,false,true),hx,hy);
  if(h.anatomy){
   const brain=place('brain',hx*h.anatomy.brain.x,hy*h.anatomy.brain.y);brain.controlSource=true;
   // Tissue conducts a separate control graph. Power still follows real routed buses.
@@ -347,9 +356,10 @@ export function resolvePower(s:Ship,dt:number):void{
 export function event(w: World, kind: World['events'][number]['kind'], text: string, team: Team, ship?: string, actor?: string): void { w.events.push({ seq: ++w.eventSeq, tick: w.tick, time: w.time, kind, text, team, ship, actor }); if (w.events.length > 500)
     w.events.splice(0, w.events.length - 500); }
 
-export function damagePart(w:World,s:Ship,p:Part,amount:number,source?:Ship):void{
+export function damagePart(w:World,s:Ship,p:Part,amount:number,source?:Ship,cause:DamageCause='other'):void{
  if(p.hp<=0||amount<=0||!Number.isFinite(amount))return;
  const dealt=Math.min(p.hp,amount);p.hp=Math.max(0,p.hp-amount);s.damageTaken+=dealt;if(dealt>0)s.lastHullDamage=w.time;if(source){source.damageDealt+=dealt;const stats=source.combat??(source.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});stats.hullDamage+=dealt;}s.hitFlash=.35;s.revision++;
+ recordDamage(w,s,p,dealt,cause);
  if(p.hp>0)return;
  s.dirty=true;s.powerGroups=undefined;w.metrics.partsLost++;
  if(p.deck){w.metrics.reserveLost=(w.metrics.reserveLost||0)+p.deck.stock;p.deck.stock=0;p.mass=p.deck.dryMass;}
@@ -358,7 +368,9 @@ export function damagePart(w:World,s:Ship,p:Part,amount:number,source?:Ship):voi
  w.effects.push({kind:p.controlConductor?'blood':'spark',...pos,vx:s.vx,vy:s.vy,life:.45,maxLife:.45,size:Math.max(9,(s.cellSize??CELL)*1.3),team:s.team});
  if(p.kind==='reactor'||p.kind==='capacitor'&&p.charge>1){
   const energy=p.kind==='reactor'?(p.breachEnergy??65)*7:p.charge*.45;
-  (w.breachQueue??=[]).push({owner:s.id,source:source?.id,...pos,energy,radius:p.breachRadius??CELL*3.8});
+  const blast={owner:s.id,source:source?.id,...pos,energy,radius:p.breachRadius??CELL*3.8};
+  tagBreach(w,blast,s,p.kind);
+  (w.breachQueue??=[]).push(blast);
   p.charge=0;
  }
 }
@@ -380,7 +392,8 @@ export function processBreaches(w:World,limit=32):void{
   const total=candidates.reduce((n,c)=>n+c.weight,0);let remaining=blast.energy;
   // Surface-to-interior ordering makes destruction reproducible. Surplus is dissipated, not teleported.
   candidates.sort((a,b)=>a.distance-b.distance||a.ship.id.localeCompare(b.ship.id)||a.part.id-b.part.id);
-  for(const c of candidates){const share=Math.min(remaining,blast.energy*c.weight/Math.max(.001,total));remaining-=share;damagePart(w,c.ship,c.part,share,source);}
+  const cause=breachCause(blast);
+  for(const c of candidates){const share=Math.min(remaining,blast.energy*c.weight/Math.max(.001,total));remaining-=share;damagePart(w,c.ship,c.part,share,source,cause);}
   for(const t of rocks){const c=candidates.find(c=>c.ship.id===t.id);if(c){w.metrics.rockDamage=(w.metrics.rockDamage||0)+Math.max(0,(t.hp??0)-c.part.hp);saveRock(t,c.ship);}}
   w.effects.push({kind:'breach',x:blast.x,y:blast.y,vx:0,vy:0,life:2.6,maxLife:2.6,size:blast.radius,team:owner?.team??0,strength:Math.min(1,blast.energy/8000)});
   if(owner)event(w,'damage',`${owner.name}: containment breach`,owner.team,owner.id);

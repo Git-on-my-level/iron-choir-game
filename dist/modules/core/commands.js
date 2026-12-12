@@ -81,8 +81,14 @@ function validateOrder(value) {
             power.regeneration = choice(p.regeneration, ['auto', 'hold', 'burst'], 'regeneration mode');
         out.power = power;
     }
-    if (type === 'ability')
-        out.ability = choice(x.ability, ['boost', 'salvo', 'scramble'], 'pilot ability');
+    if (type === 'ability') {
+        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble', 'barrage'], 'pilot ability');
+        if (x.boostSide !== undefined) {
+            if (out.ability !== 'boost')
+                throw Error('Only a drive burst can dodge sideways');
+            out.boostSide = choice(x.boostSide, ['port', 'starboard'], 'burst direction');
+        }
+    }
     if (type === 'manual') {
         if (!record(x.manual))
             throw Error('Manual control must be an object');

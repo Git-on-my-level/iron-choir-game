@@ -30,25 +30,30 @@ for(const kind of ['ram','engage','orbit','broadside']){
 }
 for(const hull of ['fighter','heavy','carrier']){
     const carrier=hull==='carrier';
-    for(const ability of ['none','boost',carrier?'scramble':'salvo']){
+    for(const ability of ['none',hull==='fighter'?'boost':'reverse',carrier?'scramble':'salvo']){
         const world=createWorld(trialConfig(hull)),s=world.ships.find(s=>s.team===0&&(!carrier||s.cap.hangars));
         const pilot=new Pilot({keys:new Set(['w']),view:{hero:s.id},world});
         if(ability!=='none')press(world,s,{type:'ability',ability});
         const salvoRounds=world.projectiles.filter(p=>p.salvo).length;
-        let speedAtOneSecond;
+        let speedAtOneSecond,forwardAtOneSecond;
         while(!world.ended&&world.tick<(carrier?120:30)){
             pilot.tick();
             step(world);
-            if(world.tick===30)speedAtOneSecond=speed(s);
+            if(world.tick===30){
+                speedAtOneSecond=speed(s);
+                forwardAtOneSecond=Math.round(s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle));
+            }
         }
         assertWorld(world);
-        study.helm.push({hull,ability,tick:world.tick,speedAtOneSecond,salvoRounds,launches:world.metrics.craftLaunched??0});
+        study.helm.push({hull,ability,tick:world.tick,speedAtOneSecond,forwardAtOneSecond,salvoRounds,launches:world.metrics.craftLaunched??0});
     }
 }
 console.log(JSON.stringify(study,null,2));
 assert(study.orders[0].contactTick&&!study.orders[1].contactTick);
 for(let i=0;i<9;i+=3){
     const [base,burst,special]=study.helm.slice(i,i+3);
-    assert(burst.speedAtOneSecond>base.speedAtOneSecond);
+    assert(base.forwardAtOneSecond>0);
+    if(burst.ability==='reverse')assert(burst.forwardAtOneSecond<0);
+    else assert(burst.forwardAtOneSecond>base.forwardAtOneSecond);
     assert(special.salvoRounds>0||special.launches>base.launches);
 }

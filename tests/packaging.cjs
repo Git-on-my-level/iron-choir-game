@@ -17,12 +17,12 @@ try {
     for (const name of ['scripts/package-game.cjs', 'scripts/fingerprint.cjs']) {
         fs.copyFileSync(path.join(root, name), file(name));
     }
-    write('package.json', '{"version":"1.0.0"}');
+    write('package.json', '{"version":"1.1.0"}');
     write('tsconfig.json', '{}');
     write('scripts/build.cjs', '');
     const sourceHash = require(file('scripts/fingerprint.cjs')).sourceHash();
-    const html = `<!DOCTYPE html><meta name="iron-choir-version" content="1.0.0"><meta name="iron-choir-source" content="${sourceHash}">◈\r\n`;
-    const build = {version: '1.0.0', sourceHash, artifactHash: sha256(html)};
+    const html = `<!DOCTYPE html><meta name="iron-choir-version" content="1.1.0"><meta name="iron-choir-source" content="${sourceHash}">◈\r\n`;
+    const build = {version: '1.1.0', sourceHash, artifactHash: sha256(html)};
     write('dist/build.json', JSON.stringify(build));
     write('PLAY.html', html);
     write('dist/index.html', html);
@@ -42,7 +42,7 @@ for kind, expected in [('web', ['index.html']), ('offline', ['PLAY.html', 'HOW-T
         assert archive.read(expected[0]) == Path('PLAY.html').read_bytes()
         if kind == 'offline':
             guide = archive.read(expected[1]).decode()
-            assert all(word in guide for word in ['Pilot', 'Admiral', 'Space', '1.0.0', 'local', 'Credits'])
+            assert all(word in guide for word in ['Pilot', 'Admiral', 'Space', '1.1.0', 'local', 'Credits'])
 `], {cwd});
     fs.utimesSync(file('PLAY.html'), 123, 456);
     run();

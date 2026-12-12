@@ -8,6 +8,7 @@ const {sourceHash,sha256}=require('./fingerprint.cjs');
 
 const usage=`node scripts/voyage-helm-study.cjs --starter tern --seeds 42,7104,4488 --strategy safe
   --starter berth key     --strategy safe | brave | mix
+  --upgrades   prefer one workshop upgrade per wreck and buy useful refits with spare scrap
   --archive start with all patterns to test an earned ship
   --skirmish strafe across the contact and preserve the starting battery and flight deck
   --battery fly for the shorter bank, intercept guide and weapon windup, keep the starting weapons and utility
@@ -17,7 +18,7 @@ JSON on stdout. Defeats finish normally. Incomplete studies exit nonzero.`;
 const {values:args}=parseArgs({options:{
     starter:{type:'string',default:'tern'},seeds:{type:'string',default:'42'},
     strategy:{type:'string',default:'safe'},'max-seconds':{type:'string',default:'600'},
-    archive:{type:'boolean',default:false},skirmish:{type:'boolean',default:false},
+    upgrades:{type:'boolean',default:false},archive:{type:'boolean',default:false},skirmish:{type:'boolean',default:false},
     battery:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
 }});
 if(args.help){console.log(usage);process.exit(0);}
@@ -29,14 +30,14 @@ if(args.skirmish&&args.battery||!['safe','brave','mix'].includes(strategy)||
     !Number.isInteger(maxSeconds)||maxSeconds<1||maxSeconds>3600)throw Error(usage);
 const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
-const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,spares,spareCost,endingAvailable,parseProfile,patterns,commandSection}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,workshop,spares,spareCost,endingAvailable,parseProfile,patterns,commandSection}=require('../dist/modules/core/voyage');
 const {starters}=require('../dist/modules/core/voyage-fits');
 if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
 const {encounters,guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
-const {helm,pilotTracks}=require('../dist/modules/web/pilot');
+const {burstSide,helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
 const {issue,winningIntent}=require('../dist/modules/core/permissions');
-const {pilotSkills}=require('../dist/modules/core/abilities');
+const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
 const {readBatteries}=require('../dist/modules/web/voyage-battery');
 const {interceptPoint}=require('../dist/modules/core/fire-control');
 const {assertWorld}=require('../dist/modules/core/invariants');
@@ -54,10 +55,23 @@ function choose(tracks,s,escort,mark,last) {
     return tracks.reduce((best,c)=>!best||score(c)<score(best)?c:best,undefined);
 }
 
+// Emergency drive is useful only for a closing threat ahead. Predict the
+// closest pass for the next 1.5 seconds from current reports, including
+// lateral drift. Ignore parallel traffic and contacts already falling behind.
+function closingAhead(s,o) {
+    const x=o.x-s.x,y=o.y-s.y;
+    const vx=s.vx-(o.vx??0),vy=s.vy-(o.vy??0);
+    const speed2=vx*vx+vy*vy;
+    const along=x*Math.cos(s.angle)+y*Math.sin(s.angle);
+    if(speed2<25*25||along<.6*Math.hypot(x,y))return false;
+    const t=Math.min(1.5,(x*vx+y*vy)/speed2);
+    return t>0&&Math.hypot(x-vx*t,y-vy*t)<s.radius+o.radius+25;
+}
+
 function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
     const keys=new Set();
     const a=Math.max(.1,s.cap.acceleration);
-    const [burst,second]=skills;
+    const [drive,second]=skills;
     const range=target?dist(s,target):Infinity;
     // The HUD's heavy round travels faster than a normal rail shot. Use
     // reported velocity for a short lead, without predicting the enemy's plan.
@@ -113,9 +127,10 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
     // closing rates when a reported hull, protected ship or rock is in the way.
     const approach=(d,acc)=>Math.sign(d)*Math.min(Math.abs(d)*.95,Math.sqrt(1.35*acc*Math.abs(d)),245);
     let x=approach(delta.x,a*.78)+drift.x, y=approach(delta.y,a*.4)+drift.y;
-    let avoiding=false;
+    let avoiding=false,collision=false;
     for(const o of [...rocks,...tracks,...(escort?[escort]:[])]){
         const q=local(o),len=Math.max(1,Math.hypot(q.x,q.y));
+        if(closingAhead(s,o))collision=true;
         const gap=len-o.radius-s.radius-34;
         if(gap>420)continue;
         const other=rotate(o.vx||0,o.vy||0,-s.angle);
@@ -128,17 +143,30 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
         avoiding=true;
     }
     const dx=x-v.x,dy=y-v.y;
-    const brake=Math.hypot(v.x,v.y)>10 && (Math.hypot(x,y)<10||
-        burst.active&&dx<-a*.12||avoiding&&v.x*dx+v.y*dy<0&&Math.hypot(dx,dy)>45);
-    if(brake)keys.add('shift');
+    // Shift cancels either active drive. Give reverse a chance to arrest
+    // forward momentum, then cut it when clear and backing away fast enough.
+    const reverse=drive.id==='reverse'&&ready(drive)&&collision;
+    const reversing=drive.id==='reverse'&&drive.active;
+    const brake=drive.id==='boost'&&s.boostSide&&drive.active?false:reversing?!collision&&v.x<Math.min(-40,x):
+        Math.hypot(v.x,v.y)>10 && (Math.hypot(x,y)<10||
+        drive.active&&dx<-a*.12||avoiding&&v.x*dx+v.y*dy<0&&Math.hypot(dx,dy)>45);
+    if(!reverse&&brake)keys.add('shift');
     else {
-        if(Math.abs(dx)>Math.max(5,a*.055))keys.add(dx>0?'w':'s');
+        if(!reverse&&!reversing&&Math.abs(dx)>Math.max(5,a*.055))keys.add(dx>0?'w':'s');
         if(Math.abs(dy)>Math.max(3,a*.025))keys.add(dy>0?'e':'q');
     }
     // Short bursts are cut with the real brake. No synthetic velocity changes.
-    const boost=ready(burst)&&keys.has('w')&&!avoiding&&dx>Math.max(72,a*.55)&&
+    const boost=drive.id==='boost'&&ready(drive)&&keys.has('w')&&!avoiding&&dx>Math.max(72,a*.55)&&
         delta.x>250&&Math.abs(delta.y)<delta.x*.65;
-    return {keys,boost,second:secondReady?second.id:undefined,avoiding};
+    const dodge=drive.id==='boost'&&ready(drive)&&collision;
+    if(dodge||boost){
+        keys.delete('q');keys.delete('e');
+        if(dodge){
+            keys.delete('shift');keys.delete('w');
+            keys.add((dy||flank)>0?'e':'q');
+        }
+    }
+    return {keys,first:boost||dodge||reverse?drive.id:undefined,second:secondReady?second.id:undefined,avoiding};
 }
 
 function fly(d,entry) {
@@ -146,7 +174,7 @@ function fly(d,entry) {
     const flagship=()=>commandSection(w,roots[0]);
     const flank=Math.sign(flagship().y)||1;
     const stats=entry.controls={decisions:0,manualTicks:0,coastTicks:0,avoidanceDecisions:0,
-        keyTicks:{w:0,a:0,s:0,d:0,q:0,e:0,shift:0},changes:0,focus:0,boost:0,salvo:0,scramble:0};
+        keyTicks:{w:0,a:0,s:0,d:0,q:0,e:0,shift:0},changes:0,focus:0,boost:0,reverse:0,salvo:0,scramble:0};
     entry.orders=[];
     let held=new Set(),last,aboard=roots[0];
     function order(s,request) {
@@ -180,8 +208,9 @@ function fly(d,entry) {
                 entry.orders.push({tick:w.tick,type:'keys',keys:[...plan.keys]});
             }
             held=plan.keys;
-            for(const ability of [plan.boost?'boost':null,plan.second])if(ability){
-                order(s,{type:'ability',ability});stats[ability]++;
+            for(const ability of [plan.first,plan.second])if(ability){
+                const side=ability==='boost'?burstSide(held):undefined;
+                order(s,{type:'ability',ability,...(side?{boostSide:side}:{})});stats[ability]++;
             }
         }
         order(s,{type:'manual',manual:helm('inertial',held,s.angle)});
@@ -201,7 +230,7 @@ function fly(d,entry) {
     Object.assign(entry,{ticks:w.tick,seconds:seconds(w.tick),battleSeed:w.seed,
         fleetShots:w.metrics.shots,collisions:w.metrics.collisions,progress:w.objective?.progress,
         player:damage(home.filter(b=>b.root===roots[0])),wing:damage(home.filter(b=>b.sortie)),
-        launches:w.metrics.craftLaunched||0,
+        launches:w.metrics.craftLaunched||0,sorties:w.metrics.wingSorties||0,
         targetIntegrity:site.target||site.enemies.length===1?Math.round(1000*guardianIntegrity(w))/10:undefined,
         contested:w.objective?.contested,transmitter:w.objective?.beacon?{arrived:w.objective.arrived,required:w.objective.required}:undefined,
         flagship:{reason:s?.trace,shots:s?.combat?.shots,
@@ -214,6 +243,8 @@ const priority=args.battery?
     ['double','prow','citadel','keel','ceramic','ablative','furnace']:args.skirmish?
     ['double','prow','citadel','halo','ceramic','ablative','keel','flywheel','skiff','furnace']:
     ['double','prow','rail','motes','ballast','glass','repair','citadel','bombers','keel'];
+const {upgradePriority,summarize}=require('./voyage-workshop.cjs');
+
 function run(seed) {
     const sites=[];
     const initial=freshProfile();
@@ -233,35 +264,49 @@ function run(seed) {
         act({type:'launch',fork,formation:'spear'});
         const d=sail(r),e=d.site;
         const entry={depth:r.depth,zone:e.zone,id:e.id,title:e.title,kind:e.kind,risk:e.risk,
+            loadout:mode==='pilot'?pilotLoadout(r.fleet[0]).map(({id,name})=>({id,name})):undefined,
             fork,formation:r.formation,deadline:e.deadline,repairs,scrap:r.scrap,
-            ship:r.fleet[0].name,weapon:r.fleet[0].weapon,armor:r.armor[0]};
+            ship:r.fleet[0].name,weapon:r.fleet[0].weapon,mods:r.fleet[0].mods??[],armor:r.armor[0]};
         sites.push(entry);
         if(!fly(d,entry)){
             entry.cause='wall-limit';
-            return {seed,starter,completed:false,cleared:r.depth,ticks:r.ticks+entry.ticks,cause:entry.cause,sites};
+            return {seed,starter,completed:false,cleared:r.depth,ticks:r.ticks+entry.ticks,cause:entry.cause,...summarize(sites),sites};
         }
         const result=receipt(d);
         act(result);
         Object.assign(entry,{cause:result.cause,won:result.cause==='clear',armorAfter:result.plates,
-            losses:r.last.lost,bounty:r.last.bounty});
+            losses:r.last.lost,bounty:r.last.bounty,lossLog:result.log});
         if(r.phase==='signal'){
             entry.listen=strategy==='brave'||strategy==='mix'&&r.armor[0]>=80;
             act({type:'signal',listen:entry.listen});
         }
         if(r.phase==='draft'){
-            entry.hands=[];
+            entry.hands=[];entry.workshops=[];
             for(;;){
-                const hand=offers(r);
+                const hand=offers(r),jobs=workshop(r);
                 entry.hands.push(hand.map(c=>c.id));
+                entry.workshops.push(jobs.map(c=>c.id));
+                if(args.upgrades&&jobs.length){
+                    const priority=upgradePriority(r);
+                    const job=jobs.sort((a,b)=>priority.indexOf(a.mod)-priority.indexOf(b.mod))[0];
+                    entry.lane='upgrade';entry.pick=job.id;
+                    act({type:'draft',id:job.id});
+                    const lead=r.fleet[0];
+                    entry.upgrade={depth:entry.depth,ship:lead.name,id:job.id,mod:job.mod,
+                        rank:lead.mods.filter(m=>m===job.mod).length};
+                    break;
+                }
                 const pick=priority.find(id=>hand.some(c=>c.id===id));
                 if(!pick&&r.rerolls<2&&r.scrap>=3&&offers({...r,rerolls:r.rerolls+1}).length>=2){
                     act({type:'reroll'});continue;
                 }
                 entry.pick=pick||'scrap';
+                entry.lane=entry.pick==='scrap'?'scrap':'refit';
                 act({type:'draft',id:entry.pick});break;
             }
         }
-        if(strategy==='mix'&&r.scrap>=spareCost){
+        const reserve=args.upgrades&&r.armor.some(h=>h<95)?2:0;
+        if((strategy==='mix'||args.upgrades)&&r.scrap>=spareCost+reserve){
             const buy=priority.find(id=>spares(r).some(c=>c.id===id));
             if(buy){entry.buy=buy;act({type:'buy',id:buy});}
         }
@@ -269,7 +314,7 @@ function run(seed) {
         entry.scrapAfter=r.scrap;
     }
     const record=parseProfile(JSON.stringify(profile)).records[0];
-    return {...record,completed:true,won:r.phase==='won',seconds:seconds(r.ticks),unlocks:r.unlocks,sites};
+    return {...record,completed:true,won:r.phase==='won',seconds:seconds(r.ticks),unlocks:r.unlocks,...summarize(sites),sites};
 }
 
 const runs=[];
@@ -289,12 +334,13 @@ for(const s of sites){
     else t.defeats[s.cause]=(t.defeats[s.cause]??0)+1;
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
-    settings:{mode,starter,strategy,seeds,maxSeconds,archive:args.archive,skirmish:args.skirmish,battery:args.battery},
-    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
+    settings:{mode,starter,strategy,seeds,maxSeconds,upgrades:args.upgrades,archive:args.archive,skirmish:args.skirmish,battery:args.battery},
+    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Use a fitted burst on approach or dodge or reverse for a projected collision ahead. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
         route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
         approach:args.battery?'Bring the shorter guns in range. Follow the salvo guide and drop strafe on windup. Preserve the original battery and systems.':
             args.skirmish?'Strafe in firing range while keeping the original main battery and deck. Carriers hang back.':'Face the main contact and match part of its drift.',
-        yard:{repairBelow:95,priority,reroll:'No priority card and at least three scrap. Otherwise take scrap. Mix buys another priority item when possible.'},
+        yard:{repairBelow:95,priority,reroll:'For refits without a priority card, reroll with at least three scrap. Otherwise take scrap. Mix may buy a second fitting.'},
+        workshop:args.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, pairs, repair below 80%, then flight control or guns. Buy remaining refits while reserving repair funds.':'Refit-only control.',
         timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,
         wallLimited:runs.length-completed.length,unstarted:seeds.slice(runs.length),battles:sites.length,
