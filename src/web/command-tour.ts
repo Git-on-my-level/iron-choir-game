@@ -1,3 +1,4 @@
+import { Passage } from './passage';
 import type { GameApp } from './main';
 import { $, clock, esc } from './dom';
 import { DOCTRINES, cost, isWeapon } from '../core/content';
@@ -17,6 +18,7 @@ const number=(i:number)=>String(i+1).padStart(2,'0');
 const time=(seconds:number)=>seconds.toFixed(1)+' s';
 type Report=ReturnType<ActionReview['finish']>;
 type Sortie = {
+    passage?:boolean;
     world:World;
     review:ActionReview;
     root:string;
@@ -48,6 +50,7 @@ function schematic(s:Expedition) {
 
 export class CommandTour {
     campaign:Campaign;
+    passage:Passage;
     state = newExpedition();
     active?:Sortie;
     private persistent=true;
@@ -55,6 +58,7 @@ export class CommandTour {
     private unlocked?:Expedition;
     constructor(private app:GameApp) {
         this.campaign=new Campaign(app);
+        this.passage=new Passage(app);
         try { this.state=restoreExpedition(localStorage.getItem(storageKey)); }
         catch { this.persistent=false; }
     }
@@ -63,8 +67,8 @@ export class CommandTour {
         try { localStorage.setItem(storageKey,JSON.stringify(this.state)); }
         catch { this.persistent=false; }
     }
-    get mission() { return this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
-    replan() { if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
+    get mission() { return this.active?.passage ? this.passage.mission : this.active?.plan ? blackwake : this.active && missions[this.active.start.index]; }
+    replan() { if(this.active?.passage){this.passage.replan();return;} if(this.active?.plan)this.campaign.brief(this.active.plan);else this.brief(); }
     private route(index:number) {
         return `<ol id="fc-route" data-index="${index}">${missions.map((m,i)=>
             `<li class="${i<index?'done':i===index?'here':''}" ${i===index?'aria-current="step"':''}>
@@ -72,9 +76,10 @@ export class CommandTour {
     }
     private show(content:string) {
         this.app.panels.open('command',`<div class="fc">
-            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.17</span><strong>The First Command</strong>
-            <button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
+            <div class="fc-mast"><span class="eyebrow">IRON CHOIR &nbsp; / &nbsp; 0.18</span><strong>The First Command</strong>
+            <button id="fc-trials">Playtest &nbsp; / &nbsp; Command Deck →</button><button class="secondary" id="bw-open">Campaign &nbsp; / &nbsp; Blackwake →</button></div>
             ${content}</div>`);
+        $('fc-trials').onclick=()=>this.app.trials.open();
         $('bw-open').onclick=()=>this.campaign.brief();
         $('fc-sandbox').onclick=()=>this.app.panels.scenarios();
     }
@@ -148,6 +153,7 @@ export class CommandTour {
     }
     restart() {
         if(!this.active)return;
+        if(this.active.passage){this.passage.restart();return;}
         if(this.active.plan){this.launch(this.active.plan);return;}
         this.state=structuredClone(this.active.start);
         this.launch();
@@ -162,7 +168,7 @@ export class CommandTour {
             a.review.sample(a.world);
             if(before==='control' && a.world.objective?.kind==='rendezvous'){
                 a.world.paused=true;
-                this.app.view.hero=undefined;
+                if(this.app.view.hero)this.app.pilot.exit(false);
                 this.app.view.pending=undefined;
                 this.app.frameRelay();
                 break;
@@ -176,6 +182,7 @@ export class CommandTour {
         a.world.paused=true;
         a.report=a.review.finish(a.world);
         a.aftermath=new Aftermath(this.app,a.world,a.report.headline,a.vault);
+        if(a.passage){this.passage.finish(a.world);return;}
         if(a.plan){this.campaign.record(a.world,a.plan);return;}
         this.state=a.world.winner===0 ? advance(a.start,a.world,a.root) : {...a.start,previous:outcome(a.world)};
         if(a.world.winner===0)this.unlocked=structuredClone(this.state);
@@ -184,6 +191,7 @@ export class CommandTour {
     results() {
         const a=this.active;
         if(!a?.report)return;
+        if(a.passage){this.passage.results();return;}
         if(a.plan){this.campaign.results(a.world,a.plan,a.report);return;}
         const w=a.world,r=a.report,won=w.winner===0,done=won&&a.start.index===finalStage;
         const prev=a.start.previous;

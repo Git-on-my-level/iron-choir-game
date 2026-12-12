@@ -30,7 +30,7 @@ export class Aftermath {
                 app.view.x=lastVault.x; app.view.y=lastVault.y;
             }
         }
-        app.view.hero=undefined;
+        if(app.view.hero)app.pilot.exit(false);
         app.view.pending=undefined;
         $('outcome-title').textContent=headline;
         $('outcome-time').textContent=`${w.time.toFixed(1)} s · ${w.winner===0?'Victory':w.winner===1?'Defeat':'Draw'}`;

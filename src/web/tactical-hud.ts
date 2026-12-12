@@ -1,3 +1,4 @@
+import {orders} from './command-deck';
 import type {GameApp} from './main';
 import type {Mission, Ship, World} from '../core/types';
 import {winningIntent} from '../core/permissions';
@@ -19,6 +20,9 @@ const cues:Partial<Record<Mission['kind']|'target',string>>={
     orbit:'Close in and circle, bow toward contact',
     broadside:'Turn side-on and hold battery range',
     engage:'Face the contact and hold range',
+    ram:'Intercept the marked ship at full thrust. Both hulls risk damage.',
+    escort:'Screen the marked ship from attackers',
+    push:'Drive the marked wreck toward the destination',
     hold:'Brake at the marked position',
     move:'Fly to the marked position',
     flank:'Approach from the side'
@@ -30,15 +34,15 @@ export function drawPausePlan(app:GameApp) {
     if(!show)return;
     const plans=orderPreviews(w);
     const helm=plans.filter(p=>selected.has(p.ship.id) && p.kind!=='target');
-    const label=app.view.pending==='move'?'Choose a waypoint':app.view.pending==='escort'?'Choose a ship to protect':
+    const label=app.view.pending==='ram'?'Ram · choose hostile':app.view.pending==='move'?'Choose a waypoint':app.view.pending==='escort'?'Choose a ship to protect':
         app.view.pending==='push'?(app.pushTarget?'Choose a destination':'Choose a wreck'):undefined;
-    const p=helm[0], common=p&&helm.every(o=>o.kind===p.kind);
-    const caption=common?`${p.kind[0].toUpperCase()+p.kind.slice(1)} · ${helm.length} of ${selected.size} selected`:
+    const p=helm[0], common=p&&helm.every(o=>o.kind===p.kind&&(o.kind!=='retreat'||o.label===p.label));
+    const caption=common?`${p.kind==='retreat'?(p.label==='BREAK AWAY'?'Break away':'Fall back'):p.kind[0].toUpperCase()+p.kind.slice(1)} · ${helm.length} of ${selected.size} selected`:
         p?`Mixed orders · ${helm.length} of ${selected.size} selected`:
         plans.length?`${plans.length} fleet order${plans.length===1?'':'s'} plotted`:'Select ships and issue orders before resuming';
     const rally=app.tour.active?.plan && w.objective?.kind==='rendezvous';
     $('pause-plan').textContent=label||(rally?'Relay secured · Rally two ships west':caption);
-    $('pause-detail').textContent=!label&&rally?(selected.size<2?'Shift-click a second ship, then Join convoy':caption):!label&&common?cues[p.kind]||'':'';
+    $('pause-detail').textContent=!label&&rally?(selected.size<2?'Shift-click a second ship, then Join convoy':caption):!label&&common?(p.kind==='target'?'Fire on the marked target':p.kind==='retreat'&&p.label==='BREAK AWAY'?orders.break.hint:cues[p.kind]||orders[p.kind].hint):'';
     $('clear-plan').classList.toggle('hidden',!p||!!label);
     for(const button of Array.from(document.querySelectorAll<HTMLElement>('[data-order]'))){
         const active=app.view.pending || (common?p.kind:'');

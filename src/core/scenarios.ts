@@ -157,7 +157,6 @@ export function configureOperation(w: World) {
                 place(s,Math.cos(a)*r,Math.sin(a)*r);s.angle=a+Math.PI;
                 if(w.mode==='ramming'){
                     for(const p of s.parts)if(isWeapon(p.kind)||p.kind==='pd')p.cooldown=86400;
-                    mission(w,s,{kind:'ram'});
                     issue(w,'player',{type:'power',ships:[s.id],power:{engines:.9,weapons:0,shields:.1}});
                 }else mission(w,s,{kind:'engage',range:620});
             });

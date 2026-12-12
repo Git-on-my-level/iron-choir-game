@@ -8,6 +8,7 @@ exports.setVisibility = setVisibility;
 exports.fullView = fullView;
 exports.contactsForShip = contactsForShip;
 exports.ownView = ownView;
+exports.contactsForActor = contactsForActor;
 exports.observe = observe;
 const spatial_1 = require("./spatial");
 const geometry_1 = require("./geometry");
@@ -171,21 +172,28 @@ function contactsForShip(w, s) {
     return result;
 }
 function ownView(s) { return { regeneration: s.regeneration ? { ...s.regeneration } : undefined, support: s.support ? { ...s.support } : undefined, tactical: s.tactical ? { ...s.tactical, alternatives: s.tactical.alternatives.map(o => ({ ...o })), progress: s.tactical.progress ? { ...s.tactical.progress } : undefined } : undefined, growth: s.growth ? { ...s.growth } : undefined, combat: s.combat ? { ...s.combat } : undefined, push: s.pushPlan ? { wreck: s.pushPlan.wreck, goal: { ...s.pushPlan.goal }, phase: s.pushPlan.phase, force: s.grapple?.force || 0, plannedSpeed: s.pushPlan.plannedSpeed, runway: s.pushPlan.runway, flightTime: s.pushPlan.flightTime, miss: s.pushPlan.miss } : undefined, flight: s.flight ? { ...s.flight } : undefined, sortie: s.sortie ? { ...s.sortie } : undefined, id: s.id, name: s.name, hull: s.hull, x: s.x, y: s.y, vx: s.vx, vy: s.vy, heading: s.angle, capabilities: { ...s.cap, shieldMax: s.cap.shieldMax.slice(), shieldRegen: s.cap.shieldRegen.slice() }, power: { ...s.power }, shields: s.shields.slice(), mission: { ...s.currentMission, point: s.currentMission.point ? { ...s.currentMission.point } : undefined }, activeBy: { ...s.activeBy }, trace: s.trace, navigation: { ...s.navigation }, doctrine: s.doctrine }; }
+/** Orders and observations must agree about which reports an actor can use. */
+function contactsForActor(w, a) {
+    if (a.observe === 'fleet')
+        return Array.from(w.contacts[a.team].values());
+    const byId = new Map();
+    for (const s of w.ships) {
+        if (s.neutral || s.team !== a.team || !(0, ships_1.inScope)(a, s))
+            continue;
+        for (const c of contactsForShip(w, s)) {
+            const old = byId.get(c.id);
+            if (!old || c.seen > old.seen || (c.seen === old.seen && c.quality > old.quality))
+                byId.set(c.id, c);
+        }
+    }
+    return Array.from(byId.values());
+}
 function observe(w, actorId, since = 0) {
     const a = w.actors.find(a => a.id === actorId);
     if (!a || !(0, ships_1.ownsDescendant)(w, a))
         throw Error('Actor unavailable');
     const ships = w.ships.filter(s => s.team === a.team && !s.neutral && (a.observe === 'fleet' || (0, ships_1.inScope)(a, s)));
-    let contacts;
-    if (a.observe === 'fleet')
-        contacts = Array.from(w.contacts[a.team].values());
-    else {
-        const byId = new Map();
-        for (const s of ships)
-            for (const c of contactsForShip(w, s))
-                byId.set(c.id, c);
-        contacts = Array.from(byId.values());
-    }
+    const contacts = contactsForActor(w, a);
     const allowed = new Set(ships.map(s => s.id));
     return { bounds: w.bounds ? { ...w.bounds, center: { ...w.bounds.center } } : undefined, siege: w.siege ? { ...w.siege } : undefined, visibility: w.visibility || 'sensors', chart: w.chart ? JSON.parse(JSON.stringify(w.chart)) : undefined, version: 1, tick: w.tick, time: w.time, actor: a.id, permissions: { scope: a.scope === 'all' ? 'all' : a.scope.slice(), channels: a.channels.slice(), priority: a.priority, canDelegate: a.canDelegate, canInstallCode: Boolean(a.canInstallCode), expires: a.expires, observation: a.observe, parent: a.parent }, ships: ships.map(ownView), contacts: contacts.map(c => ({ ...c, snapshot: undefined, confidence: c.confidence * (0, math_1.clamp)(1 - (w.time - c.seen) / content_1.CONTACT_TTL, 0, 1) })), terrain: w.terrain.map(t => ({ ...t })), objective: w.objective ? { ...w.objective, point: { ...w.objective.point }, progress: [...w.objective.progress] } : undefined, events: w.events.filter(e => e.seq > since && e.team === a.team && (a.observe === 'fleet' || e.ship && allowed.has(e.ship))).slice(-60).map(e => ({ ...e })), summary: { controlled: ships.filter(s => (0, ships_1.inScope)(a, s)).length, visibleContacts: contacts.length }, cursor: w.eventSeq };
 }

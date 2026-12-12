@@ -1,4 +1,8 @@
-# Testing and evidence — v0.17
+# Testing and evidence — v0.18 preview
+
+## Command Deck
+
+Run `node scripts/command-deck-study.cjs` after the build for four matched orders and nine helm variations. Run `node scripts/passage-study.cjs` for four draft routes. The comparison data includes build, runtime and script hashes. `python3 tests/command_deck_browser.py` captures the real offline playtest journey under `test-results/command-deck`. It uses game steps for longer battles and the normal animation loop for direct input and comparison timing. See [trial notes](playtests/2026-12-11-command-deck.md).
 
 ## Warm local gate
 

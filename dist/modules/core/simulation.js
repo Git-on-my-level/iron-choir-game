@@ -148,6 +148,13 @@ function createWorld(config) {
     for (const s of w.ships)
         s.home = { x: s.x, y: s.y };
     (0, observation_1.refreshSensors)(w);
+    // The comparison lab must earn its initial target through the same reports as a player.
+    if (w.mode === 'ramming') {
+        const station = Array.from(w.contacts[0].values()).find(c => !c.neutral && c.team !== 0);
+        if (station)
+            (0, permissions_2.issue)(w, 'player', { type: 'mission', ships: w.ships.filter(s => s.team === 0).map(s => s.id),
+                mission: { kind: 'ram', target: station.id }, priority: 15, note: 'Scenario starting order; freely overridable' });
+    }
     if (w.mode === 'reactorrun') {
         const station = w.ships.find(s => s.team === 1 && s.hull === 'umbra');
         if (station)
@@ -180,7 +187,7 @@ function planCaptain(w, s) {
     s.currentMission = { ...mission };
     if (mission.kind !== 'hold')
         s.holdAt = undefined;
-    let target = (0, fire_control_3.chooseTacticalTarget)(w, s, contacts, targetOrder?.targetPolicy || s.initial.targetPolicy || 'threat', targetOrder?.target || (mission.kind === 'push' ? undefined : mission.target));
+    let target = (0, fire_control_3.chooseTacticalTarget)(w, s, contacts, targetOrder?.targetPolicy || s.initial.targetPolicy || 'threat', targetOrder?.target || (mission.kind === 'push' || mission.kind === 'ram' ? undefined : mission.target));
     if (nav)
         (0, tactical_planner_1.orderedTactic)(w, s, nav);
     else if ((!home || (0, ai_capabilities_1.assessShip)(s).installedWeapons === 0) && dIntent?.doctrine !== 'sentry' && s.doctrine !== 'sentry' && s.doctrine !== 'pusher') {
@@ -196,6 +203,10 @@ function planCaptain(w, s) {
     else
         s.tactical = undefined;
     s.aim = target?.id;
+    // A movement lease cannot redirect fire. Lock steering to this report only,
+    // even when an independent targeting lease or the guns select another hull.
+    if (nav?.mission?.kind === 'ram')
+        target = contacts.find(c => c.id === mission.target && c.team !== s.team);
     const d = target ? (0, math_1.dist)(s, target) : Infinity;
     const surface = target ? (0, fire_control_4.targetSurface)(s, target) : undefined;
     // A long-range auxiliary or disconnected mount must not strand the working
@@ -320,6 +331,10 @@ function planCaptain(w, s) {
         }
         else
             s.trace = 'Escort reference unavailable; holding';
+    }
+    else if (mission.kind === 'ram' && !target) {
+        s.desiredVelocity = { x: 0, y: 0 };
+        s.trace = 'Ram contact lost · braking until reacquired';
     }
     else if (target && mission.kind === 'ram') {
         const point = (0, fire_control_4.interceptPoint)(s, (0, fire_control_4.targetSurface)(s, target), Math.max(30, s.cap.maxSpeed), 150);
@@ -456,7 +471,7 @@ function planCaptain(w, s) {
             s.trace = route.blocked ? 'Charted passage too narrow / destination in material' : 'Transiting charted station passage';
         }
     }
-    if (policy || !target || ['move', 'hold', 'retreat', 'escort'].includes(mission.kind))
+    if (policy || !target || ['move', 'hold', 'retreat', 'escort', 'ram'].includes(mission.kind))
         s.navigation = { phase: s.trace, brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
     s.navigation.reason = (0, components_1.capabilityReason)(s);
     if (s.cap.acceleration < .02 && (0, math_1.dist)(desired, s) > 40) {
@@ -520,15 +535,19 @@ function moveShip(w, s, dt) {
     s.omega += (0, math_1.clamp)(omega - s.omega, -s.cap.turn * dt, s.cap.turn * dt);
     s.angle = (0, math_1.normAngle)(s.angle + s.omega * dt);
     const dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
-    const ax = (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
+    // A burst commits the longitudinal drive for one second. The pilot can still turn.
+    // Recompute from live acceleration every substep so damage and power loss cut thrust.
+    const boosting = s.boostUntil !== undefined && w.tick <= s.boostUntil;
+    const ax = boosting ? (0, math_1.clamp)((s.cap.maxSpeed * 1.45 - (s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle))) / dt, 0, s.cap.acceleration * 5)
+        : (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
     const ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * .4, s.cap.acceleration * .4);
     const acc = (0, math_1.rotate)(ax, ay, s.angle);
-    s.controlForce = { x: ax / Math.max(.01, s.cap.acceleration), y: ay / Math.max(.01, s.cap.acceleration * .4) };
+    s.controlForce = { x: Math.min(1, ax / Math.max(.01, s.cap.acceleration)), y: ay / Math.max(.01, s.cap.acceleration * .4) };
     s.vx += acc.x * dt;
     s.vy += acc.y * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
-    s.throttle = Math.max(0, ax / Math.max(.01, s.cap.acceleration));
+    s.throttle = (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), 0, 1);
     s.hitFlash = Math.max(0, s.hitFlash - dt);
     s.navigation.brakingDistance = (0, navigation_2.reportedStoppingDistance)(s);
 }

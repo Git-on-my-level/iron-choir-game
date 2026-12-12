@@ -13,6 +13,8 @@ function fragmentBody(parent, parts, at) {
         compound: parent.compound, neutral: parent.neutral, stationGroup: parent.stationGroup,
         morphology: parent.morphology, sortie: parent.sortie ? { ...parent.sortie } : undefined,
         home: parent.home ? { ...parent.home } : undefined, lastPushedBy: parent.lastPushedBy ? { ...parent.lastPushedBy } : undefined, lastHullDamage: parent.lastHullDamage,
+        // Cooldowns follow separated hardware. Active bursts stay on the original controller.
+        ...(parent.abilityReady ? { abilityReady: { ...parent.abilityReady } } : {}),
         originalMass: at.mass, originalParts: parts.length, cap: emptyCapabilities(),
         shields: [0, 0, 0, 0], flash: [0, 0, 0, 0], shieldDisruption: parent.shieldDisruption?.slice(),
         power: { ...parent.power }, doctrine: parent.doctrine, intents: [], currentMission: { kind: 'engage' },

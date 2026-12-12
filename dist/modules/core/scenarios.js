@@ -212,7 +212,6 @@ function configureOperation(w) {
                     for (const p of s.parts)
                         if ((0, content_1.isWeapon)(p.kind) || p.kind === 'pd')
                             p.cooldown = 86400;
-                    mission(w, s, { kind: 'ram' });
                     (0, permissions_1.issue)(w, 'player', { type: 'power', ships: [s.id], power: { engines: .9, weapons: 0, shields: .1 } });
                 }
                 else

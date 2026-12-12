@@ -1,4 +1,6 @@
-# Known limitations — v0.17
+# Known limitations — v0.18 preview
+
+**Command Deck is a playtest.** Each Passage uses the same three encounters. Ports rebuild systems and escorts and preserve partial plating wear. The single checkpoint changes on a new victory. Changing file location or browser can hide local progress. Comparisons last for the session. Notes require explicit export to share. The helm uses keyboard controls. Hulls without a supplied forward bank may have only one available skill. Scramble accelerates an eligible launch and can spend its window waiting for a clear lane.
 
 **Drift.** Captains use local estimates. A damaged drive, a screened target or a blocked deck can still delay engagement. The seed-42 titan trial improved its own contact while fleet-wide friendly impact damage rose slightly. The storm warning uses the hull envelope. Actual damage samples individual part centers at half-second intervals, so a warning can precede exposure. Drifting material in safe space remains physical. The three new utility suites pair existing components. Their costs and the new battery matchups are provisional.
 

@@ -535,6 +535,7 @@ try:
         def pusher_ui():
             page.evaluate("ironChoir.scenario('salvage');ironChoir.select(['b1']);ironChoir.app.world.paused=true;ironChoir.app.view.x=-5500;ironChoir.app.view.y=0;ironChoir.app.view.zoom=.055")
             page.clock.run_for(32)
+            page.locator("#tactic-toggle").click(force=True)
             page.locator('[data-order="push"]').click(force=True)
             require(page.evaluate('ironChoir.app.view.pending')=='push')
             # Selecting the tool alone must not order a premature ram or silently mutate state.

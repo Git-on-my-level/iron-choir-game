@@ -19,7 +19,7 @@ function choice<T extends string>(x:unknown,values:readonly T[],name:string):T {
 export function validateOrder(value:unknown):OrderRequest {
  if(!record(value))throw Error('Command must be an object');
  const x=value;
- const type=choice(x.type,['mission','power','target','doctrine','release','manual','flight'] as const,'command type');
+ const type=choice(x.type,['mission','power','target','doctrine','release','manual','flight','ability'] as const,'command type');
  if(!Array.isArray(x.ships)||x.ships.length<1||x.ships.length>300)throw Error('Select 1–300 ship IDs');
  const out:OrderRequest={type,ships:[...new Set(x.ships.map(id=>text(id,'Ship ID')))]};
  if(x.duration!==undefined)out.duration=number(x.duration,'duration',0,86400);
@@ -31,6 +31,7 @@ export function validateOrder(value:unknown):OrderRequest {
   if(m.point!==undefined){if(!record(m.point))throw Error('Waypoint must be an object');mission.point={x:number(m.point.x,'waypoint x',-250000,250000),y:number(m.point.y,'waypoint y',-250000,250000)};}
   if(mission.kind==='move'&&!mission.point)throw Error('Move needs a waypoint');
   if(m.target!==undefined)mission.target=text(m.target,'Target ID');
+  if(mission.kind==='ram'&&!mission.target)throw Error('Ram needs a hostile contact');
   if(m.range!==undefined)mission.range=number(m.range,'range',0,100000);
   if(m.leash!==undefined)mission.leash=number(m.leash,'leash',0,200000);
   if(m.facing!==undefined)mission.facing=number(m.facing,'facing',-Number.MAX_VALUE,Number.MAX_VALUE);
@@ -44,6 +45,7 @@ export function validateOrder(value:unknown):OrderRequest {
   if(p.mode!==undefined)power.mode=choice(p.mode,['normal','charge','burst'] as const,'power mode');
   if(p.regeneration!==undefined)power.regeneration=choice(p.regeneration,['auto','hold','burst'] as const,'regeneration mode');out.power=power;
  }
+ if(type==='ability')out.ability=choice(x.ability,['boost','salvo','scramble'] as const,'pilot ability');
  if(type==='manual'){
   if(!record(x.manual))throw Error('Manual control must be an object');const m=x.manual;
   out.manual={heading:number(m.heading,'heading',-Number.MAX_VALUE,Number.MAX_VALUE),throttle:number(m.throttle,'throttle',-1,1),strafe:number(m.strafe,'strafe',-1,1)};

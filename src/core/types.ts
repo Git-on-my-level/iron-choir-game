@@ -187,7 +187,11 @@ export interface NavigationStatus {
 export interface CombatTelemetry {contactHits?:number;contactDamage?:number;contactShieldDamage?:number;restored?:number;serviceSeconds?:number;shots:number; shieldDamage:number; hullDamage:number; ionDrain:number; supportSeconds:number; primaryShots:number; secondaryShots:number; lastVolley?:number; blocked?:string; defenseShots?:number; coolingMounts?:number; acquiringMounts?:number;}
 export interface SupportStatus {phase:'standby'|'approach'|'repairing'|'blocked'|'exhausted'|'offline';reason:string;target?:string;restored:number;stock:number;}
 export interface ManeuverMemory {target:string;phase:'approach'|'brace'|'relocate';since:number;side:number;bearing:number;shots:number;cycles:number;}
+export type PilotAbility = 'boost' | 'salvo' | 'scramble';
 export interface Ship {
+    abilityReady?:Partial<Record<PilotAbility,number>>; // Earliest legal simulation tick
+    boostUntil?:number;
+    scrambleUntil?:number;
     regeneration?:RegenerationStatus;lastHullDamage?:number;
     support?:SupportStatus; maneuver?:ManeuverMemory;
     combat?:CombatTelemetry;
@@ -316,7 +320,8 @@ export interface Actor {
     canInstallCode?: boolean;
 }
 export interface OrderRequest {
-    type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight';
+    type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight' | 'ability';
+    ability?: PilotAbility;
     flightMode?:FlightMode;
     ships: string[];
     mission?: Mission;
@@ -357,6 +362,7 @@ export interface BattleEvent {
     actor?: string;
 }
 export interface Projectile {
+    salvo?:boolean;
     guidanceAim?:Vec; guidanceTurn?:number; caliber?:number;
 
     splashScale?: number; launchInside?: string;

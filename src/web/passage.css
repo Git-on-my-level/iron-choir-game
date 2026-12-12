@@ -1,0 +1,19 @@
+.passage .fc-footer #passage-home { margin-right:auto }
+.passage-route { display:flex; gap:2%; list-style:none; margin:0; padding:0 32px; border-block:var(--fc-edge); background:#08131c }
+.passage-route li { flex:1; color:#95abb9; border-bottom:2px solid transparent; padding:14px 0; font-size:14px }
+.passage-route span { font:11px var(--mono); margin-right:8px }
+.passage-route [aria-current] { color:var(--gold); border-color:currentColor }
+.passage-route .done { color:var(--cyan) }
+.passage-options { display:grid; gap:7px; margin:14px 0 }
+.passage-options button { display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:4px 8px; padding:12px 14px; text-align:left; background:#0e1c27; border:1px solid #354e60; color:#e1edf2 }
+.passage-options b { font-size:15px; font-weight:500 }
+.passage-options span { color:var(--gold); font:12px var(--mono) }
+.passage-options small { grid-column:1/-1; color:#aac1d1; line-height:1.4; font-size:12px }
+.passage-options button[aria-pressed=true] { background:#163542; border-color:var(--cyan); box-shadow:inset 3px 0 var(--cyan) }
+.passage-options button:enabled:hover { border-color:#b9e9ed }
+.passage-options button:disabled { opacity:.55 }
+@media(max-width:650px) {
+    .passage-route { padding-inline:15px }
+    .passage-route li { font-size:12px }
+    .passage-route span { display:block }
+}

@@ -1,0 +1,30 @@
+/* Fleet controls. The same buttons move between the tray and the full row. */
+#btn-trials,#fc-trials{color:var(--gold);border:1px solid #ab895858;background:#d8b57b0b}
+#fc-trials{font-size:13px;padding:10px 13px;margin-left:auto}
+.fc-mast:has(#fc-trials){flex-wrap:wrap;gap:12px}
+.fc-mast #fc-trials+#bw-open{margin-left:0}
+#deck-actions{align-items:center}
+#deck-actions small{display:none}
+#deck-actions button{min-height:31px;white-space:nowrap}
+#deck-actions button:disabled{opacity:.42}
+#deck-actions [data-action=ram]{color:#f59a83}
+#deck-actions #resume-captain{color:var(--cyan)}
+#deck-actions #tactic-toggle{border:1px solid #42596e}
+#deck-actions button.planned,#deck-actions #tactic-toggle[aria-expanded=true]{background:#4e422d;color:#ffdb9d;box-shadow:inset 0 -2px #f3c781}
+#deck-actions [data-order=ram].planned{background:#5a302b;color:#ffb29c;box-shadow:inset 0 -2px #ff886e}
+#tactic-menu,#deck-hint,#ram-prompt{position:absolute;left:50%;transform:translateX(-50%);z-index:12;bottom:132px;border:1px solid #455e72;border-radius:6px;box-shadow:0 15px 46px #0008;background:#091623fa}
+#deck-hint,#ram-prompt{font:12px/1.45 var(--sans);text-align:center;color:#dce8ee;padding:9px 15px;width:max-content;max-width:min(540px,88vw);pointer-events:none}
+#ram-prompt{color:#ffb39c;border-color:#c57962;letter-spacing:.8px;font-family:var(--mono)}
+#tactic-menu{width:min(615px,94vw);max-height:calc(100% - 154px);overflow:auto;padding:12px 14px 14px}
+#tactic-menu header{display:flex;align-items:center;justify-content:space-between;font:11px var(--mono);letter-spacing:2px;color:var(--gold);padding:0 4px 10px}
+#layout-switch{color:var(--cyan);font-size:12px;border:1px solid #395464;padding:6px 10px}
+#tactic-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#tactic-list button{white-space:normal;line-height:1.2;background:#142331;color:#e2edf5;text-align:left;border:1px solid #273e50;border-radius:4px;padding:10px 12px;font-size:14px}
+#tactic-list button small{display:block;font-size:12px;color:#aec2ce;line-height:1.35;margin-top:4px}
+#tactic-list button:hover,#tactic-list button.planned{border-color:var(--gold);background:#223440}
+#tactic-list button:last-child{grid-column:1/-1}
+.all-actions .bottom-dock{width:min(1520px,98vw)}
+.all-actions #deck-actions{flex:1}
+.piloting #deck-hint,.piloting #ram-prompt{bottom:220px}
+@media(max-width:1050px){#deck-actions button{padding:6px;font-size:11px}#deck-actions kbd{display:none}}
+@media(max-width:720px){#tactic-list{grid-template-columns:1fr}#deck-actions{justify-content:flex-start}.bottom-dock .time-controls{flex-shrink:0}#fc-trials{margin:0}#btn-trials{padding:5px}}

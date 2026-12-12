@@ -1,0 +1,234 @@
+{
+  "build": {
+    "version": "0.18.0-preview.1",
+    "sourceHash": "59341d027084cd2586296c499d0b18f336ea36d646a0f61eb020b04cf822980e",
+    "artifactHash": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703"
+  },
+  "runtime": "v24.12.0",
+  "studyHash": "efbb52a75ff97a048e6b2090acce3b38b7c5b2f3443a0776aa37a16dff27e8ea",
+  "method": "Stock captains without player orders. Carry victory checkpoints including plate wear. No damage injection.",
+  "limitSeconds": 120,
+  "paths": [
+    {
+      "choices": [
+        "railgun",
+        "broadside",
+        "torpedo"
+      ],
+      "battles": [
+        {
+          "title": "The Toll",
+          "seed": 83,
+          "tick": 780,
+          "seconds": 26,
+          "choice": "railgun",
+          "fleet": [
+            "Tern"
+          ],
+          "recoveredArmor": 100,
+          "result": "victory",
+          "flagshipPrimaryShots": 28,
+          "launches": 0
+        },
+        {
+          "title": "The Manifest",
+          "seed": 57,
+          "tick": 518,
+          "seconds": 17.266666666666666,
+          "choice": "broadside",
+          "fleet": [
+            "Pilgrim",
+            "Tern"
+          ],
+          "recoveredArmor": 96,
+          "result": "victory",
+          "flagshipPrimaryShots": 9,
+          "launches": 0
+        },
+        {
+          "title": "The Last Boat",
+          "seed": 42,
+          "tick": 2070,
+          "seconds": 69,
+          "choice": "torpedo",
+          "fleet": [
+            "Tern",
+            "Sable",
+            "Lark"
+          ],
+          "recoveredArmor": 92,
+          "result": "victory",
+          "flagshipPrimaryShots": 28,
+          "launches": 0
+        }
+      ],
+      "completed": true
+    },
+    {
+      "choices": [
+        "beam",
+        "scout",
+        "deck"
+      ],
+      "battles": [
+        {
+          "title": "The Toll",
+          "seed": 83,
+          "tick": 1470,
+          "seconds": 49,
+          "choice": "beam",
+          "fleet": [
+            "Tern"
+          ],
+          "recoveredArmor": 100,
+          "result": "victory",
+          "flagshipPrimaryShots": 72,
+          "launches": 0
+        },
+        {
+          "title": "The Manifest",
+          "seed": 57,
+          "tick": 1180,
+          "seconds": 39.333333333333336,
+          "choice": "scout",
+          "fleet": [
+            "Pilgrim",
+            "Tern",
+            "Pip"
+          ],
+          "recoveredArmor": 94,
+          "result": "victory",
+          "flagshipPrimaryShots": 56,
+          "launches": 0
+        },
+        {
+          "title": "The Last Boat",
+          "seed": 42,
+          "tick": 2370,
+          "seconds": 79,
+          "choice": "deck",
+          "fleet": [
+            "Tern",
+            "Pip",
+            "Lark"
+          ],
+          "recoveredArmor": 94,
+          "result": "victory",
+          "flagshipPrimaryShots": 16,
+          "launches": 0
+        }
+      ],
+      "completed": true
+    },
+    {
+      "choices": [
+        "beam",
+        "pulse",
+        "torpedo"
+      ],
+      "battles": [
+        {
+          "title": "The Toll",
+          "seed": 83,
+          "tick": 1470,
+          "seconds": 49,
+          "choice": "beam",
+          "fleet": [
+            "Tern"
+          ],
+          "recoveredArmor": 100,
+          "result": "victory",
+          "flagshipPrimaryShots": 72,
+          "launches": 0
+        },
+        {
+          "title": "The Manifest",
+          "seed": 57,
+          "tick": 976,
+          "seconds": 32.53333333333333,
+          "choice": "pulse",
+          "fleet": [
+            "Pilgrim",
+            "Tern"
+          ],
+          "recoveredArmor": 94,
+          "result": "victory",
+          "flagshipPrimaryShots": 60,
+          "launches": 0
+        },
+        {
+          "title": "The Last Boat",
+          "seed": 42,
+          "tick": 960,
+          "seconds": 32,
+          "choice": "torpedo",
+          "fleet": [
+            "Tern",
+            "Sable",
+            "Lark"
+          ],
+          "recoveredArmor": 94,
+          "result": "victory",
+          "flagshipPrimaryShots": 68,
+          "launches": 0
+        }
+      ],
+      "completed": true
+    },
+    {
+      "choices": [
+        "railgun",
+        "broadside",
+        "deck"
+      ],
+      "battles": [
+        {
+          "title": "The Toll",
+          "seed": 83,
+          "tick": 780,
+          "seconds": 26,
+          "choice": "railgun",
+          "fleet": [
+            "Tern"
+          ],
+          "recoveredArmor": 100,
+          "result": "victory",
+          "flagshipPrimaryShots": 28,
+          "launches": 0
+        },
+        {
+          "title": "The Manifest",
+          "seed": 57,
+          "tick": 518,
+          "seconds": 17.266666666666666,
+          "choice": "broadside",
+          "fleet": [
+            "Pilgrim",
+            "Tern"
+          ],
+          "recoveredArmor": 96,
+          "result": "victory",
+          "flagshipPrimaryShots": 9,
+          "launches": 0
+        },
+        {
+          "title": "The Last Boat",
+          "seed": 42,
+          "tick": 1080,
+          "seconds": 36,
+          "choice": "deck",
+          "fleet": [
+            "Tern",
+            "Lark"
+          ],
+          "recoveredArmor": 92,
+          "result": "defeat",
+          "flagshipPrimaryShots": 6,
+          "launches": 0
+        }
+      ],
+      "completed": false
+    }
+  ],
+  "victories": 3
+}

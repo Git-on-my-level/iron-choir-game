@@ -1,21 +1,11 @@
-# IRON CHOIR v0.17.0 · Drift
+# IRON CHOIR · Command Deck playtest
 
-Download **PLAY.html** and open it offline. If the game is already open, reload the updated file and choose **Sandbox**. The campaign and training checkpoints stay separate.
+Open **PLAY.html** in a desktop browser. Choose **Playtest** in the opening briefing or top bar. Every trial starts paused. **Space** starts the action.
 
-## Start with a fight
+- **Ram** commits your ship to an intercept. Both ships take real collision damage. Use **Captain** to hand movement back. **Tactics** opens seven specialist orders and an option to keep all of them on the bar.
+- **Take the controls** of a fighter, heavy ship or carrier. Use **WASD** to steer. Your crew handles regular fire. Press **1** to burst forward and **2** for a straight salvo or a carrier scramble. **T** cycles targets, **C** switches steering and **P** returns to fleet command.
+- **The Passage** takes Tern through a duel, an escort and a final stand. Your first battery and two upgrades combine into 18 possible fleets. Choices and armor wear carry between battles. A fresh run replaces your local checkpoint on the first win.
 
-- **36 · Breakwater** puts all six new designs in a fleet action. Send a Fulmar in to suppress shields while the mortars charge. Right-click a rock to concentrate fire on it without changing course. A glowing crack means your cover is failing.
-- **37 · The Narrows** pits a Sundog against a Cairn. Press **P** to take the helm, hide behind the center rock during reloads and watch the orange charge before crossing. Use **W/S**, **A/D** and **Q/E** to thrust, turn and strafe.
-- **34 · Ebb and Rend** lets you watch Returning Hunger close on the Cathedral. Try seed 42 with full visibility. In **21 · Twelve Little Suns**, turn the carrier while fighters are leaving.
+Try the same duel with different orders. Reopen **Playtest** to see the numbers and record what felt worth repeating. Notes are local. **Export notes** saves a file you can share.
 
-## What changed
-
-Default captains use the working battery, approach observed hull surfaces and can turn a surviving side bank into the fight. Carrier wings follow moving launch lanes and wait for real obstructions to clear. The outer asteroid belt can be opened just like central cover. Beyond it, violet gas erodes exposed parts, wrecks and mineral debris.
-
-The six new hulls carry guided salvos, charged mortars or short-range shield suppressors. Three utility packages combine physical modules. In the Foundry, pin a fitting to compare its cost and performance with a second design, then fly the matchup. [Shipyard](docs/SHIPYARD.md) accepts JSON recipes and runs headless trials using the same game.
-
-## What still needs playtesting
-
-In the seed-42 reproduction, the titan landed 13 claw hits by 49 seconds without orders. Fleet-wide friendly collision damage rose from 186 to 198. The separate moving-carrier tests recorded six clean exits in six turning attempts. Neither result guarantees clear passage through a crowded melee. The new designs need more matchups and human playtests.
-
-[Designs and tradeoffs](docs/DRIFT_PACK.md) · [Trial results](docs/playtests/2026-12-11-drift.md) · [Verification](docs/VERIFICATION.md)
+This preview is a short experiment. The battles use fixed seeds and the drafts still need human balance testing. See [trial findings](docs/playtests/2026-12-11-command-deck.md) and [verification](docs/VERIFICATION.md).

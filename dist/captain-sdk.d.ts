@@ -261,6 +261,8 @@ export interface SupportStatus {
     stock: number;
 }
 
+export type PilotAbility = 'boost' | 'salvo' | 'scramble';
+
 export interface Contact {
     carrierEstimate?: number;
     massEstimate?: number;
@@ -311,7 +313,8 @@ export interface ContactTile {
 }
 
 export interface OrderRequest {
-    type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight';
+    type: 'mission' | 'power' | 'target' | 'doctrine' | 'release' | 'manual' | 'flight' | 'ability';
+    ability?: PilotAbility;
     flightMode?: FlightMode;
     ships: string[];
     mission?: Mission;

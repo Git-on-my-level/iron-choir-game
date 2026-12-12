@@ -22,7 +22,10 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
           python -m playwright install --with-deps chromium
+      - name: Command Deck trials, helm and Passage checkpoints
+        run: python tests/command_deck_browser.py
       - name: Exercise tour controls and capture playtest screens
+        if: success() || failure()
         run: python tests/first_command_browser.py
       - name: Exercise ship comparisons, asteroid fire and the outer storm
         if: success() || failure()
@@ -37,6 +40,8 @@ jobs:
           node scripts/pursuit-study.cjs > test-results/pursuit-study.json
           node scripts/decks-study.cjs > test-results/decks-study.json
           node scripts/drift-study.cjs > test-results/drift-study.json
+          node scripts/passage-study.cjs > test-results/passage-study.json
+          node scripts/command-deck-study.cjs > test-results/command-deck-study.json
           npm run verify:rebuild
       - name: Check unassisted encounters through one minute or a declared result
         run: node scripts/soak.cjs --seconds=60 --scenarios=ebbandrend,carrier,breakwater,narrows,counterpoint --name=drift-soak
