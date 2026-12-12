@@ -42,6 +42,9 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     background:linear-gradient(to right,#ffe0a5d9,#eeb7670d);
     filter:drop-shadow(0 1px 1px #000);
 }
+#helm-sight.fan span {position:absolute; inset:0; transform-origin:left center; transform:rotate(var(--spread));
+    background:linear-gradient(to right,#ffd59680,#ffc98a00 85%)}
+#helm-sight.fan span:last-child {transform:rotate(calc(-1 * var(--spread)))}
 #helm-sight i {position:absolute; inset:-3px 0; background:repeating-linear-gradient(90deg,transparent 0 37px,#ffe4ad94 37px 38px); mask-image:linear-gradient(90deg,#000,transparent)}
 #helm-sight::before {content:''; position:absolute; left:-6px; top:-6px; width:10px; height:10px; transform:rotate(45deg); border:solid var(--gold); border-width:2px 2px 0 0}
 #helm-drift {background:#7cebf5; box-shadow:0 0 4px #000}

@@ -2,6 +2,7 @@ import {SCENARIOS} from './scenarios';
 import { HULLS, isWeapon, DOCTRINES, UTILITIES, REACTORS, ARMORS, ARMOR_LAYOUTS, TILE_STYLES, blueprint, BATTERY_LAYOUTS, supportsRecessed } from "./content";
 import { finite } from "./math";
 import { Blueprint, ScenarioConfig } from './types';
+import { validateMods } from './hull-mods';
 export function validateBlueprint(value: unknown): Blueprint {
     const x = value as Blueprint;
     if (!x || typeof x !== 'object' || Array.isArray(x) || !Object.prototype.hasOwnProperty.call(HULLS, x.hull))
@@ -20,7 +21,7 @@ export function validateBlueprint(value: unknown): Blueprint {
     if(x.armorLayers!==undefined&&(!Number.isInteger(x.armorLayers)||x.armorLayers<1||x.armorLayers>4))throw Error('Armor layers must be 1–4');
     if(x.shieldRadius!==undefined&&(!finite(x.shieldRadius)||x.shieldRadius<1.02||x.shieldRadius>1.85))throw Error('Shield radius must be 1.02–1.85');
     if(x.targetPolicy!==undefined&&!['threat','nearest','finish'].includes(x.targetPolicy))throw Error('Invalid target policy');
-    return blueprint(x.hull,{ wing:x.wing||'interceptor',flightMode:x.flightMode||'auto', batteryLayout:x.batteryLayout||blueprint(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine,reactorType:x.reactorType||'stable',armorMaterial:x.armorMaterial||'steel',armorLayout:x.armorLayout||'uniform',tileStyle:x.tileStyle||'plates',armorLayers:x.armorLayers||1,shieldRadius:x.shieldRadius||1.08,targetPolicy:x.targetPolicy||'threat' });
+    return blueprint(x.hull,{ ...(x.mods===undefined?{}:{mods:validateMods(x.mods,!!HULLS[x.hull].anatomy)}), wing:x.wing||'interceptor',flightMode:x.flightMode||'auto', batteryLayout:x.batteryLayout||blueprint(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine,reactorType:x.reactorType||'stable',armorMaterial:x.armorMaterial||'steel',armorLayout:x.armorLayout||'uniform',tileStyle:x.tileStyle||'plates',armorLayers:x.armorLayers||1,shieldRadius:x.shieldRadius||1.08,targetPolicy:x.targetPolicy||'threat' });
 }
 
 export function validateScenario(value: unknown): ScenarioConfig {

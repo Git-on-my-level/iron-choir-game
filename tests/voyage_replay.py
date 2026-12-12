@@ -35,7 +35,7 @@ DRIVE = """({orders,stop})=>{
             const {tick,...o}=orders[i++];
             if(o.type==='keys')controls(o.keys);
             else if(o.type==='ability'){
-                const k=o.ability==='boost'?'1':'2';
+                const k=['boost','reverse'].includes(o.ability)?'1':'2';
                 key(k,true);key(k,false);
             }else if(o.type==='mission'&&o.mission.kind==='move'&&!a.view.hero){
                 if(!a.order(o).ok)throw Error('Move was rejected');
@@ -220,13 +220,26 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
                 for index, hand in enumerate(site["hands"]):
                     if index:
                         action("reroll")
+                    def show_lane(lane):
+                        tab = page.locator(f'[data-action="lane:{lane}"]')
+                        if tab.get_attribute('aria-pressed') != "true":
+                            action('lane:'+lane)
+                    if site.get("workshops", [[]])[index]:
+                        show_lane('upgrade')
+                        jobs = page.locator(".ic-card").evaluate_all("els=>els.map(e=>e.dataset.action.split(':')[1])")
+                        check(jobs == site['workshops'][index], f"{label} upgrade hand changed")
+                    if hand:
+                        show_lane('refit')
                     got = page.locator(".ic-card").evaluate_all("els=>els.map(e=>e.dataset.action.split(':')[1])")
-                    check(got == hand, f"{label} draft changed {got} vs {hand}")
+                    check((got if hand else []) == hand, f"{label} draft changed {got} vs {hand}")
+                if site.get("lane") == "upgrade":
+                    show_lane('upgrade')
                 if n in (2, 5):
                     snap(label+"-salvage")
                 action("take:"+site["pick"])
                 if "buy" in site:
                     action("yard")
+                    show_lane("upgrade" if site["buy"].startswith("mod-") else "refit")
                     snap(label+"-spares")
                     action("buy:"+site["buy"])
         action("ending:"+run["ending"])

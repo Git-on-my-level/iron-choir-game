@@ -1,0 +1,160 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.trial = trial;
+exports.performanceRows = performanceRows;
+exports.gridLine = gridLine;
+exports.combination = combination;
+/** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
+const content_1 = require("../core/content");
+const hull_mods_1 = require("../core/hull-mods");
+const voyage_fits_1 = require("../core/voyage-fits");
+const voyage_diagrams_1 = require("./voyage-diagrams");
+const dom_1 = require("./dom");
+const burst = (x, y, size = 1) => `<g transform="translate(${x} ${y}) scale(${size})">
+    <g class="ic-impact"><circle r="11" fill="#ec884a" opacity=".17"/>
+    <path d="M-17 0H17M0-13V13M-9-8L9 8M-8 9L8-9" stroke="#ffcc80" stroke-width="1.2"/>
+    <circle r="4" fill="#fff6d8"/></g></g>`;
+const beam = (path, ink, width, kind = 'ic-trace') => `<path d="${path}" stroke="${ink}" opacity=".22"
+    stroke-width="${width + 1}"/><path class="${kind}" d="${path}" stroke="${ink}" stroke-width="${width}"
+    pathLength="100" stroke-dasharray="15 85" stroke-dashoffset="-54"/>`;
+function volley(b) {
+    const w = content_1.WEAPONS[b.weapon], energy = (0, content_1.weaponDelivery)(b.weapon) === 'beam';
+    if ((0, content_1.weaponDelivery)(b.weapon) === 'contact')
+        return '<path d="M148 30Q225 33 209 61M148 82Q225 79 209 51" stroke="#fcad85" stroke-width="4"/>' + burst(210, 56);
+    const n = w.pattern?.count ?? (b.batteryLayout === 'broadside' ? 2 : 1);
+    let fire = '';
+    for (let i = 0; i < n; i++) {
+        const y = (i - (n - 1) / 2) / Math.max(1, (n - 1) / 2);
+        const path = (0, content_1.isGuided)(b.weapon) ? `M143 ${56 + y * 9}Q202 ${56 + y * 64} 280 ${56 + y * 4}` :
+            `M144 ${56 + y * 5}L280 ${56 + y * 36}`;
+        fire += energy ? `<path class="ic-pulse" d="${path}" stroke="${w.color}" stroke-width="5" opacity=".4"/>
+            <path d="${path}" stroke="#ecfffa" stroke-width="1.6"/>` :
+            beam(path, w.color, Math.min(4, (n > 3 ? 1.5 : 2.4) + (0, hull_mods_1.rankOf)(b, 'caliber') * .7));
+    }
+    return fire + burst(280, 56, w.splash > 0 ? 1.5 : n > 2 ? .7 : 1);
+}
+/** Fixed schematic viewport. The hull itself is the exact factory drawing;
+ * illustrated arcs and timing communicate roles, not a predicted hit. */
+function trial(b, u, scale = false) {
+    const s = (0, voyage_diagrams_1.systems)(b), m = u.mod;
+    const defense = m === 'field' || m === 'screen' || (!m && u.patch?.defense !== undefined);
+    const plate = u.group === 'armor', engine = m === 'vector' || (!m && u.group === 'drive' && u.patch?.engine !== undefined);
+    const launch = b.utility === 'carrier' && (u.group === 'wing' || u.recruit);
+    const left = engine || plate || m === 'mender' || m === 'dynamo' || u.group === 'drive' ? 171 : 100;
+    const size = left === 171 ? 173 : 134;
+    const r = Math.round(71 * (b.shieldRadius ?? 1.08) / 1.08);
+    let under = '', over = '';
+    if (s.shields > 0) {
+        const emph = defense && m !== 'screen';
+        under += `<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53, r * .64)}"
+          fill="#42c7e6" fill-opacity="${emph ? '.13' : '.04'}" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.37'}"
+          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * .7 : 1}" stroke-dasharray="${emph ? 'none' : '4 5'}"/>`;
+    }
+    if (launch) {
+        for (const sign of [-1, 1])
+            over += `<g transform="translate(${sign === 1 ? 237 : 214} ${56 + sign * 25})">
+          <g class="ic-wing"><path d="M-56 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
+          <path d="M-10 -7L13 0L-10 7L-5 0Z" fill="${b.wing === 'bomber' ? '#ffb671' : '#74e0df'}" stroke="#fff1ca"/></g></g>`;
+    }
+    else if (defense) {
+        const screen = s.intercepts > 0 && (m === 'screen' || b.defense !== 'shield');
+        const end = screen ? 240 : s.shields ? left + r : 155;
+        over += beam(`M321 56H${end}`, '#ff9072', 3, 'ic-incoming') + burst(end, 56, screen ? 1.2 : .85);
+        if (screen)
+            over += beam('M128 42L240 56M128 70L240 56', '#ffdb84', 1.7, 'ic-defense');
+        else if (s.shields)
+            over += `<path d="M${end - 15} 29Q${end + 14} 56 ${end - 15} 83" stroke="#b6fffd" stroke-width="3" class="ic-pulse"/>`;
+    }
+    else if (plate) {
+        const inner = b.armorLayout === 'citadel';
+        const x = inner ? 135 : 98, y = inner ? 34 : 17, w = inner ? 78 : 151, h = 112 - y * 2;
+        for (let i = 0; i < (b.armorLayers ?? 1); i++)
+            over += `<rect x="${x - i * 5}" y="${y - i * 5}" width="${w + i * 10}" height="${h + i * 10}"
+          rx="8" stroke="#ffce80" stroke-width="2.2" stroke-dasharray="14 4" class="ic-pulse"/>`;
+        if (b.armorLayout === 'prow')
+            over += '<path d="M238 21L258 32V80L238 91" stroke="#ffdda3" stroke-width="5"/>';
+    }
+    else if (engine) {
+        for (const y of [42, 56, 70])
+            under += beam(`M119 ${y}H${y === 56 ? 8 : 35}`, '#70edfe', 4);
+    }
+    else if (u.group === 'drive') {
+        const c = b.reactorType === 'volatile' ? '#ff8867' : '#82edff';
+        for (const x of [148, 196])
+            over += `<circle cx="${x}" cy="56" r="13" stroke="${c}" fill="#081d30" stroke-width="2"/>
+          <circle class="ic-pulse" cx="${x}" cy="56" r="8" fill="${c}"/>`;
+    }
+    else if (m === 'mender' || (u.group === 'tech' && s.stock > 0)) {
+        for (let i = 0; i < Math.min(4, Math.round(s.stock / 220)); i++)
+            over += `<path class="ic-pulse"
+          d="M${left - 32 + i * 31} 56h15m-7.5 -7.5v15" stroke="#7af9b2" stroke-width="5"/>`;
+    }
+    else if (u.group === 'tech')
+        over += '<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
+    else
+        over += volley(b);
+    return `<svg class="ic-trial" viewBox="0 0 336 112" aria-hidden="true" fill="none" stroke-linecap="round">
+        <path d="M6 12V6H14M322 6H330V12M330 100V106H322M14 106H6V100" stroke="#93b7c0" opacity=".45"/>
+        ${under}<svg x="${left - size / 2}" y="9" width="${size}" height="94">${(0, voyage_diagrams_1.diagram)(b, scale)}</svg>${over}</svg>`;
+}
+const metrics = {
+    damage: ['Hit', ''], cycle: ['Reload', ' s', 2, true], range: ['Reach', ' m'], shots: ['Shots per volley', ''], guns: ['Main mounts', ''],
+    armor: ['Armor', ' HP'], shields: ['Shields', ' MJ'], regen: ['Recharge', ' MJ/s', 1], mass: ['Mass', ' t', 1, true],
+    tracking: ['Tracking', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
+    turn: ['Turn', '°/s', 1], reserve: ['Reserve craft', ''], intercepts: ['Interceptors', ''], repair: ['Repair', ' HP/s', 1],
+    stock: ['Repair stock', ''], kinetic: ['Kinetic taken', '×', 2, true], energy: ['Energy taken', '×', 2, true],
+    stored: ['Storage', ' MJ'], penetration: ['Pierce', ''], splash: ['Blast', ' m'], shieldHit: ['Shield hit', '']
+};
+const priorities = {
+    caliber: ['damage', 'range', 'cycle', 'draw'], field: ['shields', 'draw', 'regen'], screen: ['intercepts', 'draw', 'speed'],
+    plating: ['armor', 'speed', 'turn'], vector: ['speed', 'turn', 'draw'], mender: ['stock', 'repair', 'draw'], dynamo: ['power', 'mass', 'speed']
+};
+function order(u) {
+    if (u.mod)
+        return priorities[u.mod];
+    if (u.group === 'wing')
+        return ['reserve', 'guns', 'speed', 'mass'];
+    if (u.group === 'battery')
+        return ['shots', 'splash', 'range', 'cycle', 'damage', 'shieldHit', 'guns', 'penetration'];
+    if (u.group === 'armor')
+        return ['kinetic', 'energy', 'armor', 'speed', 'turn'];
+    if (u.group === 'drive')
+        return ['power', 'stored', 'speed', 'turn', 'mass'];
+    return ['intercepts', 'shields', 'regen', 'stock', 'tracking', 'draw', 'speed'];
+}
+const format = (k, n) => n.toLocaleString('en-US', { maximumFractionDigits: metrics[k][2] ?? 0 }) + metrics[k][1];
+function performanceRows(old, b, u, limit = 3) {
+    const now = (0, voyage_diagrams_1.systems)(b), before = (0, voyage_diagrams_1.systems)(old);
+    const keys = u.recruit ? ['guns', 'range', 'speed'] : order(u);
+    const changed = keys.filter(k => u.recruit || format(k, now[k]) !== format(k, before[k]));
+    const gain = (k) => u.recruit || (now[k] > before[k]) !== !!metrics[k][3];
+    // A useful comparison includes a downside when one exists, even if the
+    // first three dimensions all improve.
+    const show = changed.slice(0, limit);
+    for (const value of [true, false]) {
+        const key = changed.find(k => gain(k) === value);
+        if (key && !show.some(k => gain(k) === value))
+            show[show.length - 1] = key;
+    }
+    return `<span class="ic-metrics">${show.map(k => `<span class="ic-delta ${gain(k) ? 'ic-plus' : 'ic-minus'}">
+        <span>${metrics[k][0]}</span>${u.recruit ? '' : `<span>${format(k, before[k])} <i>→</i></span>`}<b>${format(k, now[k])}</b></span>`).join('')}</span>`;
+}
+function gridLine(b) {
+    const { draw, power } = (0, voyage_diagrams_1.systems)(b);
+    return `<span class="ic-gridline ${draw > power ? 'ic-minus' : ''}">${draw > power ? 'Over capacity' : 'Power'} &nbsp;${Math.round(draw).toLocaleString('en-US')} / ${format('power', power)}</span>`;
+}
+function combination(b, u) {
+    const m = u.mod;
+    if (!m)
+        return '';
+    const pair = hull_mods_1.pairs.find(p => p.a === m || p.b === m);
+    if (!pair)
+        return '';
+    const other = pair.a === m ? pair.b : pair.a;
+    const both = (0, hull_mods_1.activePairs)(b.mods ?? []).includes(pair);
+    if (both)
+        return `<span class="ic-linkage paired">${(0, dom_1.esc)(pair.label)} online · ${(0, dom_1.esc)(pair.benefit)}</span>`;
+    if ((0, hull_mods_1.rankOf)(b, other))
+        return `<span class="ic-linkage paired">+ ${(0, dom_1.esc)(pair.label)} · ${(0, dom_1.esc)(pair.benefit)}</span>`;
+    return `<span class="ic-linkage">Pairs with <b>${(0, voyage_fits_1.modName)(other)}</b> for ${pair.label.toLowerCase()}</span>`;
+}

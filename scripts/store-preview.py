@@ -95,7 +95,7 @@ class Capture:
                 for order in orders:
                     if order["type"] == "ability":
                         ability = order["ability"]
-                        self.cues[key].append([tick - span.start, "burst" if ability == "boost" else ability])
+                        self.cues[key].append([tick - span.start, "burst" if ability in ("boost", "reverse") else ability])
                 self.last[key] = actual
             if actual["ended"]:
                 if tick in span:

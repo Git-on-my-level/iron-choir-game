@@ -546,6 +546,7 @@ function moveShip(w, s, dt) {
         if (manual.brake) {
             // A deliberate brake cuts the burn. The spent charge still has to recover.
             s.boostUntil = undefined;
+            s.reverseUntil = undefined;
             dv = { x: -local.x / dt, y: -local.y / dt };
         }
         else {
@@ -569,12 +570,21 @@ function moveShip(w, s, dt) {
         dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
-    const boosting = s.boostUntil !== undefined && w.tick <= s.boostUntil;
-    const ax = boosting ? (0, math_1.clamp)((s.cap.maxSpeed * 1.45 - (s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle))) / dt, 0, s.cap.acceleration * 5)
-        : (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
+    let ax = (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
+    if (s.boostUntil !== undefined && w.tick <= s.boostUntil) {
+        const forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle);
+        ax = (0, math_1.clamp)((s.cap.maxSpeed * 1.45 - forward) / dt, 0, s.cap.acceleration * 5);
+    }
+    else if (s.reverseUntil !== undefined && w.tick <= s.reverseUntil) {
+        // Brake the closing axis first, then spend the rest of the burn backing out.
+        // Never pull an already faster retreat forward or erase lateral momentum.
+        const forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle);
+        ax = forward > 0 ? -Math.min(forward / dt, s.cap.acceleration * 16)
+            : -(0, math_1.clamp)((s.cap.maxSpeed * .5 + forward) / dt, 0, s.cap.acceleration * 5);
+    }
     const ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * .4, s.cap.acceleration * .4);
     const acc = (0, math_1.rotate)(ax, ay, s.angle);
-    s.controlForce = { x: Math.min(1, ax / Math.max(.01, s.cap.acceleration)), y: ay / Math.max(.01, s.cap.acceleration * .4) };
+    s.controlForce = { x: (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), -1, 1), y: ay / Math.max(.01, s.cap.acceleration * .4) };
     s.vx += acc.x * dt;
     s.vy += acc.y * dt;
     s.x += s.vx * dt;
@@ -685,7 +695,7 @@ function traceShot(w, p, a, b) {
         const resistance = (hit.part.kind === 'armor' || hit.part.armored) ? content_1.WEAPONS[p.kind].armorFactor * (content_1.WEAPONS[p.kind].damageType === 'energy' ? material.energy : material.kinetic) : 1;
         const hpBefore = hit.part.hp;
         const burst = (0, weapon_primitives_1.splitImpact)(p.kind, s.parts, hit.part, damage, p.splashScale || 1);
-        (0, ships_1.damagePart)(w, s, hit.part, (burst?.direct ?? damage) * resistance, source);
+        (0, ships_1.damagePart)(w, s, hit.part, (burst?.direct ?? damage) * resistance, source, 'fire');
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
@@ -711,7 +721,7 @@ function traceShot(w, p, a, b) {
             for (const [part, amount] of burst.neighbors) {
                 const armor = content_1.ARMORS[part.material || 'steel'];
                 const factor = part.kind === 'armor' || part.armored ? profile.armorFactor * (profile.damageType === 'energy' ? armor.energy : armor.kinetic) : 1;
-                (0, ships_1.damagePart)(w, s, part, amount * factor, source);
+                (0, ships_1.damagePart)(w, s, part, amount * factor, source, 'fire');
             }
         }
         else if (content_1.WEAPONS[p.kind].splash > 0) {
@@ -720,7 +730,7 @@ function traceShot(w, p, a, b) {
                     continue;
                 const d = Math.hypot(part.x - hit.part.x, part.y - hit.part.y);
                 if (d < content_1.WEAPONS[p.kind].splash * (p.splashScale || 1))
-                    (0, ships_1.damagePart)(w, s, part, damage * .5 * (1 - d / (content_1.WEAPONS[p.kind].splash * (p.splashScale || 1))) * (part.kind === 'armor' || part.armored ? content_1.WEAPONS[p.kind].armorFactor : 1), source);
+                    (0, ships_1.damagePart)(w, s, part, damage * .5 * (1 - d / (content_1.WEAPONS[p.kind].splash * (p.splashScale || 1))) * (part.kind === 'armor' || part.armored ? content_1.WEAPONS[p.kind].armorFactor : 1), source, 'fire');
             }
         }
         else if (p.penetration > 0 && hit.part.hp <= 0) {
@@ -733,7 +743,7 @@ function traceShot(w, p, a, b) {
                 const extra = castPart(s, start, (0, content_1.weaponDelivery)(p.kind) === 'contact' ? b : { x: start.x + dir.x * (s.cellSize || math_1.CELL) * 8, y: start.y + dir.y * (s.cellSize || math_1.CELL) * 8 });
                 if (!extra || damage < 4)
                     break;
-                (0, ships_1.damagePart)(w, s, extra.part, damage, source);
+                (0, ships_1.damagePart)(w, s, extra.part, damage, source, 'fire');
                 start = { x: extra.point.x + dir.x * (s.cellSize || math_1.CELL) * .1, y: extra.point.y + dir.y * (s.cellSize || math_1.CELL) * .1 };
                 if (extra.part.hp > 0)
                     break;

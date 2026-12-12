@@ -74,7 +74,11 @@ export type TileStyle = 'plates' | 'bulkheads' | 'truss';
 
 export type TargetPolicy = 'threat' | 'nearest' | 'finish';
 
+export type HullMod = 'caliber' | 'field' | 'plating' | 'vector' | 'screen' | 'mender' | 'dynamo';
+
 export interface Blueprint {
+    /** Repeated entries denote successive ranks on this hull. */
+    mods?: readonly HullMod[];
     wing?: WingKind;
     flightMode?: FlightMode;
     batteryLayout?: BatteryLayout;
@@ -261,7 +265,7 @@ export interface SupportStatus {
     stock: number;
 }
 
-export type PilotAbility = 'boost' | 'salvo' | 'scramble';
+export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble';
 
 export interface Contact {
     carrierEstimate?: number;

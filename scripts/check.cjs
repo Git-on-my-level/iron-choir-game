@@ -7,7 +7,7 @@ const output=path.join(root,'test-results');fs.mkdirSync(output,{recursive:true}
 const start=performance.now(),runs=[];
 const coreOnly=process.argv.includes('--core-only');
 const suites=coreOnly?['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp']:['core','polish','foundations','scale','capitals','alien','assault','endurance','tactics','living','unit-ai','expansion','balance','contracts','mcp','rendering'];
-const commandSuites=['first-command','expedition','arrival','action-review','order-preview','helm','blackwake','pursuit','decks','fracture','drift','drift-pack','shipyard','ram-command','abilities','pilot','passage','firmament','score','voyage-fits','voyage-diagrams','voyage-encounters','voyage-store','voyage'];
+const commandSuites=['first-command','expedition','arrival','action-review','order-preview','helm','blackwake','pursuit','decks','fracture','drift','drift-pack','shipyard','ram-command','abilities','pilot','passage','firmament','score','voyage-fits','voyage-diagrams','voyage-upgrades','flight-recorder','voyage-hazards','voyage-encounters','voyage-store','voyage'];
 suites.splice(suites.indexOf('mcp'),0,...commandSuites);
 for(const name of suites)fs.rmSync(path.join(output,name+'.json'),{force:true});
 fs.rmSync(path.join(output,'check.json'),{force:true});

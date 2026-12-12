@@ -33,6 +33,7 @@ class Voyage {
         this.routeSeed = 0;
         this.fork = 0;
         this.planIndex = 0;
+        this.lane = 'upgrade';
         this.formation = 'spear';
         this.tab = 'patterns';
         this.warning = '';
@@ -160,6 +161,7 @@ class Voyage {
     }
     chart(mode) {
         this.mode = mode;
+        this.lane = 'upgrade';
         const r = this.run;
         this.fork = 0;
         this.formation = r.formation;
@@ -349,7 +351,15 @@ class Voyage {
                 this.fork = 0;
                 break;
             case 'yard':
+                this.lane = 'upgrade';
                 this.goto('yard');
+                return;
+            case 'lane':
+                this.lane = arg;
+                break;
+            case 'inspect':
+                this.planIndex = Number(arg);
+                this.goto('plans');
                 return;
             case 'plans':
                 this.planIndex = this.page === 'yard' || this.run.phase === 'draft' ? 1 : 0;
@@ -457,18 +467,18 @@ class Voyage {
                 label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
                 art = pages.artAt(r.depth);
                 body = (0, voyage_1.finished)(r) ? pages.endPage(r) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
-                    r.phase === 'draft' ? pages.draft(r) : pages.mystery(r);
+                    r.phase === 'draft' ? pages.draft(r, this.lane) : pages.mystery(r);
                 break;
             }
             case 'yard':
                 art = pages.artAt(this.run.depth - 1);
-                body = pages.yard(this.run);
+                body = pages.yard(this.run, this.lane);
                 break;
             case 'plans': {
                 const r = this.run;
                 art = pages.artAt(r.depth - (r.phase === 'draft' || previous === 'yard' ? 1 : 0));
                 label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
-                body = pages.plans(r, this.planIndex, previous === 'yard');
+                body = pages.plans(r, this.planIndex, previous === 'yard', this.lane);
                 break;
             }
             case 'pause': {
@@ -580,15 +590,15 @@ function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Keep the bow on a target and let your gunners fire. Check reach on the right. Each bar shows one gun reloading or charging. Line up the bow with the lead circle for a heavy salvo. Release thrust to coast.</p>
-        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive burst / heavy salvo or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Tern can brake and reverse while facing the enemy. Rook surges forward and fires a spread of pulses. Check the two skills after a refit.</p>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / salvo, spread or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Every fight starts paused. Press Space when ready. Spend 1 scrap to redraw, 2 to repair armor or 3 to take a second pick before jumping. Crews rebuild other systems between jumps. Lost ships stay behind.</p>
+       <p>Press Space to start or pause. Each wreck gives one free pick. Upgrades build on current gear, up to two ranks each. Pair two matching upgrades for an extra module. Refits change equipment or add ships. Click a card to preview. Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick. One upgrade per wreck. Lost ships stay behind.</p>
        <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
 }
-const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.0.0</div>
+const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.1.0</div>
 <h2>The Returning Call</h2><p>An original space roguelite by David Zhang with Codex. The worlds and illustrations were created for Iron Choir with OpenAI image generation.</p>
 <p>Music and sound are synthesized in your browser. Ship diagrams use the same individual parts that fly, separate and burn in combat.</p>
 <p>Thank you for taking the watch.</p>${(0, voyage_pages_1.act)('back', 'Main menu', 'ic-main')}</div>`;

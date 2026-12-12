@@ -11,6 +11,7 @@ exports.splitDisconnected = splitDisconnected;
 exports.inScope = inScope;
 exports.ownsDescendant = ownsDescendant;
 exports.repairSurvivors = repairSurvivors;
+const flight_recorder_1 = require("./flight-recorder");
 const lifecycle_1 = require("./lifecycle");
 var lifecycle_2 = require("./lifecycle");
 Object.defineProperty(exports, "emptyCapabilities", { enumerable: true, get: function () { return lifecycle_2.emptyCapabilities; } });
@@ -28,6 +29,7 @@ const tiles_1 = require("./tiles");
 const geometry_1 = require("./geometry");
 const math_1 = require("./math");
 const content_2 = require("./content");
+const hull_mods_1 = require("./hull-mods");
 function rebuildGrid(s) { (0, tiles_1.populateGrid)(s); s.radius = Math.max(5, ...s.parts.filter(p => p.hp > 0).map(p => Math.hypot(p.x, p.y) + Math.hypot((0, tiles_1.tileWidth)(p), (0, tiles_1.tileHeight)(p)) * .5)); (0, geometry_1.rebuildHull)(s); s.powerGroups = undefined; s.staticParts = undefined; }
 // Starter wings have immutable blueprints. Caching only their dry physical mass avoids
 // reconstructing the same fighter once per magazine in every fitting/scenario permutation.
@@ -116,11 +118,11 @@ function makeShip(input, id, team, x, y, angle = 0) {
         const mass = v.mass * scale * scale * (armored ? bp.armor * material.mass : structuralMass) * (wedge ? .5 : 1);
         parts.push({ id: ++n, gx, gy, x: gx * unit, y: gy * unit, width: unit, height: unit, spanX: 1, spanY: 1, shape: wedge ? 'wedge' : 'rect', wedgeSide: gy > 0 ? 1 : -1, material: armored ? bp.armorMaterial : undefined, layer: armored ? d : undefined, kind, hp, maxHp: hp, mass, demand: 0, output: 0, charge: 0, maxCharge: 0, supplied: 0, cooldown: (n % 13) / 20, sector: 0, links: [], bus: -1, connected: false });
     }
-    const place = (kind, gx, gy, surface = false) => {
+    const place = (kind, gx, gy, surface = false, interior = false) => {
         const choices = parts.filter(p => p.kind === 'armor' || p.kind === 'structure');
         let p = choices[0], best = Infinity;
         for (const q of choices) {
-            const score = Math.hypot(q.gx - gx, q.gy - gy) + (!surface && scale > 1 && q.kind === 'armor' && kind !== 'engine' && kind !== 'hangar' && !(0, content_2.isWeapon)(kind) ? 2 : 0);
+            const score = Math.hypot(q.gx - gx, q.gy - gy) + (interior && q.kind === 'armor' ? h.nx + h.ny : !surface && scale > 1 && q.kind === 'armor' && kind !== 'engine' && kind !== 'hangar' && !(0, content_2.isWeapon)(kind) ? 2 : 0);
             if (score < best) {
                 best = score;
                 p = q;
@@ -547,6 +549,8 @@ function makeShip(input, id, team, x, y, angle = 0) {
         place('sensor', -hx * .5, hy * .35);
         place('comms', hx * .4, hy * .4);
     }
+    if (bp.mods?.length)
+        (0, hull_mods_1.installMods)(bp.mods, parts, (kind, x, y) => place(kind, x, y, false, true), hx, hy);
     if (h.anatomy) {
         const brain = place('brain', hx * h.anatomy.brain.x, hy * h.anatomy.brain.y);
         brain.controlSource = true;
@@ -858,7 +862,7 @@ function event(w, kind, text, team, ship, actor) {
     if (w.events.length > 500)
         w.events.splice(0, w.events.length - 500);
 }
-function damagePart(w, s, p, amount, source) {
+function damagePart(w, s, p, amount, source, cause = 'other') {
     if (p.hp <= 0 || amount <= 0 || !Number.isFinite(amount))
         return;
     const dealt = Math.min(p.hp, amount);
@@ -873,6 +877,7 @@ function damagePart(w, s, p, amount, source) {
     }
     s.hitFlash = .35;
     s.revision++;
+    (0, flight_recorder_1.recordDamage)(w, s, p, dealt, cause);
     if (p.hp > 0)
         return;
     s.dirty = true;
@@ -889,7 +894,9 @@ function damagePart(w, s, p, amount, source) {
     w.effects.push({ kind: p.controlConductor ? 'blood' : 'spark', ...pos, vx: s.vx, vy: s.vy, life: .45, maxLife: .45, size: Math.max(9, (s.cellSize ?? math_1.CELL) * 1.3), team: s.team });
     if (p.kind === 'reactor' || p.kind === 'capacitor' && p.charge > 1) {
         const energy = p.kind === 'reactor' ? (p.breachEnergy ?? 65) * 7 : p.charge * .45;
-        (w.breachQueue ?? (w.breachQueue = [])).push({ owner: s.id, source: source?.id, ...pos, energy, radius: p.breachRadius ?? math_1.CELL * 3.8 });
+        const blast = { owner: s.id, source: source?.id, ...pos, energy, radius: p.breachRadius ?? math_1.CELL * 3.8 };
+        (0, flight_recorder_1.tagBreach)(w, blast, s, p.kind);
+        (w.breachQueue ?? (w.breachQueue = [])).push(blast);
         p.charge = 0;
     }
 }
@@ -922,10 +929,11 @@ function processBreaches(w, limit = 32) {
         let remaining = blast.energy;
         // Surface-to-interior ordering makes destruction reproducible. Surplus is dissipated, not teleported.
         candidates.sort((a, b) => a.distance - b.distance || a.ship.id.localeCompare(b.ship.id) || a.part.id - b.part.id);
+        const cause = (0, flight_recorder_1.breachCause)(blast);
         for (const c of candidates) {
             const share = Math.min(remaining, blast.energy * c.weight / Math.max(.001, total));
             remaining -= share;
-            damagePart(w, c.ship, c.part, share, source);
+            damagePart(w, c.ship, c.part, share, source, cause);
         }
         for (const t of rocks) {
             const c = candidates.find(c => c.ship.id === t.id);

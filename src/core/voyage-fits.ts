@@ -1,6 +1,8 @@
 /** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
-import { blueprint, carrierBayCount, HULLS, UTILITIES, WEAPONS, WINGS } from './content';
-import type { Blueprint, HullId } from './types';
+import { blueprint, carrierBayCount, HULLS, UTILITIES, WEAPONS, WINGS, isModulePackage, MODULE_PACKAGES } from './content';
+import type { Blueprint, HullId, HullMod } from './types';
+import { maxRank, modKinds, rankOf } from './hull-mods';
+import { pilotLoadout } from './abilities';
 import { validateBlueprint } from './validation';
 
 export type FitMode = 'pilot' | 'admiral';
@@ -13,7 +15,7 @@ export interface Starter {
     fleet:Blueprint[];
 }
 
-type Refit = Partial<Omit<Blueprint,'name'|'hull'>>;
+type Refit = Partial<Omit<Blueprint,'name'|'hull'|'mods'>>;
 function ship(hull:HullId,name:string,changes:Refit):Blueprint {
     return validateBlueprint(blueprint(hull,{name,...changes}));
 }
@@ -73,6 +75,7 @@ export interface Upgrade {
     detail:string;
     group:'drive'|'battery'|'armor'|'tech'|'wing'|'crew';
     rare:boolean;
+    mod?:HullMod;
     patch?:Refit;
     recruit?:Blueprint;
     admiralOnly?:boolean;
@@ -179,9 +182,40 @@ export const upgrades:Upgrade[] = [
         'Recruit a living Gnath','Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.',true)
 ];
 
+// Keep the original refit table and its order stable. Released saves rebuild
+// their hands from its indices, including the refits left behind at a wreck.
+const improvements:Record<HullMod,Pick<Upgrade,'group'|'name'|'summary'|'detail'>>={
+    caliber:{group:'battery',name:'Heavy bore',summary:'Harder hits at longer range',
+        detail:'Enlarge every main mount. Heavier shots reach farther but take longer to reload and track.'},
+    field:{group:'tech',name:'Field coils',summary:'Stronger shields in every arc',
+        detail:'Absorb more damage before a shield breaks. The emitters draw more power. Coils go idle without shields.'},
+    plating:{group:'armor',name:'Laminate',summary:'More health on every plate',
+        detail:'Reinforce the existing armor. More mass slows the ship. The crew carries the same wear into the next fight.'},
+    vector:{group:'drive',name:'Vector jets',summary:'More thrust and faster turns',
+        detail:'Boost the main engines and turning jets. They draw more power from the same grid.'},
+    screen:{group:'tech',name:'Picket guns',summary:'Two extra interception posts',
+        detail:'Shoot down incoming missiles while keeping your defenses. Each new post needs power and can overheat.'},
+    mender:{group:'tech',name:'Repair bay',summary:'Extra repairs and fresh stock',
+        detail:'Mend damaged parts during battle. The bay needs power, runs out of stock and cannot rebuild a lost part.'},
+    dynamo:{group:'drive',name:'Dynamo',summary:'More power for hungry systems',
+        detail:'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.'}
+};
+export const enhancements:Upgrade[]=modKinds.flatMap(mod=>['I','II'].map((label,i)=>({
+    ...improvements[mod],id:'mod-'+mod+'-'+(i+1),mod,name:improvements[mod].name+' '+label,rare:false
+})));
+export const modName=(m:HullMod)=>improvements[m].name;
+export function nextUpgrade(b:Blueprint,mod:HullMod):Upgrade|undefined {
+    if(HULLS[b.hull].station||(mod==='field'&&b.defense!=='shield'))return;
+    if(HULLS[b.hull].anatomy&&(mod==='mender'||mod==='screen'||mod==='field'))return;
+    const rank=rankOf(b,mod);
+    if(rank<maxRank)return enhancements.find(u=>u.id==='mod-'+mod+'-'+(rank+1));
+}
+
 export function canFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade,history:string[]):boolean {
     const lead=fleet[0];
-    if(!lead || history.includes(pick.id) || (pick.admiralOnly && mode!=='admiral'))return false;
+    if(!lead || (pick.admiralOnly && mode!=='admiral'))return false;
+    if(pick.mod)return nextUpgrade(lead,pick.mod)?.id===pick.id;
+    if(history.includes(pick.id))return false;
     if(pick.recruit)return mode==='admiral' && fleet.length<6 && !fleet.some(s=>s.name===pick.recruit!.name);
     const patch=pick.patch;
     if(!patch || HULLS[lead.hull].station || HULLS[lead.hull].anatomy)return false;
@@ -198,7 +232,8 @@ export function canFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade,history:strin
 export function fit(mode:FitMode,fleet:Blueprint[],pick:Upgrade):Blueprint[] {
     if(!canFit(mode,fleet,pick,[]))throw Error('Incompatible voyage fitting.');
     const next=fleet.map(bp=>({...bp}));
-    if(pick.recruit)next.push(validateBlueprint(pick.recruit));
+    if(pick.mod)next[0]=validateBlueprint({...next[0],mods:[...next[0].mods??[],pick.mod]});
+    else if(pick.recruit)next.push(validateBlueprint(pick.recruit));
     else {
         const lead=next[0];
         const wasCarrier=lead.utility==='carrier';
@@ -215,28 +250,66 @@ export function fit(mode:FitMode,fleet:Blueprint[],pick:Upgrade):Blueprint[] {
     return next;
 }
 
-/** Describe what this specific ship gives up, including the change of pilot action. */
+const protection={shield:'Shields',pd:'Point defense',flak:'Flak screen',jammer:'Jammer',none:''};
+const power={stable:'Fission plant',fusion:'Fusion plant',pulse:'Pulse plant',volatile:'Antimatter plant'};
+const cap=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1);
+function equipment(b:Blueprint) {
+    const id=b.utility??'standard';
+    if(id==='standard')return [];
+    if(id==='carrier'){
+        const wing=WINGS[b.wing??'interceptor'];
+        return [carrierBayCount(b)*wing.stock+' '+wing.label.toLowerCase()+'s'];
+    }
+    if(isModulePackage(id))return MODULE_PACKAGES[id].modules.map(k=>k==='capacitor'?'Extra capacitor':UTILITIES[k].label);
+    return [UTILITIES[id].label];
+}
+
+/** Fitting changes, separate from performance. A shared module in two
+ * different utility suites is retained, and an empty bay costs no equipment. */
+export function previewFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade){
+    const old=fleet[0],next=fit(mode,fleet,pick),ship=next[pick.recruit?next.length-1:0];
+    const removed:string[]=[],added:string[]=[];
+    if(pick.recruit)return {ship,removed,added:[ship.name+' · berth '+next.length+' of 6']};
+    if(pick.mod)return {ship,removed,added:[pick.name]};
+    function swap(before:string,after:string){
+        if(before===after)return;
+        if(before)removed.push(before);
+        if(after)added.push(after);
+    }
+    swap(WEAPONS[old.weapon].label,WEAPONS[ship.weapon].label);
+    swap(power[old.reactorType??'stable'],power[ship.reactorType??'stable']);
+    const plating=(b:Blueprint)=>cap(b.armorLayout??'uniform')+' ×'+(b.armorLayers??1);
+    swap(plating(old),plating(ship));
+    swap(cap(old.armorMaterial??'steel')+' plates',cap(ship.armorMaterial??'steel')+' plates');
+    swap(cap(old.tileStyle??'plates')+' frame',cap(ship.tileStyle??'plates')+' frame');
+    const bank=(b:Blueprint)=>b.batteryLayout==='broadside'?'Flank banks':'Bow mounts';
+    swap(bank(old),bank(ship));
+    swap('Drive '+old.engine,'Drive '+ship.engine);
+    if(old.defense!==ship.defense){
+        swap(protection[old.defense],protection[ship.defense]);
+        if(rankOf(old,'field')){
+            if(old.defense==='shield')removed.push('Field coils go idle');
+            if(ship.defense==='shield')added.push('Field coils active');
+        }
+    } else if(ship.defense==='shield'&&old.shieldRadius!==ship.shieldRadius){
+        swap('Shield radius ×'+old.shieldRadius,'Shield radius ×'+ship.shieldRadius);
+    }
+    const a=equipment(old),b=equipment(ship);
+    removed.push(...a.filter(x=>!b.includes(x)));
+    added.push(...b.filter(x=>!a.includes(x)));
+    if((old.utility==='carrier')!==(ship.utility==='carrier')){
+        const carrier=ship.utility==='carrier';
+        swap(carrier?'Full main bank':'Deck beams',carrier?'Deck beams':'Full main bank');
+    }
+    if(mode==='pilot'){
+        const before=pilotLoadout(old),after=pilotLoadout(ship);
+        for(const i of [0,1])swap(before[i].name,after[i].name);
+    }
+    return {ship,removed,added};
+}
+
 export function fitHint(mode:FitMode,fleet:Blueprint[],pick:Upgrade):string {
     if(!canFit(mode,fleet,pick,[]))return 'Unavailable for this fleet.';
-    if(pick.recruit)return HULLS[pick.recruit.hull].name+' · berth '+(fleet.length+1)+' of 6';
-    const old=fleet[0], next=fit(mode,fleet,pick)[0];
-    const changes:string[]=[];
-    if(next.weapon!==old.weapon)changes.push('replaces '+WEAPONS[old.weapon].label);
-    if(next.reactorType!==old.reactorType)changes.push('replaces '+old.reactorType+' plant');
-    if(next.tileStyle!==old.tileStyle)changes.push('replaces '+old.tileStyle);
-    if(next.armorMaterial!==old.armorMaterial)changes.push('replaces '+old.armorMaterial);
-    if(next.armorLayout!==old.armorLayout || next.armorLayers!==old.armorLayers)
-        changes.push('replaces '+old.armorLayout+' ×'+old.armorLayers);
-    if(next.defense!==old.defense)changes.push('replaces '+(old.defense==='pd'?'point defense':old.defense));
-    if(next.utility!==old.utility && old.utility && old.utility!=='standard')changes.push('removes '+UTILITIES[old.utility].label);
-    if(next.utility!==old.utility && old.utility==='standard' && pick.group!=='wing')changes.push('fills utility bay');
-    if(pick.group==='wing'){
-        changes.push(carrierBayCount(next)*WINGS[next.wing!].stock+' craft');
-        if(mode==='pilot' && old.utility!=='carrier')changes.push('Scramble replaces Heavy salvo');
-    }
-    if(mode==='pilot' && old.utility==='carrier' && next.utility!=='carrier')changes.push('Heavy salvo returns');
-    if(next.engine!==old.engine)changes.push('drive '+old.engine+' → '+next.engine);
-    if(!changes.length && next.shieldRadius!==old.shieldRadius)changes.push('radius '+old.shieldRadius+'× → '+next.shieldRadius+'×');
-    if(next.batteryLayout!==old.batteryLayout)changes.push('replaces '+(old.batteryLayout==='broadside'?'flank banks':'bow guns'));
-    return [old.name,...changes].join(' · ');
+    const {removed,added}=previewFit(mode,fleet,pick);
+    return [removed.length?'Removes '+removed.join(' · '):'No removals',added.length?'Adds '+added.join(' · '):''].filter(Boolean).join(' / ');
 }

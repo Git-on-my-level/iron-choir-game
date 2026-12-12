@@ -104,6 +104,26 @@ test('Screen steering also brakes an active burst without refunding the charge',
     assert(pilotSkills(world,s)[0].remaining>7);
 });
 
+test('A stationary heavy can back out without turning. Shift cancels the burn without refund',()=>{
+    const world=createWorld(trialConfig('heavy')),s=world.ships[0],keys=new Set();
+    const pilot=new Pilot({world,keys,view:{hero:s.id}});
+    const ability=pilotSkills(world,s)[0];
+    assert.equal(ability.id,'reverse');
+    assert(issue(world,'player',{type:'ability',ability:ability.id,ships:[s.id]}).ok);
+    assert.equal(s.vx,0);
+    s.vy=15;
+    for(let i=0;i<6;i++){pilot.tick();step(world);}
+    assert(s.vx<-10&&s.vy===15&&s.angle===0);
+    const backing=s.vx;
+    keys.add('shift');pilot.tick();step(world);
+    assert(s.vx>backing&&s.vx<0);
+    assert(!pilotSkills(world,s)[0].active);
+    assert(pilotSkills(world,s)[0].remaining>7);
+    keys.clear();pilot.tick();
+    const v=s.vx;step(world);
+    assert.equal(s.vx,v);
+});
+
 test('At cruise and above it, strafe and a new bow bearing redirect velocity without adding speed',()=>{
     for(const factor of [1,1.45])for(const key of ['e','q','w']){
         const {s,fly}=flight();
@@ -210,7 +230,7 @@ test('Each helm trial starts with both skills available and a contact in frame',
         const w=createWorld(trialConfig(id));
         const s=w.ships.find(x=>x.team===0&&(id!=='carrier'||x.cap.hangars));
         const skills=pilotSkills(w,s);
-        assert.deepEqual(skills.map(a=>a.id),['boost',id==='carrier'?'scramble':'salvo']);
+        assert.deepEqual(skills.map(a=>a.id),[id==='fighter'?'boost':'reverse',id==='carrier'?'scramble':'salvo']);
         assert.deepEqual(skills.map(skillState),['Ready','Ready']);
         const z=pilotZoom(w,s,1280,662);
         assert.ok(pilotTracks(w,s).some(c=>(Math.abs(c.x-s.x)+c.radius)*z<640 &&

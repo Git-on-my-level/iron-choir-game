@@ -82,7 +82,7 @@ function validateOrder(value) {
         out.power = power;
     }
     if (type === 'ability')
-        out.ability = choice(x.ability, ['boost', 'salvo', 'scramble'], 'pilot ability');
+        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble'], 'pilot ability');
     if (type === 'manual') {
         if (!record(x.manual))
             throw Error('Manual control must be an object');

@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/core/**'
       - 'scripts/voyage-study.cjs'
+      - 'scripts/voyage-workshop.cjs'
       - 'scripts/voyage-helm-study.cjs'
       - 'scripts/voyage-summary.py'
       - 'tests/voyage_replay.py'
@@ -193,6 +194,44 @@ jobs:
         with:
           name: batteries-${{ matrix.pilot }}
           path: batteries/
+  progression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        pilot: [tern, rook, kite, flint, votive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare refit and upgrade choices on matched routes in both seats
+        env:
+          PILOT: ${{ matrix.pilot }}
+        run: |
+          mkdir -p growth
+          case "$PILOT" in
+            tern) admiral=watch ;;
+            rook) admiral=hook ;;
+            kite) admiral=procession ;;
+            flint) admiral=shoal ;;
+            votive) admiral=vigil ;;
+          esac
+          options=(--strategy mix --seeds 42,7104,1551680385)
+          if [[ "$PILOT" != tern && "$PILOT" != rook ]]; then options+=(--archive); fi
+          for policy in refits upgrades
+          do
+            if [[ "$policy" == upgrades ]]; then options+=(--upgrades); fi
+            node scripts/voyage-helm-study.cjs --starter "$PILOT" "${options[@]}" > "growth/keys-$PILOT-$policy.json"
+            node scripts/voyage-study.cjs --mode admiral --starter "$admiral" "${options[@]}" > "growth/$admiral-$policy.json"
+          done
+          node scripts/check-workshop.cjs growth
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: growth-${{ matrix.pilot }}
+          path: growth/
   measurements:
     runs-on: ubuntu-24.04
     needs: [study, discovered, directed, specialists, batteries]

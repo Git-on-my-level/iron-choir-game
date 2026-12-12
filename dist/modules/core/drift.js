@@ -38,7 +38,7 @@ function erodeOutskirts(w) {
             const rate = .012 + .055 * (0, math_1.clamp)(depth / b.band, 0, 1);
             const dose = p.maxHp * (.8 + .4 * (0, math_1.hash)(p.id + 317)) * rate * pulseTicks * math_1.DT;
             const before = p.hp;
-            (0, ships_1.damagePart)(w, s, p, dose);
+            (0, ships_1.damagePart)(w, s, p, dose, undefined, 'storm');
             w.metrics.stormDamage = (w.metrics.stormDamage || 0) + before - p.hp;
         }
     }

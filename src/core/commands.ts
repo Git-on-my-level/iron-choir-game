@@ -45,7 +45,7 @@ export function validateOrder(value:unknown):OrderRequest {
   if(p.mode!==undefined)power.mode=choice(p.mode,['normal','charge','burst'] as const,'power mode');
   if(p.regeneration!==undefined)power.regeneration=choice(p.regeneration,['auto','hold','burst'] as const,'regeneration mode');out.power=power;
  }
- if(type==='ability')out.ability=choice(x.ability,['boost','salvo','scramble'] as const,'pilot ability');
+ if(type==='ability')out.ability=choice(x.ability,['boost','reverse','salvo','scramble'] as const,'pilot ability');
  if(type==='manual'){
   if(!record(x.manual))throw Error('Manual control must be an object');const m=x.manual;
   out.manual={heading:number(m.heading,'heading',-Number.MAX_VALUE,Number.MAX_VALUE),throttle:number(m.throttle,'throttle',-1,1),strafe:number(m.strafe,'strafe',-1,1)};

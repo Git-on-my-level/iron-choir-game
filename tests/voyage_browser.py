@@ -28,7 +28,7 @@ LAYOUT = """() => {
     const name = el => el.id || el.dataset.action || el.className;
     if (document.documentElement.scrollWidth > innerWidth+2) problems.push('document too wide');
     if (root) {
-        for (const el of [root,...root.querySelectorAll('.ic-wrap,.ic-top,.ic-foot,.ic-map,.ic-cards,.ic-options')])
+        for (const el of [root,...root.querySelectorAll('.ic-wrap,.ic-top,.ic-foot,.ic-map,.ic-cards,.ic-options,.ic-side,.ic-offer,.ic-inspect,.ic-comparison,.ic-metrics')])
             if (visible(el) && el.scrollWidth > el.clientWidth+3) problems.push(name(el)+' horizontal overflow');
     }
     const groups = root ? ['#ic button, #ic input:not([type=file])'] :
@@ -199,6 +199,8 @@ def run(page, log):
     check(first["hero"] == "b1" and first["site"] == "toll" and find("#voyage-vitals").is_visible(),
           "Pilot did not take Tern's helm")
     capture("05-pilot")
+    check("Crash reverse" in find("#voyage-skills").inner_text() and
+          "Heavy salvo" in find("#voyage-skills").inner_text(), "Opening skill guide did not match Tern")
     resized_capture("05b-embed-pilot", 960, 540)
     resized_capture("05c-window-pilot", 1246, 975)
     check(find("#helm-lead").is_visible(), "Missing first-salvo lead indicator")
@@ -219,13 +221,18 @@ def run(page, log):
     key("1")
     check(js("""() => {
         const w=ironChoir.world,s=w.ships[0];
-        return w.tick===0 && s.abilityReady.boost>0 && s.abilityReady.salvo>0 &&
+        return w.tick===0 && s.abilityReady.reverse>0 && s.abilityReady.salvo>0 &&
             w.projectiles.some(p=>p.source===s.id && p.salvo);
     }"""), "Tern failed to activate both skills at pause")
     check(find("#voyage-banks .loading").count() == 4, "Auxiliary recoil not reflected in ordinary reloads")
-    page.keyboard.down("w")
     key("Space")
     advance(160)
+    check(js("ironChoir.world.ships[0].vx") < 0, "Crash reverse did not move Tern astern")
+    page.keyboard.down("Shift")
+    advance(180)
+    page.keyboard.up("Shift")
+    page.keyboard.down("w")
+    advance(780)
     page.keyboard.down("d")
     advance(192)
     page.keyboard.up("d")
@@ -286,8 +293,21 @@ def run(page, log):
     capture("07-automatic-fire")
     assisted_result(0, "08-assisted-aftermath")
     capture("09-assisted-salvage")
+    resized_capture("09c-upgrades-compact", 960, 540)
+    resized_capture("09d-upgrades-window", 1390, 976)
     card = find(".ic-card").first.get_attribute("data-action")
     before_preview = profile()
+    check(card=="take:mod-caliber-1", "First reward is missing the battery upgrade")
+    for lane in ("upgrade", "refit"):
+        action("lane:"+lane)
+        picks = find(".ic-card").evaluate_all("xs=>xs.map(x=>x.dataset.action)")
+        check(len(picks)==3 and find(".ic-inspect .ic-trial").count()==3, "Incomplete salvage previews")
+        for n, expected in enumerate(picks, 1):
+            action("inspect:"+str(n))
+            check(find(".ic-plans .ic-main").get_attribute("data-action")==expected, "Wrong card selected")
+            key("Escape")
+            check(profile()==before_preview, "Browsing a card wrote to the profile")
+    action("lane:upgrade")
     action("plans")
     capture("09b-compare")
     check(find(".ic-plans .ic-main").get_attribute("data-action") == card, "Preview does not match draft")
@@ -299,6 +319,9 @@ def run(page, log):
     check(profile()["runs"]["pilot"]["orders"][-1] == {"type":"draft", "id":card.split(":")[1]},
           "Selected salvage was not recorded")
     action("launch")
+    check(js("ironChoir.world.ships[0].initial.mods[0]==='caliber'") and
+          "1,002 m" in find("#voyage-banks").inner_text().replace("1002 m", "1,002 m"),
+          "The promised longer range was not deployed")
     assisted_result(0)
     capture("10-assisted-signal")
     action("listen")
@@ -306,6 +329,8 @@ def run(page, log):
     action(find(".ic-card").first.get_attribute("data-action"))
     action("yard")
     capture("10b-assisted-second-pick")
+    resized_capture("10c-second-pick-compact", 960, 540)
+    check(find('[data-action="lane:upgrade"]').is_disabled(), "A second upgrade was sold at the same wreck")
     options = find(".ic-card").evaluate_all("cards=>cards.map(c=>c.dataset.action)")
     click('#ic .ic-spares .ic-foot [data-action="back"]')
     action("yard")
@@ -451,6 +476,40 @@ def run(page, log):
     log["legacyPreserved"] = js("""entries=>Object.entries(entries).every(
         ([key,value])=>localStorage.getItem(key)===value)""", stored)
     check(log["legacyPreserved"], "Voyages or backup restore replaced training progress")
+    # A synthetic, v1.0-compatible pending ticket. No production storage is used.
+    pending = json.loads((ROOT / "tests/v100-salvage.json").read_text())
+    js("p=>localStorage.setItem('iron-choir.profile.v1',JSON.stringify(p))", pending)
+    reload_menu()
+    action("continue:pilot")
+    action("lane:refit")
+    resized_capture("22-refits", 1390, 976)
+    resized_capture("22b-refits", 960, 540)
+    offer=find('[data-pick="flak"]')
+    for name in ("Shields", "Repair fabricators"):
+        check(name in offer.locator(".ic-loss").inner_text(), f"Fire curtain hid {name}")
+    click('[data-pick="flak"] .ic-inspect')
+    check(find(".ic-removal [data-field=shield]").count()==1 and
+          find(".ic-proposal [data-field=shield]").count()==0, "Wrong shield schematic")
+    check("Shields" in find(".ic-removal").inner_text() and
+          "Flak screen" in find(".ic-proposal").inner_text(), "Missing prominent side-by-side changes")
+    resized_capture("23-fire-curtain", 1390, 976)
+    resized_capture("23b-fire-curtain", 960, 540)
+    resized_capture("23c-fire-curtain", 1100, 680)
+    key("Escape")
+    check(profile()==pending, "Pending reward changed during inspection")
+    action("take:flak")
+    action("yard")
+    check(find('.ic-mod').count()>0, "Refitting hid the remaining workshop jobs")
+    jobs=find(".ic-card").evaluate_all("xs=>xs.map(x=>x.dataset.action)")
+    before=profile()
+    action("inspect:1")
+    check(profile()==before, "Inspecting an upgrade in the yard spent scrap")
+    action(jobs[0])
+    check(len(profile()["runs"]["pilot"]["orders"])==len(before["runs"]["pilot"]["orders"])+1,
+          "Paid upgrade did not save exactly one order")
+    action("launch")
+    check(js("ironChoir.world.ships[0].initial.defense==='flak' && ironChoir.world.ships[0].initial.mods.length===1"),
+          "Actual launch differed from purchased gear")
     clean()
 
 

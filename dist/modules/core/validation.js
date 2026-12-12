@@ -5,6 +5,7 @@ exports.validateScenario = validateScenario;
 const scenarios_1 = require("./scenarios");
 const content_1 = require("./content");
 const math_1 = require("./math");
+const hull_mods_1 = require("./hull-mods");
 function validateBlueprint(value) {
     const x = value;
     if (!x || typeof x !== 'object' || Array.isArray(x) || !Object.prototype.hasOwnProperty.call(content_1.HULLS, x.hull))
@@ -31,7 +32,7 @@ function validateBlueprint(value) {
         throw Error('Shield radius must be 1.02–1.85');
     if (x.targetPolicy !== undefined && !['threat', 'nearest', 'finish'].includes(x.targetPolicy))
         throw Error('Invalid target policy');
-    return (0, content_1.blueprint)(x.hull, { wing: x.wing || 'interceptor', flightMode: x.flightMode || 'auto', batteryLayout: x.batteryLayout || (0, content_1.blueprint)(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine, reactorType: x.reactorType || 'stable', armorMaterial: x.armorMaterial || 'steel', armorLayout: x.armorLayout || 'uniform', tileStyle: x.tileStyle || 'plates', armorLayers: x.armorLayers || 1, shieldRadius: x.shieldRadius || 1.08, targetPolicy: x.targetPolicy || 'threat' });
+    return (0, content_1.blueprint)(x.hull, { ...(x.mods === undefined ? {} : { mods: (0, hull_mods_1.validateMods)(x.mods, !!content_1.HULLS[x.hull].anatomy) }), wing: x.wing || 'interceptor', flightMode: x.flightMode || 'auto', batteryLayout: x.batteryLayout || (0, content_1.blueprint)(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine, reactorType: x.reactorType || 'stable', armorMaterial: x.armorMaterial || 'steel', armorLayout: x.armorLayout || 'uniform', tileStyle: x.tileStyle || 'plates', armorLayers: x.armorLayers || 1, shieldRadius: x.shieldRadius || 1.08, targetPolicy: x.targetPolicy || 'threat' });
 }
 function validateScenario(value) {
     const x = value;

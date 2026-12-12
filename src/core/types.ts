@@ -24,7 +24,10 @@ export type ArmorLayout = 'uniform' | 'citadel' | 'prow' | 'spaced';
 export type ArmorMaterial = 'steel' | 'ceramic' | 'ablative';
 export type TileStyle = 'plates' | 'bulkheads' | 'truss';
 export type TargetPolicy = 'threat' | 'nearest' | 'finish';
+export type HullMod = 'caliber'|'field'|'plating'|'vector'|'screen'|'mender'|'dynamo';
 export interface Blueprint {
+    /** Repeated entries denote successive ranks on this hull. */
+    mods?:readonly HullMod[];
     wing?:WingKind; flightMode?:FlightMode;
     batteryLayout?: BatteryLayout;
     reactorType?: ReactorType; armorLayout?: ArmorLayout; armorMaterial?: ArmorMaterial; armorLayers?: number; tileStyle?: TileStyle; shieldRadius?: number; targetPolicy?: TargetPolicy;
@@ -190,10 +193,11 @@ export interface NavigationStatus {
 export interface CombatTelemetry {contactHits?:number;contactDamage?:number;contactShieldDamage?:number;restored?:number;serviceSeconds?:number;shots:number; shieldDamage:number; hullDamage:number; ionDrain:number; supportSeconds:number; primaryShots:number; secondaryShots:number; lastVolley?:number; blocked?:string; defenseShots?:number; coolingMounts?:number; acquiringMounts?:number;}
 export interface SupportStatus {phase:'standby'|'approach'|'repairing'|'blocked'|'exhausted'|'offline';reason:string;target?:string;restored:number;stock:number;}
 export interface ManeuverMemory {target:string;phase:'approach'|'brace'|'relocate';since:number;side:number;bearing:number;shots:number;cycles:number;}
-export type PilotAbility = 'boost' | 'salvo' | 'scramble';
+export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble';
 export interface Ship {
     abilityReady?:Partial<Record<PilotAbility,number>>; // Earliest legal simulation tick
     boostUntil?:number;
+    reverseUntil?:number; // Like boost, active thrust stays with the original controller on split.
     scrambleUntil?:number;
     regeneration?:RegenerationStatus;lastHullDamage?:number;
     support?:SupportStatus; maneuver?:ManeuverMemory;

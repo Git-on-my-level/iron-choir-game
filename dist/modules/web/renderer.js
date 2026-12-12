@@ -664,7 +664,7 @@ class Renderer {
         for (const s of w.ships) {
             if (!s.parts.length || (s.team !== 0 || s.neutral) && !(0, observation_2.fullView)(w) || s.x + s.radius < left || s.x - s.radius > right || s.y + s.radius < top || s.y - s.radius > bottom)
                 continue;
-            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time, (s.boostUntil ?? 0) > w.tick);
+            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time, (s.boostUntil ?? 0) > w.tick, (s.reverseUntil ?? 0) > w.tick);
             for (const part of s.staticParts?.modules || s.parts)
                 if (part.hp > 0 && part.fireWarmup && w.time - part.fireWarmup.lastValid < .09) {
                     const p = (0, math_1.rotate)(part.x, part.y, s.angle), fraction = (0, math_1.clamp)(part.fireWarmup.progress / ((0, content_1.isWeapon)(part.kind) ? content_1.WEAPONS[part.kind].windup || 1 : 1), 0, 1);
@@ -730,9 +730,10 @@ class Renderer {
                     c.stroke();
                 }
                 const flare = c.createLinearGradient(-length, 0, 0, 0);
-                flare.addColorStop(0, '#ff904400');
-                flare.addColorStop(.7, '#ff9e42a8');
-                flare.addColorStop(1, '#fff3cb');
+                const pulse = content_1.WEAPONS[p.kind].damageType === 'energy';
+                flare.addColorStop(0, pulse ? '#55efff00' : '#ff904400');
+                flare.addColorStop(.7, pulse ? '#63f6ffe0' : '#ff9e42a8');
+                flare.addColorStop(1, pulse ? '#dcffff' : '#fff3cb');
                 c.fillStyle = flare;
                 c.beginPath();
                 c.moveTo(-length, 0);
@@ -1053,7 +1054,7 @@ class Renderer {
     }
     ghost(c, t, time, z) { c.save(); c.globalAlpha = (0, math_1.clamp)(1 - (time - t.seen) / 12, 0, .5); c.strokeStyle = RED; c.setLineDash([2 / z, 4 / z]); c.lineWidth = 1 / z; c.beginPath(); c.arc(t.x, t.y, (t.radius + 20 + (time - t.seen) * 8), 0, math_1.TAU); c.stroke(); c.setLineDash([]); c.font = `${8 / z}px ui-monospace,monospace`; c.fillStyle = RED; c.textAlign = 'center'; c.fillText('LAST CONTACT', t.x, t.y); c.restore(); }
     contactIcon(c, t, z) { c.strokeStyle = t.neutral ? '#a2afb8' : RED; c.lineWidth = 1 / z; c.beginPath(); c.moveTo(t.x, t.y - 7 / z); c.lineTo(t.x + 6 / z, t.y); c.lineTo(t.x, t.y + 7 / z); c.lineTo(t.x - 6 / z, t.y); c.closePath(); c.stroke(); }
-    drawVessel(c, s, z, internals, selected, time, boosting = false) {
+    drawVessel(c, s, z, internals, selected, time, boosting = false, reversing = false) {
         this.drawnShips++;
         const color = s.neutral ? '#a2afb8' : s.team === 0 ? BLUE : RED;
         c.save();
@@ -1092,6 +1093,32 @@ class Renderer {
                 }
             }
         }
+        // Pair the retro plumes with surviving bow material, including split spars.
+        // With no actual reverse thrust there is no jet, even during the cooldown.
+        if (reversing && s.cap.acceleration > 0 && (s.controlForce?.x ?? 0) < -.08) {
+            for (const side of [-1, 1]) {
+                let lip;
+                for (const p of s.parts)
+                    if (p.hp > 0 && p.y * side > 0 &&
+                        (!lip || p.x > lip.x || p.x === lip.x && Math.abs(p.y) > Math.abs(lip.y)))
+                        lip = p;
+                if (!lip)
+                    continue;
+                const x = lip.x + (0, tiles_1.tileWidth)(lip) * .5, y = lip.y;
+                const len = (0, math_1.clamp)(s.radius * z * .85, 26, 93) / z, half = (0, math_1.clamp)((0, tiles_1.tileHeight)(lip) * z * .58, 2, 7) / z;
+                const plume = c.createLinearGradient(x, y, x + len, y);
+                plume.addColorStop(0, '#f4ffff');
+                plume.addColorStop(.22, '#73efff');
+                plume.addColorStop(1, '#3398ff00');
+                c.fillStyle = plume;
+                c.beginPath();
+                c.moveTo(x, y - half);
+                c.lineTo(x + len, y + side * len * .12);
+                c.lineTo(x, y + half);
+                c.closePath();
+                c.fill();
+            }
+        }
         if (!organic && s.team === 0 && s.controlForce && z > .35) {
             const force = s.controlForce;
             c.fillStyle = '#9dedf0b0';
@@ -1106,7 +1133,7 @@ class Renderer {
                 c.closePath();
                 c.fill();
             };
-            if (force.x < -.08) {
+            if (force.x < -.08 && !reversing) {
                 const front = Math.max(...s.collisionHull.map(p => p.x));
                 jet(front, 0, 1, 0, -force.x);
             }

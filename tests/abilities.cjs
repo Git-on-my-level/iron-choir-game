@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
 const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
-const {pilotSkills}=require('../dist/modules/core/abilities');
+const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
 const {mountStats,mountHasLine}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
 const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
@@ -122,31 +122,101 @@ test('Recessed fork guns retain a working pair after both tips are lost, with re
         assert(inner.every(p=>p.hp>0&&p.connected&&p.supplied>0));
         const before=w.projectiles.filter(p=>p.salvo).length;
         assert(press(w,'salvo').ok);
-        assert.equal(w.projectiles.filter(p=>p.salvo).length-before,2);
+        const emitted=w.projectiles.filter(p=>p.salvo).slice(before);
+        // Only the center and one side lane clear each inner guided rack.
+        assert.equal(emitted.length,mountStats(inner[0]).guided?4:2);
+        assert.equal(emitted.filter(p=>Math.abs(Math.atan2(p.vy,p.vx)-s.angle)<1e-6).length,2);
         assertWorld(w);
     }
 });
 
-test('A rack pools its pattern into one auxiliary round and preserves ordinary reload progress',()=>{
+test('Rocket fan divides its finite charge across interceptable rounds and preserves ordinary reload progress',()=>{
     const w=arena('sundog',{weapon:'choir',reactorType:'fusion'}),s=w.ships[0];
     const racks=s.parts.filter(p=>p.kind==='choir');
     const busy=racks[0];
     busy.cooldown=5;
     assert(press(w,'salvo').ok);
-    assert.equal(w.projectiles.length,racks.length);
+    assert.equal(w.projectiles.length,racks.length*3);
+    assert(w.projectiles.every(p=>p.kind==='choir'&&p.salvo&&p.target==='r1'&&p.guidanceTurn>0));
+    assert(w.projectiles.some(p=>p.vy<0)&&w.projectiles.some(p=>p.vy>0));
     assert.equal(busy.cooldown,5);
     const rack=racks[1],stats=mountStats(rack);
     assert(rack.cooldown>0 && rack.cooldown<stats.cooldown);
     assert.equal(stats.pattern.count,3);
-    const round=w.projectiles.find(p=>p.salvo);
-    assert(round.damage>stats.damage*3 && round.damage<stats.damage*3*stats.pattern.count);
+    const total=w.projectiles.slice(0,3).reduce((sum,p)=>sum+p.damage,0);
+    assert(total>stats.damage*3 && total<stats.damage*3*stats.pattern.count);
+    const blind=arena('sundog',{weapon:'choir',reactorType:'fusion'});
+    blind.contacts[0].clear();blind.localContacts.clear();
+    assert(press(blind,'salvo').ok);
+    assert(blind.projectiles.length&&blind.projectiles.every(p=>!p.target));
     assert.equal(skills(w)[1].remaining,10);
     assertWorld(w);
 });
 
+test('Pulse fan fires finite, straight energy pulses from actual emitters',()=>{
+    const w=arena('lancer',{weapon:'beam',reactorType:'fusion'}),s=w.ships[0];
+    assert.equal(skills(w)[1].name,'Pulse fan');
+    assert(press(w,'salvo').ok);
+    assert.equal(w.projectiles.length,12);
+    assert(w.projectiles.every(p=>p.kind==='beam'&&p.salvo&&!p.target&&p.vx>0));
+    assert.deepEqual(w.projectiles.slice(0,3).map(p=>Math.sign(p.vy)),[-1,0,1]);
+    assert.equal(s.combat.primaryShots,12);
+    assert(!press(w,'salvo').ok);
+    assertWorld(w);
+});
+
+test('Reverse uses the movement channel and surviving propulsion, never a velocity reset',()=>{
+    const w=arena('cormorant',{armorLayout:'prow',reactorType:'fusion'}),s=w.ships[0];
+    for(const channel of ['movement','targeting'])createActor(w,'player',{id:channel,name:channel,
+        scope:[s.id],observe:'scope',channels:[channel],kind:'external',priority:10,enabled:true,canDelegate:false,expires:90});
+    assert(!press(w,'boost').ok);
+    assert(!press(w,'reverse','targeting').ok);
+    s.vx=220;
+    assert(press(w,'reverse','movement').ok);
+    assert.equal(s.vx,220);
+    assert(!press(w,'reverse').ok);
+    step(w,1);
+    assert(s.vx>0&&s.vx<220);
+    disableSubsystem(w,s.id,'engine');
+    const drift=s.vx;
+    step(w,3);
+    assert.equal(s.vx,drift);
+    assert(skills(w)[0].blocked);
+    assertWorld(w);
+});
+
+test('Each pilot kit follows its fitting through a deck conversion and an actual reverse burn',()=>{
+    const {starters,upgrades,fit}=require('../dist/modules/core/voyage-fits');
+    const expected={
+        tern:['Crash reverse','Heavy salvo'],rook:['Drive burst','Pulse fan'],
+        kite:['Drive burst','Rocket fan'],flint:['Crash reverse','Heavy salvo'],votive:['Crash reverse','Scramble']
+    };
+    for(const {id,fleet} of starters.filter(s=>s.mode==='pilot')){
+        const plan=pilotLoadout(fleet[0]);
+        if(expected[id])assert.deepEqual(plan.map(k=>k.name),expected[id]);
+        assert.deepEqual(pilotLoadout({...fleet[0],name:'Unmarked'}),plan);
+        const bp=fleet[0].utility==='carrier'?fleet[0]:fit('pilot',fleet,upgrades.find(u=>u.id==='motes'))[0];
+        const w=arena(bp.hull,bp),s=w.ships[0];
+        assert.deepEqual(skills(w).map(k=>k.id),['reverse','scramble']);
+        s.vx=s.cap.maxSpeed*.7;
+        const before=s.vx;
+        assert(press(w,'reverse').ok);
+        assert(press(w,'scramble').ok);
+        for(let i=0;i<45;i++){
+            assert(issue(w,'player',{type:'manual',ships:[s.id],manual:{heading:0,turn:0,throttle:0,strafe:0}}).ok);
+            step(w,1);
+        }
+        measures[id]={before,after:s.vx,launched:w.metrics.craftLaunched};
+        assert(s.vx<0&&Math.abs(s.angle)<.01,id);
+        assert(w.metrics.craftLaunched>0,id);
+        assert.equal(skills(w)[0].remaining,6.5);
+        assertWorld(w);
+    }
+});
+
 test('Separated hulls inherit independent cooldowns and no additional active bursts',()=>{
     const w=arena('leviathan'),s=w.ships[0];
-    assert(press(w,'boost').ok);
+    assert(press(w,'reverse').ok);
     assert(press(w,'salvo').ok);
     cutShip(w,s.id);
     const fragment=w.ships.find(x=>x.root===s.root&&x!==s);
@@ -154,6 +224,7 @@ test('Separated hulls inherit independent cooldowns and no additional active bur
     assert.deepEqual(fragment.abilityReady,s.abilityReady);
     assert.notEqual(fragment.abilityReady,s.abilityReady);
     assert.equal(fragment.boostUntil,undefined);
+    assert.equal(fragment.reverseUntil,undefined);
     assertWorld(w);
 });
 
