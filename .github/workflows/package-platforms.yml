@@ -1,0 +1,37 @@
+name: package-platforms
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tests/package_browser.py'
+      - 'scripts/package-game.cjs'
+      - '.github/workflows/package-platforms.yml'
+      - 'PLAY.html'
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container: mcr.microsoft.com/playwright/python:v1.57.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Try the offline download and cross-origin browser embed
+        env:
+          IC_PACKAGE_ENGINE: ${{ matrix.engine }}
+        run: |
+          python -m pip install -r requirements-test.txt
+          node scripts/package-game.cjs
+          python tests/package_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-${{ matrix.engine }}
+          path: test-results/package-browser/

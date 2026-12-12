@@ -168,13 +168,16 @@ def play(browser, report, url, embedded=None):
 
 def main():
     OUT.mkdir(exist_ok=True, parents=True)
-    report = {"passed": False}
+    engine = os.getenv("IC_PACKAGE_ENGINE", "chromium")
+    check(engine in ("chromium", "firefox", "webkit"), "Unknown package browser")
+    report = {"passed": False, "engine": engine}
     try:
         with TemporaryDirectory(dir=OUT) as temp, sync_playwright() as pw:
             directory = Path(temp)
             report["receipt"] = packages(directory)
-            browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--disable-dev-shm-usage"])
-            report["chromium"] = browser.version
+            browser = (pw.chromium.launch(executable_path=os.getenv("CHROMIUM"), args=["--disable-dev-shm-usage"])
+                       if engine == "chromium" else getattr(pw, engine).launch())
+            report[engine] = browser.version
             try:
                 with serve(GAME, (directory / "index.html").read_bytes()) as game:
                     wrapper = f"""<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">

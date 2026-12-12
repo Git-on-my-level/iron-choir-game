@@ -257,6 +257,10 @@ def play(browser, directory, mode, report, repeat=False):
                 active:w.ships.filter(s=>s.team===0 && s.sortie).length};
         }""")
         row["carrier"] = launch
+        # These short post-win checks use the paused step API. Reframe the
+        # formation once before capturing it, as a player can do with V.
+        if mode == "admiral":
+            page.keyboard.press("v")
         page.clock.run_for(64)
         check(launch["active"] > 0 and launch["launches"] == (12 if mode=="pilot" else 16)-launch["reserves"],
               f"Carrier did not spend finite deck stock on its new wing {launch}")
@@ -291,6 +295,9 @@ def main():
                     print("FAIL", mode, str(exc), flush=True)
                     failures.append(f"{mode} · {exc}")
             check(not failures, "\n".join(failures))
+            captures = ["cover.png", *report["pilot"]["screens"], *report["admiral"]["screens"]]
+            report["captures"] = {name: hashlib.sha256((OUT / name).read_bytes()).hexdigest()
+                                  for name in captures}
             report["passed"] = True
         finally:
             browser.close()

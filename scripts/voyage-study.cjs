@@ -9,6 +9,7 @@ const usage = `node scripts/voyage-study.cjs --mode pilot --starter tern --seeds
   --mode       pilot (default) or admiral
   --starter    berth key (default tern or watch)
   --archive    start with the full collection for a separate unlocked-build survey
+  --direct     Admiral only. Issue a small set of group orders using current reports
   --seeds      comma-separated unsigned 32-bit integers (default 42)
   --strategy   safe, brave or mix (default safe)
 Writes JSON to stdout. A legitimate defeat is a completed study run.`;
@@ -17,7 +18,7 @@ function options(args) {
     const {values:v}=parseArgs({args,options:{
         mode:{type:'string',default:'pilot'}, starter:{type:'string'},
         seeds:{type:'string',default:'42'}, strategy:{type:'string',default:'safe'},
-        archive:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
+        archive:{type:'boolean',default:false},direct:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
     }});
     if(v.help)return;
     if(!['pilot','admiral'].includes(v.mode)||!['safe','brave','mix'].includes(v.strategy))throw Error(usage);
@@ -26,7 +27,8 @@ function options(args) {
         return Number(x);
     });
     if(new Set(seeds).size!==seeds.length)throw Error('Repeated seeds would double-count identical runs.');
-    return {mode:v.mode,starter:v.starter??(v.mode==='pilot'?'tern':'watch'),strategy:v.strategy,seeds,archive:v.archive};
+    if(v.direct&&v.mode!=='admiral')throw Error('--direct requires Admiral mode');
+    return {mode:v.mode,starter:v.starter??(v.mode==='pilot'?'tern':'watch'),strategy:v.strategy,seeds,archive:v.archive,direct:v.direct};
 }
 
 const settings=options(process.argv.slice(2));
@@ -51,6 +53,35 @@ const seconds=ticks=>Number((ticks*DT).toFixed(3));
 const contacts=w=>contactsForActor(w,w.actors.find(a=>a.id==='player'))
     .filter(c=>!c.neutral&&c.team!==0&&w.time-c.seen<=.5);
 
+// Give a few deliberate fleet orders, then let them run. Only use positions
+// and capabilities the commander can inspect. Don't tie escorts to a dead mark.
+function directFleet(d,order,runners,previous) {
+    const {world:w,roots,site}=d;
+    const group=w.ships.filter(s=>s.team===0&&roots.includes(s.id)&&!runners.has(s.id)&&
+        s.cap.engines&&(s.cap.armed||s.cap.hangars));
+    if(!group.length)return;
+    const center=w.objective?.point??group[0];
+    const distance=c=>Math.hypot(c.x-center.x,c.y-center.y);
+    const visible=contacts(w).filter(c=>c.assessment!=='unarmed').sort((a,b)=>distance(a)-distance(b));
+    const target=visible.find(c=>site.target&&c.name===site.target)??visible[0];
+    if(!target)return;
+    const ring=site.kind==='control';
+    const focus=target.id;
+    if(previous.focus!==focus){
+        order({type:'target',ships:group.map(s=>s.id),target:focus,focus:target.snapshot?.organic?'brain':'center'});
+        previous.focus=focus;
+    }
+    // Leave two ships on the capture stations and carriers behind the screen.
+    const team=group.filter(s=>!s.cap.hangars&&(!ring||!roots.slice(0,2).includes(s.id)));
+    const kind=w.time<30?'engage':w.time<60?'flank':'strike';
+    if(team.length&&previous.order!==kind+focus){
+        const mission={kind,target:focus};
+        if(kind==='flank')mission.side=-1;
+        order({type:'mission',ships:team.map(s=>s.id),mission});
+        previous.order=kind+focus;
+    }
+}
+
 // A human can see the same marker and order a focus. Leave helm and fire
 // control to the stock captains. The pilot proxy checks its second skill at 5 Hz.
 function play(d) {
@@ -63,13 +94,15 @@ function play(d) {
     }
     assertWorld(w);
     const mark=site.target&&contacts(w).find(c=>c.name===site.target);
-    if(mark)order({type:'target',target:mark.id,focus:mark.snapshot?.organic?'brain':undefined,ships:roots});
+    const runners=new Set(),previous={};
+    if(mark&&!settings.direct)order({type:'target',target:mark.id,focus:mark.snapshot?.organic?'brain':undefined,ships:roots});
     if(w.objective?.beacon&&mode==='admiral'){
         // Detach the fastest pair through opposite lanes while the rest pin
         // the guardian. Use only starting positions and our own drive ratings.
         const fleet=roots.map(id=>w.ships.find(s=>s.id===id));
         const pair=fleet.sort((a,b)=>b.cap.acceleration-a.cap.acceleration).slice(0,2).sort((a,b)=>a.y-b.y);
         if(pair.length===2)for(const [i,ship] of pair.entries()){
+            runners.add(ship.id);
             const point={x:w.objective.point.x,y:w.objective.point.y+(i?160:-160)};
             order({type:'mission',ships:[ship.id],mission:{kind:'move',point}});
         }
@@ -79,6 +112,7 @@ function play(d) {
     let low=1;
     const gate=site.kind==='guardian';
     while(!w.ended&&w.tick<limit){
+        if(settings.direct&&w.tick%300===0)directFleet(d,order,runners,previous);
         if(mode==='pilot'&&w.tick%6===0&&pilot.parts.length){
             const skill=pilotSkills(w,pilot)[1];
             if(!skill.blocked&&!skill.remaining){
@@ -105,6 +139,8 @@ function play(d) {
     const o=w.objective;
     return {orders,guardian:gate?guardian:undefined,battleSeed:w.seed,shots:w.metrics.shots,collisions:w.metrics.collisions,
         progress:o?.progress,contested:o?.contested,transmitter:o?.beacon?{arrived:o.arrived,required:o.required}:undefined,
+        survivors:contacts(w).filter(c=>c.assessment!=='unarmed').map(c=>({
+            name:c.name,guns:c.armedEstimate,x:Math.round(c.x),y:Math.round(c.y)})),
         captains:roots.map(id=>{
             const ship=w.ships.find(s=>s.id===id);
             return {id,reason:ship?.trace,guns:ship?.cap.armed,engines:ship?.cap.engines};
@@ -197,7 +233,8 @@ for(const r of runs)for(const e of r.sites){
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),settings,
     method:{
         route:(settings.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes the first fork and salvages signals. Brave takes the second fork and listens. Mix uses seeded forks and listens at 80% minimum armor.',
-        captain:'Stock navigation and starting objective orders. Focus the advertised target when observed. Admiral sends the two quickest ships to a revealed transmitter. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
+        captain:settings.direct?'Admiral group focus on marked or nearest contact. Engage, flank after 30s and strike after 60s. Leave two at relays and keep carriers back. Send two ships to a revealed transmitter.':
+            'Stock navigation and starting objective orders. Focus the advertised target when observed. Admiral sends the two quickest ships to a revealed transmitter. Pilot uses salvo on aligned armed reports or scrambles a ready deck. No manual steering.',
         yard:'Repair lowest armor below 90% first. Prefer recruits, armor and selected systems. Reroll low-ranked hands with spare scrap. Mix can buy another fitting.',
         timing:'Simulated combat only. Ideal speed estimates exclude menus, pauses and performance limits. Defeats end early. These are proxy runs, not human playtests.'
     },

@@ -52,3 +52,27 @@ See [comparison data and remaining questions](playtests/2026-12-11-command-deck.
 ## 2026-12-11 · Thrust follows the hull
 
 After piloting the first preview, David chose W/S thrust and reverse, A/D rotation, Q/E strafe, mouse targeting and persistent momentum. Ship mode makes those controls the default. Turn requests are rates bounded by working thrusters. Releasing a key stops applying that input. Shift applies braking thrust and can cut a drive burst without refunding it. The earlier screen steering remains available with C. Existing manual commands that only request headings retain their prior behavior.
+
+## 2026-12-11 · Make the voyage the front door
+
+David confirmed that the revised helm felt right. In the release interview he chose one story roguelite with two seats. Pilot keeps a single ship. Admiral keeps a changing roster with real losses. The same signal links them. Sandbox stays open from the title with all equipment. Keep The First Command, Blackwake and The Passage available as training and preserve their storage keys.
+
+A run aims for 10–15 minutes including decisions. Use three sectors, each with two forked encounters and a guardian. Vary both lanes by seed. Keep the three guardians and the strange transmissions in fixed positions so a player can learn the journey. Signals can be stripped for immediate repairs and scrap or carried forward. Hearing all three reveals a transmitter that one Pilot ship or two simultaneous Admiral ships can reach instead of breaking the final guardian. A carrier wing or two fragments of one hull cannot satisfy a two-ship requirement.
+
+## 2026-12-11 · Give the wreck a second use
+
+The four free departures are usable immediately. Discoveries unlock other hulls, crews and fittings. No permanent multiplier is applied to life, speed or damage. The direct reward for finishing each mode is a carrier with a different tactical problem. New choices in the equipment pool can also appear during the run that earned them.
+
+Spend one scrap for a fresh hand, two to fully repair armor or three to fit another item from the same wreck. Store the two remaining IDs before the first refit. Promotion can change compatibility and never redraws those IDs. Salvaging for cash forfeits the wreck. Ships keep wear on surviving armor, with a 40% floor after each victory. Rebuild the actual hull and systems on each jump. A ship that loses its last viable body leaves the roster. Treat a swap, including a carrier deck, as physical hardware with its own cost in mass, power and weapon slots.
+
+## 2026-12-11 · Resolve through existing simulation rules
+
+Seeded runs exposed cargo blocked by its own escorts, captains pointed at waypoints with little power left for combat, stalled relay contests and cleanup fights with hard-to-catch support ships. Separate approach lanes, use ordinary Hold orders at the ring, settle a timed voyage relay by the same tenths shown on the HUD, and mark the repair tender as the Choir Loft objective. Ordinary control missions still need the full capture window. The different bodies of First Voice withdraw at different visible damage thresholds. No scripted hit, invisible bonus or fabricated destruction is required.
+
+Manual movement of the Admiral camera releases automatic tracking. V frames the action again. The camera may use friendly ships, the public objective and fresh shared contacts. A deck readout distinguishes long launch cycles from lost aircraft and exposes the existing launch reason. A battle result leaves the final view available until the player advances.
+
+## 2026-12-11 · Save locally and ship one artifact
+
+Use a separate, bounded decision log for each seat within a single versioned profile. Resolve commands through the current run, preserve a snapshot of eligible archive choices at departure, and store a deployment checkpoint before combat. Resume replays that deployment. Commit rewards on a terminal tick. Keep a copy in memory if saving fails and provide explicit backup and confirmed restore. No login, cloud dependency or migration of old progress.
+
+Build one standalone HTML with embedded illustrations and a Web Audio score. The offline ZIP contains that file and instructions. The store ZIP exposes the identical bytes as root `index.html`. Keep storefront artwork and copy in a third kit. See the [playtest record](playtests/2026-12-11-returning-call.md) for comparisons and [publishing guide](PUBLISHING.md) for distribution.

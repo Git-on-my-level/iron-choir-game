@@ -17,9 +17,14 @@
       "sha256": "7e3a73be422c35627e0a1423515857de1d4a9edfa515321dcc0c36defef4b7a2",
       "mode": "0o644"
     },
+    ".github/workflows/package-platforms.yml": {
+      "bytes": 1031,
+      "sha256": "0e67fe46c3e963555f5e97bbf1936036165aa732f5adef107baab886dc684530",
+      "mode": "0o644"
+    },
     ".github/workflows/voyage.yml": {
-      "bytes": 3757,
-      "sha256": "eb47c21d923a2ec37cd181f571aed298ec1ead5215002f0da79c2eb532315aef",
+      "bytes": 4901,
+      "sha256": "fa840ca9a2d4c7cf18360ae45648de13dffc20e7ef65f0bdac4c5862008f732b",
       "mode": "0o644"
     },
     ".gitignore": {
@@ -38,8 +43,8 @@
       "mode": "0o644"
     },
     "HANDOFF.md": {
-      "bytes": 1677,
-      "sha256": "090a72227675651299076e5550aab566e7a0f71ef4e751909657c6efe0715631",
+      "bytes": 3233,
+      "sha256": "29d0670e793f077ba0e3bd99b05ccd0f6adc616575e76c6ca730119aa122e7ff",
       "mode": "0o644"
     },
     "PLAY.html": {
@@ -48,8 +53,8 @@
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 10373,
-      "sha256": "af10f88d78fb60d24e6ab360e89ac11232d4d61c0dcab1c080ad6cc4ac4e87f9",
+      "bytes": 10396,
+      "sha256": "89b8dd38196a97387095bd98b3950f04e0e47da5f3d0b057fd5b36a28a0378f0",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
@@ -608,8 +613,8 @@
       "mode": "0o644"
     },
     "docs/DECISIONS.md": {
-      "bytes": 6919,
-      "sha256": "c2e0d022a46a1686c3612f8d8f42530af519bf8fffa552cc7ac9aca41c5601e3",
+      "bytes": 10758,
+      "sha256": "cb810692526545ef877bf337f54697d0973585b56a15eb17600a30bc3f064b01",
       "mode": "0o644"
     },
     "docs/DRIFT_PACK.md": {
@@ -1412,6 +1417,11 @@
       "sha256": "2baeaf4555bc301bbd175c185cc6da113d2224e565e1d1a345015c52d2464802",
       "mode": "0o644"
     },
+    "docs/playtests/2026-12-11-returning-call.md": {
+      "bytes": 1572,
+      "sha256": "cd9fbe404a54d482b3a3231bea380a0e845c8f4bf44703a8a6426e8bffbd8f4a",
+      "mode": "0o644"
+    },
     "docs/playtests/2026-12-11-v015-orders.json": {
       "bytes": 8121,
       "sha256": "d4b6e0e0e085941449817611b2b962129a0074fe533342eb7f70abd79707e90c",
@@ -1470,6 +1480,16 @@
     "docs/playtests/2026-12-11-v018-passage.json": {
       "bytes": 5415,
       "sha256": "baa11f0ebed41058bc879af08b539efa5e4011d9eb218406de479f06014e6be9",
+      "mode": "0o644"
+    },
+    "docs/playtests/returning-call/command.png": {
+      "bytes": 1092479,
+      "sha256": "bd45ae474cf54e792731b249fe445bbf22f104e767948dbc5cb0e31fc21fda7e",
+      "mode": "0o644"
+    },
+    "docs/playtests/returning-call/flight.png": {
+      "bytes": 1152521,
+      "sha256": "ae1395210b056775d0c0627b2284beaba13307b679a129748fc2ee1ea4d508ed",
       "mode": "0o644"
     },
     "docs/project-history/CONVERSATIONS.md": {
@@ -1748,8 +1768,8 @@
       "mode": "0o644"
     },
     "scripts/voyage-study.cjs": {
-      "bytes": 11378,
-      "sha256": "aae5751e4c7e04af5db04f2f68602172fee45d4c496c3b350bac13afa2042b8b",
+      "bytes": 13606,
+      "sha256": "7f5c5a431cf6528bfae392b26217aa7be0eaf846aaf9b8eebbb6bc719b6fb20f",
       "mode": "0o644"
     },
     "server/bridge.cjs": {
@@ -2943,8 +2963,8 @@
       "mode": "0o644"
     },
     "tests/package_browser.py": {
-      "bytes": 8706,
-      "sha256": "f65dd0937a135e049097b7d85917201deb78aab1be51b5c26bd4676dfce79eb2",
+      "bytes": 8941,
+      "sha256": "2da8ff8abce2fc711533f38415011184c6a55c89a301738cc40353e12b2be30a",
       "mode": "0o644"
     },
     "tests/packaging.cjs": {
@@ -3048,8 +3068,8 @@
       "mode": "0o644"
     },
     "tests/voyage_replay.py": {
-      "bytes": 14388,
-      "sha256": "e5690c7189f08853db3cf0b34c389a0b36df2fd9cf918ce7d7db039cfc87693d",
+      "bytes": 14850,
+      "sha256": "3bbf02023cec04d369dab90e96a0566938885c34e5c9d593a2c19fe4ce195e40",
       "mode": "0o644"
     },
     "tsconfig.json": {

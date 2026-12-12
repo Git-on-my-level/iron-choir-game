@@ -92,6 +92,40 @@ jobs:
         with:
           name: discovered-${{ matrix.mode }}
           path: discovery/
+  directed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [watch, hook, archive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Command the same Admiral routes with active group orders
+        env:
+          STARTER: ${{ matrix.starter }}
+        run: |
+          mkdir -p directed
+          if test "$STARTER" = archive
+          then
+            for berth in procession shoal vigil
+            do
+              node scripts/voyage-study.cjs --mode admiral --starter "$berth" --archive --direct --seeds 13,128 --strategy mix > "directed/$berth.json"
+            done
+          else
+            for route in safe brave mix
+            do
+              node scripts/voyage-study.cjs --mode admiral --starter "$STARTER" --direct --seeds 42,7104,4488 --strategy "$route" > "directed/$STARTER-$route.json"
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directed-${{ matrix.starter }}
+          path: directed/
   replay:
     runs-on: ubuntu-24.04
     needs: study
