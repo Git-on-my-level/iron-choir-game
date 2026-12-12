@@ -85,7 +85,7 @@ class Trials {
             a.renderer.frame(a.world.ships);
         }
         else
-            a.hero('assisted');
+            a.hero();
         const actions = isCommand(id) ? moves : pilots;
         this.strip.innerHTML = '<span id="trial-reading"></span>' + actions.map(x => '<button data-compare="' + x + '" aria-pressed="' + (id === x) + '" title="Restart as ' + courses[x] + '">' + courses[x] + '</button>').join('');
         this.strip.querySelectorAll('[data-compare]').forEach(b => b.onclick = () => this.start(b.dataset.compare));
@@ -129,7 +129,7 @@ class Trials {
             <div class="trial-actions">${buttons(moves)}</div></div></section>
             ${!rows.length ? '' : `<div class="trial-reads">${rows.map(r => `<div><b>${r.order}${r.changed ? ' *' : ''}</b>${r.time.toFixed(1)} s · ${r.speed} m/s${r.angle === undefined ? '' : ' · target ' + r.angle + '° off bow'} · ${r.shots} shots · ${r.collisions} impacts · ${r.integrity}% hull</div>`).join('')}${rows.some(r => r.changed) ? '<small>* Orders changed during the trial</small>' : ''}</div>`}
             <section>${chart(1)}<div><small>02 &nbsp; / &nbsp; SOLO HELM</small><h3>Take the controls</h3>
-            <p>Steer with WASD. The crew fires. Press 1 to burst forward and 2 for a bow volley or a carrier scramble.</p>
+            <p>W thrusts forward. A/D turn. Release to coast, Shift to brake. Your crew fires. Press 1 to boost or 2 for a salvo or carrier scramble.</p>
             <div class="trial-actions">${buttons(pilots)}</div></div></section>
             <section>${chart(2)}<div><small>03 &nbsp; / &nbsp; THREE BATTLES</small><h3>The Passage</h3>
             <p>Choose your first battery. Draft an upgrade after each win and see how your choices work together.</p>

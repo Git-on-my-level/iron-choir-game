@@ -1,4 +1,4 @@
-# IRON CHOIR · v0.18.0-preview.1
+# IRON CHOIR · v0.18.0-preview.2
 
 Read [AGENTS.md](AGENTS.md), [decisions](docs/DECISIONS.md), [playtest evidence](docs/playtests/2026-12-11-command-deck.md), [verification](docs/VERIFICATION.md) and the [Drift handoff](docs/archive/v0.17/HANDOFF.md). Keep the Keystone contracts.
 

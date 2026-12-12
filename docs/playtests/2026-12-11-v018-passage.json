@@ -1,8 +1,8 @@
 {
   "build": {
-    "version": "0.18.0-preview.1",
-    "sourceHash": "59341d027084cd2586296c499d0b18f336ea36d646a0f61eb020b04cf822980e",
-    "artifactHash": "e9a46eaefa6cc6d5f9f40fb20a0b6bcbb097f606bcb7cff7b924e9b096bfe703"
+    "version": "0.18.0-preview.2",
+    "sourceHash": "17e3a28f3a8b26f40a622b43aa52852153432a63b809b80ae590ef19c5a55ea3",
+    "artifactHash": "37f39c31971c17ed5e278a1809386422be42bbaa4bb8abc7e736fac6daa5c462"
   },
   "runtime": "v24.12.0",
   "studyHash": "efbb52a75ff97a048e6b2090acce3b38b7c5b2f3443a0776aa37a16dff27e8ea",

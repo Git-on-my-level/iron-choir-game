@@ -80,12 +80,40 @@ def run(page, errors):
         assert js("!!ironChoir.app.view.hero")
         assert find("#helm-skill-2").get_attribute("data-state")=="ready"
         assert find("#helm-skill-2").get_attribute("data-skill")==("scramble" if name=="carrier" else "salvo")
+        assert find("#helm-inertial").get_attribute("aria-pressed")=="true"
+        assert find("#helm-guide").is_visible() and not find("[data-order=ram]").is_visible()
         assert js("""() => document.querySelector('#helm-actions').getBoundingClientRect().bottom <
-            document.querySelector('.view-controls').getBoundingClientRect().top""")
+            document.querySelector('#helm-guide').getBoundingClientRect().top""")
+        click("#helm-view")
+        assert find(".view-controls").is_visible()
+        click("#helm-view")
         shot("04-"+name)
         press("c")
-        assert find("#helm-classic").get_attribute("aria-pressed")=="true"
+        assert find("#helm-assisted").get_attribute("aria-pressed")=="true"
         press("c")
+        if name=="fighter":
+            page.keyboard.down("w")
+            press("Space")
+            advance(320)
+            assert find("[data-drive=w]").evaluate("k=>k.classList.contains('down')")
+            page.keyboard.up("w")
+            advance(32)
+            drift=js("ironChoir.world.ships[0].vx")
+            assert drift>15 and abs(js("ironChoir.world.ships[0].vy"))<1e-6
+            page.keyboard.down("d")
+            advance(350)
+            page.keyboard.up("d")
+            advance(150)
+            assert js("ironChoir.world.ships[0].angle")>.015
+            assert js("ironChoir.world.ships[0].vx")==drift
+            assert find("#helm-state").inner_text()=="Coasting"
+            shot("04-drift")
+            page.keyboard.down("Shift")
+            advance(420)
+            assert js("ironChoir.world.ships[0].vx")<drift*.5
+            page.keyboard.up("Shift")
+            press("Space")
+            click("[data-compare=fighter]")
         press("t")
         press("2")
         press("1")
@@ -93,10 +121,10 @@ def run(page, errors):
         press("2")
         assert js("ironChoir.world.commandLog.filter(e=>e.order.type==='ability').length===2")
         assert js("ironChoir.world.tick===0")
-        page.keyboard.down("d")
+        page.keyboard.down("w")
         press("Space")
         advance(310)
-        page.keyboard.up("d")
+        page.keyboard.up("w")
         press("Space")
         assert js("ironChoir.world.tick>3 && ironChoir.world.paused")
         if name=="fighter":

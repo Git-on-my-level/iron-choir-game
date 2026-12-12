@@ -514,8 +514,8 @@ bind() {
                 return;
             }
             const hit = this.pick(p.x, p.y), point = this.renderer.toWorld(p.x, p.y);
-            if(this.view.hero && !this.view.pending && hit?.team===1 && !hit.neutral) {
-                this.pilot.target(hit.id);
+            if(this.view.hero && !this.view.pending) {
+                if(hit?.team===1 && !hit.neutral)this.pilot.target(hit.id);
                 return;
             }
             if (this.view.pending) {
@@ -1107,7 +1107,7 @@ renderTutorial() {
             ['TAKE THE HELM', 'Enemy weapons are safed. Select Resolute. Right-click open space, or press M and click a waypoint. Space pauses.', 'move'],
             ['POWER IS CAPABILITY', 'Move the Engines power slider or choose the Thrust preset. Watch acceleration and weapon cadence change.', 'power'],
             ['ENTER THE FIGHT', 'Give Engage or Orbit. Click an enemy to focus it. Pause with Space whenever you need to think.', 'engage'],
-            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. Use WASD to steer or C for Classic controls. P returns control and resumes the mission.', 'hero'],
+            ['BECOME THE FIGHTER HERO', 'Press P to possess your selected ship. W/S thrust or reverse, A/D turn, Q/E strafe. Release to coast. Shift brakes. P returns control and resumes the mission.', 'hero'],
             ['READ A PHYSICAL FAILURE', 'Open Systems lab. Cut the main drives, then resume. Your weapons and rotational authority can survive.', 'damage'],
             ['DESIGN THE NEXT ITERATION', 'Open Foundry. Fit a hull, change armor, power, and weapons, then test your design in a duel.', 'foundry'],
             ['DELEGATE, THEN SCALE', 'Open Agents and give a local policy only movement or power authority. Then try The Iron Line or a 120-ship battle.', 'agent']

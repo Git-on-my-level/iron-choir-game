@@ -392,10 +392,12 @@ function moveShip(w: World, s: Ship, dt: number): void {
     if(s.cap.acceleration<=0&&s.cap.turn<=0){s.x+=s.vx*dt;s.y+=s.vy*dt;s.angle=normAngle(s.angle+s.omega*dt);s.throttle=0;s.controlForce={x:0,y:0};s.hitFlash=Math.max(0,s.hitFlash-dt);return;}
     const owner=winningIntent(w,s,'movement');
     const manual=owner?.manual;
+    const yaw=manual?.turn;
+    const direct=yaw!==undefined;
     let desired:Vec,face=s.desiredAngle;
     if(manual){
-        face=manual.heading;
-        desired=rotate(manual.throttle*s.cap.maxSpeed,manual.strafe*s.cap.maxSpeed*.4,face);
+        face=direct?s.angle:manual.heading;
+        desired=direct?{x:s.vx,y:s.vy}:rotate(manual.throttle*s.cap.maxSpeed,manual.strafe*s.cap.maxSpeed*.4,face);
         s.trace='Manual helm · persistent mission resumes on release';
         s.activeBy.movement=owner!.actor;
         s.navigation={phase:'Manual helm',brakingDistance:reportedStoppingDistance(s)};
@@ -411,10 +413,34 @@ function moveShip(w: World, s: Ship, dt: number): void {
     }
     // Brake angular velocity before the required bearing, with no turn authority invented for damage.
     const error=normAngle(face-s.angle);
-    const omega=(!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*s.cap.turn*Math.abs(error))*.86);
+    // Direct turn requests a rate, never a future bearing. Key-up arrests rotation
+    // with available torque, so holding a turn cannot queue revolutions on a carrier.
+    const omega=direct?yaw*Math.min(1.35,Math.sqrt(.8*s.cap.turn)):
+        (!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*s.cap.turn*Math.abs(error))*.86);
     s.omega+=clamp(omega-s.omega,-s.cap.turn*dt,s.cap.turn*dt);
     s.angle=normAngle(s.angle+s.omega*dt);
-    const dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
+    let dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
+    if(direct&&manual){
+        // Apply thrust in the current hull frame. Unpowered axes coast in world space.
+        const local=rotate(s.vx,s.vy,-s.angle);
+        if(manual.brake){
+            // A deliberate brake cuts the burn. The spent charge still has to recover.
+            s.boostUntil=undefined;
+            dv={x:-local.x/dt,y:-local.y/dt};
+        }
+        else {
+            const force=limited({x:manual.throttle,y:manual.strafe},1);
+            dv={x:force.x*s.cap.acceleration*(force.x<0 ? .78 : 1),y:force.y*s.cap.acceleration*.4};
+            // Limit acceleration along each jet without clamping inherited velocity
+            // (e.g. a finished burst, a collision or a ship with damaged engines).
+            const speed=Math.hypot(local.x,local.y);
+            const next=Math.hypot(local.x+dv.x*dt,local.y+dv.y*dt);
+            if(next>Math.max(speed,s.cap.maxSpeed)){
+                const fraction=clamp((s.cap.maxSpeed-speed)/(next-speed),0,1);
+                dv.x*=fraction;dv.y*=fraction;
+            }
+        }
+    }
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     const boosting=s.boostUntil!==undefined&&w.tick<=s.boostUntil;

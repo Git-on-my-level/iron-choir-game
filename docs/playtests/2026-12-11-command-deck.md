@@ -4,7 +4,7 @@
 
 David wants the crew to handle routine tasks while the player steers and times one or two decisive abilities. The scale should matter from fighter to carrier. The command bar should offer a small number of distinct choices with specialist maneuvers one click away. A campaign run should hinge on unusual combinations of upgrades.
 
-These are the design inputs. The evidence below comes from simulation. The player has yet to judge this build.
+These are the design inputs. The evidence below comes from simulation. In the first preview David expected W to move the ship forward and found screen steering unintuitive. He chose A/D to turn, Q/E to strafe and coasting on release. Preview 2 implements that layout. The new steering still needs his hands-on assessment.
 
 ## Orders · same duel, same seed
 
@@ -21,9 +21,15 @@ Ram made contact on tick 134 (4.47 s). On equal hulls this is a costly gamble. A
 
 ## Helm · matched controls
 
-Hold D from the first tick in each live trial setup. Compare an opening burst against normal acceleration. The fighter reached 664 vs 133 m/s after one second, the heavy 315 vs 63, the carrier 46 vs 9. Opening Heavy salvo launched two auxiliary rounds from Vesper and six from Keel. Scramble got three craft away in the first four seconds, against zero with ordinary cycling. Launch counts reflect this opening and its clearances. They do not predict hits or wins.
+Hold W from the first tick in each live trial setup. Compare an opening burst against normal acceleration. The fighter reached 664 vs 133 m/s after one second, the heavy 315 vs 63, the carrier 46 vs 9. Opening Heavy salvo launched two auxiliary rounds from Vesper and six from Keel. Scramble got three craft away in the first four seconds, against zero with ordinary cycling. Launch counts reflect this opening and its clearances. They do not predict hits or wins.
 
-Try a second pass in Classic. Was there a moment when you saved a skill for the right opening? Did you want to aim the bow, evade, or direct the wing? Those answers guide the next action per class.
+Try a second pass in Screen mode. Was there a moment when you saved a skill for the right opening? Did you want to aim the bow, evade, or direct the wing? Those answers guide the next action per class.
+
+### A short handling test
+
+Fly Vesper. Hold W briefly, release, then turn right without thrusting. The gold bow should turn while the cyan velocity line continues along the original path. Hold Shift to stop, then strafe with Q or E and repeat on the heavy and carrier. How early can you stop turning to line up a shot? A long coast after a burst is intentional. Shift can interrupt the burn and the cooldown still applies.
+
+The regression harness rotates the opening hull 90°, applies W for 12 ticks, then turns and releases. It checks both velocity components for exact preservation before braking and reversing. The offline browser journey also presses actual keys and checks the guide, heading, coast and brake response.
 
 ## The Passage · no player intervention after drafting
 

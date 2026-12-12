@@ -1,4 +1,4 @@
-# Verification · v0.18.0-preview.1
+# Verification · v0.18.0-preview.2
 
 The [build](../dist/build.json) identifies both source and standalone HTML by SHA-256. Compare it with the reports in the [Command Deck trial notes](playtests/2026-12-11-command-deck.md). The comparison baseline is tagged v0.17.0. Current evidence comes from the [workflow](https://github.com/Git-on-my-level/iron-choir-game/actions/workflows/check.yml) for the matching revision and its `validation-evidence` artifact. Files under `test-results/` in the source tree are historical.
 

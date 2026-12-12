@@ -48,3 +48,7 @@ David chose a compact command bar, automatic crew actions with one or two player
 3. Try one three-battle draft with composition, drive and mount changes. Preserve earlier campaigns and isolate the Passage checkpoint. Keep feedback on the player's device until they export it.
 
 See [comparison data and remaining questions](playtests/2026-12-11-command-deck.md). These are preview choices. The permanent command set, skill roster and long-run progression remain open.
+
+## 2026-12-11 · Thrust follows the hull
+
+After piloting the first preview, David chose W/S thrust and reverse, A/D rotation, Q/E strafe, mouse targeting and persistent momentum. Ship mode makes those controls the default. Turn requests are rates bounded by working thrusters. Releasing a key stops applying that input. Shift applies braking thrust and can cut a drive burst without refunding it. The earlier screen steering remains available with C. Existing manual commands that only request headings retain their prior behavior.

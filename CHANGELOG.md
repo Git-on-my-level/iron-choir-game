@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0-preview.2 · Inertial helm · 2026-12-11
+
+Ship-relative thrust and coasting now default on every hull. A/D turn, W/S thrust or reverse, Q/E strafe and Shift brakes. Added live input feedback and a dedicated flight dock. C retains the earlier screen steering option.
+
 ## 0.18.0-preview.1 · Command Deck · 2026-12-11
 
 Added targeted Ram, compact fleet controls, a specialist tray and matched order comparisons. Assisted piloting adds two fitting-dependent actions, motion instruments and a Classic option. The Passage carries a draft and armor condition through three battles. Playtest notes stay local. See [trial evidence and decisions still open](docs/playtests/2026-12-11-command-deck.md).
