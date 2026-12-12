@@ -124,7 +124,7 @@ function pilotSkills(w, s) {
     const remaining = (id) => Math.max(0, (s.abilityReady?.[id] ?? 0) - w.tick) * math_1.DT;
     const blocked = w.ended ? 'Battle ended' : s.neutral || !s.parts.length || s.cap.controlledFraction === 0 ? 'No control' : undefined;
     const drive = { id: 'boost', name: 'Drive burst', key: '1', cooldown: 8, remaining: remaining('boost'),
-        detail: 'Burst forward for 1 second. Ship controls can cut the burn with Shift.',
+        detail: 'Burst forward for 1 second. Hold Shift to cut the burn and brake.',
         active: (s.boostUntil ?? 0) > w.tick, blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
     const decks = (s.staticParts?.modules || s.parts).filter(p => p.hp > 0 && p.kind === 'hangar' && p.deck);
     if (decks.length || s.initial.utility === 'carrier')
@@ -7470,7 +7470,7 @@ function moveShip(w, s, dt) {
         (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
     s.omega += (0, math_1.clamp)(omega - s.omega, -s.cap.turn * dt, s.cap.turn * dt);
     s.angle = (0, math_1.normAngle)(s.angle + s.omega * dt);
-    let dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
+    let dv;
     if (direct && manual) {
         // Apply thrust in the current hull frame. Unpowered axes coast in world space.
         const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle);
@@ -7482,17 +7482,22 @@ function moveShip(w, s, dt) {
         else {
             const force = (0, navigation_2.limited)({ x: manual.throttle, y: manual.strafe }, 1);
             dv = { x: force.x * s.cap.acceleration * (force.x < 0 ? .78 : 1), y: force.y * s.cap.acceleration * .4 };
-            // Limit acceleration along each jet without clamping inherited velocity
-            // (e.g. a finished burst, a collision or a ship with damaged engines).
-            const speed = Math.hypot(local.x, local.y);
-            const next = Math.hypot(local.x + dv.x * dt, local.y + dv.y * dt);
-            if (next > Math.max(speed, s.cap.maxSpeed)) {
-                const fraction = (0, math_1.clamp)((s.cap.maxSpeed - speed) / (next - speed), 0, 1);
-                dv.x *= fraction;
-                dv.y *= fraction;
+            // Project the next velocity onto the speed limit. Keep the sideways
+            // impulse at cruise and allow a faster drifting hull to redirect.
+            const ceiling = Math.max(s.cap.maxSpeed, Math.hypot(local.x, local.y));
+            const next = { x: local.x + dv.x * dt, y: local.y + dv.y * dt };
+            if (Math.hypot(next.x, next.y) > ceiling && s.cap.acceleration > 0) {
+                const goal = (0, navigation_2.limited)(next, ceiling);
+                const x = (goal.x - local.x) / dt, y = (goal.y - local.y) / dt;
+                // Scale the complete correction to fit the weaker jet, preserving
+                // its direction so component clipping cannot add excess speed.
+                const load = Math.max(1, Math.abs(x) / (s.cap.acceleration * (x < 0 ? .78 : 1)), Math.abs(y) / (s.cap.acceleration * .4));
+                dv = { x: x / load, y: y / load };
             }
         }
     }
+    else
+        dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     const boosting = s.boostUntil !== undefined && w.tick <= s.boostUntil;
@@ -12207,8 +12212,9 @@ function helm(style, keys, heading) {
     const x = axis('d', 'a'), y = axis('s', 'w');
     if (style === 'inertial')
         return { heading, turn: x, throttle: axis('w', 's'), strafe: axis('e', 'q'), brake: keys.has('shift') };
+    // Both layouts use the same brake jets, including during a drive burst.
     if (keys.has('shift'))
-        return { heading, throttle: 0, strafe: 0 };
+        return { heading, turn: 0, throttle: 0, strafe: 0, brake: true };
     const moving = !!(x || y);
     return { heading: moving ? Math.atan2(y, x) : heading, throttle: moving ? 1 : 0, strafe: 0 };
 }

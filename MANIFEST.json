@@ -2,8 +2,8 @@
   "version": "0.18.0-preview.2",
   "build": {
     "version": "0.18.0-preview.2",
-    "sourceHash": "17e3a28f3a8b26f40a622b43aa52852153432a63b809b80ae590ef19c5a55ea3",
-    "artifactHash": "37f39c31971c17ed5e278a1809386422be42bbaa4bb8abc7e736fac6daa5c462"
+    "sourceHash": "ce22a0105ace7952de087db295f235cf54bbd9c52bf44cb94f0d52819b7ecc8b",
+    "artifactHash": "25a2c4f239e6c090d597c6e43a8b241818efbf108029e69503a1c34ed945de18"
   },
   "note": "All tracked files except this manifest. Historical test-results belong to the starter. See docs/VERIFICATION.md for current release evidence.",
   "files": {
@@ -38,8 +38,8 @@
       "mode": "0o644"
     },
     "PLAY.html": {
-      "bytes": 966456,
-      "sha256": "37f39c31971c17ed5e278a1809386422be42bbaa4bb8abc7e736fac6daa5c462",
+      "bytes": 966947,
+      "sha256": "25a2c4f239e6c090d597c6e43a8b241818efbf108029e69503a1c34ed945de18",
       "mode": "0o644"
     },
     "README.md": {
@@ -118,13 +118,13 @@
       "mode": "0o644"
     },
     "dist/app.js": {
-      "bytes": 897202,
-      "sha256": "d621557137825baf609334434a5367c8ab06ee80020f3ab7058ce131afb69931",
+      "bytes": 897693,
+      "sha256": "d06f56f8f1493a0dc548e6705f0ea95c779460d11efec39a6090201bf9959dd0",
       "mode": "0o644"
     },
     "dist/build.json": {
       "bytes": 205,
-      "sha256": "94a2b166d338073b35ea7d36300afd23764f576064c17c8851d8bd2e68db06e1",
+      "sha256": "95a7f9bdf68a2920000a8118d5619e45e72437f0d701549420fbc1e6c7723aa5",
       "mode": "0o644"
     },
     "dist/captain-sdk.d.ts": {
@@ -138,8 +138,8 @@
       "mode": "0o644"
     },
     "dist/index.html": {
-      "bytes": 966456,
-      "sha256": "37f39c31971c17ed5e278a1809386422be42bbaa4bb8abc7e736fac6daa5c462",
+      "bytes": 966947,
+      "sha256": "25a2c4f239e6c090d597c6e43a8b241818efbf108029e69503a1c34ed945de18",
       "mode": "0o644"
     },
     "dist/modules/agents/runtime.js": {
@@ -153,8 +153,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/abilities.js": {
-      "bytes": 5763,
-      "sha256": "ada5bc611708326b61885eefd2fda8600dba7be0bda7284469021a38076d60f1",
+      "bytes": 5758,
+      "sha256": "76152c7879ca2e33bfd9cf99c1eea7623164514d18c179a15fcce9608cd21bca",
       "mode": "0o644"
     },
     "dist/modules/core/action-review.js": {
@@ -358,8 +358,8 @@
       "mode": "0o644"
     },
     "dist/modules/core/simulation.js": {
-      "bytes": 69236,
-      "sha256": "e0c3ba5463ddeddcbdadcc55ddda8d9e7f7fa9d8ba6ff61890a5ccee86536d95",
+      "bytes": 69633,
+      "sha256": "a03108c194a5e8ed23d4414888f8284b4089e46ab19ab980fbeea073497bfdd8",
       "mode": "0o644"
     },
     "dist/modules/core/spatial.js": {
@@ -483,8 +483,8 @@
       "mode": "0o644"
     },
     "dist/modules/web/pilot.js": {
-      "bytes": 17182,
-      "sha256": "e4d0f598e6731c9de0a7bcda6031dc5b47e3c5821991ebae49114de0c399d8ce",
+      "bytes": 17281,
+      "sha256": "65c76a4c1437483930f2c62b888f7f4dc02f83e2a80a372847860062e99aff24",
       "mode": "0o644"
     },
     "dist/modules/web/renderer.js": {
@@ -1369,12 +1369,12 @@
     },
     "docs/playtests/2026-12-11-v018-command-deck.json": {
       "bytes": 2808,
-      "sha256": "9ac94199fcd327f09541eaad650ded06abe53b30739e4a2afec4809d35e45979",
+      "sha256": "f848653d6eed00662ce38f2543c62fdfe7fe857b537ec11c8007a0cec6630dbe",
       "mode": "0o644"
     },
     "docs/playtests/2026-12-11-v018-passage.json": {
       "bytes": 5415,
-      "sha256": "b53ca41d2491ceb867b459cc55ba9cb809dd70c0f33639a830a765e51598853d",
+      "sha256": "baa11f0ebed41058bc879af08b539efa5e4011d9eb218406de479f06014e6be9",
       "mode": "0o644"
     },
     "docs/project-history/CONVERSATIONS.md": {
@@ -1613,8 +1613,8 @@
       "mode": "0o644"
     },
     "src/core/abilities.ts": {
-      "bytes": 5347,
-      "sha256": "880273da48759555784e336f2303db59e738321b2c631ae0437fd2b453109d75",
+      "bytes": 5342,
+      "sha256": "f72f6d51b4105ba918e1c7444a1f5f496b1739aa1d05bc1fdbcd557264fc3522",
       "mode": "0o644"
     },
     "src/core/action-review.ts": {
@@ -1818,8 +1818,8 @@
       "mode": "0o644"
     },
     "src/core/simulation.ts": {
-      "bytes": 58042,
-      "sha256": "c6cbb852fc1fa25d5ddff15e6122089fa856f906c20bd500ae62a3d648fda74b",
+      "bytes": 58428,
+      "sha256": "2db77a23e7b9cb281d0aa8424242d9a3a58c10118dc7ae12d468f6536f3ed6d6",
       "mode": "0o644"
     },
     "src/core/spatial.ts": {
@@ -1958,8 +1958,8 @@
       "mode": "0o644"
     },
     "src/web/pilot.ts": {
-      "bytes": 15555,
-      "sha256": "1d25c27fc37727c5d012a678d078d58f190603d94617c783cadc65bdff49d314",
+      "bytes": 15647,
+      "sha256": "317a3ec5f7d51da3b92228be17af22222dba731fe4499bc78ac5f52aa588bdf2",
       "mode": "0o644"
     },
     "src/web/renderer.ts": {
@@ -2713,8 +2713,8 @@
       "mode": "0o644"
     },
     "tests/pilot.cjs": {
-      "bytes": 7358,
-      "sha256": "d2207d7b5810560367e70825b7a58c6c1078b15ce9daea23c90edf42b61c2ddd",
+      "bytes": 8312,
+      "sha256": "29e4a771a0eaac2a32025b9bbddd60de870f5b829376ff019ca8e76121ad4abb",
       "mode": "0o644"
     },
     "tests/polish.cjs": {

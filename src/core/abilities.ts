@@ -45,7 +45,7 @@ export function pilotSkills(w:World,s:Ship):[PilotSkill,PilotSkill] {
     const remaining=(id:PilotAbility)=>Math.max(0,(s.abilityReady?.[id]??0)-w.tick)*DT;
     const blocked=w.ended?'Battle ended':s.neutral||!s.parts.length||s.cap.controlledFraction===0?'No control':undefined;
     const drive:PilotSkill={id:'boost',name:'Drive burst',key:'1',cooldown:8,remaining:remaining('boost'),
-        detail:'Burst forward for 1 second. Ship controls can cut the burn with Shift.',
+        detail:'Burst forward for 1 second. Hold Shift to cut the burn and brake.',
         active:(s.boostUntil??0)>w.tick,blocked:blocked||(s.cap.acceleration<=0?'No powered drive':undefined)};
     const decks=(s.staticParts?.modules||s.parts).filter(p=>p.hp>0&&p.kind==='hangar'&&p.deck);
     if(decks.length||s.initial.utility==='carrier')return [drive,{

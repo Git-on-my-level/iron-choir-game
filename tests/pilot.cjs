@@ -93,6 +93,32 @@ test('Braking cuts an active burst without refunding its cooldown',()=>{
     assert.equal(s.vx,after);
 });
 
+test('Screen steering also brakes an active burst without refunding the charge',()=>{
+    const {world,s,pilot,fly}=flight();
+    pilot.style='assisted';
+    assert(issue(world,'player',{type:'ability',ability:'boost',ships:[s.id]}).ok);
+    fly(5,'d');
+    const before=s.vx;
+    fly(2,'shift','d');
+    assert(s.vx<before && !pilotSkills(world,s)[0].active);
+    assert(pilotSkills(world,s)[0].remaining>7);
+});
+
+test('At cruise and above it, strafe and a new bow bearing redirect velocity without adding speed',()=>{
+    for(const factor of [1,1.45])for(const key of ['e','q','w']){
+        const {s,fly}=flight();
+        fly(3);
+        if(key==='w')s.angle=Math.PI/2;
+        const ceiling=s.vx=s.cap.maxSpeed*factor;
+        fly(8,key);
+        assert((key==='q'?-s.vy:s.vy)>1,key+' at '+factor);
+        assert(Math.hypot(s.vx,s.vy)<=ceiling+1e-7);
+        const v=[s.vx,s.vy];
+        fly(5);
+        assert.deepEqual([s.vx,s.vy],v);
+    }
+});
+
 test('Manual requests accelerate and brake through normal movement, preserving other orders',()=>{
     const world=createWorld({mode:'duel',seed:42});
     const s=world.ships.find(s=>s.id==='b1');

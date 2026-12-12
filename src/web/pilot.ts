@@ -13,7 +13,8 @@ export function helm(style:PilotStyle, keys:ReadonlySet<string>, heading:number)
     const axis = (positive:string, negative:string) => Number(keys.has(positive))-Number(keys.has(negative));
     const x=axis('d','a'), y=axis('s','w');
     if(style==='inertial')return {heading,turn:x,throttle:axis('w','s'),strafe:axis('e','q'),brake:keys.has('shift')};
-    if(keys.has('shift')) return {heading, throttle:0, strafe:0};
+    // Both layouts use the same brake jets, including during a drive burst.
+    if(keys.has('shift'))return {heading,turn:0,throttle:0,strafe:0,brake:true};
     const moving=!!(x||y);
     return {heading:moving?Math.atan2(y,x):heading, throttle:moving?1:0, strafe:0};
 }

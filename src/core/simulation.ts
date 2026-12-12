@@ -419,7 +419,7 @@ function moveShip(w: World, s: Ship, dt: number): void {
         (!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*s.cap.turn*Math.abs(error))*.86);
     s.omega+=clamp(omega-s.omega,-s.cap.turn*dt,s.cap.turn*dt);
     s.angle=normAngle(s.angle+s.omega*dt);
-    let dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
+    let dv:Vec;
     if(direct&&manual){
         // Apply thrust in the current hull frame. Unpowered axes coast in world space.
         const local=rotate(s.vx,s.vy,-s.angle);
@@ -431,16 +431,21 @@ function moveShip(w: World, s: Ship, dt: number): void {
         else {
             const force=limited({x:manual.throttle,y:manual.strafe},1);
             dv={x:force.x*s.cap.acceleration*(force.x<0 ? .78 : 1),y:force.y*s.cap.acceleration*.4};
-            // Limit acceleration along each jet without clamping inherited velocity
-            // (e.g. a finished burst, a collision or a ship with damaged engines).
-            const speed=Math.hypot(local.x,local.y);
-            const next=Math.hypot(local.x+dv.x*dt,local.y+dv.y*dt);
-            if(next>Math.max(speed,s.cap.maxSpeed)){
-                const fraction=clamp((s.cap.maxSpeed-speed)/(next-speed),0,1);
-                dv.x*=fraction;dv.y*=fraction;
+            // Project the next velocity onto the speed limit. Keep the sideways
+            // impulse at cruise and allow a faster drifting hull to redirect.
+            const ceiling=Math.max(s.cap.maxSpeed,Math.hypot(local.x,local.y));
+            const next={x:local.x+dv.x*dt,y:local.y+dv.y*dt};
+            if(Math.hypot(next.x,next.y)>ceiling && s.cap.acceleration>0){
+                const goal=limited(next,ceiling);
+                const x=(goal.x-local.x)/dt,y=(goal.y-local.y)/dt;
+                // Scale the complete correction to fit the weaker jet, preserving
+                // its direction so component clipping cannot add excess speed.
+                const load=Math.max(1,Math.abs(x)/(s.cap.acceleration*(x<0 ? .78 : 1)),
+                    Math.abs(y)/(s.cap.acceleration*.4));
+                dv={x:x/load,y:y/load};
             }
         }
-    }
+    }else dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
     // A burst commits the longitudinal drive for one second. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
     const boosting=s.boostUntil!==undefined&&w.tick<=s.boostUntil;
