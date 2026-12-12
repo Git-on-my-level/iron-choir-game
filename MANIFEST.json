@@ -63,8 +63,8 @@
       "mode": "0o644"
     },
     "README.md": {
-      "bytes": 11955,
-      "sha256": "6c5eec4170a2d7d971ce093e4b56adc69bb839c0937f4b67540b6b93bcc73f46",
+      "bytes": 11935,
+      "sha256": "fab497ce992720f5028defdc28aed7fa46b5082f8f4f82308082948a1e4cc6ff",
       "mode": "0o644"
     },
     "RELEASE_NOTES.md": {
@@ -1523,8 +1523,8 @@
       "mode": "0o644"
     },
     "docs/playtests/2026-12-12-tempered.md": {
-      "bytes": 3778,
-      "sha256": "5b568dcfa8e1dbe06ea8e2b5ba6c45168dd3faf9c5d3bae651cb411163b5f312",
+      "bytes": 9983,
+      "sha256": "332fcdc4bdb10db1bd49161739e2a3d79a722555871ed8b5177aed4a9524c60a",
       "mode": "0o644"
     },
     "docs/playtests/returning-call/command.png": {
@@ -1540,6 +1540,71 @@
     "docs/playtests/returning-call/measurements.json": {
       "bytes": 12823,
       "sha256": "0957a97e52ec1e1f15dfbbadf5458cde3f2d8547063b1ea5830e6a806ce95770",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/approach.jpg": {
+      "bytes": 109378,
+      "sha256": "bcfdf852cd94b6219e711f3e0b940e2e27454c506445404df419e9639bf4c5c4",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/asteroid.jpg": {
+      "bytes": 110368,
+      "sha256": "0b7cfa8d65b8a56290439346214534df1781f52e6cbcc1244f5e111742d5b35b",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/command.png": {
+      "bytes": 1111127,
+      "sha256": "8b9ca1f37f847aea58c6dcc21b435987f8a1e557a048f3736c729fd473863403",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/crew.jpg": {
+      "bytes": 139794,
+      "sha256": "047e6bd82f1cd529ede3f24edd13e529f16f179c331de8b266bdf14f2f68076c",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/fire-curtain.jpg": {
+      "bytes": 139938,
+      "sha256": "e86a02e5e3fed34c64873a98cb346954e948e4e7b4ddc453db3d75263ae03637",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/first-hand.jpg": {
+      "bytes": 177207,
+      "sha256": "ab82f81ededffea441c3612a7b5effead9e6abebdf06f67683ffb3a5f024b086",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/flight.png": {
+      "bytes": 1143518,
+      "sha256": "7820e54eb370ea517b347824b70ca518c6e06e4392ce0a36cc3f9b5c3cdd5439",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/helm.jpg": {
+      "bytes": 111535,
+      "sha256": "dc12da33a8fff179fa120e0d8ca22cfd6a5cb1db3ff5b42ea1c32e79f460d6dd",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/loss.jpg": {
+      "bytes": 124799,
+      "sha256": "a82c5f8dd0a6069400747595516b146a82c900530be304800e93abb494dc5639",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/measurements.json": {
+      "bytes": 13019,
+      "sha256": "2f2cab3dd7f1cab72f03f25aaede366c98e8a479026f46c944dc179b3b4c7c90",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/old-iron.png": {
+      "bytes": 981980,
+      "sha256": "c55d09f0aab077d019addae22ecd2de5d4e5c23836c805946e1655a46d14d63a",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/pair.png": {
+      "bytes": 988513,
+      "sha256": "0bbb6cbce85ce0b1f05a5e3c798759ab62fb5512b8120ff952b7346211281218",
+      "mode": "0o644"
+    },
+    "docs/playtests/tempered/paired.json": {
+      "bytes": 18462,
+      "sha256": "2d9e61aa55e822170a3d4c55f632e668e4a8b7c50591619bafab5c2300284bd1",
       "mode": "0o644"
     },
     "docs/project-history/CONVERSATIONS.md": {

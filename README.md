@@ -10,7 +10,7 @@ Fly one ship or command a fleet through nine jumps. Follow the signal, decide wh
 
 Extract the ZIP and open **PLAY.html** in a desktop browser. Or open the same file in this checkout. Use a keyboard and mouse. The standalone game works offline without an account, installation or API key.
 
-![Pilot with a deployed wing in the Glass Sea](docs/playtests/returning-call/flight.png)
+![Tern with five guns in Twin Mirrors](docs/playtests/tempered/flight.png)
 
 ## Choose your command
 
@@ -41,7 +41,7 @@ The Red Wake, the Glass Sea and the Throat draw from 27 encounters. Each sector 
 
 One voyage per seat saves locally in this browser. Continue returns to your last choice or restarts an interrupted encounter from its deployment. Use **Settings → Export archive** before moving the file, clearing browser data or switching editions. Restore the file from the main menu in the new copy. Some embedded or private windows restrict saving. Watch for the on-screen warning.
 
-![Fleet action in the Red Wake](docs/playtests/returning-call/command.png)
+![Night Watch in Nursery Drift](docs/playtests/tempered/command.png)
 
 ## Sandbox and training
 
