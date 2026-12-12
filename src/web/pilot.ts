@@ -57,8 +57,18 @@ type Skill=ReturnType<typeof pilotSkills>[number];
 const skillIcons={
     reverse:'M6 6L16 14L26 6M6 14L16 22L26 14M6 28H26',
     boost:'M6 25L16 16L26 25M6 17L16 8L26 17M11 27L16 23L21 27',
-    salvo:'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    salvo:'M8 24V8M24 24V8M12 18V9L16 3L20 9V18ZM16 21V30M12 22V26M20 22V26',
+    barrage:'M12 26V7L16 2L20 7V26L16 30ZM3 9H9M3 16H9M3 23H9M23 9H29M23 16H29M23 23H29',
     scramble:'M16 4L19 13L29 18V22L19 20L18 25L22 28H10L14 25L13 20L3 22V18L13 13ZM3 10L9 7M29 10L23 7'
+};
+const specialArt:Record<string,string>={
+    'Feeding frenzy':'M13 29Q1 22 4 5L11 11L7 12L13 19L10 20ZM19 29Q31 22 28 5L21 11L25 12L19 19L22 20ZM16 10V16',
+    'Pulse fan':'M13 26L4 10M16 24V3M19 26L28 10M8 28Q16 21 24 28M3 5L6 7M29 5L26 7',
+    'Rocket fan':'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    'Snap lance':'M14 24L16 2L18 24ZM6 13Q3 26 13 28M26 13Q29 26 19 28M9 8H23',
+    'Blast salvo':'M11 16L4 13L11 10L9 3L16 7L23 3L21 10L28 13L21 16M16 12V28M11 21V30M21 21V30',
+    'Shield breaker':'M13 27Q4 20 4 8L13 4M21 5L28 8Q28 21 19 27M19 2L12 16H20L15 30',
+    'Scatter burst':'M4 6L10 18M11 4L14 16M21 4L18 16M28 6L22 18M10 23L16 20L22 23M10 29L16 26L22 29'
 };
 
 export function skillState(skill:Skill) {
@@ -240,9 +250,10 @@ export class Pilot {
         this.feedback(blocked||(!ok?result?.message:
             skill.id==='reverse'?skill.name+' · backing away':
             skill.id==='boost'?(side?'Dodge · '+side:skill.name+' · forward thrust'):
-            skill.id==='salvo'?skill.name+' · fired':skill.name+' · rapid launch and 4× wing reload')||'Unavailable',!ok);
+            skill.id==='salvo'?skill.name+' · fired':skill.id==='barrage'?skill.name+' · 3× reload for 4 s':
+            skill.name+' · rapid launch and 4× wing reload')||'Unavailable',!ok);
         if(ok&&!this.app.view.reducedMotion) {
-            const color=skill.key==='1'?'#72f4ff':skill.id==='salvo'?'#ffbe72':'#b9a6ff';
+            const color=skill.key==='1'?'#72f4ff':skill.id==='scramble'?'#b9a6ff':'#ffbe72';
             $('helm-skill-'+key).animate([{boxShadow:'inset 0 0 26px '+color+'99, 0 0 16px '+color+'66'},
                 {boxShadow:'none'}],{duration:530});
             $('helm-reticle').animate([{outline:'2px solid '+color,outlineOffset:'0px',opacity:1},
@@ -257,11 +268,13 @@ export class Pilot {
             const b=$('helm-skill-'+skill.key);
             if(b.dataset.skill!==skill.id||b.querySelector('b')!.textContent!==skill.name) {
                 b.dataset.skill=skill.id;
-                b.querySelector('path')!.setAttribute('d',skillIcons[skill.id]);
+                b.querySelector('path')!.setAttribute('d',specialArt[skill.name]??skillIcons[skill.id]);
                 b.querySelector('b')!.textContent=skill.name;
             }
             const cooling=skill.remaining>0;
-            const status=skillState(skill);
+            const status=skill.active&&skill.id==='barrage'?'3× reload':
+                skill.active&&skill.id==='boost'&&s.boostSide?'Dodge · '+s.boostSide:
+                skillState(skill)+(!cooling&&!skill.blocked&&skill.mounts?' · '+skill.mounts+(skill.mounts===1?' mount':' mounts'):'');
             const label=b.querySelector('small')!;
             if(label.textContent!==status)label.textContent=status;
             b.title=skill.detail;

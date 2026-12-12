@@ -27,7 +27,7 @@ Start with **New voyage → Pilot → Tern** for a forgiving first ship, or **Ad
 - **Tern** · Take Heavy bore after the first fight, then Vector jets. Watch four rail guns become five. Point your bow at the lead circle and press **2**. When a wreck is closing, hit **1** to back away while keeping it in your sights. **Shift** cuts the burn.
 - **Rook** · Close to beam range. Hold **Q** or **E** when you hit **1** to dodge sideways. Release the strafe key to let the jets bring you back to your original drift on a straight heading. Press **2** from close range to land the whole fan.
 - **Votive** · Launch the wing. Use **2** again when the fighters are attacking to accelerate their reloads for five seconds. Pair Flight control with Dynamo for faster launches. Each launch spends one craft from the finite reserve.
-- **Night Watch** · Promote a survivor before you choose its upgrade. Upgrade and recruit at the same wreck for one scrap total. On your next jump the new ship and its captain are yours to command.
+- **Night Watch** · Promote a survivor before you choose its upgrade. Upgrade and recruit at the same wreck for one scrap total. Take the helm with **P**. Turn a broadside toward a target and press **2** for Rolling barrage. If you recruit Thorn, save **2** for a close bite.
 
 ## What travels with you
 
@@ -62,7 +62,7 @@ One voyage per seat saves locally in this browser. Continue returns to your last
 | Camera | Wheel, arrow keys, right/middle drag; touch pan/pinch |
 | Pause / speed | Space; 1×, 2×, 4×, 10× buttons (actual rate shown) |
 | Pilot / return | P · W/S thrust and reverse · A/D turn · Q/E strafe · Shift brakes · T cycles targets |
-| Pilot skills | 1 drive burst · 2 heavy salvo or carrier scramble |
+| Pilot skills | 1 drive maneuver · 2 fitted salvo, barrage, bite or carrier scramble |
 | Switch control style | C · Switch between Ship (inertial) and Screen (automatic braking) |
 | Ram / cancel targeting | Ram → click a hostile · Escape cancels selection of a target |
 | Return movement to AI | Captain · keeps targeting and power orders |

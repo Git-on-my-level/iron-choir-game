@@ -1,6 +1,7 @@
 import type { GameApp } from './main';
 import { $, download, esc, toast } from './dom';
 import { starters, Starter } from '../core/voyage-fits';
+import {newPair} from '../core/hull-mods';
 import { Mode, Formation, encounters } from '../core/voyage-encounters';
 import { Profile, Run, Deployment, freshProfile, parseProfile, readRun, command, Order, startRun,
     title, Ending, receipt, reason, sail, finished, encounter } from '../core/voyage';
@@ -74,6 +75,12 @@ export class Voyage {
     }
     private get run():Run {return readRun(this.store.data,this.mode)!;}
     private commit(a:Order){this.store.save(command(this.store.data,this.mode,a));}
+    private salvage(type:'draft'|'buy',id:string){
+        this.commit({type,id});
+        const fits=this.run.last?.fitted;
+        const fit=fits?.[fits.length-1];
+        this.app.score.cue(fit&&newPair(fit.before,fit.ship)?'unlock':'draft');
+    }
     private goto(page:Page,reset=false){
         if(reset)this.trail=[];
         else if(page!==this.page)this.trail.push(this.page);
@@ -151,7 +158,7 @@ export class Voyage {
         a.score.cue('jump');
         if(r.mode==='pilot')a.hero('inertial');
         else a.deck.layout(false);
-        this.hud.begin({...site,mode:r.mode,depth:r.depth,roots:d.roots,guardian:site.kind==='guardian'});
+        this.hud.begin({...site,mode:r.mode,depth:r.depth,roots:d.roots,changes:pages.launchChanges(r),guardian:site.kind==='guardian'});
         a.renderUI(true);
         $('space').focus({preventScroll:true});
     }
@@ -231,14 +238,14 @@ export class Voyage {
             case 'formation':this.formation=arg as Formation;break;
             case 'launch':this.commit({type:'launch',fork:this.fork,formation:this.formation});this.deploy();return;
             case 'repair':case 'lead':this.commit({type:key,index:Number(arg)});a.score.cue('draft');break;
-            case 'take':this.commit({type:'draft',id:arg});a.score.cue('draft');this.fork=0;break;
+            case 'take':this.salvage('draft',arg);this.fork=0;break;
             case 'yard':this.lane='upgrade';this.goto('yard');return;
             case 'lane':this.lane=arg as pages.Lane;break;
             case 'inspect':this.planIndex=Number(arg);this.goto('plans');return;
             case 'plans':this.planIndex=this.page==='yard'||this.run.phase==='draft'?1:0;this.goto('plans');return;
             case 'plan':this.planIndex=Number(arg);break;
             case 'buy':
-                this.commit({type:'buy',id:arg});a.score.cue('draft');
+                this.salvage('buy',arg);
                 this.page='run';this.trail.pop();break;
             case 'reroll':this.commit({type:'reroll'});a.score.cue('draft');break;
             case 'listen':case 'leave':this.commit({type:'signal',listen:key==='listen'});a.score.cue(key==='listen'?'unlock':'draft');break;
@@ -391,7 +398,7 @@ function guide(inRun:boolean){
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
         <article><h3>${icon('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
-        <dl>${[['W / S','Thrust / reverse'],['A / D','Turn left / right'],['Q / E','Strafe left / right'],['Shift','Brake'],['1 / 2','Drive skill / salvo, spread or scramble'],['Click / T','Pick / cycle a target'],['C','Switch between ship and screen steering']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <dl>${[['W / S','Thrust / reverse'],['A / D','Turn left / right'],['Q / E','Strafe left / right'],['Shift','Brake'],['1 / 2','Drive skill / fitted special'],['Click / T','Pick / cycle a target'],['C','Switch between ship and screen steering']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${icon('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag','Select a ship / group'],['Shift-click','Add or remove a ship'],['1','Select your fleet'],['Right-click','Move or engage a target'],['V','Track fleet again after panning or zooming'],['P','Pilot a ship / return to command'],['Space / Esc','Pause time / open menu']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>

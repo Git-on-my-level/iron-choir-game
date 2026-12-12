@@ -1,5 +1,6 @@
 import {validateScenario} from './validation';
 import {recordWork,volleyHit} from './flight-recorder';
+import {fittedMount} from './hull-mods';
 import {contactSurface,predictedContact} from './fire-control';
 import {updateFleetSupport} from './fleet-support';
 import {specialistMotion} from './specialist-behaviors';
@@ -10,7 +11,7 @@ import {meleeMotion,screeningMotion,supportBatteryMotion,recoveryMotion} from '.
 import {behaviorMotion} from './behaviors';
 import {trafficSlot,signedLane} from './traffic';
 import {hasHeavyBank} from './fire-control';
-import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery} from './components';
+import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery,systemEnabled} from './components';
 import {indexPhase,endIndexPhase,queryBodies} from './spatial';
 import {coolDefense,defenseReady,heatDefense} from './close-defense';
 import {planPusher,updateGrapples} from './salvage';
@@ -641,7 +642,11 @@ export function fireWeapons(w: World, s: Ship): void {
     for (const part of s.staticParts?.modules||s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - DT*(part.primary&&part.supplied>.03?reload:1));
+        // A barrage spends its window even without a line of fire. It never
+        // grants a target, turn authority, power or extra reach.
+        const barrage=w.tick<=(s.barrageUntil??-1)&&fittedMount(s.initial,part)&&systemEnabled(part)&&part.connected;
+        const cycle=barrage&&part.supplied>=.03?Math.max(reload,3):part.primary&&part.supplied>.03?reload:1;
+        part.cooldown = Math.max(0, part.cooldown - DT*cycle);
         coolDefense(part,DT);
         if(part.defenseCooling){telemetry.coolingMounts!++;continue;}
         if (part.supplied < .03){resetCharge(part);continue;}

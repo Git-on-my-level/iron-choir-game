@@ -70,7 +70,8 @@ export function issue(w: World, actorId: string, raw: OrderRequest, record = tru
         return reject('Unknown, revoked, or expired actor');
     try { raw = validateOrder(raw); } catch(error) { return reject(error instanceof Error ? error.message : 'Invalid command'); }
     if (raw.priority !== undefined && raw.priority > a.priority) return reject('Priority exceeds authority');
-    const c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight'||raw.type==='ability'&&(raw.ability==='salvo'||raw.ability==='scramble')) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+    const weaponSkill=raw.type==='ability'&&raw.ability!=='boost'&&raw.ability!=='reverse';
+    const c: Channel = raw.type === 'power' ? 'power' : (raw.type === 'target'||raw.type==='flight'||weaponSkill) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);

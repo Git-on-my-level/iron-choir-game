@@ -7,7 +7,7 @@ const {modKinds,rankOf,activePairs}=require('../dist/modules/core/hull-mods');
 const {fit,previewFit,nextUpgrade,upgrades,starters}=require('../dist/modules/core/voyage-fits');
 const {startRun,readRun,command,parseProfile,freshProfile,offers,spares,workshop,patterns,sail,receipt,endTick}=require('../dist/modules/core/voyage');
 const {assertWorld}=require('../dist/modules/core/invariants');
-const {draft,plans,yard,endPage,route}=require('../dist/modules/web/voyage-pages');
+const {draft,plans,yard,endPage,route,launchChanges}=require('../dist/modules/web/voyage-pages');
 const {diagram,systems}=require('../dist/modules/web/voyage-diagrams');
 const {pilotLoadout}=require('../dist/modules/core/abilities');
 const card=id=>upgrades.find(x=>x.id===id);
@@ -301,9 +301,15 @@ test('The end screen compares the actual last fitting to the original hull, even
     const {run,win,act,launch}=trip();
     for(const m of ['caliber','vector']){
         win();
+        if(m==='vector'){
+            const cards=draft(run());
+            assert(cards.includes('Pair ready')&&cards.includes('data-pair="main"'));
+        }
         act({type:'draft',id:workshop(run()).find(x=>x.mod===m).id});
     }
+    assert.match(plans(run(),0,false),/Since launch[\s\S]*Main mounts/);
     launch();
+    assert.deepEqual(launchChanges(run()),[{items:'Vector jets I',pair:'Extra bow mount'}]);
     act({type:'result',cause:'adrift',plates:[0],ticks:100,
         log:{index:0,rows:[{tick:91,kind:'impact',damage:140,lost:['battery']}]}});
     const r=run(),html=endPage(r);

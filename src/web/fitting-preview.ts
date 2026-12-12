@@ -38,6 +38,7 @@ function volley(b:Blueprint){
  * illustrated arcs and timing communicate roles, not a predicted hit. */
 export function trial(b:Blueprint,u:Upgrade,scale=false) {
     const s=systems(b),m=u.mod;
+    const pair=activePairs(b).find(p=>p.a===m||p.b===m);
     const defense=m==='field'||m==='screen'||(!m&&u.patch?.defense!==undefined);
     const plate=u.group==='armor',engine=m==='vector'||(!m&&u.group==='drive'&&u.patch?.engine!==undefined);
     const launch=b.utility==='carrier'&&(u.group==='wing'||u.recruit);
@@ -82,6 +83,20 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
           d="M${left-32+i*31} 56h15m-7.5 -7.5v15" stroke="#7af9b2" stroke-width="5"/>`;
     } else if(u.group==='tech')over+='<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
     else over+=volley(b);
+    if(pair){
+        // The gold trace belongs to the extra hardware. It appears only
+        // in the preview for one of its two host upgrades.
+        let trace='';
+        const bow=left+size*.41;
+        if(pair.part==='main'){
+            trace=weaponDelivery(b.weapon)==='contact'?
+                `<path d="M${bow-8} 42q27 0 30 14M${bow-8} 70q27 0 30-14" stroke="#ffc066" stroke-width="3"/>`+burst(bow+22,56):
+                beam(`M${bow} 56H305`,'#ffca70',3.5)+burst(305,56,.95);
+        }else if(pair.part==='flak')trace=beam(`M${bow-22} 41L284 19`,'#ffca70',2.5,'ic-defense')+burst(284,19,.83);
+        else if(pair.part==='catapult')for(const y of [34,78])
+            trace+=beam(`M${bow-42} ${y}h96`,'#ffca70',3);
+        if(trace)over+=`<g data-pair="${pair.part}">${trace}</g>`;
+    }
     return `<svg class="ic-trial" viewBox="0 0 336 112" aria-hidden="true" fill="none" stroke-linecap="round">
         <path d="M6 12V6H14M322 6H330V12M330 100V106H322M14 106H6V100" stroke="#93b7c0" opacity=".45"/>
         ${under}<svg x="${left-size/2}" y="9" width="${size}" height="94">${diagram(b,scale)}</svg>${over}</svg>`;
@@ -160,7 +175,7 @@ export function combination(b:Blueprint,u:Upgrade){
     const both=activePairs(b).includes(pair);
     if(both)return `<span class="ic-linkage paired">${esc(pair.label)} online · ${esc(pair.benefit)}</span>`;
     if(!supportsPair(b,pair))return '';
-    if(rankOf(b,other))return `<span class="ic-linkage paired">+ ${esc(pair.label)} · ${esc(pair.benefit)}</span>`;
+    if(rankOf(b,other))return `<span class="ic-linkage paired"><b>+ ${esc(pair.label)}</b> · ${esc(pair.benefit)}</span>`;
     if(!nextUpgrade(b,other))return '';
     const article=pair.part==='main'?'an ':pair.part==='catapult'?'':'a ';
     return `<span class="ic-linkage">Pair with <b>${modName(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;

@@ -16,6 +16,7 @@ interface Brief extends Encounter {
     depth:number;
     guardian:boolean;
     roots:string[];
+    changes:({items:string;pair?:string}|undefined)[];
 }
 
 function write(node:HTMLElement, value:string) {
@@ -127,6 +128,7 @@ export class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
+              <div id="voyage-new" hidden></div>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -384,11 +386,17 @@ export class VoyageHud {
         paintBatteries($('voyage-banks'),readBatteries(ship,time));
         const help=$('voyage-skills');
         help.hidden=!!tick||!paused;
+        const gear=$('voyage-new');
+        if(tick||!paused)gear.hidden=true;
         if(!help.hidden&&(old?.ship!==ship||!help.childElementCount||!old.paused)){
+            const change=this.brief.changes[this.brief.roots.indexOf(ship.root)];
+            gear.hidden=!change;
+            if(change)gear.innerHTML=`<b>New this jump</b>${esc(change.items)}${change.pair?`<strong>+ ${esc(change.pair)}</strong>`:''}`;
             help.innerHTML=(skills??pilotSkills(w,ship)).map(skill=>{
                 const hint=skill.id==='reverse'?'Brake, then back away. Shift cuts the burn.':
                     skill.id==='boost'?'Burst forward, or hold Q or E + 1 to dodge.':
                     skill.id==='scramble'?'Rapid launch and 4× wing reload for 5 s.':
+                    skill.id==='barrage'?(skill.name==='Feeding frenzy'?'Stay close. 3× bite rate for 4 s.':'Turn side-on. 3× reload for 4 s.'):
                     isGuided(ship.initial.weapon)?'Press T to mark a target before launch.':
                     skill.name==='Snap lance'?'Aim straight at the hull. No charge time.':
                     skill.spread?'Catch them up close in the spread.':

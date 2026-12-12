@@ -77,7 +77,7 @@ def run(page, log):
         before = page.viewport_size
         page.set_viewport_size({"width":width, "height":height})
         capture(name)
-        if 'assisted-loss' in name:
+        if 'assisted-loss' in name or 'assisted-ending' in name:
             check(find(".ic-final .ic-scheme svg").is_visible(), "Missing the final fitting")
             for action in ("retry","hangar:pilot"):
                 box = find(f'#ic [data-action="{action}"]').bounding_box()
@@ -337,10 +337,19 @@ def run(page, log):
     check("choir" in profile()["patterns"], "Signal did not unlock a pattern")
     check("Extra bow mount" in find('[data-pick="mod-vector-1"]').inner_text(),
           "No follow-up for a Heavy bore build")
+    check("PAIR READY" in find('.ic-combo .ic-card-cap').inner_text().upper() and
+          find('.ic-combo [data-pair="main"]').count() == 1,
+          "The new bow mount was lost among ordinary offers")
     capture("10a-pair-offered")
     action("take:mod-vector-1")
     check("Extra bow mount" in find(".ic-fitted").inner_text(), "Combination missing from installation receipt")
     capture("10aa-pair-online")
+    action("plans")
+    check("SINCE LAUNCH" in find(".ic-ship-log").inner_text().upper() and
+          "Main mounts" in find(".ic-ship-log .ic-growth").inner_text(),
+          "Ship plans lost the accumulated change")
+    capture("10ab-since-launch")
+    key("Escape")
     action("yard")
     capture("10b-assisted-second-pick")
     resized_capture("10c-second-pick-compact", 960, 540)
@@ -472,6 +481,8 @@ def run(page, log):
     action("continue:pilot")
     action("launch")
     capture("18-compact-pilot")
+    check("Extra bow mount" in find("#voyage-new").inner_text() and "5 mounts" in find("#helm-actions").inner_text(),
+          "New bow mount absent from the deployed skill after restoring the voyage")
     for jump in range(3, 10):
         if jump > 3:
             action("launch")
@@ -479,10 +490,14 @@ def run(page, log):
         if jump in (4, 7):
             action("listen")
         if jump < 9:
-            action("take:scrap")
+            next_pick = find('[data-action^="take:mod-"]').first.get_attribute("data-action")
+            action(next_pick)
     capture("19-assisted-final-choice")
     action("ending:open")
     capture("20-assisted-ending")
+    check("8 upgrades" in find(".ic-final").inner_text() and "Extra bow mount" in find(".ic-final").inner_text(),
+          "Full-run fitting missing from end screen")
+    resized_capture("20b-assisted-ending", 960, 540)
     final = profile()
     check(final["victories"] == 1 and final["records"][0]["ending"] == "open" and final["cleared"] == 9,
           "Ending did not record the completed route")

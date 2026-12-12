@@ -14,6 +14,7 @@ exports.cutShip = cutShip;
 exports.exciseTissue = exciseTissue;
 const validation_1 = require("./validation");
 const flight_recorder_1 = require("./flight-recorder");
+const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const fleet_support_1 = require("./fleet-support");
 const specialist_behaviors_1 = require("./specialist-behaviors");
@@ -803,7 +804,11 @@ function fireWeapons(w, s) {
     for (const part of s.staticParts?.modules || s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - math_1.DT * (part.primary && part.supplied > .03 ? reload : 1));
+        // A barrage spends its window even without a line of fire. It never
+        // grants a target, turn authority, power or extra reach.
+        const barrage = w.tick <= (s.barrageUntil ?? -1) && (0, hull_mods_1.fittedMount)(s.initial, part) && (0, components_1.systemEnabled)(part) && part.connected;
+        const cycle = barrage && part.supplied >= .03 ? Math.max(reload, 3) : part.primary && part.supplied > .03 ? reload : 1;
+        part.cooldown = Math.max(0, part.cooldown - math_1.DT * cycle);
         (0, close_defense_1.coolDefense)(part, math_1.DT);
         if (part.defenseCooling) {
             telemetry.coolingMounts++;

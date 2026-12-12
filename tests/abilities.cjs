@@ -1,7 +1,8 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
-const {createWorld,step,disableSubsystem,cutShip,moveProjectiles}=require('../dist/modules/core/simulation');
+const {createWorld,step,disableSubsystem,cutShip,moveProjectiles,fireWeapons}=require('../dist/modules/core/simulation');
+const {fittedMount}=require('../dist/modules/core/hull-mods');
 const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
 const {mountStats,mountHasLine}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
@@ -164,6 +165,71 @@ test('Fire curtain keeps its four interceptors off the rail trigger and outside 
     assert.deepEqual(posts.map(p=>p.cooldown),before);
 });
 
+test('Identical weapons on defense posts and auxiliary decks keep their own triggers and caliber',()=>{
+    const w=arena('cormorant',{weapon:'flak',defense:'flak',mods:['caliber']}),s=w.ships[0];
+    const posts=s.parts.filter(p=>p.supportMount==='defense');
+    const guns=s.parts.filter(p=>fittedMount(s.initial,p));
+    assert.equal(posts.length,4);assert.equal(guns.length,4);
+    assert(posts.every(p=>p.kind==='flak'&&p.weaponScale===1));
+    assert(guns.every(p=>p.kind==='flak'&&p.weaponScale===1.16));
+    posts.forEach(p=>p.cooldown=0);
+    assert(press(w,'salvo').ok);
+    assert.equal(w.projectiles.length,guns.length);
+    assert(posts.every(p=>p.cooldown===0));
+    for(let i=0;i<15;i++)w.projectiles.push({id:++w.nextId,source:'r1',kind:'missile',team:1,x:s.x-37,y:s.y-83,life:2});
+    fireWeapons(w,s);
+    assert(w.metrics.intercepted>0&&posts.some(p=>p.cooldown>0));
+    const deck=arena('cormorant',{weapon:'beam',utility:'carrier',mods:['caliber']}).ships[0];
+    assert.deepEqual(deck.parts.filter(p=>p.supportMount==='deck').map(p=>p.weaponScale),[1.25,1.25]);
+    assert.deepEqual(deck.parts.filter(p=>fittedMount(deck.initial,p)).map(p=>p.weaponScale),[1.16,1.16]);
+});
+
+test('A barrage has a four-second window on powered main mounts and belongs to targeting',()=>{
+    for(const [h,p,name,n] of [['gnath',{},'Feeding frenzy',4],
+        ['cormorant',{weapon:'railgun',batteryLayout:'broadside',defense:'flak'},'Rolling barrage',6]]){
+        const w=arena(h,p),s=w.ships[0],skill=skills(w)[1];
+        assert.equal(skill.id,'barrage');assert.equal(skill.name,name);assert.equal(skill.mounts,n);
+        for(const channel of ['movement','targeting'])createActor(w,'player',{id:channel,name:channel,
+            scope:['b1'],observe:'scope',channels:[channel],kind:'external',priority:10,enabled:true,canDelegate:false,expires:90});
+        assert(!press(w,'salvo').ok);assert(!press(w,'barrage','movement').ok);
+        assert(!issue(w,'player',{type:'ability',ability:'barrage',ships:['b1'],boostSide:'port'}).ok);
+        const guns=s.parts.filter(p=>fittedMount(s.initial,p)),posts=s.parts.filter(p=>p.supportMount);
+        const prior=guns.map(p=>p.supplied);
+        guns.forEach(p=>p.supplied=0);
+        assert.equal(skills(w)[1].blocked,'No powered mounts');
+        assert(!press(w,'barrage').ok);
+        guns.slice(1).forEach((p,i)=>p.supplied=prior[i+1]);
+        for(const p of [...guns,...posts])p.cooldown=20;
+        assert(press(w,'barrage','targeting').ok);
+        assert(!press(w,'barrage','targeting').ok);
+        assert(skills(w)[1].active);
+        for(let i=1;i<=120;i++){w.tick=i;w.time=i/30;fireWeapons(w,s);}
+        assert.equal(w.projectiles.length,0);
+        assert(guns.slice(1).every(p=>Math.abs(p.cooldown-8)<1e-6));
+        assert([guns[0],...posts].every(p=>Math.abs(p.cooldown-16)<1e-6));
+        assert(!skills(w)[1].active);assert.equal(skills(w)[1].remaining,9);
+        w.tick++;fireWeapons(w,s);
+        assert(Math.abs(guns[1].cooldown-(8-1/30))<1e-6);
+        w.tick=390;assert.equal(skills(w)[1].remaining,0);
+    }
+});
+
+test('Turning a bank or mandibles onto a live target makes the burst count',()=>{
+    for(const melee of [false,true]){
+        function fight(burst){
+            const w=melee?arena('gnath'):arena('cormorant',{weapon:'beam',batteryLayout:'broadside'});
+            const [s,e]=w.ships;
+            s.angle=0;e.x=s.x+(melee?150:0);e.y=s.y+(melee?0:300);w.terrain=[];
+            if(burst)assert(press(w,'barrage').ok);
+            step(w,30);
+            return {hits:melee?w.metrics.meleeHits:s.combat.primaryShots,damage:e.damageTaken};
+        }
+        const normal=fight(false),burst=fight(true);
+        assert(normal.hits>0&&burst.hits>normal.hits&&burst.damage>normal.damage);
+        measures[melee?'mandibles':'broadside']={normal,burst};
+    }
+});
+
 test('The pilot hears back about this volley only after every round lands or expires',()=>{
     const {startRecorder,volleyResult}=require('../dist/modules/core/flight-recorder');
     const {volleyLine}=require('../dist/modules/web/pilot');
@@ -318,17 +384,20 @@ test('Each pilot kit follows its fitting through a deck conversion and an actual
 });
 
 test('Separated hulls inherit independent cooldowns and no additional active bursts',()=>{
-    const w=arena('leviathan'),s=w.ships[0];
-    assert(press(w,'reverse').ok);
-    assert(press(w,'salvo').ok);
-    cutShip(w,s.id);
-    const fragment=w.ships.find(x=>x.root===s.root&&x!==s);
-    assert(fragment);
-    assert.deepEqual(fragment.abilityReady,s.abilityReady);
-    assert.notEqual(fragment.abilityReady,s.abilityReady);
-    assert.equal(fragment.boostUntil,undefined);
-    assert.equal(fragment.reverseUntil,undefined);
-    assertWorld(w);
+    for(const special of ['salvo','barrage']){
+        const w=arena('leviathan',special==='barrage'?{batteryLayout:'broadside'}:{}),s=w.ships[0];
+        assert(press(w,'reverse').ok);
+        assert(press(w,special).ok);
+        cutShip(w,s.id);
+        const fragment=w.ships.find(x=>x.root===s.root&&x!==s);
+        assert(fragment);
+        assert.deepEqual(fragment.abilityReady,s.abilityReady);
+        assert.notEqual(fragment.abilityReady,s.abilityReady);
+        assert.equal(fragment.boostUntil,undefined);
+        assert.equal(fragment.reverseUntil,undefined);
+        assert.equal(fragment.barrageUntil,undefined);
+        assertWorld(w);
+    }
 });
 
 test('Scramble launches finite stock through normal decks and respects hold, blocked lanes and lost decks',()=>{

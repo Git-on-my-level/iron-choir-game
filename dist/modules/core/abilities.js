@@ -25,6 +25,12 @@ function pilotLoadout(b) {
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
                 detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
+    if (battery.delivery === 'contact')
+        return [drive, { id: 'barrage', name: 'Feeding frenzy',
+                detail: 'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.' }];
+    if (b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed')
+        return [drive, { id: 'barrage', name: 'Rolling barrage',
+                detail: 'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.' }];
     if (battery.guided)
         return [drive, { id: 'salvo', name: 'Rocket fan',
                 detail: 'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.' }];
@@ -51,12 +57,14 @@ const salvoSpeed = (stats) => stats.guided ? stats.speed * 1.65 :
     stats.delivery === 'beam' ? stats.windup ? stats.range * 1.8 / math_1.DT : 1700 : heavySpeed(stats.speed);
 const salvoSpread = (stats) => stats.guided ? (stats.pattern?.spacing ?? .14) :
     stats.delivery === 'beam' && !stats.windup ? .083 : stats.pattern?.spacing ?? 0;
+function liveMount(s, p) {
+    return (0, hull_mods_1.fittedMount)(s.initial, p) && (0, content_1.isWeapon)(p.kind) && (0, components_1.systemEnabled)(p) && p.connected && p.supplied >= .03 && !p.defenseCooling;
+}
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
     for (const p of s.staticParts?.modules || s.parts) {
-        if (!(0, hull_mods_1.fittedMount)(s.initial, p) || !(0, content_1.isWeapon)(p.kind) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, components_1.systemEnabled)(p) ||
-            !p.connected || p.supplied < .03 || p.defenseCooling || !(0, fire_control_1.inMountArc)(s, p, s.angle))
+        if (!liveMount(s, p) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, fire_control_1.inMountArc)(s, p, s.angle))
             continue;
         const stats = (0, fire_control_1.mountStats)(p);
         // The extra round has its own recharge. A safed mount cannot fire it.
@@ -99,9 +107,14 @@ function pilotSkills(w, s) {
         return [drive, { ...special, key: '2', cooldown: 18, remaining: remaining('scramble'),
                 active: (s.scrambleUntil ?? 0) > w.tick, blocked: blocked || deckBlock(w, s, decks) }];
     }
+    if (special.id === 'barrage') {
+        const mounts = (s.staticParts?.modules ?? s.parts).filter(p => liveMount(s, p)).length;
+        return [drive, { ...special, key: '2', cooldown: 13, remaining: remaining('barrage'), mounts,
+                active: (s.barrageUntil ?? 0) > w.tick, blocked: blocked || (!mounts ? 'No powered mounts' : undefined) }];
+    }
     const bank = forwardBank(s);
     return [drive, { ...special, key: '2', cooldown: 10, remaining: remaining('salvo'),
-            active: false, speed: bank.length ? salvoSpeed(bank[0].stats) : undefined,
+            active: false, mounts: bank.length, speed: bank.length ? salvoSpeed(bank[0].stats) : undefined,
             spread: bank.length ? salvoSpread(bank[0].stats) : undefined,
             range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
@@ -132,6 +145,8 @@ function activateAbility(w, s, id, side) {
         s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
     else if (id === 'scramble')
         s.scrambleUntil = w.tick + Math.round(5 / math_1.DT);
+    else if (id === 'barrage')
+        s.barrageUntil = w.tick + Math.round(4 / math_1.DT);
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;

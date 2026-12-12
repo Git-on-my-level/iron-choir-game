@@ -12,17 +12,15 @@ const build=require('../dist/build.json');
 const report={build,rosters:0,refits:0,ranks:0,combinations:0,launches:0,violations:[]};
 const test=(ok,label)=>{if(!ok)report.violations.push(label);};
 const rank=(b,key)=>fit('admiral',[b],nextUpgrade(b,key))[0];
-function checkFit(b,pilot){
+function checkFit(b){
     const prior=JSON.stringify(b),old=systems(b);
     const gains={caliber:'damage',plating:'armor',field:'shields',screen:'intercepts',deck:'active',mender:'stock',dynamo:'power',vector:'turn'};
     function hardware(x){
         const ship=makeShip(x,'b1',0,0,0);
         assert(ship.cap.generation>0&&ship.cap.mass>0);
-        if(pilot){
-            const w={tick:0,time:0,ships:[ship],intents:[],actors:[]};
-            for(const skill of pilotSkills(w,ship))test(!skill.blocked,[x.name,x.weapon,x.utility,x.mods,skill.name,skill.blocked]);
-            report.launches++;
-        }
+        const w={tick:0,time:0,ships:[ship],intents:[],actors:[]};
+        for(const skill of pilotSkills(w,ship))test(!skill.blocked,[x.name,x.weapon,x.utility,x.mods,skill.name,skill.blocked]);
+        report.launches++;
     }
     hardware(b);
     for(const key of modKinds){
@@ -44,12 +42,12 @@ function checkFit(b,pilot){
 const small=process.argv.includes('--sample');
 const rosters=starters.flatMap(s=>s.fleet.map(b=>[s.mode,b])).concat(upgrades.flatMap(u=>u.recruit?[['admiral',u.recruit]]:[]));
 for(const [mode,b] of rosters){
-    if(small&&!['Tern','Votive'].includes(b.name))continue;
-    checkFit(b,mode==='pilot');report.rosters++;
+    if(small&&!['Tern','Votive','Thorn'].includes(b.name))continue;
+    checkFit(b);report.rosters++;
     for(const pick of upgrades){
         if(pick.recruit||!canFit(mode,[b],pick,[]))continue;
-        if(small&&!['flak','bombers'].includes(pick.id))continue;
-        checkFit(fit(mode,[b],pick)[0],mode==='pilot');report.refits++;
+        if(small&&!['flak','bombers','broadside'].includes(pick.id))continue;
+        checkFit(fit(mode,[b],pick)[0]);report.refits++;
     }
 }
 console.log(JSON.stringify(report,null,2));

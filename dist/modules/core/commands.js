@@ -82,7 +82,7 @@ function validateOrder(value) {
         out.power = power;
     }
     if (type === 'ability') {
-        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble'], 'pilot ability');
+        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble', 'barrage'], 'pilot ability');
         if (x.boostSide !== undefined) {
             if (out.ability !== 'boost')
                 throw Error('Only a drive burst can dodge sideways');

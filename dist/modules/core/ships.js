@@ -449,8 +449,13 @@ function makeShip(input, id, team, x, y, angle = 0) {
             }
         }
         else if (bp.defense !== 'none')
-            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++)
-                place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++) {
+                const post = place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+                // Preserve the original automatic dual-purpose bank. Its socket, not its
+                // calibre or weapon type, excludes it from manual fire and bore changes.
+                if ((0, content_2.isWeapon)(post.kind))
+                    post.supportMount = 'defense';
+            }
         if (h.bays > 2 && bp.defense !== 'pd' && bp.defense !== 'flak') {
             place('pd', -hx * .3, hy * .6);
             place('pd', -hx * .3, -hy * .6);
@@ -484,6 +489,7 @@ function makeShip(input, id, team, x, y, angle = 0) {
             for (const t of [.25]) {
                 const p = surface('beam', hx * t, side * hy * .90, side * Math.PI / 2);
                 p.primary = true;
+                p.supportMount = 'deck';
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = 1.75;
                 p.weaponScale = Math.min(3.4, Math.sqrt(scale) * 1.25);

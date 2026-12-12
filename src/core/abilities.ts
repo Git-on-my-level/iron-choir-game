@@ -13,6 +13,7 @@ import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, linkedWing, wingRepresentatives}
 export interface PilotSkill {
     id:PilotAbility; name:string; key:'1'|'2'; detail:string;
     remaining:number; cooldown:number; blocked?:string; active:boolean; range?:number; speed?:number; spread?:number;
+    mounts?:number;
 }
 
 type SkillPlan=Pick<PilotSkill,'id'|'name'|'detail'>;
@@ -29,6 +30,10 @@ export function pilotLoadout(b:Blueprint):[SkillPlan,SkillPlan] {
         {id:'boost',name:'Drive burst',detail:'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.'};
     if(b.utility==='carrier')return [drive,{id:'scramble',name:'Scramble',
         detail:'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.'}];
+    if(battery.delivery==='contact')return [drive,{id:'barrage',name:'Feeding frenzy',
+        detail:'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.'}];
+    if(b.batteryLayout==='broadside'||b.batteryLayout==='distributed')return [drive,{id:'barrage',name:'Rolling barrage',
+        detail:'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.'}];
     if(battery.guided)return [drive,{id:'salvo',name:'Rocket fan',
         detail:'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.'}];
     if(battery.delivery==='beam'&&battery.windup)return [drive,{id:'salvo',name:'Snap lance',
@@ -52,12 +57,14 @@ const salvoSpeed=(stats:ReturnType<typeof mountStats>)=>stats.guided?stats.speed
 const salvoSpread=(stats:ReturnType<typeof mountStats>)=>stats.guided?(stats.pattern?.spacing??.14):
     stats.delivery==='beam'&&!stats.windup ? .083 : stats.pattern?.spacing??0;
 
+function liveMount(s:Ship,p:Part){
+    return fittedMount(s.initial,p)&&isWeapon(p.kind)&&systemEnabled(p)&&p.connected&&p.supplied>=.03&&!p.defenseCooling;
+}
 function forwardBank(s:Ship){
     const bank=[];
     const dx=Math.cos(s.angle),dy=Math.sin(s.angle);
     for(const p of s.staticParts?.modules||s.parts){
-        if(!fittedMount(s.initial,p)||!isWeapon(p.kind)||weaponDelivery(p.kind)==='contact'||!systemEnabled(p)||
-            !p.connected||p.supplied<.03||p.defenseCooling||!inMountArc(s,p,s.angle))continue;
+        if(!liveMount(s,p)||weaponDelivery(p.kind)==='contact'||!inMountArc(s,p,s.angle))continue;
         const stats=mountStats(p);
         // The extra round has its own recharge. A safed mount cannot fire it.
         if(p.cooldown>stats.cooldown/.15+1)continue;
@@ -95,9 +102,14 @@ export function pilotSkills(w:World,s:Ship):[PilotSkill,PilotSkill] {
         return [drive,{...special,key:'2',cooldown:18,remaining:remaining('scramble'),
             active:(s.scrambleUntil??0)>w.tick,blocked:blocked||deckBlock(w,s,decks)}];
     }
+    if(special.id==='barrage'){
+        const mounts=(s.staticParts?.modules??s.parts).filter(p=>liveMount(s,p)).length;
+        return [drive,{...special,key:'2',cooldown:13,remaining:remaining('barrage'),mounts,
+            active:(s.barrageUntil??0)>w.tick,blocked:blocked||(!mounts?'No powered mounts':undefined)}];
+    }
     const bank=forwardBank(s);
     return [drive,{...special,key:'2',cooldown:10,remaining:remaining('salvo'),
-        active:false,speed:bank.length?salvoSpeed(bank[0].stats):undefined,
+        active:false,mounts:bank.length,speed:bank.length?salvoSpeed(bank[0].stats):undefined,
         spread:bank.length?salvoSpread(bank[0].stats):undefined,
         range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
 }
@@ -124,6 +136,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility,side?:Ship['boost
     }
     else if(id==='reverse')s.reverseUntil=w.tick+Math.round(1.5/DT);
     else if(id==='scramble')s.scrambleUntil=w.tick+Math.round(5/DT);
+    else if(id==='barrage')s.barrageUntil=w.tick+Math.round(4/DT);
     else {
         const combat=s.combat??(s.combat={shots:0,shieldDamage:0,hullDamage:0,ionDrain:0,supportSeconds:0,primaryShots:0,secondaryShots:0});
         const track=isGuided(s.initial.weapon)?rocketTrack(w,s):undefined;

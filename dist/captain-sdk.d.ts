@@ -265,7 +265,7 @@ export interface SupportStatus {
     stock: number;
 }
 
-export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble';
+export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble' | 'barrage';
 
 export interface Contact {
     carrierEstimate?: number;

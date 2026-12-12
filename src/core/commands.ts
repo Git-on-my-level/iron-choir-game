@@ -46,7 +46,7 @@ export function validateOrder(value:unknown):OrderRequest {
   if(p.regeneration!==undefined)power.regeneration=choice(p.regeneration,['auto','hold','burst'] as const,'regeneration mode');out.power=power;
  }
  if(type==='ability'){
-  out.ability=choice(x.ability,['boost','reverse','salvo','scramble'] as const,'pilot ability');
+  out.ability=choice(x.ability,['boost','reverse','salvo','scramble','barrage'] as const,'pilot ability');
   if(x.boostSide!==undefined){
    if(out.ability!=='boost')throw Error('Only a drive burst can dodge sideways');
    out.boostSide=choice(x.boostSide,['port','starboard'] as const,'burst direction');

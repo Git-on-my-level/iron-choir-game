@@ -42,6 +42,8 @@ Admiral  /  Command the fleet
   Click a ship or drag a box around a group. Right-click open space to move
   or an enemy contact to attack. Pause to give orders, then press Space
   to watch them unfold. Select a ship and press P to fly it.
+  Fire broadsides or bite with Thorn at triple speed for four seconds
+  by pressing 2 at the helm. Bring the guns or jaws in range first.
 
 After battle
   Each wreck gives one free pick. Upgrades strengthen current gear.

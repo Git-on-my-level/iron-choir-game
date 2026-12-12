@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Voyage = void 0;
 const dom_1 = require("./dom");
 const voyage_fits_1 = require("../core/voyage-fits");
+const hull_mods_1 = require("../core/hull-mods");
 const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_1 = require("../core/voyage");
 const voyage_store_1 = require("./voyage-store");
@@ -78,6 +79,12 @@ class Voyage {
     }
     get run() { return (0, voyage_1.readRun)(this.store.data, this.mode); }
     commit(a) { this.store.save((0, voyage_1.command)(this.store.data, this.mode, a)); }
+    salvage(type, id) {
+        this.commit({ type, id });
+        const fits = this.run.last?.fitted;
+        const fit = fits?.[fits.length - 1];
+        this.app.score.cue(fit && (0, hull_mods_1.newPair)(fit.before, fit.ship) ? 'unlock' : 'draft');
+    }
     goto(page, reset = false) {
         if (reset)
             this.trail = [];
@@ -198,7 +205,7 @@ class Voyage {
             a.hero('inertial');
         else
             a.deck.layout(false);
-        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, guardian: site.kind === 'guardian' });
+        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
         a.renderUI(true);
         (0, dom_1.$)('space').focus({ preventScroll: true });
     }
@@ -346,8 +353,7 @@ class Voyage {
                 a.score.cue('draft');
                 break;
             case 'take':
-                this.commit({ type: 'draft', id: arg });
-                a.score.cue('draft');
+                this.salvage('draft', arg);
                 this.fork = 0;
                 break;
             case 'yard':
@@ -369,8 +375,7 @@ class Voyage {
                 this.planIndex = Number(arg);
                 break;
             case 'buy':
-                this.commit({ type: 'buy', id: arg });
-                a.score.cue('draft');
+                this.salvage('buy', arg);
                 this.page = 'run';
                 this.trail.pop();
                 break;
@@ -591,7 +596,7 @@ function guide(inRun) {
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
         <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
-        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / salvo, spread or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>

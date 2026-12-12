@@ -104,6 +104,12 @@ function pilotLoadout(b) {
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
                 detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
+    if (battery.delivery === 'contact')
+        return [drive, { id: 'barrage', name: 'Feeding frenzy',
+                detail: 'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.' }];
+    if (b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed')
+        return [drive, { id: 'barrage', name: 'Rolling barrage',
+                detail: 'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.' }];
     if (battery.guided)
         return [drive, { id: 'salvo', name: 'Rocket fan',
                 detail: 'Launch a spread of interceptable rounds. A fresh track and working radio let them home in.' }];
@@ -130,12 +136,14 @@ const salvoSpeed = (stats) => stats.guided ? stats.speed * 1.65 :
     stats.delivery === 'beam' ? stats.windup ? stats.range * 1.8 / math_1.DT : 1700 : heavySpeed(stats.speed);
 const salvoSpread = (stats) => stats.guided ? (stats.pattern?.spacing ?? .14) :
     stats.delivery === 'beam' && !stats.windup ? .083 : stats.pattern?.spacing ?? 0;
+function liveMount(s, p) {
+    return (0, hull_mods_1.fittedMount)(s.initial, p) && (0, content_1.isWeapon)(p.kind) && (0, components_1.systemEnabled)(p) && p.connected && p.supplied >= .03 && !p.defenseCooling;
+}
 function forwardBank(s) {
     const bank = [];
     const dx = Math.cos(s.angle), dy = Math.sin(s.angle);
     for (const p of s.staticParts?.modules || s.parts) {
-        if (!(0, hull_mods_1.fittedMount)(s.initial, p) || !(0, content_1.isWeapon)(p.kind) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, components_1.systemEnabled)(p) ||
-            !p.connected || p.supplied < .03 || p.defenseCooling || !(0, fire_control_1.inMountArc)(s, p, s.angle))
+        if (!liveMount(s, p) || (0, content_1.weaponDelivery)(p.kind) === 'contact' || !(0, fire_control_1.inMountArc)(s, p, s.angle))
             continue;
         const stats = (0, fire_control_1.mountStats)(p);
         // The extra round has its own recharge. A safed mount cannot fire it.
@@ -178,9 +186,14 @@ function pilotSkills(w, s) {
         return [drive, { ...special, key: '2', cooldown: 18, remaining: remaining('scramble'),
                 active: (s.scrambleUntil ?? 0) > w.tick, blocked: blocked || deckBlock(w, s, decks) }];
     }
+    if (special.id === 'barrage') {
+        const mounts = (s.staticParts?.modules ?? s.parts).filter(p => liveMount(s, p)).length;
+        return [drive, { ...special, key: '2', cooldown: 13, remaining: remaining('barrage'), mounts,
+                active: (s.barrageUntil ?? 0) > w.tick, blocked: blocked || (!mounts ? 'No powered mounts' : undefined) }];
+    }
     const bank = forwardBank(s);
     return [drive, { ...special, key: '2', cooldown: 10, remaining: remaining('salvo'),
-            active: false, speed: bank.length ? salvoSpeed(bank[0].stats) : undefined,
+            active: false, mounts: bank.length, speed: bank.length ? salvoSpeed(bank[0].stats) : undefined,
             spread: bank.length ? salvoSpread(bank[0].stats) : undefined,
             range: Math.max(0, ...bank.map(b => b.range + b.p.x)), blocked: blocked || (!bank.length ? 'No forward guns' : undefined) }];
 }
@@ -211,6 +224,8 @@ function activateAbility(w, s, id, side) {
         s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
     else if (id === 'scramble')
         s.scrambleUntil = w.tick + Math.round(5 / math_1.DT);
+    else if (id === 'barrage')
+        s.barrageUntil = w.tick + Math.round(4 / math_1.DT);
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;
@@ -2217,7 +2232,7 @@ function validateOrder(value) {
         out.power = power;
     }
     if (type === 'ability') {
-        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble'], 'pilot ability');
+        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble', 'barrage'], 'pilot ability');
         if (x.boostSide !== undefined) {
             if (out.ability !== 'boost')
                 throw Error('Only a drive burst can dodge sideways');
@@ -3789,7 +3804,7 @@ function bodyContact(a, b) {
 "core/hull-mods":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.newPair = exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck'];
@@ -3798,7 +3813,7 @@ exports.rankOf = rankOf;
 exports.maxRank = 2;
 // A dual-purpose ship can have several independent primary banks. Its
 // manual special and bore upgrades belong to the one the player fitted.
-const fittedMount = (b, p) => !!p.primary && p.kind === b.weapon;
+const fittedMount = (b, p) => !!p.primary && !p.supportMount && p.kind === b.weapon;
 exports.fittedMount = fittedMount;
 // The first three pairs add destructible mounts. Launch rails work on each
 // live deck. Replacing a host system leaves its upgrades dormant.
@@ -3812,6 +3827,8 @@ const supportsPair = (b, p) => (p.part !== 'shield' || b.defense === 'shield') &
 exports.supportsPair = supportsPair;
 const activePairs = (b) => exports.pairs.filter(p => b.mods?.includes(p.a) && b.mods.includes(p.b) && (0, exports.supportsPair)(b, p));
 exports.activePairs = activePairs;
+const newPair = (before, after) => (0, exports.activePairs)(after).find(p => !(0, exports.activePairs)(before).includes(p));
+exports.newPair = newPair;
 function validateMods(value, organic) {
     if (!Array.isArray(value) || value.length > exports.maxRank * exports.modKinds.length)
         throw Error('Invalid hull upgrades');
@@ -4060,7 +4077,8 @@ function fragmentBody(parent, parts, at) {
         compound: parent.compound, neutral: parent.neutral, stationGroup: parent.stationGroup,
         morphology: parent.morphology, sortie: parent.sortie ? { ...parent.sortie } : undefined,
         home: parent.home ? { ...parent.home } : undefined, lastPushedBy: parent.lastPushedBy ? { ...parent.lastPushedBy } : undefined, lastHullDamage: parent.lastHullDamage,
-        // Cooldowns follow separated hardware. Active bursts stay on the original controller.
+        // Cooldowns follow separated hardware. Active thrust, barrages and wing
+        // coordination stay on the original controller. Never clone a live burn.
         ...(parent.abilityReady ? { abilityReady: { ...parent.abilityReady } } : {}),
         originalMass: at.mass, originalParts: parts.length, cap: emptyCapabilities(),
         shields: [0, 0, 0, 0], flash: [0, 0, 0, 0], shieldDisruption: parent.shieldDisruption?.slice(),
@@ -5236,7 +5254,8 @@ function issue(w, actorId, raw, record = true) {
     }
     if (raw.priority !== undefined && raw.priority > a.priority)
         return reject('Priority exceeds authority');
-    const c = raw.type === 'power' ? 'power' : (raw.type === 'target' || raw.type === 'flight' || raw.type === 'ability' && (raw.ability === 'salvo' || raw.ability === 'scramble')) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
+    const weaponSkill = raw.type === 'ability' && raw.ability !== 'boost' && raw.ability !== 'reverse';
+    const c = raw.type === 'power' ? 'power' : (raw.type === 'target' || raw.type === 'flight' || weaponSkill) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
         const friendly = w.ships.find(s => s.id === requestedTarget && s.team === a.team);
@@ -6775,8 +6794,13 @@ function makeShip(input, id, team, x, y, angle = 0) {
             }
         }
         else if (bp.defense !== 'none')
-            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++)
-                place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+            for (let i = 0; i < (bp.defense === 'pd' || bp.defense === 'flak' ? Math.max(2, h.bays * 2) : Math.max(1, h.bays)); i++) {
+                const post = place(bp.defense, -hx * .55 + Math.floor(i / 2) * hx / Math.max(1, h.bays), (i % 2 ? 1 : -1) * hy * .68);
+                // Preserve the original automatic dual-purpose bank. Its socket, not its
+                // calibre or weapon type, excludes it from manual fire and bore changes.
+                if ((0, content_2.isWeapon)(post.kind))
+                    post.supportMount = 'defense';
+            }
         if (h.bays > 2 && bp.defense !== 'pd' && bp.defense !== 'flak') {
             place('pd', -hx * .3, hy * .6);
             place('pd', -hx * .3, -hy * .6);
@@ -6810,6 +6834,7 @@ function makeShip(input, id, team, x, y, angle = 0) {
             for (const t of [.25]) {
                 const p = surface('beam', hx * t, side * hy * .90, side * Math.PI / 2);
                 p.primary = true;
+                p.supportMount = 'deck';
                 p.mountHeading = side * Math.PI / 2;
                 p.mountArc = 1.75;
                 p.weaponScale = Math.min(3.4, Math.sqrt(scale) * 1.25);
@@ -7398,6 +7423,7 @@ exports.cutShip = cutShip;
 exports.exciseTissue = exciseTissue;
 const validation_1 = require("./validation");
 const flight_recorder_1 = require("./flight-recorder");
+const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const fleet_support_1 = require("./fleet-support");
 const specialist_behaviors_1 = require("./specialist-behaviors");
@@ -8187,7 +8213,11 @@ function fireWeapons(w, s) {
     for (const part of s.staticParts?.modules || s.parts) {
         if (part.hp <= 0)
             continue;
-        part.cooldown = Math.max(0, part.cooldown - math_1.DT * (part.primary && part.supplied > .03 ? reload : 1));
+        // A barrage spends its window even without a line of fire. It never
+        // grants a target, turn authority, power or extra reach.
+        const barrage = w.tick <= (s.barrageUntil ?? -1) && (0, hull_mods_1.fittedMount)(s.initial, part) && (0, components_1.systemEnabled)(part) && part.connected;
+        const cycle = barrage && part.supplied >= .03 ? Math.max(reload, 3) : part.primary && part.supplied > .03 ? reload : 1;
+        part.cooldown = Math.max(0, part.cooldown - math_1.DT * cycle);
         (0, close_defense_1.coolDefense)(part, math_1.DT);
         if (part.defenseCooling) {
             telemetry.coolingMounts++;
@@ -10027,11 +10057,10 @@ function previewFit(mode, fleet, pick) {
                 removed.push(gear + ' idle');
         }
     }
-    if (mode === 'pilot') {
-        const before = (0, abilities_1.pilotLoadout)(old), after = (0, abilities_1.pilotLoadout)(ship);
-        for (const i of [0, 1])
-            swap(before[i].name, after[i].name);
-    }
+    // Admirals can take the helm of any ship they command.
+    const before = (0, abilities_1.pilotLoadout)(old), after = (0, abilities_1.pilotLoadout)(ship);
+    for (const i of [0, 1])
+        swap(before[i].name, after[i].name);
     return { ship, removed, added };
 }
 function fitHint(mode, fleet, pick) {
@@ -11811,6 +11840,7 @@ function volley(b) {
  * illustrated arcs and timing communicate roles, not a predicted hit. */
 function trial(b, u, scale = false) {
     const s = (0, voyage_diagrams_1.systems)(b), m = u.mod;
+    const pair = (0, hull_mods_1.activePairs)(b).find(p => p.a === m || p.b === m);
     const defense = m === 'field' || m === 'screen' || (!m && u.patch?.defense !== undefined);
     const plate = u.group === 'armor', engine = m === 'vector' || (!m && u.group === 'drive' && u.patch?.engine !== undefined);
     const launch = b.utility === 'carrier' && (u.group === 'wing' || u.recruit);
@@ -11871,6 +11901,24 @@ function trial(b, u, scale = false) {
         over += '<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
     else
         over += volley(b);
+    if (pair) {
+        // The gold trace belongs to the extra hardware. It appears only
+        // in the preview for one of its two host upgrades.
+        let trace = '';
+        const bow = left + size * .41;
+        if (pair.part === 'main') {
+            trace = (0, content_1.weaponDelivery)(b.weapon) === 'contact' ?
+                `<path d="M${bow - 8} 42q27 0 30 14M${bow - 8} 70q27 0 30-14" stroke="#ffc066" stroke-width="3"/>` + burst(bow + 22, 56) :
+                beam(`M${bow} 56H305`, '#ffca70', 3.5) + burst(305, 56, .95);
+        }
+        else if (pair.part === 'flak')
+            trace = beam(`M${bow - 22} 41L284 19`, '#ffca70', 2.5, 'ic-defense') + burst(284, 19, .83);
+        else if (pair.part === 'catapult')
+            for (const y of [34, 78])
+                trace += beam(`M${bow - 42} ${y}h96`, '#ffca70', 3);
+        if (trace)
+            over += `<g data-pair="${pair.part}">${trace}</g>`;
+    }
     return `<svg class="ic-trial" viewBox="0 0 336 112" aria-hidden="true" fill="none" stroke-linecap="round">
         <path d="M6 12V6H14M322 6H330V12M330 100V106H322M14 106H6V100" stroke="#93b7c0" opacity=".45"/>
         ${under}<svg x="${left - size / 2}" y="9" width="${size}" height="94">${(0, voyage_diagrams_1.diagram)(b, scale)}</svg>${over}</svg>`;
@@ -11959,7 +12007,7 @@ function combination(b, u) {
     if (!(0, hull_mods_1.supportsPair)(b, pair))
         return '';
     if ((0, hull_mods_1.rankOf)(b, other))
-        return `<span class="ic-linkage paired">+ ${(0, dom_1.esc)(pair.label)} · ${(0, dom_1.esc)(pair.benefit)}</span>`;
+        return `<span class="ic-linkage paired"><b>+ ${(0, dom_1.esc)(pair.label)}</b> · ${(0, dom_1.esc)(pair.benefit)}</span>`;
     if (!(0, voyage_fits_1.nextUpgrade)(b, other))
         return '';
     const article = pair.part === 'main' ? 'an ' : pair.part === 'catapult' ? '' : 'a ';
@@ -14624,8 +14672,18 @@ const bearing = (r) => String((Math.round(r * 180 / Math.PI) + 450) % 360).padSt
 const skillIcons = {
     reverse: 'M6 6L16 14L26 6M6 14L16 22L26 14M6 28H26',
     boost: 'M6 25L16 16L26 25M6 17L16 8L26 17M11 27L16 23L21 27',
-    salvo: 'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    salvo: 'M8 24V8M24 24V8M12 18V9L16 3L20 9V18ZM16 21V30M12 22V26M20 22V26',
+    barrage: 'M12 26V7L16 2L20 7V26L16 30ZM3 9H9M3 16H9M3 23H9M23 9H29M23 16H29M23 23H29',
     scramble: 'M16 4L19 13L29 18V22L19 20L18 25L22 28H10L14 25L13 20L3 22V18L13 13ZM3 10L9 7M29 10L23 7'
+};
+const specialArt = {
+    'Feeding frenzy': 'M13 29Q1 22 4 5L11 11L7 12L13 19L10 20ZM19 29Q31 22 28 5L21 11L25 12L19 19L22 20ZM16 10V16',
+    'Pulse fan': 'M13 26L4 10M16 24V3M19 26L28 10M8 28Q16 21 24 28M3 5L6 7M29 5L26 7',
+    'Rocket fan': 'M16 2L19 8V21H13V8ZM5 12L8 8L10 12V24H5ZM22 12L24 8L27 12V24H22ZM16 25V30M7 27V29M25 27V29',
+    'Snap lance': 'M14 24L16 2L18 24ZM6 13Q3 26 13 28M26 13Q29 26 19 28M9 8H23',
+    'Blast salvo': 'M11 16L4 13L11 10L9 3L16 7L23 3L21 10L28 13L21 16M16 12V28M11 21V30M21 21V30',
+    'Shield breaker': 'M13 27Q4 20 4 8L13 4M21 5L28 8Q28 21 19 27M19 2L12 16H20L15 30',
+    'Scatter burst': 'M4 6L10 18M11 4L14 16M21 4L18 16M28 6L22 18M10 23L16 20L22 23M10 29L16 26L22 29'
 };
 function skillState(skill) {
     const seconds = (Math.ceil(skill.remaining * 10) / 10).toFixed(1) + ' s';
@@ -14812,9 +14870,10 @@ class Pilot {
         this.feedback(blocked || (!ok ? result?.message :
             skill.id === 'reverse' ? skill.name + ' · backing away' :
                 skill.id === 'boost' ? (side ? 'Dodge · ' + side : skill.name + ' · forward thrust') :
-                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
+                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.id === 'barrage' ? skill.name + ' · 3× reload for 4 s' :
+                        skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
         if (ok && !this.app.view.reducedMotion) {
-            const color = skill.key === '1' ? '#72f4ff' : skill.id === 'salvo' ? '#ffbe72' : '#b9a6ff';
+            const color = skill.key === '1' ? '#72f4ff' : skill.id === 'scramble' ? '#b9a6ff' : '#ffbe72';
             (0, dom_1.$)('helm-skill-' + key).animate([{ boxShadow: 'inset 0 0 26px ' + color + '99, 0 0 16px ' + color + '66' },
                 { boxShadow: 'none' }], { duration: 530 });
             (0, dom_1.$)('helm-reticle').animate([{ outline: '2px solid ' + color, outlineOffset: '0px', opacity: 1 },
@@ -14828,11 +14887,13 @@ class Pilot {
             const b = (0, dom_1.$)('helm-skill-' + skill.key);
             if (b.dataset.skill !== skill.id || b.querySelector('b').textContent !== skill.name) {
                 b.dataset.skill = skill.id;
-                b.querySelector('path').setAttribute('d', skillIcons[skill.id]);
+                b.querySelector('path').setAttribute('d', specialArt[skill.name] ?? skillIcons[skill.id]);
                 b.querySelector('b').textContent = skill.name;
             }
             const cooling = skill.remaining > 0;
-            const status = skillState(skill);
+            const status = skill.active && skill.id === 'barrage' ? '3× reload' :
+                skill.active && skill.id === 'boost' && s.boostSide ? 'Dodge · ' + s.boostSide :
+                    skillState(skill) + (!cooling && !skill.blocked && skill.mounts ? ' · ' + skill.mounts + (skill.mounts === 1 ? ' mount' : ' mounts') : '');
             const label = b.querySelector('small');
             if (label.textContent !== status)
                 label.textContent = status;
@@ -16557,7 +16618,7 @@ const TIDE = [
 const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
 const REST = {
     hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
-    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, danger: 4, hit: .19, fire: .145, fracture: .6,
+    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, barrage: .48, danger: 4, hit: .19, fire: .145, fracture: .6,
 };
 class Score {
     constructor() {
@@ -16810,6 +16871,10 @@ class Score {
             case 'salvo':
                 for (let i = 0; i < 3; i++)
                     glide(285 - i * 28, 47, .37, .074, i * .088);
+                break;
+            case 'barrage':
+                for (let i = 0; i < 5; i++)
+                    glide(118 + i * 28, 52, .16, .063, i * .078);
                 break;
             case 'scramble':
                 ring([57, 64, 69, 76], .067, .51, .038);
@@ -17687,6 +17752,7 @@ class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
+              <div id="voyage-new" hidden></div>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -17975,15 +18041,23 @@ class VoyageHud {
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
+        const gear = (0, dom_1.$)('voyage-new');
+        if (tick || !paused)
+            gear.hidden = true;
         if (!help.hidden && (old?.ship !== ship || !help.childElementCount || !old.paused)) {
+            const change = this.brief.changes[this.brief.roots.indexOf(ship.root)];
+            gear.hidden = !change;
+            if (change)
+                gear.innerHTML = `<b>New this jump</b>${(0, dom_1.esc)(change.items)}${change.pair ? `<strong>+ ${(0, dom_1.esc)(change.pair)}</strong>` : ''}`;
             help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
                     skill.id === 'boost' ? 'Burst forward, or hold Q or E + 1 to dodge.' :
                         skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
-                            (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
-                                skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
-                                    skill.spread ? 'Catch them up close in the spread.' :
-                                        'Aim your bow at the lead circle, then fire.';
+                            skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Stay close. 3× bite rate for 4 s.' : 'Turn side-on. 3× reload for 4 s.') :
+                                (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
+                                    skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
+                                        skill.spread ? 'Catch them up close in the spread.' :
+                                            'Aim your bow at the lead circle, then fire.';
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }
@@ -18055,6 +18129,7 @@ exports.modes = modes;
 exports.hangar = hangar;
 exports.plans = plans;
 exports.resources = resources;
+exports.launchChanges = launchChanges;
 exports.route = route;
 exports.mystery = mystery;
 exports.scene = scene;
@@ -18127,8 +18202,8 @@ function modes(p) {
       <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
 }
 const weapon = (b) => content_1.WEAPONS[b.weapon]?.label ?? b.weapon;
-function skillList(b) {
-    return `<div class="ic-skill-list">${(0, abilities_1.pilotLoadout)(b).map((a, i) => `<span title="${(0, dom_1.esc)(a.detail)}"><kbd>${i + 1}</kbd> ${(0, dom_1.esc)(a.name)}</span>`).join('')}</div>`;
+function skillList(b, admiral = false) {
+    return `<div class="ic-skill-list">${admiral ? '<span><kbd>P</kbd> Take helm</span>' : ''}${(0, abilities_1.pilotLoadout)(b).map((a, i) => `<span title="${(0, dom_1.esc)(a.detail)}"><kbd>${i + 1}</kbd> ${(0, dom_1.esc)(a.name)}</span>`).join('')}</div>`;
 }
 function ratings(b, compare) {
     const s = (0, voyage_diagrams_1.stats)(b), old = compare && (0, voyage_diagrams_1.stats)(compare);
@@ -18184,6 +18259,10 @@ function machinery(b) {
         ['Captain', content_1.DOCTRINES[b.doctrine].name]
     ];
 }
+function originalFit(r, b) {
+    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
+    return r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+}
 // Resolve previews against the same filtered hand and validated blueprint as
 // the actual purchase. Browsing a plan never changes the fleet or its journal.
 function plans(r, index, yard, lane = 'refit') {
@@ -18191,6 +18270,8 @@ function plans(r, index, yard, lane = 'refit') {
     const cards = rewardDeck(r, lane).visible;
     const items = compare ? [base, ...cards.map(u => u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])] : r.fleet;
     const b = items[index], u = compare && index ? cards[index - 1] : undefined;
+    const original = !compare ? originalFit(r, b) : undefined;
+    const gains = original && items.length === 1 ? (0, fitting_preview_1.voyageGains)(original, b) : '';
     const condition = u?.recruit ? 100 : r.armor[compare ? 0 : index];
     const heading = compare ? (cards[0]?.mod ? 'Compare upgrades' : 'Compare fittings') : r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans';
     const back = yard ? 'Second pick' : compare ? 'Salvage' : 'Chart';
@@ -18210,6 +18291,7 @@ function plans(r, index, yard, lane = 'refit') {
           ${!compare && items.length === 1 ? `<div class="ic-ship-log">
              ${note('Ship’s log')}<strong>${r.depth} / 9 clear &nbsp; · &nbsp; ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
              ${r.last ? muted('Last crossing &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title)) : ''}
+             ${gains ? `<div class="ic-growth">${note('Since launch')}${gains}</div>` : ''}
              ${r.picks.length ? `<p>Salvage history</p>${muted(links(r.picks.map(voyage_1.patternName)))}` :
         '<p>Each victory brings a choice of salvage. Look for a fitting that works with the hardware you want to keep.</p>'}
           </div>` : ''}</div>
@@ -18219,10 +18301,10 @@ function plans(r, index, yard, lane = 'refit') {
               <span>${(0, dom_1.esc)(b.name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(content_1.HULLS[b.hull].name)} &nbsp; / &nbsp; ${condition}% armor</span></div>
             ${u ? comparison(r, u) : `
             <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b, true)}</div>
-            ${ratings(b)}
+            ${ratings(b, items.length > 1 ? original : undefined)}
             <div class="ic-machinery">${machinery(b).map(([key, value]) => `<div>${muted(key)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
             ${equipmentList(b)}
-            <div class="ic-spread">${(0, fitting_preview_1.gridLine)(b)}${r.mode === 'pilot' ? skillList(b) : ''}</div>`}
+            <div class="ic-spread">${(0, fitting_preview_1.gridLine)(b)}${skillList(b, r.mode === 'admiral')}</div>`}
           </div>
         </div>
         <div class="ic-foot">${(0, exports.act)('back', (0, voyage_art_1.icon)('back') + back)}
@@ -18250,13 +18332,25 @@ function dockReport(r) {
     if (!fits?.length)
         return '';
     const { before, ship, pick } = fits[fits.length - 1];
-    const pair = (0, hull_mods_1.activePairs)(ship).find(p => !(0, hull_mods_1.activePairs)(before).includes(p));
+    const pair = (0, hull_mods_1.newPair)(before, ship);
     const title = pick.recruit ? ship.name + ' joined the fleet' : ship.name + ' · ' + pick.name + ' installed';
     const gear = pick.mod ? (0, fitting_preview_1.combination)(before, pick) : '';
-    return `<div class="ic-fitted" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
+    return `<div class="ic-fitted${pair ? ' ic-combo' : ''}" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
         <span>${(0, dom_1.esc)((0, fitting_preview_1.bestChange)(before, ship, pick))}</span>
         ${pair ? `<strong>+ ${(0, dom_1.esc)(pair.label)} online</strong>` : gear}
         ${(0, fitting_preview_1.gridLine)(ship)}</div>`;
+}
+// Match by hull and captain so promoting an escort after shopping cannot
+// put the previous flagship’s equipment on the new helm display.
+function launchChanges(r) {
+    return r.fleet.map(b => {
+        const fits = r.last?.fitted?.filter(f => f.ship.name === b.name && f.ship.hull === b.hull);
+        if (!fits?.length)
+            return;
+        const first = fits.find(f => !f.pick.recruit);
+        const pair = first && (0, hull_mods_1.newPair)(first.before, b);
+        return { items: fits.map(f => f.pick.recruit ? 'Joined the fleet' : f.pick.name).join(' · '), pair: pair?.label };
+    });
 }
 function route(r, fork, shape) {
     const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
@@ -18332,7 +18426,7 @@ function comparison(r, u) {
       <div class="ic-summary-diff">
         ${(0, fitting_preview_1.performanceRows)(old, ship, u, 5)}
         <div class="ic-impact-note"><p>${(0, dom_1.esc)(u.detail)}</p>${kept}
-          ${r.mode === 'pilot' ? skillList(ship) : ''}
+          ${skillList(ship, r.mode === 'admiral')}
           ${gridWarning(ship) ? `<small class="ic-minus">${gridWarning(ship)}</small>` : ''}
         </div>
       </div>
@@ -18356,10 +18450,12 @@ function rewardCards(r, visible, buy) {
         const change = removed.length ? `<span class="ic-loss"><b>− Removes</b> ${links(removed)}</span>` :
             `<span class="ic-keeps"><b>+ ${u.recruit ? 'Joins' : u.mod ? 'Keeps all gear' : 'Adds'}</b> ${u.mod ? '' : links(added)}</span>`;
         const benefit = (0, fitting_preview_1.combination)(b, u);
-        return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}" data-pick="${u.id}">
+        const combo = !u.recruit && (0, hull_mods_1.newPair)(b, ship);
+        const group = combo ? 'Pair ready' : (u.rare ? 'Alien · ' : '') + u.group;
+        return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}${combo ? ' ic-combo' : ''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i + 1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)}
-              <span class="ic-label">${(u.rare ? 'Alien · ' : '') + (u.mod ? u.group + ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : u.group)}</span></span>
+              <span class="ic-label">${group}${u.mod ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
               <span class="ic-caption">Preview ${exports.arrow}</span></span>
            <strong>${(0, dom_1.esc)(u.name)}</strong>
            <span class="ic-sub">${(0, dom_1.esc)(summary(ship, u))}</span>
@@ -18453,8 +18549,7 @@ function finalFitting(r) {
     const log = r.last?.log, b = log?.ship ?? r.fleet[0];
     if (!b)
         return '';
-    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
-    const original = r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+    const original = originalFit(r, b);
     const gains = original ? (0, fitting_preview_1.voyageGains)(original, b) : '';
     return `<div class="ic-final">
         <div class="ic-built"><div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b)}</div>
@@ -18643,6 +18738,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Voyage = void 0;
 const dom_1 = require("./dom");
 const voyage_fits_1 = require("../core/voyage-fits");
+const hull_mods_1 = require("../core/hull-mods");
 const voyage_encounters_1 = require("../core/voyage-encounters");
 const voyage_1 = require("../core/voyage");
 const voyage_store_1 = require("./voyage-store");
@@ -18718,6 +18814,12 @@ class Voyage {
     }
     get run() { return (0, voyage_1.readRun)(this.store.data, this.mode); }
     commit(a) { this.store.save((0, voyage_1.command)(this.store.data, this.mode, a)); }
+    salvage(type, id) {
+        this.commit({ type, id });
+        const fits = this.run.last?.fitted;
+        const fit = fits?.[fits.length - 1];
+        this.app.score.cue(fit && (0, hull_mods_1.newPair)(fit.before, fit.ship) ? 'unlock' : 'draft');
+    }
     goto(page, reset = false) {
         if (reset)
             this.trail = [];
@@ -18838,7 +18940,7 @@ class Voyage {
             a.hero('inertial');
         else
             a.deck.layout(false);
-        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, guardian: site.kind === 'guardian' });
+        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
         a.renderUI(true);
         (0, dom_1.$)('space').focus({ preventScroll: true });
     }
@@ -18986,8 +19088,7 @@ class Voyage {
                 a.score.cue('draft');
                 break;
             case 'take':
-                this.commit({ type: 'draft', id: arg });
-                a.score.cue('draft');
+                this.salvage('draft', arg);
                 this.fork = 0;
                 break;
             case 'yard':
@@ -19009,8 +19110,7 @@ class Voyage {
                 this.planIndex = Number(arg);
                 break;
             case 'buy':
-                this.commit({ type: 'buy', id: arg });
-                a.score.cue('draft');
+                this.salvage('buy', arg);
                 this.page = 'run';
                 this.trail.pop();
                 break;
@@ -19231,7 +19331,7 @@ function guide(inRun) {
        <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
        <div class="ic-options">
         <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
-        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / salvo, spread or scramble'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>

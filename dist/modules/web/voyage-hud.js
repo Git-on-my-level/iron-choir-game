@@ -116,6 +116,7 @@ class VoyageHud {
               <small id="voyage-capability"></small>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
+              <div id="voyage-new" hidden></div>
             </div>
           </aside>
           <div id="voyage-guide">Drag to select <i></i> Right-click to move or attack <i></i> Space to pause and plan</div>`;
@@ -404,15 +405,23 @@ class VoyageHud {
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
+        const gear = (0, dom_1.$)('voyage-new');
+        if (tick || !paused)
+            gear.hidden = true;
         if (!help.hidden && (old?.ship !== ship || !help.childElementCount || !old.paused)) {
+            const change = this.brief.changes[this.brief.roots.indexOf(ship.root)];
+            gear.hidden = !change;
+            if (change)
+                gear.innerHTML = `<b>New this jump</b>${(0, dom_1.esc)(change.items)}${change.pair ? `<strong>+ ${(0, dom_1.esc)(change.pair)}</strong>` : ''}`;
             help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
                     skill.id === 'boost' ? 'Burst forward, or hold Q or E + 1 to dodge.' :
                         skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
-                            (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
-                                skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
-                                    skill.spread ? 'Catch them up close in the spread.' :
-                                        'Aim your bow at the lead circle, then fire.';
+                            skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Stay close. 3× bite rate for 4 s.' : 'Turn side-on. 3× reload for 4 s.') :
+                                (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
+                                    skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
+                                        skill.spread ? 'Catch them up close in the spread.' :
+                                            'Aim your bow at the lead circle, then fire.';
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }

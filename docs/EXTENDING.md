@@ -53,6 +53,8 @@ The release-rebuild audit executes this recipe in a disposable source-only copy.
 
 ## Add a fitting before inventing a hull
 
+Try both helm keys on the stock ship, its refits and its escorts. Admirals can take over a new recruit with P. Choose a special in `pilotLoadout` from the delivery, hull and mount layout. A broadside needs its own firing angles. A contact weapon must stay in reach. Give auxiliary guns a `supportMount` role even when they share the main gun's weapon type. The manual bank, Heavy bore and the plan survey all call `fittedMount`. Run `node scripts/audit-workshop.cjs --sample` for a quick hardware check. The release audit covers every roster and legal single refit.
+
 Use `blueprint(existingHull, overrides)` and `validateBlueprint()`; all authored fleets use these same physical fittings. In the Foundry, change armor, engine/reactor scale, weapons, defenses, utility, layout and doctrine, then test the result in a custom battle. A fitting has no free capability beyond its installed parts.
 
 For a truly distinct hull, add a `HullId` in `types.ts` and a `HULLS` entry in `content.ts`. Set cell scale, dimensions, bays, engine coefficients, cost and defaults. Reuse one of the existing masks before extending `shapeContains()` in `alien-hulls.ts`. Living anatomy needs an authored brain position, tissue/gland coefficients, appropriate defaults and actual neural paths; the shared construction/regrowth system does the rest. Costs are inputs to balancing, not proof of equality.

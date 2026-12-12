@@ -13,9 +13,9 @@ Extract **IRON-CHOIR-offline.zip** and open **PLAY.html** in a desktop browser, 
 
 ## What changed
 
-A ship can take one upgrade per wreck, up to two ranks in each system. Matched upgrades add hardware or shorten the flight deck cycle. New gear can draw more power, add mass or slow down your next shot. Compare the changes side by side. Lost shields, repairs and idle upgrades are called out before you commit.
+A ship can take one upgrade per wreck, up to two ranks in each system. Gold marks a pair that adds hardware or shortens the flight deck cycle. See how far the ship has come in **Ship plans**. New gear can draw more power, add mass or slow down your next shot. Compare the changes side by side. Lost shields, repairs and idle upgrades are called out before you commit.
 
-In **Admiral**, pair a recruit with an upgrade for one scrap total. Click a fleet member between jumps to make it the flagship. Its upgrades stay with it. Drag to select during battle, right-click to move or attack, use **1** for the fleet and **P** to take the helm. Commands can be planned on pause.
+In **Admiral**, pair a recruit with an upgrade for one scrap total. Click a fleet member between jumps to make it the flagship. Its upgrades stay with it. Drag to select during battle, right-click to move or attack, use **1** for the fleet and **P** to take the helm. With broadside guns, turn a bank toward the target and hit **2** for four seconds of triple reload speed. On Thorn, get within biting distance and use **2** for Feeding frenzy.
 
 Closing ships get a warning and an evasive cue. The final impact stays visible until you continue. Read the result of your volley, see an upgraded system at work or follow a chain of impacts in a loss report. **Fly again** starts another route. Discoveries carry over. Upgrades belong to that voyage.
 

@@ -15,7 +15,8 @@ export function fragmentBody(parent:Ship,parts:Part[],at:FragmentPlacement):Ship
   compound:parent.compound,neutral:parent.neutral,stationGroup:parent.stationGroup,
   morphology:parent.morphology,sortie:parent.sortie?{...parent.sortie}:undefined,
   home:parent.home?{...parent.home}:undefined,lastPushedBy:parent.lastPushedBy?{...parent.lastPushedBy}:undefined,lastHullDamage:parent.lastHullDamage,
-  // Cooldowns follow separated hardware. Active bursts stay on the original controller.
+  // Cooldowns follow separated hardware. Active thrust, barrages and wing
+  // coordination stay on the original controller. Never clone a live burn.
   ...(parent.abilityReady?{abilityReady:{...parent.abilityReady}}:{}),
   originalMass:at.mass,originalParts:parts.length,cap:emptyCapabilities(),
   shields:[0,0,0,0],flash:[0,0,0,0],shieldDisruption:parent.shieldDisruption?.slice(),

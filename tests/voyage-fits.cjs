@@ -90,11 +90,9 @@ test('Every offered refit changes physical hardware without mutating or renaming
             assert.equal(connected.size,ship.parts.length,label+' launches as one body');
             assert(ship.parts.some(p=>p.kind===changed.weapon && p.primary && p.connected && p.supplied>0),label);
             if(!pick.recruit)assert.notDeepEqual(ship.parts,before.parts,label);
-            if(mode==='pilot'){
-                const skills=pilotSkills({ships:[ship],tick:0},ship);
-                assert(skills.every(skill=>!skill.blocked),label);
-                assert.equal(skills[1].id,changed.utility==='carrier'?'scramble':'salvo',label);
-            }
+            const skills=pilotSkills({ships:[ship],tick:0,time:0,actors:[],intents:[]},ship);
+            assert(skills.every(skill=>!skill.blocked),label);
+            if(mode==='pilot')assert.equal(skills[1].id,changed.utility==='carrier'?'scramble':'salvo',label);
             checks.pairings++;
         }
     }
@@ -147,7 +145,7 @@ test('Eight common picks can stack without exhausting the draft or disabling the
             history.push(pick.id);
         }
         const w=arena(fleet);
-        if(mode==='pilot')assert(pilotSkills(w,w.ships[0]).every(s=>!s.blocked));
+        for(const ship of w.ships.filter(s=>s.team===0))assert(pilotSkills(w,ship).every(s=>!s.blocked));
         assertWorld(w);
     }
 });

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.newPair = exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck'];
@@ -9,7 +9,7 @@ exports.rankOf = rankOf;
 exports.maxRank = 2;
 // A dual-purpose ship can have several independent primary banks. Its
 // manual special and bore upgrades belong to the one the player fitted.
-const fittedMount = (b, p) => !!p.primary && p.kind === b.weapon;
+const fittedMount = (b, p) => !!p.primary && !p.supportMount && p.kind === b.weapon;
 exports.fittedMount = fittedMount;
 // The first three pairs add destructible mounts. Launch rails work on each
 // live deck. Replacing a host system leaves its upgrades dormant.
@@ -23,6 +23,8 @@ const supportsPair = (b, p) => (p.part !== 'shield' || b.defense === 'shield') &
 exports.supportsPair = supportsPair;
 const activePairs = (b) => exports.pairs.filter(p => b.mods?.includes(p.a) && b.mods.includes(p.b) && (0, exports.supportsPair)(b, p));
 exports.activePairs = activePairs;
+const newPair = (before, after) => (0, exports.activePairs)(after).find(p => !(0, exports.activePairs)(before).includes(p));
+exports.newPair = newPair;
 function validateMods(value, organic) {
     if (!Array.isArray(value) || value.length > exports.maxRank * exports.modKinds.length)
         throw Error('Invalid hull upgrades');

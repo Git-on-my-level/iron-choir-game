@@ -14,7 +14,7 @@ function upgradePriority(r){
 }
 
 function summarize(sites) {
-    const skillCounts={boost:0,reverse:0,salvo:0,scramble:0};
+    const skillCounts={boost:0,reverse:0,salvo:0,scramble:0,barrage:0};
     const upgrades=[];
     for(const site of sites){
         for(const o of site.orders)if(o.type==='ability'){

@@ -83,6 +83,16 @@
 #ic .ic-fitted .ic-linkage { margin:0; }
 #ic .ic-fitted strong { color:var(--sun); }
 #ic .ic-fitted .ic-gridline { margin-left:auto; }
+#ic .ic-offer.ic-combo {
+    border-color:#e9c17bbd; box-shadow:inset 0 3px #f2c077;
+    background:linear-gradient(150deg,#413321f7,#17262dfc 46%,#071522fa 85%);
+}
+#ic .ic-combo .ic-card-cap,#ic .ic-combo .ic-card-cap .ic-label,
+#ic .ic-combo .ic-linkage.paired,#ic .ic-linkage.paired b,#ic .ic-installed>span { color:var(--sun); }
+#ic .ic-combo .ic-card:enabled { color:#151817; background:var(--sun); border-color:var(--sun); }
+#ic .ic-combo .ic-card:enabled:hover { background:#ffe5b9; border-color:#ffe5b9; }
+#ic .ic-fitted.ic-combo { border-color:var(--sun); background:linear-gradient(90deg,#3b3022f5,#102734ed 85%); }
+#ic .ic-ship-log .ic-growth { margin-top:1em; }
 #ic .ic-sides,#ic .ic-summary-diff { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.9em; }
 #ic .ic-sides.ic-join { grid-template-columns:1fr; }
 #ic .ic-side {

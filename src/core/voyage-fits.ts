@@ -310,10 +310,9 @@ export function previewFit(mode:FitMode,fleet:Blueprint[],pick:Upgrade){
             else removed.push(gear+' idle');
         }
     }
-    if(mode==='pilot'){
-        const before=pilotLoadout(old),after=pilotLoadout(ship);
-        for(const i of [0,1])swap(before[i].name,after[i].name);
-    }
+    // Admirals can take the helm of any ship they command.
+    const before=pilotLoadout(old),after=pilotLoadout(ship);
+    for(const i of [0,1])swap(before[i].name,after[i].name);
     return {ship,removed,added};
 }
 

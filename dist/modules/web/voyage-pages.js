@@ -7,6 +7,7 @@ exports.modes = modes;
 exports.hangar = hangar;
 exports.plans = plans;
 exports.resources = resources;
+exports.launchChanges = launchChanges;
 exports.route = route;
 exports.mystery = mystery;
 exports.scene = scene;
@@ -79,8 +80,8 @@ function modes(p) {
       <p class="ic-center">Parts and ships you discover stay in the archive. Each new crew starts at full strength.</p></div>`;
 }
 const weapon = (b) => content_1.WEAPONS[b.weapon]?.label ?? b.weapon;
-function skillList(b) {
-    return `<div class="ic-skill-list">${(0, abilities_1.pilotLoadout)(b).map((a, i) => `<span title="${(0, dom_1.esc)(a.detail)}"><kbd>${i + 1}</kbd> ${(0, dom_1.esc)(a.name)}</span>`).join('')}</div>`;
+function skillList(b, admiral = false) {
+    return `<div class="ic-skill-list">${admiral ? '<span><kbd>P</kbd> Take helm</span>' : ''}${(0, abilities_1.pilotLoadout)(b).map((a, i) => `<span title="${(0, dom_1.esc)(a.detail)}"><kbd>${i + 1}</kbd> ${(0, dom_1.esc)(a.name)}</span>`).join('')}</div>`;
 }
 function ratings(b, compare) {
     const s = (0, voyage_diagrams_1.stats)(b), old = compare && (0, voyage_diagrams_1.stats)(compare);
@@ -136,6 +137,10 @@ function machinery(b) {
         ['Captain', content_1.DOCTRINES[b.doctrine].name]
     ];
 }
+function originalFit(r, b) {
+    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
+    return r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+}
 // Resolve previews against the same filtered hand and validated blueprint as
 // the actual purchase. Browsing a plan never changes the fleet or its journal.
 function plans(r, index, yard, lane = 'refit') {
@@ -143,6 +148,8 @@ function plans(r, index, yard, lane = 'refit') {
     const cards = rewardDeck(r, lane).visible;
     const items = compare ? [base, ...cards.map(u => u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])] : r.fleet;
     const b = items[index], u = compare && index ? cards[index - 1] : undefined;
+    const original = !compare ? originalFit(r, b) : undefined;
+    const gains = original && items.length === 1 ? (0, fitting_preview_1.voyageGains)(original, b) : '';
     const condition = u?.recruit ? 100 : r.armor[compare ? 0 : index];
     const heading = compare ? (cards[0]?.mod ? 'Compare upgrades' : 'Compare fittings') : r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans';
     const back = yard ? 'Second pick' : compare ? 'Salvage' : 'Chart';
@@ -162,6 +169,7 @@ function plans(r, index, yard, lane = 'refit') {
           ${!compare && items.length === 1 ? `<div class="ic-ship-log">
              ${note('Ship’s log')}<strong>${r.depth} / 9 clear &nbsp; · &nbsp; ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
              ${r.last ? muted('Last crossing &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title)) : ''}
+             ${gains ? `<div class="ic-growth">${note('Since launch')}${gains}</div>` : ''}
              ${r.picks.length ? `<p>Salvage history</p>${muted(links(r.picks.map(voyage_1.patternName)))}` :
         '<p>Each victory brings a choice of salvage. Look for a fitting that works with the hardware you want to keep.</p>'}
           </div>` : ''}</div>
@@ -171,10 +179,10 @@ function plans(r, index, yard, lane = 'refit') {
               <span>${(0, dom_1.esc)(b.name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(content_1.HULLS[b.hull].name)} &nbsp; / &nbsp; ${condition}% armor</span></div>
             ${u ? comparison(r, u) : `
             <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b, true)}</div>
-            ${ratings(b)}
+            ${ratings(b, items.length > 1 ? original : undefined)}
             <div class="ic-machinery">${machinery(b).map(([key, value]) => `<div>${muted(key)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
             ${equipmentList(b)}
-            <div class="ic-spread">${(0, fitting_preview_1.gridLine)(b)}${r.mode === 'pilot' ? skillList(b) : ''}</div>`}
+            <div class="ic-spread">${(0, fitting_preview_1.gridLine)(b)}${skillList(b, r.mode === 'admiral')}</div>`}
           </div>
         </div>
         <div class="ic-foot">${(0, exports.act)('back', (0, voyage_art_1.icon)('back') + back)}
@@ -202,13 +210,25 @@ function dockReport(r) {
     if (!fits?.length)
         return '';
     const { before, ship, pick } = fits[fits.length - 1];
-    const pair = (0, hull_mods_1.activePairs)(ship).find(p => !(0, hull_mods_1.activePairs)(before).includes(p));
+    const pair = (0, hull_mods_1.newPair)(before, ship);
     const title = pick.recruit ? ship.name + ' joined the fleet' : ship.name + ' · ' + pick.name + ' installed';
     const gear = pick.mod ? (0, fitting_preview_1.combination)(before, pick) : '';
-    return `<div class="ic-fitted" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
+    return `<div class="ic-fitted${pair ? ' ic-combo' : ''}" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
         <span>${(0, dom_1.esc)((0, fitting_preview_1.bestChange)(before, ship, pick))}</span>
         ${pair ? `<strong>+ ${(0, dom_1.esc)(pair.label)} online</strong>` : gear}
         ${(0, fitting_preview_1.gridLine)(ship)}</div>`;
+}
+// Match by hull and captain so promoting an escort after shopping cannot
+// put the previous flagship’s equipment on the new helm display.
+function launchChanges(r) {
+    return r.fleet.map(b => {
+        const fits = r.last?.fitted?.filter(f => f.ship.name === b.name && f.ship.hull === b.hull);
+        if (!fits?.length)
+            return;
+        const first = fits.find(f => !f.pick.recruit);
+        const pair = first && (0, hull_mods_1.newPair)(first.before, b);
+        return { items: fits.map(f => f.pick.recruit ? 'Joined the fleet' : f.pick.name).join(' · '), pair: pair?.label };
+    });
 }
 function route(r, fork, shape) {
     const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
@@ -284,7 +304,7 @@ function comparison(r, u) {
       <div class="ic-summary-diff">
         ${(0, fitting_preview_1.performanceRows)(old, ship, u, 5)}
         <div class="ic-impact-note"><p>${(0, dom_1.esc)(u.detail)}</p>${kept}
-          ${r.mode === 'pilot' ? skillList(ship) : ''}
+          ${skillList(ship, r.mode === 'admiral')}
           ${gridWarning(ship) ? `<small class="ic-minus">${gridWarning(ship)}</small>` : ''}
         </div>
       </div>
@@ -308,10 +328,12 @@ function rewardCards(r, visible, buy) {
         const change = removed.length ? `<span class="ic-loss"><b>− Removes</b> ${links(removed)}</span>` :
             `<span class="ic-keeps"><b>+ ${u.recruit ? 'Joins' : u.mod ? 'Keeps all gear' : 'Adds'}</b> ${u.mod ? '' : links(added)}</span>`;
         const benefit = (0, fitting_preview_1.combination)(b, u);
-        return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}" data-pick="${u.id}">
+        const combo = !u.recruit && (0, hull_mods_1.newPair)(b, ship);
+        const group = combo ? 'Pair ready' : (u.rare ? 'Alien · ' : '') + u.group;
+        return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}${combo ? ' ic-combo' : ''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i + 1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)}
-              <span class="ic-label">${(u.rare ? 'Alien · ' : '') + (u.mod ? u.group + ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : u.group)}</span></span>
+              <span class="ic-label">${group}${u.mod ? ' · ' + ((0, hull_mods_1.rankOf)(b, u.mod) + 1) + ' / 2' : ''}</span></span>
               <span class="ic-caption">Preview ${exports.arrow}</span></span>
            <strong>${(0, dom_1.esc)(u.name)}</strong>
            <span class="ic-sub">${(0, dom_1.esc)(summary(ship, u))}</span>
@@ -405,8 +427,7 @@ function finalFitting(r) {
     const log = r.last?.log, b = log?.ship ?? r.fleet[0];
     if (!b)
         return '';
-    const same = (ship) => ship?.name === b.name && ship.hull === b.hull;
-    const original = r.starter.fleet.find(same) ?? voyage_fits_1.upgrades.find(u => same(u.recruit))?.recruit;
+    const original = originalFit(r, b);
     const gains = original ? (0, fitting_preview_1.voyageGains)(original, b) : '';
     return `<div class="ic-final">
         <div class="ic-built"><div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b)}</div>

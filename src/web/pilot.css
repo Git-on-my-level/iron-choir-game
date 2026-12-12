@@ -59,7 +59,7 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
     background:linear-gradient(110deg,#142c38fa,#0a1521fa); border:1px solid #47737d;
     box-shadow:0 4px 16px #040a1066; border-radius:5px; position:relative; overflow:hidden;
 }
-#helm-actions [data-skill=salvo] {--ink:#f6be7d; background:linear-gradient(110deg,#30271ffa,#101923fa);border-color:#796147}
+#helm-actions :is([data-skill=salvo],[data-skill=barrage]) {--ink:#f6be7d; background:linear-gradient(110deg,#30271ffa,#101923fa);border-color:#796147}
 #helm-actions [data-skill=scramble] {--ink:#c6b3ff; background:linear-gradient(110deg,#232139fa,#101923fa);border-color:#665984}
 #helm-actions button:hover {border-color:var(--ink)}
 #helm-actions kbd {margin:0; padding:3px 5px; border-color:#7d91988c; color:#fff; font:12px var(--mono)}

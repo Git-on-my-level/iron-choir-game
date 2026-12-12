@@ -26,7 +26,7 @@ Follow the call across nine jumps in a space roguelite. Fly a single ship or lea
 Desktop browser, keyboard and mouse. Every fight opens paused. Press **Space** to begin. **Esc** opens the voyage menu.
 
 - **Pilot** · W and S thrust and reverse. A and D turn. Q and E strafe. Release to coast. Shift brakes. Click a target or tap T. Press 1 to reverse on Tern. On Rook, hold Q or E and tap 1 to dodge. Press 2 for your fitted special.
-- **Admiral** · Drag to select ships. Right-click space to move or an enemy to engage. Press 1 for the fleet, V to frame the battle and P to take the helm of a selected ship.
+- **Admiral** · Drag to select ships. Right-click space to move or an enemy to engage. Press 1 for the fleet, V to frame the battle and P to take the helm of a selected ship. On a broadside ship, turn one side to the target and press 2 for Rolling barrage.
 
 The downloadable edition works offline. Extract the ZIP and open **PLAY.html**. Progress lives in your browser, with one checkpoint per seat. Resuming a fight restarts its deployment. Use **Settings → Export archive** to move your progress between copies.
 
