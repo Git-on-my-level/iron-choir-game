@@ -1,6 +1,6 @@
 {
   "name": "iron-choir",
-  "version": "1.1.0",
+  "version": "1.2.0-playtest.1",
   "private": true,
   "description": "A nine-jump space roguelite for pilots and fleet commanders",
   "scripts": {

@@ -1,7 +1,7 @@
 /** Construction options. No encounter or campaign state reaches the combat loop. */
 import type { Blueprint, HullMod, Part, PartKind } from './types';
 
-export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo','deck'];
+export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo','deck','relay'];
 export const rankOf=(b:Blueprint,id:HullMod)=>b.mods?.filter(m=>m===id).length??0;
 export const maxRank=2;
 
@@ -61,9 +61,11 @@ export function installMods(b:Blueprint,parts:Part[],
             p.primary=false;p.closeDefense=true;p.defenseHeat=0;p.pairedMount='flak';
         }
     }
-    const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo'),deck=n('deck');
+    const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo'),deck=n('deck'),relay=n('relay');
     const rails=live.some(p=>p.part==='catapult');
     for(const p of parts) {
+        // Each rank adds a controller drawing one more communications unit's load.
+        if(relay&&p.kind==='comms')p.demand*=1+relay;
         if(deck&&p.deck){
             p.deck.activeLimit+=deck;
             p.demand*=1+.35*deck;

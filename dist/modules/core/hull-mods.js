@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.newPair = exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
-exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck'];
+exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck', 'relay'];
 const rankOf = (b, id) => b.mods?.filter(m => m === id).length ?? 0;
 exports.rankOf = rankOf;
 exports.maxRank = 2;
@@ -71,9 +71,12 @@ function installMods(b, parts, place, hx, hy) {
             p.pairedMount = 'flak';
         }
     }
-    const bore = n('caliber'), field = n('field'), plate = n('plating'), drive = n('vector'), core = n('dynamo'), deck = n('deck');
+    const bore = n('caliber'), field = n('field'), plate = n('plating'), drive = n('vector'), core = n('dynamo'), deck = n('deck'), relay = n('relay');
     const rails = live.some(p => p.part === 'catapult');
     for (const p of parts) {
+        // Each rank adds a controller drawing one more communications unit's load.
+        if (relay && p.kind === 'comms')
+            p.demand *= 1 + relay;
         if (deck && p.deck) {
             p.deck.activeLimit += deck;
             p.demand *= 1 + .35 * deck;

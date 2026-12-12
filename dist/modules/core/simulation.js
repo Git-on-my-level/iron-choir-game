@@ -12,6 +12,7 @@ exports.step = step;
 exports.disableSubsystem = disableSubsystem;
 exports.cutShip = cutShip;
 exports.exciseTissue = exciseTissue;
+const rock_navigation_1 = require("./rock-navigation");
 const validation_1 = require("./validation");
 const flight_recorder_1 = require("./flight-recorder");
 const hull_mods_1 = require("./hull-mods");
@@ -422,6 +423,28 @@ function planCaptain(w, s) {
     }
     if (s.sortie && home && !nav?.mission && mission.kind === 'move')
         s.trace = `Wing ${home.wingPlan?.phase || 'muster'} · regrouping with ${home.name}`;
+    // Follow an ordered course through public terrain. Existing friendly-hull
+    // and operation-envelope corrections below can still supersede this leg.
+    let rockWaypoint;
+    if (nav?.mission && !s.departure && !s.assault && !w.chart && s.cap.acceleration > 0 &&
+        (mission.kind === 'move' || mission.kind === 'engage' && target && !policy && !mission.leash && d > range)) {
+        // An Engage station can land inside the rock. Plan along the sight line
+        // to the report, then resume ordinary range keeping as soon as it clears.
+        const goal = mission.kind === 'engage' && target ? target : desired;
+        const leg = (0, rock_navigation_1.rockLeg)(w, s, goal);
+        if (leg) {
+            if (leg.point !== goal) {
+                desired = leg.point;
+                // This is a bend in a through route, not a station to stop at.
+                const n = (0, math_1.normalize)(desired.x - s.x, desired.y - s.y);
+                const speed = Math.min(s.cap.maxSpeed, Math.sqrt(.4 * s.cap.acceleration * (0, math_1.dist)(s, desired)));
+                s.desiredVelocity = { x: n.x * speed, y: n.y * speed };
+            }
+            rockWaypoint = desired;
+            face = leg.extract ? s.angle : Math.atan2(desired.y - s.y, desired.x - s.x);
+            s.trace = leg.extract ? 'Clearing rock gap' : 'Routing around charted rocks';
+        }
+    }
     // A departing wing must go around its carrier, not accelerate through its rear shell.
     // This is ordinary friendly-material routing; it does not grant collision immunity or use foes' hidden state.
     if (!s.departure && !['hold', 'ram', 'push'].includes(mission.kind))
@@ -475,6 +498,10 @@ function planCaptain(w, s) {
     }
     if (policy || !target || ['move', 'hold', 'retreat', 'escort', 'ram'].includes(mission.kind))
         s.navigation = { phase: s.trace, brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
+    if (rockWaypoint === desired) {
+        s.navigation.rockRoute = true;
+        s.navigation.phase = s.trace;
+    }
     s.navigation.reason = (0, components_1.capabilityReason)(s);
     if (s.cap.acceleration < .02 && (0, math_1.dist)(desired, s) > 40) {
         s.navigation.reason = s.navigation.reason || 'No surviving powered propulsion';

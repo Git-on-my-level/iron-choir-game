@@ -1,4 +1,5 @@
 import { ARMORS, isGuided, isWeapon, weaponDelivery, WEAPONS } from '../core/content';
+import { specialCooldown } from '../core/abilities';
 import { mountStats } from '../core/fire-control';
 import { fittedMount } from '../core/hull-mods';
 import { makeShip } from '../core/ships';
@@ -35,7 +36,7 @@ function survey(s:Ship) {
     const total=(values:number[])=>values.reduce((a,b)=>a+b,0);
     const armor=total(s.parts.filter(p=>p.kind==='armor').map(p=>p.maxHp));
     return Object.freeze({
-        speed:c.maxSpeed,turn:Math.min(1.35,Math.sqrt(.8*c.turn))*180/Math.PI,armor,
+        special:specialCooldown(b),speed:c.maxSpeed,turn:Math.min(1.35,Math.sqrt(.8*c.turn))*180/Math.PI,armor,
         shields:total(c.shieldMax),regen:total(c.shieldRegen),intercepts:s.parts.filter(p=>p.kind==='pd'||p.kind==='flak').length,
         reserve:c.reserveCraft??0,repair:c.repairRate,stock:c.repairStock,
         active:total(decks.map(d=>d.activeLimit)),launchCycle:decks[0]?.cycle??0,

@@ -4,6 +4,7 @@ exports.diagram = diagram;
 exports.stats = stats;
 exports.systems = systems;
 const content_1 = require("../core/content");
+const abilities_1 = require("../core/abilities");
 const fire_control_1 = require("../core/fire-control");
 const hull_mods_1 = require("../core/hull-mods");
 const ships_1 = require("../core/ships");
@@ -36,7 +37,7 @@ function survey(s) {
     const total = (values) => values.reduce((a, b) => a + b, 0);
     const armor = total(s.parts.filter(p => p.kind === 'armor').map(p => p.maxHp));
     return Object.freeze({
-        speed: c.maxSpeed, turn: Math.min(1.35, Math.sqrt(.8 * c.turn)) * 180 / Math.PI, armor,
+        special: (0, abilities_1.specialCooldown)(b), speed: c.maxSpeed, turn: Math.min(1.35, Math.sqrt(.8 * c.turn)) * 180 / Math.PI, armor,
         shields: total(c.shieldMax), regen: total(c.shieldRegen), intercepts: s.parts.filter(p => p.kind === 'pd' || p.kind === 'flak').length,
         reserve: c.reserveCraft ?? 0, repair: c.repairRate, stock: c.repairStock,
         active: total(decks.map(d => d.activeLimit)), launchCycle: decks[0]?.cycle ?? 0,

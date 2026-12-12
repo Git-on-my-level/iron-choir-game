@@ -53,7 +53,13 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
           stroke-width="${emph?1.6+rankOf(b,'field')*1.2:1}" stroke-dasharray="${emph?'none':'4 5'}"/>`;
         if(activePairs(b).some(p=>p.part==='shield'))over+=`<path d="M${left+r-11} 27Q${left+r+18} 56 ${left+r-11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
-    if(launch){
+    if(m==='relay'){
+        over+=`<g transform="translate(243 56)" stroke="#8ce5df">
+            <circle r="34" opacity=".25" stroke-width="4"/>
+            <path class="ic-pulse" d="M0 -34 A34 34 0 1 1 -32 11" stroke-width="4"/>
+            <path d="M-37 20l5 -10 9 6" stroke-width="3"/>
+            <text y="6" text-anchor="middle" fill="#eff7f5" stroke="none" font-size="18">${s.special} s</text></g>`;
+    } else if(launch){
         for(let i=0;i<Math.min(12,s.active);i++){
             const col=Math.floor(i/6),rows=Math.min(6,s.active-6*col),t=i%6-(rows-1)/2;
             over+=`<g transform="translate(${250+col*58-Math.abs(t)*18} ${56+t*16})">
@@ -104,7 +110,7 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
 
 type Metric=keyof ReturnType<typeof systems>;
 const metrics:Record<Metric,[string,string,number?,boolean?]>={
-    damage:['Damage per hit',''],cycle:['Base reload',' s',2,true],range:['Reach',' m'],shots:['Shots per volley',''],guns:['Main mounts',''],
+    special:['Skill 2 cooldown',' s',1,true],damage:['Damage per hit',''],cycle:['Base reload',' s',2,true],range:['Reach',' m'],shots:['Shots per volley',''],guns:['Main mounts',''],
     armor:['Armor',' HP'],shields:['Shields',' MJ'],regen:['Recharge',' MJ/s',1],mass:['Mass',' t',1,true],
     tracking:['Fire control','×',2],power:['Output',' MW'],draw:['Demand',' MW',0,true],speed:['Speed',' m/s'],
     turn:['Turn','°/s',1],reserve:['Reserve craft',''],intercepts:['Defense guns',''],repair:['Repair',' HP/s',1],
@@ -115,7 +121,7 @@ const metrics:Record<Metric,[string,string,number?,boolean?]>={
 const priorities:Record<HullMod,Metric[]>={
     caliber:['damage','range','cycle','draw'],field:['shields','draw','regen'],screen:['intercepts','draw','speed'],
     plating:['armor','speed','turn'],vector:['speed','turn','draw'],mender:['stock','repair','draw'],dynamo:['power','mass','speed'],
-    deck:['active','launchCycle','draw']
+    relay:['special','draw'],deck:['active','launchCycle','draw']
 };
 function order(u:Upgrade):Metric[]{
     if(u.mod)return priorities[u.mod];
@@ -128,7 +134,7 @@ function order(u:Upgrade):Metric[]{
 const format=(k:Metric,n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:metrics[k][2]??0})+metrics[k][1];
 function differences(old:Blueprint,b:Blueprint,u?:Upgrade) {
     const now=systems(b),before=systems(old);
-    const keys:Metric[]=!u?['guns','active','damage','shots','shields','intercepts','armor','range','speed','repair','launchCycle','power','regen','cycle','turn','kinetic','energy','tracking']:
+    const keys:Metric[]=!u?['guns','active','special','damage','shots','shields','intercepts','armor','range','speed','repair','launchCycle','power','regen','cycle','turn','kinetic','energy','tracking']:
         u.recruit?['guns','range','speed']:[...order(u)];
     if(u?.mod){
         for(const pair of activePairs(b))if(!activePairs(old).includes(pair))

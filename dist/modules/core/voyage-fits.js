@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.modName = exports.enhancements = exports.upgrades = exports.starters = void 0;
+exports.modName = exports.fleetPackages = exports.enhancements = exports.upgrades = exports.starters = void 0;
 exports.nextUpgrade = nextUpgrade;
 exports.canFit = canFit;
 exports.fit = fit;
@@ -123,12 +123,21 @@ const improvements = {
         detail: 'Mend damaged parts during battle. The bay needs power, runs out of stock and cannot rebuild a lost part.' },
     dynamo: { group: 'drive', name: 'Dynamo', summary: 'More power for hungry systems',
         detail: 'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.' },
+    relay: { group: 'tech', name: 'Quick cycle', summary: 'Shorter cooldown for skill 2',
+        detail: 'Use your second skill more often. The radio draws extra power. Lose the radio and the next cooldown returns to normal.' },
     deck: { group: 'wing', name: 'Flight control', summary: 'One more craft in flight per deck',
         detail: 'Coordinate a larger attack at once. The decks need more power and still carry the same number of craft.' }
 };
 exports.enhancements = hull_mods_1.modKinds.flatMap(mod => ['I', 'II'].map((label, i) => ({
     ...improvements[mod], id: 'mod-' + mod + '-' + (i + 1), mod, name: improvements[mod].name + ' ' + label, rare: false
 })));
+// Separate from the historical refit and workshop decks. The journal records one
+// package id, even when different crews install different ranks of the same job.
+const fleetJobs = ['vector', 'plating', 'screen', 'field', 'dynamo', 'mender', 'caliber'];
+exports.fleetPackages = fleetJobs.map(fleetMod => ({
+    ...improvements[fleetMod], id: 'fleet-' + fleetMod, fleetMod,
+    name: 'Fleet · ' + improvements[fleetMod].name, rare: false, admiralOnly: true
+}));
 const modName = (m) => improvements[m].name;
 exports.modName = modName;
 function nextUpgrade(b, mod) {

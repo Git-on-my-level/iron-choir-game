@@ -16,7 +16,8 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "release"
 OUT = ROOT / "test-results/package-browser"
-GAME = "/uploads/iron-choir/1.1.0/index.html"
+VERSION = json.loads((ROOT / "package.json").read_bytes())["version"]
+GAME = f"/uploads/iron-choir/{VERSION}/index.html"
 
 
 def check(condition, reason):
@@ -28,7 +29,7 @@ def packages(directory):
     receipt = json.loads((RELEASE / "receipt.json").read_bytes())
     build = json.loads((ROOT / "dist/build.json").read_bytes())
     html = (ROOT / "PLAY.html").read_bytes()
-    check(build["version"] == "1.1.0" and all(receipt[k] == build[k] for k in
+    check(build["version"] == VERSION and all(receipt[k] == build[k] for k in
           ("version", "sourceHash", "artifactHash")), "Release identity mismatch")
     check(html == (ROOT / "dist/index.html").read_bytes() and
           sha256(html).hexdigest() == build["artifactHash"], "Build HTML mismatch")

@@ -10,7 +10,7 @@ const read = name => fs.readFileSync(path.join(root, name));
 const {version} = JSON.parse(read('package.json'));
 const build = JSON.parse(read('dist/build.json'));
 const html = read('PLAY.html');
-if (version !== '1.1.0' || build.version !== version) throw Error('Expected the 1.1.0 release build');
+if (!version || build.version !== version) throw Error('Expected the current release build');
 if (!html.equals(read('dist/index.html'))) throw Error('PLAY.html differs from dist/index.html');
 if (sha256(html) !== build.artifactHash) throw Error('Artifact hash mismatch');
 if (sourceHash() !== build.sourceHash) throw Error('Source hash mismatch. Rebuild before packaging.');
@@ -50,7 +50,9 @@ After battle
   Combine matching upgrades for extra modules. Refits change equipment
   or add crew. Click a card to preview, then use its install button.
   Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick.
-  Only one upgrade per wreck. Pair it with a recruit for 1 scrap total.
+  In Admiral, choose Fleet for a group upgrade or recruit. Group upgrades
+  close the yard. Click a ship name to fit it without changing command.
+  Pair a recruit with a single-ship upgrade for 1 scrap total.
   For free play, open Sandbox.
 
 Keep your progress

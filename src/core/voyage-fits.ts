@@ -76,6 +76,7 @@ export interface Upgrade {
     group:'drive'|'battery'|'armor'|'tech'|'wing'|'crew';
     rare:boolean;
     mod?:HullMod;
+    fleetMod?:HullMod;
     patch?:Refit;
     recruit?:Blueprint;
     admiralOnly?:boolean;
@@ -199,12 +200,21 @@ const improvements:Record<HullMod,Pick<Upgrade,'group'|'name'|'summary'|'detail'
         detail:'Mend damaged parts during battle. The bay needs power, runs out of stock and cannot rebuild a lost part.'},
     dynamo:{group:'drive',name:'Dynamo',summary:'More power for hungry systems',
         detail:'Feed more power to every bus. A larger plant adds weight and leaves less speed for a chase.'},
+    relay:{group:'tech',name:'Quick cycle',summary:'Shorter cooldown for skill 2',
+        detail:'Use your second skill more often. The radio draws extra power. Lose the radio and the next cooldown returns to normal.'},
     deck:{group:'wing',name:'Flight control',summary:'One more craft in flight per deck',
         detail:'Coordinate a larger attack at once. The decks need more power and still carry the same number of craft.'}
 };
 export const enhancements:Upgrade[]=modKinds.flatMap(mod=>['I','II'].map((label,i)=>({
     ...improvements[mod],id:'mod-'+mod+'-'+(i+1),mod,name:improvements[mod].name+' '+label,rare:false
 })));
+// Separate from the historical refit and workshop decks. The journal records one
+// package id, even when different crews install different ranks of the same job.
+const fleetJobs:HullMod[]=['vector','plating','screen','field','dynamo','mender','caliber'];
+export const fleetPackages:Upgrade[]=fleetJobs.map(fleetMod=>({
+    ...improvements[fleetMod],id:'fleet-'+fleetMod,fleetMod,
+    name:'Fleet · '+improvements[fleetMod].name,rare:false,admiralOnly:true
+}));
 export const modName=(m:HullMod)=>improvements[m].name;
 export function nextUpgrade(b:Blueprint,mod:HullMod):Upgrade|undefined {
     if(HULLS[b.hull].station||(mod==='field'&&b.defense!=='shield'))return;

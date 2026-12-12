@@ -66,7 +66,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
     const visible=contactsForShip(w,s).filter(c=>w.time-c.seen<.8);
     const stopping=stoppingDistance(s),nearbyHostile=s.radius+Math.max(850,stopping*1.4);
     // Never use hidden hostile velocity to steer. Contacts supply approximate geometry.
-    const traffic:Array<Vec&{id:string;vx:number;vy:number;radius:number;body?:Ship;observedRadius?:number;label:string}>=[];
+    const traffic:Array<Vec&{id:string;vx:number;vy:number;radius:number;body?:Ship;observedRadius?:number;rock?:boolean;label:string}>=[];
     for(const o of candidates){if(o===s||!o.parts.length||o.root===s.root&&w.time<Math.max(o.collisionGraceUntil,s.collisionGraceUntil))continue;
         if(o.compound&&w.chart?.structures.some(st=>st.id===o.root))continue; // Moving hollow hulls are traffic too; only surveyed walls use local material avoidance.
         if(o.team===s.team||o.neutral){
@@ -119,7 +119,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         if(dist(s,face)<nearbyHostile)traffic.push({id:c.id,x:face.x,y:face.y,vx:c.vx,vy:c.vy,radius:8,observedRadius:c.radius,label:'hostile hull'});
     }
     for(const wall of nearbyChartWalls(w,s,s.radius+Math.max(650,Math.min(6000,stopping*1.6))))traffic.push({...wall,vx:0,vy:0,label:'charted station wall'});
-    for(const t of w.terrain)if(t.kind==='asteroid'&&dist(s,t)<s.radius+t.radius+850)traffic.push({...t,vx:t.vx||0,vy:t.vy||0,label:'drifting asteroid'});
+    for(const t of w.terrain)if(t.kind==='asteroid'&&(t.hp??1)>0&&dist(s,t)<s.radius+t.radius+850)traffic.push({...t,vx:t.vx||0,vy:t.vy||0,rock:true,label:'drifting asteroid'});
     for(const o of traffic){
         const dx=o.x-s.x,dy=o.y-s.y,d=Math.hypot(dx,dy);if(d<.001)continue;
         const n={x:dx/d,y:dy/d};
@@ -148,6 +148,10 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         const horizon=clamp(Math.max(7,Math.abs(closing)/Math.max(.1,s.cap.acceleration*.35)+2),7,28);
         const look=clamp((dx*rel.x+dy*rel.y)/(rel.x*rel.x+rel.y*rel.y+1),0,horizon);
         const miss=Math.hypot(dx-rel.x*look,dy-rel.y*look);
+        // A planned bend already picks a side. Don't add competing sideways
+        // impulses from each rock, but keep braking for real closing trajectories.
+        const routedRock=s.navigation.rockRoute&&o.rock;
+        if(routedRock&&(closing<=0||miss>=extent+12))continue;
         const proximity=clamp((safe+35-d)/65,0,1);
         const projected=closing>1&&look>0&&miss<safe?clamp((horizon-look)/(horizon*.75),0,1):0;
         const threat=Math.max(proximity,projected);
@@ -191,7 +195,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         // every escort in the same direction. Keep braking on the predicted
         // course and dodge when existing momentum outruns the requested close.
         const pace=o.body&&screens(s,o.body)&&rel===requested;
-        const lateral=pace?0:Math.min(s.cap.maxSpeed*.65,25+Math.max(0,closing)*.4)*threat;
+        const lateral=pace||routedRock?0:Math.min(s.cap.maxSpeed*.65,25+Math.max(0,closing)*.4)*threat;
         velocity.x+=side.x*lateral;velocity.y+=side.y*lateral;
         const gap=Math.max(0,d-safe),allowed=Math.sqrt(2*Math.max(.01,s.cap.acceleration*.32)*gap)*.75;
         const brake=Math.max(0,closing-allowed)*threat+Math.max(0,safe-d)*1.2;

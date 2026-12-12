@@ -353,4 +353,67 @@ test('A synthetic impact and a simulated reactor blast appear separately in the 
     assert(page.includes('Hull collision')&&page.includes('Own reactor breached')&&page.includes('brake and back away'));
     assert.deepEqual(parseProfile(JSON.stringify(profile())),profile());
 });
+test('Tern 652597897 can retain all eight reported picks while seeing real alternatives every time',()=>{
+    // The screenshot identifies the build, kept signals and seed, not the forks or battle inputs.
+    let p=startRun(freshProfile(),'tern',652597897);
+    const run=()=>readRun(p,'pilot');
+    const act=a=>p=command(p,'pilot',a);
+    const seen=new Set();
+    for(const mod of ['field','plating','field','plating','screen','dynamo','mender','dynamo']){
+        act({type:'launch',fork:0,formation:'spear'});
+        act({type:'result',cause:'clear',ticks:150,plates:[78]});
+        if(run().phase==='signal')act({type:'signal',listen:true});
+        const r=run(),page=draft(r),old=JSON.stringify(p);
+        const swap=offers(r).find(u=>page.includes('data-pick="'+u.id+'"'));
+        assert(swap&&(swap.patch.weapon||swap.patch.utility==='carrier'));
+        if(swap.patch.weapon)seen.add(swap.patch.weapon);
+        assert(page.includes('Current ship ratings')&&page.includes('78% of')&&page.includes('Heavy salvo'));
+        assert(page.includes('mod-relay-1')&&page.includes('Skill 2 cooldown'));
+        assert(plans(r,2,false,'mixed').includes('data-action="take:'+swap.id+'"'));
+        assert.equal(JSON.stringify(p),old);
+        if(!r.picks.length)assert(page.includes('Rocket fan')&&page.includes('Rail battery'));
+        act({type:'draft',id:workshop(r).find(u=>u.mod===mod).id});
+    }
+    assert(seen.size>=5);
+    const s=systems(run().fleet[0]);
+    assert.equal(Math.round(s.shields),3390);
+    assert.equal(s.intercepts,3);
+    assert.deepEqual(parseProfile(JSON.stringify(p)),p);
+});
+test('Tuning uses the upgrade pick, works after a refit and cannot be purchased twice at one wreck',()=>{
+    const {run,act,win,profile}=trip();
+    win();
+    const weapon=offers(run()).find(u=>u.patch?.weapon);
+    act({type:'draft',id:weapon.id});
+    assert(yard(run(),'mixed').includes('buy:mod-relay-1'));
+    act({type:'buy',id:'mod-relay-1'});
+    assert.equal(systems(run().fleet[0]).special,8);
+    assert.throws(()=>act({type:'buy',id:'mod-relay-2'}));
+    win();
+    assert.match(draft(run()),/Quick cycle II/);
+    act({type:'draft',id:'mod-relay-2'});
+    assert.equal(systems(run().fleet[0]).special,6.5);
+    assert.equal(workshop(run()).length,0);
+    win();
+    assert(!draft(run()).includes('mod-relay'));
+    assert.deepEqual(parseProfile(JSON.stringify(profile())),profile());
+});
+test('Fleet cards name actual beneficiaries, compare the right hulls and keep the admiral aboard',()=>{
+    const {run,act,win}=trip('watch');
+    win();
+    const r=run(),html=draft(r),panel=plans(r,1,false,'fleet');
+    assert(html.includes('Strengthen your fleet')&&html.includes('Recruit ship'));
+    const {fleetOffers,fleetChanges}=require('../dist/modules/core/voyage');
+    const pkg=fleetOffers(r)[0],changes=fleetChanges(r,pkg);
+    assert(html.includes('take:'+pkg.id)&&panel.includes('take:'+pkg.id));
+    assert(changes.length>=2);
+    for(const row of changes)assert(html.includes(row.ship.name)&&panel.includes(row.ship.name));
+    const direct=draft(r,'mixed',1);
+    assert(direct.includes('Pip')&&direct.includes('mod-relay-1'));
+    assert.equal(r.fleet[0].name,'Tern');
+    act({type:'draft',id:pkg.id});
+    const dock=route(run(),0,'spear');
+    assert(dock.includes(changes.length+' ships upgraded')&&!dock.includes('data-action="yard"'));
+    assert.equal(launchChanges(run()).filter(Boolean).length,changes.length);
+});
 done();

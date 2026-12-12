@@ -14,7 +14,7 @@ const test=(ok,label)=>{if(!ok)report.violations.push(label);};
 const rank=(b,key)=>fit('admiral',[b],nextUpgrade(b,key))[0];
 function checkFit(b){
     const prior=JSON.stringify(b),old=systems(b);
-    const gains={caliber:'damage',plating:'armor',field:'shields',screen:'intercepts',deck:'active',mender:'stock',dynamo:'power',vector:'turn'};
+    const gains={relay:'special',caliber:'damage',plating:'armor',field:'shields',screen:'intercepts',deck:'active',mender:'stock',dynamo:'power',vector:'turn'};
     function hardware(x){
         const ship=makeShip(x,'b1',0,0,0);
         assert(ship.cap.generation>0&&ship.cap.mass>0);
@@ -27,7 +27,7 @@ function checkFit(b){
         if(!nextUpgrade(b,key))continue;
         const i=rank(b,key),ii=rank(i,key);
         const a=systems(i),z=systems(ii),k=gains[key];
-        test(old[k]<a[k]&&a[k]<z[k],[b.name,b.weapon,b.utility,key,k,old[k],a[k],z[k]]);
+        test(key==='relay'?old[k]>a[k]&&a[k]>z[k]&&old.draw<a.draw&&a.draw<z.draw:old[k]<a[k]&&a[k]<z[k],[b.name,b.weapon,b.utility,key,k,old[k],a[k],z[k]]);
         test(a.reserve===old.reserve&&z.reserve===old.reserve,[b.name,key,'reserve changed']);
         report.ranks+=2;
     }

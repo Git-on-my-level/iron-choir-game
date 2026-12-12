@@ -5,8 +5,8 @@ import {HULLS, WEAPONS, isGuided, isWeapon, weaponDelivery} from './content';
 import {contactsForShip} from './observation';
 import {winningIntent} from './permissions';
 import {systemEnabled} from './components';
-import {followVolley} from './flight-recorder';
-import {fittedMount} from './hull-mods';
+import {followVolley,recordWork} from './flight-recorder';
+import {fittedMount,rankOf} from './hull-mods';
 import {inMountArc, mountHasLine, mountMuzzle, mountStats} from './fire-control';
 import {ACTIVE_WING_LIMIT_PER_TEAM, flightMode, linkedWing, wingRepresentatives} from './carriers';
 
@@ -48,6 +48,17 @@ export function pilotLoadout(b:Blueprint):[SkillPlan,SkillPlan] {
         detail:'Send explosive rounds straight ahead. Aim for clustered targets. Interceptors can stop them.'}];
     return [drive,{id:'salvo',name:'Heavy salvo',
         detail:'Fire a heavy round straight ahead from each powered bow gun. No lock required.'}];
+}
+
+// Tenths of a second are exact multiples of three simulation ticks.
+function specialSeconds(id:PilotAbility,rank:number):number {
+    const base=id==='scramble'?18:id==='barrage'?13:10;
+    return Math.round(base*(rank===2?65:rank===1?80:100)/10)/10;
+}
+
+/** Fitting preview assumes an intact, powered communications controller. */
+export function specialCooldown(b:Blueprint):number {
+    return specialSeconds(pilotLoadout(b)[1].id,rankOf(b,'relay'));
 }
 
 const heavySpeed=(speed:number)=>Math.max(1100,speed*1.4);
@@ -97,18 +108,24 @@ export function pilotSkills(w:World,s:Ship):[PilotSkill,PilotSkill] {
     const drive:PilotSkill={...movement,key:'1',cooldown:8,remaining:remaining(movement.id),
         active:s.cap.acceleration>0&&((movement.id==='reverse'?s.reverseUntil:s.boostUntil)??0)>w.tick,
         blocked:blocked||(s.cap.acceleration<=0?'No powered drive':undefined)};
+    // Sample this body's powered controller at activation. A split cannot reset an
+    // existing deadline or grant the next accelerated recharge to a radio-less fragment.
+    const relay=rankOf(s.initial,'relay');
+    const powered=relay&&s.cap.comms>100&&(s.staticParts?.modules??s.parts).some(p=>
+        p.kind==='comms'&&systemEnabled(p)&&p.connected&&p.supplied>.05);
+    const cooldown=specialSeconds(special.id,powered?relay:0);
     if(special.id==='scramble'){
         const decks=(s.staticParts?.modules||s.parts).filter(p=>p.hp>0&&p.kind==='hangar'&&p.deck);
-        return [drive,{...special,key:'2',cooldown:18,remaining:remaining('scramble'),
+        return [drive,{...special,key:'2',cooldown,remaining:remaining('scramble'),
             active:(s.scrambleUntil??0)>w.tick,blocked:blocked||deckBlock(w,s,decks)}];
     }
     if(special.id==='barrage'){
         const mounts=(s.staticParts?.modules??s.parts).filter(p=>liveMount(s,p)).length;
-        return [drive,{...special,key:'2',cooldown:13,remaining:remaining('barrage'),mounts,
+        return [drive,{...special,key:'2',cooldown,remaining:remaining('barrage'),mounts,
             active:(s.barrageUntil??0)>w.tick,blocked:blocked||(!mounts?'No powered mounts':undefined)}];
     }
     const bank=forwardBank(s);
-    return [drive,{...special,key:'2',cooldown:10,remaining:remaining('salvo'),
+    return [drive,{...special,key:'2',cooldown,remaining:remaining('salvo'),
         active:false,mounts:bank.length,speed:bank.length?salvoSpeed(bank[0].stats):undefined,
         spread:bank.length?salvoSpread(bank[0].stats):undefined,
         range:Math.max(0,...bank.map(b=>b.range+b.p.x)),blocked:blocked||(!bank.length?'No forward guns':undefined)}];
@@ -129,6 +146,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility,side?:Ship['boost
     if(skill.blocked)return skill.blocked;
     if(skill.remaining>0)return 'Recharging';
     const ready=s.abilityReady??(s.abilityReady={});
+    if(skill.key==='2'&&skill.cooldown<specialSeconds(id,0))recordWork(w,s,'relay',1);
     ready[id]=w.tick+Math.round(skill.cooldown/DT);
     if(id==='boost'){
         s.boostSide=side;
@@ -170,7 +188,7 @@ export function activateAbility(w:World,s:Ship,id:PilotAbility,side?:Ship['boost
             p.lastShot=s.lastFired=combat.lastVolley=w.time;
             // The auxiliary round has its own reload. Recoil can delay a
             // normal shot, but never restarts a full heavy battery cycle.
-            const recoil=Math.min(stats.cooldown,skill.cooldown/4)/Math.max(.15,p.supplied);
+            const recoil=Math.min(stats.cooldown,specialSeconds('salvo',0)/4)/Math.max(.15,p.supplied);
             p.cooldown=Math.max(p.cooldown,recoil);
         }
         followVolley(w,s,skill.name,first);

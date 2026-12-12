@@ -1,3 +1,4 @@
+import {rockLeg} from './rock-navigation';
 import {validateScenario} from './validation';
 import {recordWork,recordBattery,volleyHit} from './flight-recorder';
 import {fittedMount} from './hull-mods';
@@ -332,6 +333,28 @@ export function planCaptain(w: World, s: Ship): void {
         face=dist(desired,s)>12?Math.atan2(desired.y-s.y,desired.x-s.x):s.angle;
     }
     if(s.sortie&&home&&!nav?.mission&&mission.kind==='move')s.trace=`Wing ${home.wingPlan?.phase||'muster'} · regrouping with ${home.name}`;
+    // Follow an ordered course through public terrain. Existing friendly-hull
+    // and operation-envelope corrections below can still supersede this leg.
+    let rockWaypoint:Vec|undefined;
+    if(nav?.mission&&!s.departure&&!s.assault&&!w.chart&&s.cap.acceleration>0&&
+       (mission.kind==='move'||mission.kind==='engage'&&target&&!policy&&!mission.leash&&d>range)){
+        // An Engage station can land inside the rock. Plan along the sight line
+        // to the report, then resume ordinary range keeping as soon as it clears.
+        const goal=mission.kind==='engage'&&target?target:desired;
+        const leg=rockLeg(w,s,goal);
+        if(leg){
+            if(leg.point!==goal){
+                desired=leg.point;
+                // This is a bend in a through route, not a station to stop at.
+                const n=normalize(desired.x-s.x,desired.y-s.y);
+                const speed=Math.min(s.cap.maxSpeed,Math.sqrt(.4*s.cap.acceleration*dist(s,desired)));
+                s.desiredVelocity={x:n.x*speed,y:n.y*speed};
+            }
+            rockWaypoint=desired;
+            face=leg.extract?s.angle:Math.atan2(desired.y-s.y,desired.x-s.x);
+            s.trace=leg.extract?'Clearing rock gap':'Routing around charted rocks';
+        }
+    }
     // A departing wing must go around its carrier, not accelerate through its rear shell.
     // This is ordinary friendly-material routing; it does not grant collision immunity or use foes' hidden state.
     if(!s.departure&&!['hold','ram','push'].includes(mission.kind))for(const ally of w.ships){
@@ -373,6 +396,10 @@ export function planCaptain(w: World, s: Ship): void {
     }
     if (policy||!target || ['move', 'hold', 'retreat', 'escort', 'ram'].includes(mission.kind))
         s.navigation = { phase: s.trace, brakingDistance: reportedStoppingDistance(s) };
+    if(rockWaypoint===desired){
+        s.navigation.rockRoute=true;
+        s.navigation.phase=s.trace;
+    }
     s.navigation.reason=capabilityReason(s);
     if (s.cap.acceleration < .02 && dist(desired, s) > 40){
         s.navigation.reason=s.navigation.reason||'No surviving powered propulsion';

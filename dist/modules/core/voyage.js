@@ -4,8 +4,13 @@ exports.hasSecondPick = exports.endingAvailable = exports.crewCost = exports.spa
 exports.secondPrice = secondPrice;
 exports.startRun = startRun;
 exports.offers = offers;
+exports.forShip = forShip;
+exports.fleetChanges = fleetChanges;
+exports.fleetOffers = fleetOffers;
 exports.workshop = workshop;
+exports.tuning = tuning;
 exports.redraw = redraw;
+exports.secondChoices = secondChoices;
 exports.spares = spares;
 exports.readRun = readRun;
 exports.command = command;
@@ -55,7 +60,7 @@ exports.patterns = {
     lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
     bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
 };
-const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? voyage_fits_1.enhancements.find(u => u.id === id)?.name ?? id;
+const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? voyage_fits_1.enhancements.find(u => u.id === id)?.name ?? voyage_fits_1.fleetPackages.find(u => u.id === id)?.name ?? id;
 exports.patternName = patternName;
 const title = (m) => m === 'pilot' ? 'Pilot' : 'Admiral';
 exports.title = title;
@@ -139,6 +144,34 @@ function offers(r) {
     }
     return hand;
 }
+// A yard view moves the selected ship and its wear together. It never changes command.
+function forShip(r, index) {
+    check(int(index, r.fleet.length - 1) && (index === 0 || r.mode === 'admiral'));
+    const first = (xs) => [xs[index], ...xs.slice(0, index), ...xs.slice(index + 1)];
+    return { ...r, fleet: first(r.fleet), armor: first(r.armor) };
+}
+function fleetChanges(r, pick) {
+    const mod = pick.fleetMod;
+    if (r.mode !== 'admiral' || !mod)
+        return [];
+    return r.fleet.flatMap((before, index) => {
+        const job = (0, voyage_fits_1.nextUpgrade)(before, mod);
+        return job ? [{ index, before, ship: (0, voyage_fits_1.fit)(r.mode, [before], job)[0] }] : [];
+    });
+}
+function fleetOffers(r) {
+    if (r.mode !== 'admiral' || r.phase !== 'draft')
+        return [];
+    const salt = (r.seed ^ Math.imul(r.depth, 0x9e3779b1) ^ Math.imul(r.path[r.depth - 1] + 1, 0x632be5ab)) >>> 0;
+    const rotate = (pool, stride) => {
+        const start = (Math.floor((0, math_1.hash)(salt) * pool.length) + r.rerolls * stride) % Math.max(1, pool.length);
+        return [...pool.slice(start), ...pool.slice(0, start)];
+    };
+    const jobs = rotate(voyage_fits_1.fleetPackages.filter(u => r.fleet.filter(b => (0, voyage_fits_1.nextUpgrade)(b, u.fleetMod)).length >= 2), 2);
+    const crew = rotate(voyage_fits_1.upgrades.filter(u => u.recruit && (!u.rare || r.known.includes(u.id)) && (0, voyage_fits_1.canFit)(r.mode, r.fleet, u, r.picks)), 1);
+    const recruit = offers(r).find(u => u.recruit) ?? crew[0];
+    return [jobs[0], recruit, jobs[1] ?? crew.find(u => u !== recruit)].filter(Boolean);
+}
 // Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
 // refits. Salvaging a workshop job consumes that wreck's only upgrade.
 function workshop(r) { return workshopCards(r, false); }
@@ -153,7 +186,7 @@ function workshopCards(r, preview) {
         return [];
     const salt = (r.seed ^ Math.imul(r.depth, 0x4f1bbcdc) ^ Math.imul(r.path[r.depth - 1] + 1, 0x632be5ab)) >>> 0;
     const rank = (m) => (0, math_1.hash)(salt + Math.imul(1 + hull_mods_1.modKinds.indexOf(m), 0x9e3779b1));
-    const deck = hull_mods_1.modKinds.filter(m => !preview || m !== 'deck').sort((a, b) => rank(a) - rank(b));
+    const deck = hull_mods_1.modKinds.filter(m => m !== 'relay' && (!preview || m !== 'deck')).sort((a, b) => rank(a) - rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
     if (r.depth === 1) {
@@ -171,6 +204,14 @@ function workshopCards(r, preview) {
     const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
     return [...cards.slice(start), ...cards.slice(0, start)].slice(0, 3);
 }
+// The radio can be tuned at any wreck. Keep it outside the seeded rolls
+// so old voyage journals and redraws still produce their original hands.
+function tuning(r) {
+    if (!r.fleet.length || !(r.phase === 'draft' || (r.phase === 'route' && r.workshop.length)))
+        return [];
+    const job = (0, voyage_fits_1.nextUpgrade)(r.fleet[0], 'relay');
+    return job ? [job] : [];
+}
 function redraw(r) {
     const next = { ...r, rerolls: r.rerolls + 1 }, jobs = workshop(r);
     const upgradesChange = workshop(next).some(u => !jobs.includes(u));
@@ -178,7 +219,13 @@ function redraw(r) {
     return { allowed: r.phase === 'draft' && r.rerolls < 2 && r.scrap >= 1 && (refits.length >= 2 || upgradesChange),
         label: upgradesChange ? (refits.length || offers(r).length ? 'Redraw both' : 'Redraw upgrades') : 'Redraw refits' };
 }
-const hasSecondPick = (r) => r.phase === 'route' && !!(spares(r).length || workshop(r).length);
+function secondChoices(r, index) {
+    if (r.phase !== 'route' || !r.last?.fitted?.length)
+        return [];
+    const view = forShip(r, index);
+    return [...spares(view), ...workshop(view), ...tuning(view)].filter(u => !index || !u.recruit);
+}
+const hasSecondPick = (r) => r.fleet.some((_, i) => secondChoices(r, i).length > 0);
 exports.hasSecondPick = hasSecondPick;
 // The second fitting comes from the same wreck. A change of flagship can
 // make an item fit, but cannot conjure another card or restore a sold berth.
@@ -190,15 +237,18 @@ function spares(r) {
         return u && (0, voyage_fits_1.canFit)(r.mode, r.fleet, u, r.picks) ? [u] : [];
     });
 }
-function install(r, pick) {
+function install(r, pick, index) {
     var _a;
-    const before = r.fleet[0];
-    r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
-    r.picks.push(pick.id);
-    if (pick.recruit)
+    const before = r.fleet[index];
+    if (pick.recruit) {
+        r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
         r.armor.push(100);
+    }
+    else
+        r.fleet[index] = (0, voyage_fits_1.fit)(r.mode, [before], pick)[0];
+    r.picks.push(pick.id);
     // Rebuilt from the order journal. No recipe or derived rating enters the save.
-    ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : 0], pick });
+    ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : index], pick });
 }
 function update(r, a, savedJob) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
@@ -288,7 +338,9 @@ function update(r, a, savedJob) {
                 learn(r, exports.signals[r.depth].pattern);
             else {
                 r.scrap += 2;
-                r.armor = r.armor.map(h => Math.min(100, h + 20));
+                // Journal replay recreates the receipt even after repairs or a change of command.
+                r.last.signalArmor = r.armor.map((before, i) => ({ name: r.fleet[i].name, before, after: Math.min(100, before + 20) }));
+                r.armor = r.last.signalArmor.map(row => row.after);
             }
             r.phase = 'draft';
             break;
@@ -300,31 +352,51 @@ function update(r, a, savedJob) {
             break;
         case 'draft': {
             check(draft);
-            if (a.id === 'scrap')
+            if (a.id === 'scrap') {
+                check(a.index === undefined);
                 r.scrap += 2;
+            }
             else {
-                const hand = offers(r), current = workshop(r);
-                // The seven-job preview shipped before Flight control. Only a
-                // recorded selection can request that hand. New commands must
-                // always match the cards that are on screen.
-                const jobs = savedJob && !current.some(u => u.mod === savedJob) ? workshopCards(r, true) : current;
-                const pick = [...hand, ...jobs].find(u => u.id === a.id);
+                const index = a.index === undefined ? 0 : a.index;
+                const view = forShip(r, index), hand = offers(view), current = workshop(view);
+                // Only unindexed legacy journals can request the seven-job preview.
+                const legacy = savedJob && savedJob !== 'relay' && !current.some(u => u.mod === savedJob) &&
+                    (hand.some(u => u.id === a.id) || voyage_fits_1.enhancements.some(u => u.id === a.id));
+                const jobs = legacy ? workshopCards(view, true) : current;
+                const pick = [...hand, ...jobs, ...tuning(view)].find(u => u.id === a.id) ?? fleetOffers(r).find(u => u.id === a.id);
                 if (!pick)
                     throw Error('That salvage was not recovered.');
-                r.spares = hand.filter(u => u !== pick).map(u => u.id);
-                r.workshop = pick.mod ? [] : jobs.map(u => u.mod);
-                install(r, pick);
+                if (pick.recruit || pick.fleetMod)
+                    check(a.index === undefined);
+                if (pick.fleetMod) {
+                    const changes = fleetChanges(r, pick);
+                    check(changes.length >= 2);
+                    for (const change of changes)
+                        r.fleet[change.index] = change.ship;
+                    r.last.fitted = changes.map(({ before, ship }) => ({ before, ship, pick }));
+                    r.picks.push(pick.id);
+                    r.spares = [];
+                    r.workshop = [];
+                }
+                else {
+                    r.spares = hand.filter(u => u !== pick).map(u => u.id);
+                    r.workshop = pick.mod ? [] : jobs.map(u => u.mod);
+                    install(r, pick, index);
+                }
             }
             r.phase = 'route';
             break;
         }
         case 'buy': {
             check(chart);
-            const pick = [...spares(r), ...workshop(r)].find(u => u.id === a.id);
+            const index = a.index === undefined ? 0 : a.index;
+            const pick = secondChoices(r, index).find(u => u.id === a.id);
             if (!pick || r.scrap < secondPrice(r, pick))
                 throw Error('Spare fitting unavailable.');
+            if (pick.recruit)
+                check(a.index === undefined);
             r.scrap -= secondPrice(r, pick);
-            install(r, pick);
+            install(r, pick, index);
             r.spares = [];
             r.workshop = [];
             break;
@@ -352,11 +424,11 @@ function readRun(p, mode) {
     // promotion. Restore that hand before replaying intervening orders.
     for (const [i, a] of t.orders.entries()) {
         let savedJob;
-        if (a?.type === 'draft') {
+        if (a?.type === 'draft' && a.index === undefined) {
             let pick = a;
             if (!voyage_fits_1.enhancements.some(u => u.id === a.id))
                 pick = t.orders.slice(i + 1).find(o => o?.type === 'buy' || o?.type === 'launch');
-            if (pick?.type === 'buy' || pick?.type === 'draft') {
+            if ((pick?.type === 'buy' || pick?.type === 'draft') && pick.index === undefined) {
                 const id = pick.id;
                 savedJob = voyage_fits_1.enhancements.find(u => u.id === id)?.mod;
             }
@@ -422,8 +494,13 @@ function parseProfile(raw) {
     for (const e of p.records) {
         check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
         check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
-        // Different flagships can each carry the same rank in one voyage.
-        check(Array.isArray(e.build) && e.build.length <= 16 && prefix(e.build.filter(id => !voyage_fits_1.enhancements.some(u => u.id === id)), 16, id => voyage_fits_1.upgrades.some(u => u.id === id)) && prefix(e.losses, 9, id => names.includes(id)));
+        // Ranks can repeat across ships. Only a fleet package consumes both picks at a wreck.
+        check(Array.isArray(e.build) && e.build.length <= 16 && prefix(e.losses, 9, id => names.includes(id)));
+        const packages = e.build.filter(id => voyage_fits_1.fleetPackages.some(u => u.id === id));
+        if (packages.length)
+            check(voyage_fits_1.starters.some(s => s.id === e.starter && s.mode === 'admiral') && e.build.length + packages.length <= 16);
+        const singles = e.build.filter(id => !voyage_fits_1.enhancements.some(u => u.id === id) && !packages.includes(id));
+        check(prefix(singles, 16, id => voyage_fits_1.upgrades.some(u => u.id === id)));
     }
     for (const m of exports.tracks) {
         const run = readRun(p, m);

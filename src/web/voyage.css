@@ -369,3 +369,30 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-illustration { min-height:208px; }
     #ic.ic-title-page::after { background:#050f1990; }
 }
+
+/* Signal choices and the final transmission share the story illustration. */
+#ic .ic-transmission > p { color:var(--paper); line-height:1.38; }
+#ic .ic-transmission > p b,#ic .ic-signal-receipt strong { color:var(--mist); }
+#ic .ic-transmission .ic-btn { white-space:normal; }
+#ic .ic-transmission .ic-btn small:first-of-type { color:var(--mist); }
+#ic .ic-transmission .ic-btn:disabled { opacity:.75; }
+#ic .ic-transmission .ic-btn:disabled small { color:var(--sub); }
+#ic .ic-signal-receipt { font-size:.91em; line-height:1.35; color:var(--paper); }
+#ic .ic-journey ol { margin:.65em 0 .2em; padding-left:1.6em; }
+#ic .ic-journey li::marker { color:var(--faint); font-family:var(--mono); }
+#ic .ic-journey li + li { margin-top:.28em; }
+#ic .ic-answer small { margin-top:.25em; }
+@media(max-height:790px) {
+    #ic .ic-story:has(.ic-transmission) { gap:.85em; padding:1.7em; }
+    #ic .ic-transmission { gap:.62em; }
+    #ic .ic-transmission .ic-btn { padding:.65em .9em; }
+    #ic .ic-result .ic-story { justify-content:flex-start; padding:1.65em; gap:.9em; }
+    #ic .ic-result .ic-run-stats { gap:.33em; padding-block:.6em; }
+}
+@media(max-height:690px) {
+    #ic .ic-story:has(.ic-transmission),#ic .ic-result .ic-story { padding:1.1em 1.3em; gap:.6em; }
+    #ic .ic-story:has(.ic-transmission)>p { font-size:1.09em; }
+    #ic .ic-result .ic-run-stats { gap:.22em; padding-block:.4em; }
+    #ic .ic-result .ic-main { gap:.55em; min-width:0; }
+    #ic .ic-transmission .ic-btn { padding:.52em .8em; }
+}

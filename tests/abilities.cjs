@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('abilities');
 const {createWorld,step,disableSubsystem,cutShip,moveProjectiles,fireWeapons}=require('../dist/modules/core/simulation');
 const {fittedMount}=require('../dist/modules/core/hull-mods');
-const {pilotSkills,pilotLoadout}=require('../dist/modules/core/abilities');
+const {pilotSkills,pilotLoadout,specialCooldown}=require('../dist/modules/core/abilities');
 const {mountStats,mountHasLine}=require('../dist/modules/core/fire-control');
 const {blueprint}=require('../dist/modules/core/content');
 const {issue,createActor,winningIntent}=require('../dist/modules/core/permissions');
@@ -74,6 +74,82 @@ test('No double taps before the exact recharge tick, then the original channel c
     assert.equal(skills(w)[1].remaining,0);
     assert(press(w,'salvo').ok);
     assertWorld(w);
+});
+
+test('A powered relay shortens only the fitted special and adds a real communications load',()=>{
+    const kits=[
+        ['lancer',{weapon:'sabot',reactorType:'fusion'},'salvo',[10,8,6.5]],
+        ['cormorant',{batteryLayout:'broadside'},'barrage',[13,10.4,8.5]],
+        ['gnath',{},'barrage',[13,10.4,8.5]],
+        ['cormorant',{utility:'carrier'},'scramble',[18,14.4,11.7]]
+    ];
+    for(const [hull,fit,id,seconds] of kits){
+        let recoil;
+        for(const rank of [0,1,2]){
+            const w=arena(hull,{...fit,mods:Array(rank).fill('relay')}),s=w.ships[0];
+            const comms=s.parts.find(p=>p.kind==='comms');
+            assert.equal(comms.demand,5*(rank+1));
+            assert.equal(comms.supplied,1);
+            assert.equal(specialCooldown(s.initial),seconds[rank]);
+            const [drive,skill]=skills(w);
+            assert.equal(drive.cooldown,8);
+            assert.equal(skill.id,id);
+            assert.equal(skill.cooldown,seconds[rank]);
+            assert(press(w,id).ok);
+            assert.equal(s.abilityReady[id],Math.round(seconds[rank]*30));
+            assert(!press(w,id).ok);
+            if(id==='salvo'){
+                const mount=s.parts.find(p=>fittedMount(s.initial,p));
+                if(!rank)recoil=mount.cooldown;
+                assert.equal(mount.cooldown,recoil);
+            }
+            assertWorld(w);
+        }
+    }
+    assert.throws(()=>arena('lancer',{mods:['relay','relay','relay']}),/Invalid hull upgrade/);
+});
+
+test('Relay recharge respects the exact tick, radio damage and split ownership',()=>{
+    const w=arena('lancer',{mods:['relay','relay']}),s=w.ships[0];
+    w.ships[1].x=2600;
+    for(const [i,actor] of ['player','opponent'].entries())
+        assert(issue(w,actor,{type:'mission',ships:[w.ships[i].id],mission:{kind:'hold'}}).ok);
+    assert(press(w,'salvo').ok);
+    disableSubsystem(w,s.id,'comms');
+    assert.equal(skills(w)[1].cooldown,10);
+    assert.equal(s.abilityReady.salvo,195);
+    step(w,194);
+    assert(!press(w,'salvo').ok);
+    step(w);
+    assert(press(w,'salvo').ok);
+    assert.equal(s.abilityReady.salvo,495);
+    assertWorld(w);
+    const split=arena('cormorant',{batteryLayout:'broadside',mods:['relay']});
+    cutShip(split,'b1');
+    const halves=split.ships.filter(b=>b.team===0);
+    assert.equal(halves.length,2);
+    assert.equal(halves.filter(b=>b.cap.comms>100).length,1);
+    for(const body of halves){
+        assert(issue(split,'player',{type:'ability',ships:[body.id],ability:'barrage'}).ok);
+        assert.equal(body.abilityReady.barrage,body.cap.comms>100?312:390);
+    }
+    assertWorld(split);
+});
+
+test('Radio blackout, lost neural control and a separate relay utility cannot grant fast recharge',()=>{
+    const w=arena('gnath',{mods:['relay','relay']}),s=w.ships[0];
+    s.cap.comms=0;
+    assert.equal(skills(w)[1].cooldown,13);
+    resolvePower(s,0);
+    assert.equal(skills(w)[1].cooldown,8.5);
+    disableSubsystem(w,s.id,'brain');
+    assert.equal(skills(w)[1].cooldown,13);
+    assert(!press(w,'barrage').ok);
+    const lone=arena('cormorant',{utility:'relay',mods:['relay']});
+    disableSubsystem(lone,'b1','comms');
+    assert(lone.ships[0].cap.comms>100);
+    assert.equal(skills(lone)[1].cooldown,10);
+    assertWorld(lone);
 });
 
 test('Forward volley uses real supplied mounts, independent of contacts, and cannot cross a rock',()=>{

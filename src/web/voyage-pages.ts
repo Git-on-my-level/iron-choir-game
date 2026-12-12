@@ -1,11 +1,11 @@
 import { HULLS, WEAPONS, UTILITIES, DOCTRINES, WINGS, carrierBayCount } from '../core/content';
 import { Mode, Formation } from '../core/voyage-encounters';
-import { fit, previewFit, modName, starters, Starter, Upgrade, upgrades } from '../core/voyage-fits';
+import { fit, previewFit, nextUpgrade, modName, starters, Starter, Upgrade, upgrades } from '../core/voyage-fits';
 import { pilotLoadout } from '../core/abilities';
 import { activePairs, modKinds, rankOf, newPair } from '../core/hull-mods';
 import type { Incident, IncidentKind } from '../core/flight-recorder';
 import { Profile, Run, title, patterns, patternName, signals, endings, Ending, endingAvailable,
-    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, crewCost, secondPrice, redraw, workshop, hasSecondPick, finished, readRun, chartSites } from '../core/voyage';
+    sectors, kindName, salvage, formations, reason, offers, spares, spareCost, crewCost, secondPrice, redraw, workshop, tuning, fleetOffers, fleetChanges, forShip, secondChoices, hasSecondPick, finished, readRun, chartSites } from '../core/voyage';
 import { diagram, stats, systems } from './voyage-diagrams';
 import { trial, combination, gridLine, performanceRows, bestChange, voyageGains } from './fitting-preview';
 import { chart, icon, wordmark } from './voyage-art';
@@ -42,7 +42,7 @@ export function cover(p:Profile,sound:boolean) {
            ${act('guide',icon('help')+'How to play','ic-link')}
          </div>
         </div>
-        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${act('credits','Credits','ic-plain')}<span>V1.1.0</span></div></div>
+        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${act('credits','Credits','ic-plain')}<span>V1.2 · PLAYTEST</span></div></div>
         </div>`;
 }
 
@@ -141,17 +141,18 @@ function originalFit(r:Run,b:Blueprint) {
 
 // Resolve previews against the same filtered hand and validated blueprint as
 // the actual purchase. Browsing a plan never changes the fleet or its journal.
-export function plans(r:Run,index:number,yard:boolean,lane:Lane='refit'){
+export function plans(roster:Run,index:number,yard:boolean,lane:Lane='refit',target=0){
+    const r=target?forShip(roster,target):roster;
     const compare=yard||r.phase==='draft',base=r.fleet[0];
-    const cards=rewardDeck(r,lane).visible;
-    const items=compare?[base,...cards.map(u=>u.recruit??fit(r.mode,r.fleet,u)[0])]:r.fleet;
+    const cards=rewardDeck(r,lane,target).visible;
+    const items=compare?[base,...cards.map(u=>u.fleetMod?fleetChanges(r,u)[0].ship:u.recruit??fit(r.mode,r.fleet,u)[0])]:r.fleet;
     const b=items[index],u=compare&&index?cards[index-1]:undefined;
     const original=!compare?originalFit(r,b):undefined;
     const gains=original&&items.length===1?voyageGains(original,b):'';
     const condition=u?.recruit?100:r.armor[compare?0:index];
-    const heading=compare?(cards[0]?.mod?'Compare upgrades':'Compare fittings'):r.mode==='pilot'?'Ship plans':'Fleet plans';
+    const heading=compare?(lane==='fleet'&&cards.some(c=>c.fleetMod||c.recruit)?'Fleet salvage':lane==='mixed'?'Compare salvage':cards[0]?.mod?'Compare upgrades':'Compare fittings'):r.mode==='pilot'?'Ship plans':'Fleet plans';
     const back=yard?'Second pick':compare?'Salvage':'Chart';
-    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':u.mod?'Install ':u.recruit?'Recruit ':'Take ')+esc(u.name)+(yard?' · '+secondPrice(r,u)+' scrap':''),yard?spareLock(r,secondPrice(r,u)):''):
+    const submit=u?go((yard?'buy:':'take:')+u.id,(yard?'Buy ':u.fleetMod?'Equip ':u.mod?'Install ':u.recruit?'Recruit ':'Take ')+esc(u.name)+(yard?' · '+secondPrice(r,u)+' scrap':''),yard?spareLock(r,secondPrice(r,u)):''):
         !compare&&index?go('lead:'+index,'Promote '+esc(b.name)):'';
     return `<div class="ic-wrap ic-hangar ic-plans">
         <div class="ic-spread"><h2>${heading}</h2>${resources(r)}</div>
@@ -172,10 +173,10 @@ export function plans(r:Run,index:number,yard:boolean,lane:Lane='refit'){
                '<p>Each victory brings a choice of salvage. Look for a fitting that works with the hardware you want to keep.</p>'}
           </div>`:''}</div>
           <div class="ic-blueprint${u?' ic-comparison':''}">
-            <div class="ic-plan"><div>${note(u?u.recruit?'Recruit':u.mod?'Upgrade · keeps all gear':'Proposed refit':'Current fitting')}
-              <h3>${esc(u?.name??b.name)}</h3></div>
-              <span>${esc(b.name)} &nbsp; / &nbsp; ${esc(HULLS[b.hull].name)} &nbsp; / &nbsp; ${condition}% armor</span></div>
-            ${u?comparison(r,u):`
+            <div class="ic-plan"><div>${note(u?u.fleetMod?'Fleet upgrade':u.recruit?'Recruit':u.mod?'Upgrade · keeps all gear':'Proposed refit':'Current fitting')}
+              <h3>${esc(u?.fleetMod?modName(u.fleetMod):u?.name??b.name)}</h3></div>
+              <span>${u?.fleetMod?fleetChanges(r,u).length+' ships · No second pick':esc(b.name)+' &nbsp; / &nbsp; '+esc(HULLS[b.hull].name)+' &nbsp; / &nbsp; '+condition+'% armor'}</span></div>
+            ${u?.fleetMod?fleetPlan(r,u):u?comparison(r,u):`
             <div class="ic-scheme">${diagram(b,true)}</div>
             ${ratings(b,items.length>1?original:undefined)}
             <div class="ic-machinery">${machinery(b).map(([key,value])=>
@@ -209,11 +210,14 @@ function dockReport(r:Run){
     const fits=r.last?.fitted;
     if(!fits?.length)return '';
     const {before,ship,pick}=fits[fits.length-1];
+    if(pick.fleetMod)return `<div class="ic-fitted" role="status">${icon('check')}<b>${esc(modName(pick.fleetMod))} · ${fits.length} ships upgraded</b>
+        <span>${links(fits.map(f=>f.ship.name+' '+(rankOf(f.ship,pick.fleetMod!)===2?'II':'I')))}</span>
+        <span>Wreck cleared</span></div>`;
     const pair=newPair(before,ship);
     const title=pick.recruit?ship.name+' joined the fleet':ship.name+' · '+pick.name+' installed';
     const gear=pick.mod?combination(before,pick):'';
     return `<div class="ic-fitted${pair?' ic-combo':''}" role="status">${icon('check')}<b>${esc(title)}</b>
-        <span>${esc(bestChange(before,ship,pick))}</span>
+        <span>${esc(bestChange(before,ship,pick))}</span>${helmChange(before,ship,pick)}
         ${pair?`<strong>+ ${esc(pair.label)} online</strong>`:gear}
         ${gridLine(ship)}</div>`;
 }
@@ -232,7 +236,7 @@ export function launchChanges(r:Run){
 
 export function route(r:Run,fork:number,shape:Formation){
     const sites=chartSites(r), site=sites[fork], sector=Math.floor(r.depth/3);
-    const prices=[...spares(r),...workshop(r)].map(u=>secondPrice(r,u));
+    const prices=r.fleet.flatMap((_,i)=>secondChoices(r,i)).map(u=>secondPrice(r,u));
     const price=Math.min(...prices,spareCost);
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
@@ -268,11 +272,22 @@ export function route(r:Run,fork:number,shape:Formation){
       </div></div>`;
 }
 
-export type Lane='upgrade'|'refit';
-function rewardDeck(r:Run,prefer:Lane){
-    const refits=r.phase==='draft'?offers(r):spares(r),jobs=workshop(r);
-    const improve=!!jobs.length&&(prefer==='upgrade'||!refits.length);
-    return {refits,jobs,improve,visible:improve?jobs:refits};
+export type Lane='fleet'|'mixed'|'upgrade'|'refit';
+function rewardDeck(r:Run,prefer:Lane,target=0){
+    const fleet=target?[]:fleetOffers(r);
+    const refits=(r.phase==='draft'?offers(r):spares(r)).filter(u=>!target||!u.recruit),jobs=workshop(r),radio=tuning(r);
+    // Keep the journal's exact cards and order in their respective tabs.
+    // Lead with a completed pairing, then a change of tactics and a skill.
+    const b=r.fleet[0];
+    const pair=jobs.find(u=>newPair(b,fit(r.mode,r.fleet,u)[0]));
+    const special=pilotLoadout(b)[1].name;
+    const change=refits.find(u=>!u.recruit&&pilotLoadout(fit(r.mode,r.fleet,u)[0])[1].name!==special)
+        ??refits.find(u=>u.group==='battery')??refits.find(u=>u.group==='wing')??refits[0];
+    const mixed=[...new Set([pair??jobs[0],change,...radio,...jobs,...refits].filter((u):u is Upgrade=>!!u))].slice(0,3);
+    const canMix=!!radio.length||!!(jobs.length&&refits.length);
+    const lane:Lane=prefer==='fleet'&&fleet.length?'fleet':(prefer==='mixed'||prefer==='fleet')&&canMix?'mixed':jobs.length&&(prefer==='upgrade'||!refits.length)?'upgrade':
+        refits.length?'refit':canMix?'mixed':'upgrade';
+    return {refits,jobs,mixed,canMix,lane,visible:lane==='fleet'?fleet:lane==='mixed'?mixed:lane==='upgrade'?jobs:refits};
 }
 function equipmentList(b:Blueprint){
     if(!b.mods?.length)return '';
@@ -283,6 +298,8 @@ function equipmentList(b:Blueprint){
         ${paired.length?`<span>+ ${links(paired.map(p=>p.label))}</span>`:''}</span>`;
 }
 function summary(b:Blueprint,u:Upgrade){
+    if(u.mod==='relay')return pilotLoadout(b)[1].name+' recharges faster';
+    if(u.mod==='caliber')return weapon(b)+' · harder hits, longer reach';
     // The base recipe may already have bigger mounts fitted in this run.
     return u.mod||u.group!=='battery'||!u.patch?.weapon?u.summary:
         u.summary.split(' · ')[0]+' · '+Math.round(systems(b).range).toLocaleString('en-US')+' m';
@@ -290,6 +307,22 @@ function summary(b:Blueprint,u:Upgrade){
 function gridWarning(b:Blueprint){
     const s=systems(b);
     return s.draw>s.power?'Full demand exceeds output. Batteries can cover a shortfall until they drain.':'';
+}
+function helmChange(old:Blueprint,ship:Blueprint,u:Upgrade){
+    if(u.recruit||u.mod)return '';
+    const before=pilotLoadout(old);
+    return pilotLoadout(ship).map((skill,i)=>skill.name===before[i].name?'':`
+        <span class="ic-helm-change" title="${esc(skill.detail)}"><kbd>${i+1}</kbd> ${esc(before[i].name)} → <b>${esc(skill.name)}</b></span>`).join('');
+}
+function currentRatings(b:Blueprint,armor:number){
+    const s=systems(b),num=(n:number)=>Math.round(n).toLocaleString('en-US');
+    const values=[
+        ['Armor',armor+'% of '+num(s.armor)+' HP'],['Shields',num(s.shields)+' MJ'],
+        ['Main guns',s.guns+' × '+num(s.damage)+' dmg'],['Reach',num(s.range)+' m'],
+        ['Speed',num(s.speed)+' m/s'],['Skill 2',pilotLoadout(b)[1].name+' · '+s.special+' s']
+    ];
+    return `<dl class="ic-baseline" aria-label="Current ship ratings">${values.map(([label,value])=>
+        `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`;
 }
 function comparison(r:Run,u:Upgrade){
     const old=r.fleet[0],{ship,removed,added}=previewFit(r.mode,r.fleet,u),job=!!u.mod;
@@ -305,7 +338,7 @@ function comparison(r:Run,u:Upgrade){
       </div>
       <div class="ic-summary-diff">
         ${performanceRows(old,ship,u,5)}
-        <div class="ic-impact-note"><p>${esc(u.detail)}</p>${kept}
+        <div class="ic-impact-note">${helmChange(old,ship,u)}<p>${esc(u.detail)}</p>${kept}
           ${skillList(ship,r.mode==='admiral')}
           ${gridWarning(ship)?`<small class="ic-minus">${gridWarning(ship)}</small>`:''}
         </div>
@@ -321,9 +354,34 @@ function modCount(b:Blueprint){
     const n=b.mods?.length??0;
     return n?n+' upgrade'+(n===1?'':'s'):'Base fitting';
 }
+function fleetPlan(r:Run,u:Upgrade){
+    const changes=fleetChanges(r,u);
+    const excluded=r.fleet.filter((_,i)=>!changes.some(c=>c.index===i));
+    return `<p>${esc(u.detail)} Each ship keeps its existing gear. This free upgrade closes the yard at this wreck.</p>
+        <div class="ic-rollout">${changes.map(({before,ship})=>{
+            const job=nextUpgrade(before,u.fleetMod!)!;
+            return `<div><span class="ic-mini">${diagram(ship)}</span><span><b>${esc(ship.name)} · ${rankOf(ship,u.fleetMod!)===2?'II':'I'}</b>
+                ${gridLine(ship)}${combination(before,job)}</span>${performanceRows(before,ship,job,2)}</div>`;
+        }).join('')}</div>
+        ${excluded.length?muted('Unchanged · '+links(excluded.map(b=>b.name))):''}`;
+}
+function fleetCard(r:Run,u:Upgrade,i:number){
+    const changes=fleetChanges(r,u);
+    return `<article class="ic-offer ic-fleet-job" data-pick="${u.id}">
+        <button class="ic-inspect" data-action="inspect:${i+1}" type="button">
+        <span class="ic-offer-heading"><span class="ic-card-cap">${icon(u.group)}${note('Fleet upgrade')}</span><span class="ic-caption">Preview ${arrow}</span></span>
+        <strong>${esc(modName(u.fleetMod!))}</strong>
+        <span class="ic-sub">${esc(u.summary)}</span>
+        <span class="ic-squad">${changes.map(({ship})=>`<span>${diagram(ship)}</span>`).join('')}</span>
+        <span class="ic-keeps"><b>${changes.length} of ${r.fleet.length} ships</b> · No second pick</span>
+        <span class="ic-recipients">${changes.map(({before,ship})=>`<span><b>${esc(ship.name)}</b> ${esc(bestChange(before,ship,nextUpgrade(before,u.fleetMod!)!))}</span>`).join('')}</span>
+        <span class="ic-linkage">${esc(u.detail)}</span>
+        </button>${act('take:'+u.id,'Equip '+changes.length+' ships'+arrow,'ic-card')}</article>`;
+}
 function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
     const b=r.fleet[0];
     return `<div class="ic-cards">${visible.map((u,i)=>{
+        if(u.fleetMod)return fleetCard(r,u,i);
         const {ship,removed,added}=previewFit(r.mode,r.fleet,u);
         const cost=secondPrice(r,u);
         const label=buy?(u.recruit?'Recruit':u.mod?'Install':'Buy')+' · '+cost+' scrap':u.mod?'Install upgrade':u.recruit?'Recruit ship':'Apply refit';
@@ -331,7 +389,8 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
             `<span class="ic-keeps"><b>+ ${u.recruit?'Joins':u.mod?'Keeps all gear':'Adds'}</b> ${u.mod?'':links(added)}</span>`;
         const benefit=combination(b,u);
         const combo=!u.recruit&&newPair(b,ship);
-        const group=combo?'Pair ready':(u.rare?'Alien · ':'')+u.group;
+        const group=combo?'Pair ready':u.mod==='relay'?'Skill 2':u.mod==='caliber'?'Weapon':(u.rare?'Alien · ':'')+u.group;
+        const helm=helmChange(b,ship,u);
         return `<article class="ic-offer ${u.rare?'ic-rare':u.mod?'ic-mod':''}${combo?' ic-combo':''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i+1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${icon(u.group)}
@@ -341,7 +400,8 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
            <span class="ic-sub">${esc(summary(ship,u))}</span>
            ${trial(ship,u)}
            ${change}
-           ${performanceRows(b,ship,u)}
+           ${helm}
+           ${performanceRows(b,ship,u,helm?2:3)}
            ${u.mod?benefit||`<span class="ic-linkage">${esc(u.detail)}</span>`:`<span class="ic-card-text">${esc(u.detail)}</span>`}
            ${systems(ship).draw>systems(ship).power?gridLine(ship):''}
           </button>
@@ -350,56 +410,104 @@ function rewardCards(r:Run,visible:Upgrade[],buy:boolean){
     }).join('')||(buy?'<p>No spare fits this ship. Promote another flagship or return to the chart.</p>':'<p>No new equipment fits this hull. Take the scrap or promote another ship.</p>')}</div>`;
 }
 
-function rewards(r:Run,buy:boolean,lane:Lane) {
-    const last=r.last!,{refits,jobs,improve,visible}=rewardDeck(r,lane),lead=r.fleet[0];
+function rewards(original:Run,buy:boolean,prefer:Lane,target:number) {
+    const r=target?forShip(original,target):original, fleet=fleetOffers(original);
+    const last=r.last!,{refits,jobs,mixed,canMix,lane,visible}=rewardDeck(r,prefer,target),lead=r.fleet[0];
     const other=refits.some(u=>u.recruit)?'Refits & crew':'Refits';
     const tab=(key:Lane,label:string,count:number,on:boolean)=>act('lane:'+key,label+' <span>'+count+'</span>','ic-choice',
         active(on)+(count?'':' disabled'));
     const crewDeal=buy?[...refits,...jobs].some(u=>secondPrice(r,u)===crewCost):jobs.length&&refits.some(u=>u.recruit);
-    const explanation=crewDeal?`${buy?'Second pick':'One free pick'}. Pair a recruit with an upgrade for ${crewCost} scrap total.`:
-        buy?`Pick one more for ${spareCost} scrap before jumping.`:improve?'One free pick. Upgrades stay on this ship for the run.':'One free pick. Check what leaves your ship.';
-    const reroll=redraw(r);
+    const explanation=lane==='fleet'?(fleet.some(u=>u.recruit)?'Recruit + one ship upgrade · 1 scrap total.':'Choose one fleet upgrade or fit a single ship.'):crewDeal?`${buy?'Second pick':'One free pick'}. Pair a recruit with an upgrade for ${crewCost} scrap total.`:
+        buy?`Pick one more for ${spareCost} scrap before jumping.`:lane==='mixed'?'One free pick. Preview any card before installing.':lane==='upgrade'?'One free pick. Keep your equipment.':'One free pick. Check what leaves your ship.';
+    const reroll=redraw(original);
     const current=`<span><strong>${esc(lead.name)}${lead.mods?.length?' · '+modCount(lead):''}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
        ${gridLine(lead)}
        ${!buy&&last.lost.length?`<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>`:''}
-       ${!buy&&last.gains.length?`<b>Unlocked &nbsp; ${links(last.gains.map(patternName))}</b>`:''}`;
+       ${!buy&&last.gains.length&&!signals[r.depth]?`<b>Unlocked &nbsp; ${links(last.gains.map(patternName))}</b>`:''}`;
     return `<div class="ic-wrap ic-rewards${buy?' ic-spares':''}">
       <div class="ic-spread"><div class="ic-heading">
         ${note(esc(last.encounter.title)+(buy?' &nbsp; / &nbsp; Last chance':` clear &nbsp; · &nbsp; ${clock(last.ticks/30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
-        <h2>${buy?'Second pick':'Choose your salvage'}</h2>
+        <h2>${buy?'Second pick':lane==='fleet'?'Strengthen your fleet':'Choose your salvage'}</h2>
       </div>${resources(r)}</div>
       ${r.mode==='admiral'&&r.fleet.length>1?`<details class="ic-draft-crew">
         <summary class="ic-summary">${current}<span class="ic-manage">Change flagship &amp; repair ${arrow}</span></summary>
-        ${berth(r)}</details>`:`<div class="ic-summary">${current}</div>`}
+        ${berth(original)}</details>`:`<div class="ic-summary">${current}</div>`}
+      ${r.mode==='admiral'&&r.fleet.length>1?`<div class="ic-targets" role="group" aria-label="Fit a ship without changing command">
+        <span>Fit ship</span>${original.fleet.map((b,i)=>act('fitship:'+i,esc(b.name)+' · '+original.armor[i]+'%','ic-choice',
+            active(lane!=='fleet'&&target===i)+(buy&&!secondChoices(original,i).length?' disabled':''))).join('')}</div>`:''}
+      ${lane==='fleet'?'':currentRatings(lead,r.armor[0])}
+      ${signalReceipt(original)}
       <div class="ic-selector"><div class="ic-lanes" role="group" aria-label="Salvage type">
-        ${tab('upgrade','Upgrades',jobs.length,improve)}
-        ${tab('refit',other,refits.length,!improve)}
+        ${fleet.length?tab('fleet','Fleet',fleet.length,lane==='fleet'):''}
+        ${canMix?tab('mixed','Highlights',mixed.length,lane==='mixed'):''}
+        ${tab('upgrade','Upgrades',jobs.length,lane==='upgrade')}
+        ${tab('refit',other,refits.length,lane==='refit')}
       </div><span>${buy&&!jobs.length&&lead.mods?.length?'One upgrade per wreck. ':''}${explanation}</span></div>
       ${rewardCards(r,visible,buy)}
       <div class="ic-foot">
         ${buy?act('back',icon('back')+'Return to chart'):
-            act('reroll',icon('refresh')+reroll.label+' · 1 scrap','',reroll.allowed?'':'disabled')}
-        ${visible.length?act('plans',improve?'Compare upgrades':'Compare fittings'):''}
+            act('reroll',icon('refresh')+(lane==='fleet'&&reroll.label!=='Redraw upgrades'?'Redraw salvage':reroll.label)+' · 1 scrap','',reroll.allowed?'':'disabled')}
+        ${visible.length?act('plans',lane==='fleet'?'Compare fleet options':lane==='mixed'?'Compare salvage':lane==='upgrade'?'Compare upgrades':'Compare fittings'):''}
         ${buy?'':act('take:scrap','Take 2 scrap instead '+arrow,'ic-skip')}
       </div>
     </div>`;
 }
-export const draft=(r:Run,lane:Lane='upgrade')=>rewards(r,false,lane);
-export const yard=(r:Run,lane:Lane='refit')=>rewards(r,true,lane);
+export const draft=(r:Run,lane:Lane=r.mode==='admiral'?'fleet':'mixed',target=0)=>rewards(r,false,lane,target);
+export const yard=(r:Run,lane:Lane='refit',target=0)=>rewards(r,true,lane,target);
+
+const signalList=Object.values(signals);
+function signalProgress(r:Run) {
+    const count=r.signals.filter(Boolean).length;
+    return `${count} / 3 signals kept`;
+}
+
+export function signalReceipt(r:Run):string {
+    const s=signals[r.depth];
+    if(!s||r.phase!=='draft')return '';
+    const last=r.last!,kept=r.signals[r.signals.length-1];
+    const changes=last.signalArmor?.filter(row=>row.before<row.after)??[];
+    const repair=changes.length?changes.map(row=>esc(row.name)+' +'+(row.after-row.before)).join(' · ')+' armor points':'Armor already full';
+    const offered=kept&&offers(r).some(u=>u.id===s.pattern);
+    const effect=kept?`${last.gains.includes(s.pattern)?'Unlocked':'Already known'} ${esc(patternName(s.pattern))} · ${offered?'In Refits now':'In the refit pool'}`:
+        '+2 scrap · '+repair;
+    const status=endingAvailable(r,'open')?'Transmitter and harmony unlocked':r.signals.includes(false)?'Harmony closed':signalProgress(r);
+    return `<div class="ic-signal-receipt" role="status"><strong>${kept?'Signal kept':'Signal salvaged'}</strong> · ${effect} · ${status}</div>`;
+}
 
 export function mystery(r:Run) {
     if(r.phase==='choice'){
-        return scene('ending','First Voice &nbsp; / &nbsp; The last transmission','The call is yours',
-            'A transmitter hangs in the dark. The brass is warm where your hand will rest. Its needle points nine years into the past.',
-            `<div class="ic-responses">${(Object.keys(endings) as Ending[]).map(id=>act('ending:'+id,
-                endings[id].choice+(endingAvailable(r,id)?arrow:muted('Needs all three signals')),'',endingAvailable(r,id)?'':'disabled')).join('')}</div>`);
+        const starter=r.mode==='pilot'?'votive':'vigil';
+        const effects:Record<Ending,string>={
+            warn:'Send the distress call and a map to your younger self.',
+            sever:'Cut the channel so the call can never reach you.',
+            open:endingAvailable(r,'open')?'Your three signals can bring the missing crews back on air.':
+                signalProgress(r)+' · Keep all three in one voyage to answer together.'
+        };
+        return scene('ending','First Voice clear &nbsp; / &nbsp; 9 of 9 jumps','The call is yours',
+            'The brass is warm where your hand will rest. The distress call that brought you here is still waiting to be sent.',
+            `<div class="ic-responses ic-transmission">
+              <p>Choose how this voyage ends. Every answer counts as a victory.</p>
+              ${(Object.keys(endings) as Ending[]).map(id=>act('ending:'+id,
+                `<span>${endings[id].choice}${muted(effects[id])}</span>`+(endingAvailable(r,id)?arrow:icon('lock')),
+                '',endingAvailable(r,id)?'':'disabled')).join('')}
+              ${muted(`Your answer goes to the Archive. ${esc(patternName(starter))} ${r.known.includes(starter)?'is already available':'unlocks'} in the ${title(r.mode)} hangar.`)}
+            </div>`);
     }
-    const s=signals[r.depth], index=r.signals.length;
-    return scene(['box','lens','diver'][index],`Signal 0${index+1} / 03 &nbsp; · &nbsp; ${esc(r.last!.encounter.title)} clear`,s.name,s.story,
-        `<div class="ic-responses">
-        ${act('listen',`<span>${s.take}${muted(`Keep the signal · ${r.known.includes(s.pattern)?'Recovered':'Discover'} ${patternName(s.pattern)}`)}
-           ${r.signals.every(Boolean)?muted(index===2?'Complete the chord · Reveal the transmitter':'Collect all three to locate the transmitter'):''}</span>`+icon('signal'))}
-        ${act('leave',`<span>${s.leave}${muted('Gain 2 scrap · Repair 20% armor on every ship')}</span>`+icon('scrap'))}
+    const s=signals[r.depth],index=r.signals.length;
+    const pattern=upgrades.find(u=>u.id===s.pattern)!;
+    const closed=r.signals.includes(false);
+    const destination=r.mode==='pilot'?'reach the transmitter':'bring two ships to the transmitter together';
+    const benefit=closed?'A previous signal was salvaged. You can still win, but the transmitter and harmony ending are out of reach.':
+        `Keep all three to unlock “Answer in harmony” and a second way to win jump 9 — ${destination}.`;
+    const repairs=r.armor.map((hp,i)=>`${esc(r.fleet[i].name)} ${hp}% → ${Math.min(100,hp+20)}%`);
+    const repair=r.armor.every(hp=>hp===100)?'Armor already full. No repair.':'Repair up to 20 points each · '+repairs.join(' · ');
+    return scene(['box','lens','diver'][index],`Signal ${pad(index+1)} / 03 &nbsp; · &nbsp; ${esc(r.last!.encounter.title)} clear`,s.name,s.story,
+        `<div class="ic-responses ic-transmission">
+        <p><b>${signalProgress(r)}</b> · ${benefit}</p>
+        ${act('listen',`<span>${esc(s.take)}${muted(`Keep the signal · ${r.known.includes(s.pattern)?'Already known':'Unlock for refits'} — ${esc(pattern.name)}`)}
+            ${muted(esc(pattern.summary)+' · Must be fitted separately.')}</span>`+icon('signal'))}
+        ${act('leave',`<span>${esc(s.leave)}${muted('+2 scrap · Give up this signal'+(closed?'':' and the harmony ending'))}
+            ${muted(repair)}</span>`+icon('scrap'))}
         </div>`);
 }
 
@@ -444,7 +552,16 @@ function finalFitting(r:Run){
 }
 export function endPage(r:Run) {
     const ending=r.ending&&endings[r.ending];
-    const label=`${title(r.mode)} &nbsp; / &nbsp; ${ending?'Voyage complete':'Voyage lost'}`;
+    const label=title(r.mode)+' &nbsp; / &nbsp; '+(ending?'Victory · All 9 jumps clear':'Voyage lost');
+    const starter=r.mode==='pilot'?'votive':'vigil';
+    const prize=starters.find(s=>s.id===starter)!;
+    const answer=ending&&(r.ending==='open'?'The box, the lens and the diver formed the chord that brought the missing crews back.':
+        r.ending==='warn'?'You sent the very warning that set your voyage in motion.':'You broke the loop. Your younger self will never receive the call.');
+    const route=r.path.slice(0,r.depth).map((fork,i)=>{
+        const signal=signals[i+1];
+        const kept=signal&&r.signals[signalList.indexOf(signal)];
+        return `<li>${esc(chartSites(r,i)[fork].title)}${kept===undefined?'':muted(esc(signal.name)+' · '+(kept?'Signal kept':'Salvaged for 2 scrap'))}</li>`;
+    });
     const site=r.last?.encounter;
     const log=r.last?.log;
     const hits=log?.rows.map(h=>h.kind)??[];
@@ -467,14 +584,18 @@ export function endPage(r:Run) {
         site?.hint??'A fresh route waits on the chart.';
     return scene(ending?'ending':artAt(r.depth),label,ending?ending.name:log&&r.cause==='adrift'?log.ship.name+' went dark':reason[r.cause],ending?ending.story:advice,
         `<div class="ic-run-stats">
+            ${ending?`<div class="ic-answer"><b>${esc(ending.choice)} · ${signalProgress(r)}</b>
+                ${muted(esc(answer)+' Archive → Transmissions keeps this ending.')}</div>`:''}
             <strong>${esc(r.starter.name)} · ${r.depth} / 9 clear · ${clock(r.ticks/30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last?' &nbsp; / &nbsp; '+esc(r.last.encounter.title):''}`)}
+            ${route.length?`<details class="ic-journey"><summary>Route &amp; signals · ${ending?'9 jumps':signalProgress(r)}</summary><ol>${route.join('')}</ol></details>`:''}
             ${r.picks.length?`<details><summary>Salvage history · ${r.picks.length} ${r.picks.length===1?'pick':'picks'}</summary>
                 ${muted(links(r.picks.map(patternName)))}</details>`:''}
             ${r.lost.length?muted('Lost &nbsp; '+links(r.lost)):''}
-            ${r.unlocks.length?`<b>Unlocked &nbsp; ${links(r.unlocks.map(patternName))}</b>`:''}
+            ${ending?`<b>${r.unlocks.includes(starter)?title(r.mode)+' victory unlocked':'Already in hangar'} · ${esc(prize.name)} · ${esc(prize.role)}</b>`:''}
+            ${r.unlocks.some(id=>id!==starter)?muted('New blueprints · '+links(r.unlocks.filter(id=>id!==starter).map(patternName))):''}
         </div>
-        <div class="ic-responses">${go('retry',ending?'Another voyage':'Fly again')}
+        <div class="ic-responses">${go('retry',ending?'New route':'Fly again')}
           ${act('hangar:'+r.mode,'Change '+(r.mode==='pilot'?'ship':'fleet'))}</div>`,finalFitting(r));
 }
 

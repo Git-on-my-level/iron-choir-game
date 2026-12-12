@@ -151,8 +151,8 @@ function avoidTraffic(w, s, desired, candidates) {
     for (const wall of (0, station_navigation_1.nearbyChartWalls)(w, s, s.radius + Math.max(650, Math.min(6000, stopping * 1.6))))
         traffic.push({ ...wall, vx: 0, vy: 0, label: 'charted station wall' });
     for (const t of w.terrain)
-        if (t.kind === 'asteroid' && (0, math_1.dist)(s, t) < s.radius + t.radius + 850)
-            traffic.push({ ...t, vx: t.vx || 0, vy: t.vy || 0, label: 'drifting asteroid' });
+        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.dist)(s, t) < s.radius + t.radius + 850)
+            traffic.push({ ...t, vx: t.vx || 0, vy: t.vy || 0, rock: true, label: 'drifting asteroid' });
     for (const o of traffic) {
         const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy);
         if (d < .001)
@@ -185,6 +185,11 @@ function avoidTraffic(w, s, desired, candidates) {
         const horizon = (0, math_1.clamp)(Math.max(7, Math.abs(closing) / Math.max(.1, s.cap.acceleration * .35) + 2), 7, 28);
         const look = (0, math_1.clamp)((dx * rel.x + dy * rel.y) / (rel.x * rel.x + rel.y * rel.y + 1), 0, horizon);
         const miss = Math.hypot(dx - rel.x * look, dy - rel.y * look);
+        // A planned bend already picks a side. Don't add competing sideways
+        // impulses from each rock, but keep braking for real closing trajectories.
+        const routedRock = s.navigation.rockRoute && o.rock;
+        if (routedRock && (closing <= 0 || miss >= extent + 12))
+            continue;
         const proximity = (0, math_1.clamp)((safe + 35 - d) / 65, 0, 1);
         const projected = closing > 1 && look > 0 && miss < safe ? (0, math_1.clamp)((horizon - look) / (horizon * .75), 0, 1) : 0;
         const threat = Math.max(proximity, projected);
@@ -236,7 +241,7 @@ function avoidTraffic(w, s, desired, candidates) {
         // every escort in the same direction. Keep braking on the predicted
         // course and dodge when existing momentum outruns the requested close.
         const pace = o.body && screens(s, o.body) && rel === requested;
-        const lateral = pace ? 0 : Math.min(s.cap.maxSpeed * .65, 25 + Math.max(0, closing) * .4) * threat;
+        const lateral = pace || routedRock ? 0 : Math.min(s.cap.maxSpeed * .65, 25 + Math.max(0, closing) * .4) * threat;
         velocity.x += side.x * lateral;
         velocity.y += side.y * lateral;
         const gap = Math.max(0, d - safe), allowed = Math.sqrt(2 * Math.max(.01, s.cap.acceleration * .32) * gap) * .75;

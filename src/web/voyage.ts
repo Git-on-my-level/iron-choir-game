@@ -4,7 +4,7 @@ import { starters, Starter } from '../core/voyage-fits';
 import {newPair} from '../core/hull-mods';
 import { Mode, Formation, encounters } from '../core/voyage-encounters';
 import { Profile, Run, Deployment, freshProfile, parseProfile, readRun, command, Order, startRun,
-    title, Ending, receipt, reason, sail, finished, encounter } from '../core/voyage';
+    secondChoices, secondPrice, title, Ending, receipt, reason, sail, finished, encounter } from '../core/voyage';
 import { VoyageStore } from './voyage-store';
 import { VoyageHud } from './voyage-hud';
 import { ActionReview } from '../core/action-review';
@@ -37,7 +37,8 @@ export class Voyage {
     private routeSeed=0;
     private fork=0;
     private planIndex=0;
-    private lane:pages.Lane='upgrade';
+    private lane:pages.Lane='mixed';
+    private fitIndex=0;
     private formation:Formation='spear';
     private tab='patterns';
     private preview?:{raw:string;profile:Profile};
@@ -76,7 +77,8 @@ export class Voyage {
     private get run():Run {return readRun(this.store.data,this.mode)!;}
     private commit(a:Order){this.store.save(command(this.store.data,this.mode,a));}
     private salvage(type:'draft'|'buy',id:string){
-        this.commit({type,id});
+        this.commit(this.fitIndex&&id!=='scrap'?{type,id,index:this.fitIndex}:{type,id});
+        this.fitIndex=0;
         const fits=this.run.last?.fitted;
         const fit=fits?.[fits.length-1];
         this.app.score.cue(fit&&newPair(fit.before,fit.ship)?'unlock':'draft');
@@ -129,7 +131,7 @@ export class Voyage {
     }
     private chart(mode:Mode){
         this.mode=mode;
-        this.lane='upgrade';
+        this.fitIndex=0;this.lane=mode==='admiral'?'fleet':'mixed';
         const r=this.run;
         this.fork=0;this.formation=r.formation;
         if(r.phase==='deployed'){this.deploy();return;}
@@ -237,10 +239,15 @@ export class Voyage {
             case 'continue':this.chart(arg as Mode);return;
             case 'formation':this.formation=arg as Formation;break;
             case 'launch':this.commit({type:'launch',fork:this.fork,formation:this.formation});this.deploy();return;
-            case 'repair':case 'lead':this.commit({type:key,index:Number(arg)});a.score.cue('draft');break;
+            case 'repair':case 'lead':if(key==='lead')this.fitIndex=0;this.commit({type:key,index:Number(arg)});a.score.cue('draft');break;
             case 'take':this.salvage('draft',arg);this.fork=0;break;
-            case 'yard':this.lane='upgrade';this.goto('yard');return;
-            case 'lane':this.lane=arg as pages.Lane;break;
+            case 'yard':{
+                const r=this.run;
+                this.fitIndex=Math.max(0,r.fleet.findIndex((_,i)=>secondChoices(r,i).some(u=>secondPrice(r,u)<=r.scrap)));
+                this.lane='mixed';this.goto('yard');return;
+            }
+            case 'fitship':this.fitIndex=Number(arg);this.lane='mixed';break;
+            case 'lane':this.lane=arg as pages.Lane;if(this.lane==='fleet')this.fitIndex=0;break;
             case 'inspect':this.planIndex=Number(arg);this.goto('plans');return;
             case 'plans':this.planIndex=this.page==='yard'||this.run.phase==='draft'?1:0;this.goto('plans');return;
             case 'plan':this.planIndex=Number(arg);break;
@@ -297,14 +304,14 @@ export class Voyage {
                 label=title(r.mode)+' &nbsp; / &nbsp; '+esc(r.starter.name);
                 art=pages.artAt(r.depth);
                 body=finished(r)?pages.endPage(r):r.phase==='route'?pages.route(r,this.fork,this.formation):
-                    r.phase==='draft'?pages.draft(r,this.lane):pages.mystery(r);break;
+                    r.phase==='draft'?pages.draft(r,this.lane,this.fitIndex):pages.mystery(r);break;
             }
-            case 'yard':art=pages.artAt(this.run.depth-1);body=pages.yard(this.run,this.lane);break;
+            case 'yard':art=pages.artAt(this.run.depth-1);body=pages.yard(this.run,this.lane,this.fitIndex);break;
             case 'plans':{
                 const r=this.run;
                 art=pages.artAt(r.depth-(r.phase==='draft'||previous==='yard'?1:0));
                 label=title(r.mode)+' &nbsp; / &nbsp; '+esc(r.starter.name);
-                body=pages.plans(r,this.planIndex,previous==='yard',this.lane);break;
+                body=pages.plans(r,this.planIndex,previous==='yard',this.lane,this.fitIndex);break;
             }
             case 'pause':{
                 const r=this.run,site=encounter(r);
@@ -399,13 +406,13 @@ function guide(inRun:boolean){
        <div class="ic-options">
         <article><h3>${icon('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
         <dl>${[['W / S','Thrust / reverse'],['A / D','Turn left / right'],['Q / E','Strafe left / right'],['Shift','Brake'],['1 / 2','Drive skill / fitted special'],['Click / T','Pick / cycle a target'],['C','Switch between ship and screen steering']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
-        <article><h3>${icon('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. Click a fleet member between jumps to make it the flagship for your refit.</p>
+        <article><h3>${icon('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. At a wreck, choose Fleet to equip several ships or hire a crew. Select a ship by name to change its gear without handing over command.</p>
         <dl>${[['Click / drag','Select a ship / group'],['Shift-click','Add or remove a ship'],['1','Select your fleet'],['Right-click','Move or engage a target'],['V','Track fleet again after panning or zooming'],['P','Pilot a ship / return to command'],['Space / Esc','Pause time / open menu']].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Press Space to start or pause. Click a salvage card to preview it. Each wreck gives one free pick. Take one upgrade per wreck, up to two ranks each. Pair upgrades for bonuses. Refits change equipment or add ships. Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick. Recruiting a ship and upgrading at the same wreck costs just 1 scrap total. Lost ships stay behind.</p>
+       <p>Press Space to start or pause. Click a salvage card to preview it. Each wreck gives one free pick. Fleet upgrades close the yard. Individual upgrades reach rank II. Pair upgrades for bonuses. Refits change equipment or add ships. Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick. Recruiting a ship and upgrading at the same wreck costs just 1 scrap total. Lost ships stay behind.</p>
        <div class="ic-foot">${act('back','Back','ic-main')}${inRun?'':act('training','Flight school &nbsp; / &nbsp; The First Command '+pages.arrow)+act('trials','Command drills')}</div></div>`;
 }
-const credits=`<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.1.0</div>
+const credits=`<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.2 · PLAYTEST</div>
 <h2>The Returning Call</h2><p>An original space roguelite by David Zhang with Codex. The worlds and illustrations were created for Iron Choir with OpenAI image generation.</p>
 <p>Music and sound are synthesized in your browser. Ship diagrams use the same individual parts that fly, separate and burn in combat.</p>
 <p>Thank you for taking the watch.</p>${act('back','Main menu','ic-main')}</div>`;

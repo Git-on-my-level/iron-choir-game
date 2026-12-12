@@ -58,7 +58,7 @@ export function startRecorder(w:World,roots:readonly string[]):void {
 // Show one measured result from an upgraded system at the end of the fight.
 // A total belongs to the whole system, never a guess at the extra HP a mod
 // "saved". A sortie's own guns belong to its home wing, not the main bank.
-export function recordWork(w:World,s:Ship,id:'field'|'screen'|'mender'|'caliber'|PairPart,amount:number) {
+export function recordWork(w:World,s:Ship,id:'relay'|'field'|'screen'|'mender'|'caliber'|PairPart,amount:number) {
     if(s.team||s.neutral||amount<=0||w.visibility!=='open')return;
     if(s.sortie&&id!=='caliber')return;
     const track=recorders.get(w)?.get(s.sortie?.carrierRoot??s.root);

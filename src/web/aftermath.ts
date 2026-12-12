@@ -71,6 +71,7 @@ export function fittingLine(w:World){
         return `${hull.name} · ${pair.label}  /  ${work[pair.part]}`;
     }
     const work={
+        relay:`Shortened ${n} skill cooldown${amount===1?'':'s'}`,
         caliber:`Main battery dealt ${n} hull damage`,
         deck:`Wing dealt ${n} hull damage`,
         field:`Shields absorbed ${n} MJ`,

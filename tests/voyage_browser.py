@@ -311,7 +311,11 @@ def run(page, log):
     card = find(".ic-card").first.get_attribute("data-action")
     before_preview = profile()
     check(card=="take:mod-caliber-1", "First reward is missing the battery upgrade")
-    for lane in ("upgrade", "refit"):
+    check(find('.ic-baseline').is_visible() and "770 m" in find('.ic-baseline').inner_text() and
+          "Heavy salvo" in find('.ic-baseline').inner_text(), "Missing current battery or skill")
+    check(find('[data-pick="mod-relay-1"]').is_visible() and
+          find('.ic-offer:not(.ic-mod)').count()==1, "No mixed refit and skill choice")
+    for lane in ("mixed", "upgrade", "refit"):
         action("lane:"+lane)
         picks = find(".ic-card").evaluate_all("xs=>xs.map(x=>x.dataset.action)")
         check(len(picks)==3 and find(".ic-inspect .ic-trial").count()==3, "Incomplete salvage previews")
@@ -341,6 +345,7 @@ def run(page, log):
     assisted_result(0)
     capture("10-assisted-signal")
     action("listen")
+    check("Roundelay" in find(".ic-signal-receipt").inner_text(), "Signal did not name its reward")
     check("choir" in profile()["patterns"], "Signal did not unlock a pattern")
     check("Extra bow mount" in find('[data-pick="mod-vector-1"]').inner_text(),
           "No follow-up for a Heavy bore build")
@@ -449,7 +454,15 @@ def run(page, log):
     }""")
     assisted_result(0)
     before_crew = profile()
+    check(find(".ic-fleet-job").count() >= 1, "Admiral did not open with a group upgrade")
     capture("16d-salvage-flagship")
+    action("inspect:1")
+    check(find(".ic-rollout>div").count()>=2, "No per-ship fleet preview")
+    key("Escape")
+    action("fitship:1")
+    check("Pip" in find(".ic-summary strong").inner_text() and profile()==before_crew,
+          "Inspecting the escort changed command")
+    action("lane:fleet")
     click(".ic-draft-crew .ic-manage")
     capture("16e-salvage-crew")
     check(find('[data-action="lead:1"]').is_visible() and profile() == before_crew,
@@ -461,7 +474,10 @@ def run(page, log):
     key("Enter")
     action("lead:1")
     check("Tern" in find(".ic-rewards .ic-summary strong").inner_text(), "Could not restore the flagship")
+    action("fitship:1")
     action(find(".ic-card").first.get_attribute("data-action"))
+    check(profile()["runs"]["admiral"]["orders"][-1].get("index")==1 and
+          "Tern" in find(".ic-crew .ic-flag").first.inner_text(), "Fitting an escort changed command")
     action("yard")
     check(find(".ic-card").first.is_enabled(), "Affordable second pick missing")
     click(".ic-draft-crew .ic-manage")
