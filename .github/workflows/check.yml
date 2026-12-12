@@ -58,6 +58,9 @@ jobs:
           node tests/packaging.cjs
           node scripts/package-game.cjs
           python tests/package_browser.py
+      - name: Fly the packaged game in real time and resume both crews
+        timeout-minutes: 8
+        run: python tests/voyage_live.py
       - name: Check that the committed offline build matches source
         run: |
           cmp PLAY.html dist/index.html

@@ -13,8 +13,8 @@
       "mode": "0o755"
     },
     ".github/workflows/check.yml": {
-      "bytes": 3065,
-      "sha256": "7e3a73be422c35627e0a1423515857de1d4a9edfa515321dcc0c36defef4b7a2",
+      "bytes": 3204,
+      "sha256": "b4df319757a2cd77022248e7c3d0295de39de31dab2452aab346adbd424cded4",
       "mode": "0o644"
     },
     ".github/workflows/package-platforms.yml": {
@@ -3090,6 +3090,11 @@
     "tests/voyage_browser.py": {
       "bytes": 17396,
       "sha256": "23349a90bcf71ffd205580d266943c2b8d5382c3f843ed1a6b2048f2b8fc30c2",
+      "mode": "0o644"
+    },
+    "tests/voyage_live.py": {
+      "bytes": 6550,
+      "sha256": "fea6c47a328ec0de6aa5edb27469125407f2ca0aace4adbc5a5c1a8e8ee4d0af",
       "mode": "0o644"
     },
     "tests/voyage_replay.py": {
