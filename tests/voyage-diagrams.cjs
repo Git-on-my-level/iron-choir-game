@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('voyage-diagrams');
-const {diagram,stats}=require('../dist/modules/web/voyage-diagrams');
+const {diagram,stats,systems}=require('../dist/modules/web/voyage-diagrams');
 const {starters,upgrades,fit}=require('../dist/modules/core/voyage-fits');
 const {blueprint}=require('../dist/modules/core/content');
 const {makeShip}=require('../dist/modules/core/ships');
@@ -14,6 +14,12 @@ test('Every starting hull and recruit has a self-contained plan and physical lau
         const mounts=ship.parts.filter(p=>p.primary);
         const armor=ship.parts.filter(p=>p.kind==='armor').reduce((sum,p)=>sum+p.maxHp,0);
         const metrics=stats(b);
+        const faces=systems(b).shieldFaces;
+        assert(Object.isFrozen(faces));
+        const preview=require('../dist/modules/web/fitting-preview').trial(b,{group:'tech'});
+        assert.equal((preview.match(/data-face="/g)||[]).length,faces.length);
+        assert.deepEqual(faces.map(name=>name.toLowerCase()),
+            ['bow','starboard','stern','port'].filter((_,i)=>ship.cap.shieldMax[i]>0));
         assert.equal(metrics.speed,Math.round(ship.cap.maxSpeed)+' m/s');
         assert.equal(metrics.guns,String(mounts.length));
         assert.equal(metrics.range,Math.round(Math.max(...mounts.map(p=>mountStats(p).range)))+' m');

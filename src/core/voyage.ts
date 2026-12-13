@@ -1,8 +1,14 @@
 /** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
  * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
-import { buildEncounter, encounters, finishEncounter, Formation, Mode, Encounter } from './voyage-encounters';
-import { starters, upgrades, enhancements, fleetPackages, nextUpgrade, Upgrade, fit, canFit, Starter } from './voyage-fits';
-import { modKinds, pairs, supportsPair } from './hull-mods';
+import { buildEncounter, encounters, finishEncounter, hunterDisabled, Formation, Mode, Encounter } from './voyage-encounters';
+import {hasStory,storyChoices,type StoryChoice} from './voyage-stories';
+import { signals, endings, type Ending, idForSeed } from './voyage-arcs';
+export {signals,endings,type Ending} from './voyage-arcs';
+import {contracts,contractOffers,eligibleContracts,advanceContract,contractFleet} from './voyage-contracts';
+import {cacheAt,updateRecovery} from './voyage-salvage';
+import {applyCondition} from './voyage-conditions';
+import { starters, upgrades, enhancements, fleetPackages, nextUpgrade, Upgrade, fit, canFit, Starter, setWingRatio, wingRatio, WingRatio } from './voyage-fits';
+import { modKinds, pairs, supportsPair, nextPairMod } from './hull-mods';
 import { startRecorder, sealIncidents, finalIncidents, recordPeak, INCIDENT_KINDS, CRITICAL_PARTS, Incident } from './flight-recorder';
 import { hash } from './math';
 import { damagePart, event, resolvePower } from './ships';
@@ -20,32 +26,20 @@ export const formations:Record<Formation,string>={
 export const kindName:Record<Encounter['kind'],string>={
     hunt:'Hunt',control:'Capture',raid:'Strike',survive:'Hold out',convoy:'Escort',guardian:'Guardian'
 };
-export const signals:Record<number,{name:string;story:string;take:string;leave:string;pattern:string}>={
-    2:{name:'A little black box',story:'It came out of the wreck still warm. Nine holes along the spine. A child on the other end counts them, slowly, in your voice.',
-        take:'Put it to your ear',leave:'Strip it for wire',pattern:'choir'},
-    4:{name:'The drowned observatory',story:'A lens miles wide. No stars behind it, only the floor of a hospital ward. Someone has drawn your ship in the dust.',
-        take:'Look through the glass',leave:'Salvage the silver',pattern:'lance'},
-    7:{name:'The hollow diver',story:'The suit swims to your airlock. There is no one inside. Its throat is a tiny copy of the sea you just crossed.',
-        take:'Let it sing',leave:'Cut the tether',pattern:'spore'}
-};
-export const endings={
-    warn:{name:'Nine years early',choice:'Send the warning',story:'You wire the distress call into the oldest bone in the room. Nine years away, your younger hands reach for the receiver. This time you include a map.'},
-    sever:{name:'A quiet sky',choice:'Sever the line',story:'The singing stops. Past the last reef something enormous rolls over in its sleep. At home, an empty frequency is given your name.'},
-    open:{name:'The tenth voice',choice:'Answer in harmony',story:'The three notes make a door. Behind it are all the ships that never answered. For the first time in nine years the rescue channel is full of ordinary voices.'}
-};
-export type Ending=keyof typeof endings;
 export const patterns:Record<string,string>={
-    kite:'Win your first fight as Pilot.',flint:'Break the Facet as Pilot.',
-    procession:'Win your first fight as Admiral.',shoal:'Break the Facet as Admiral.',
+    kite:'Win your first fight as Pilot.',flint:'Clear jump 6 as Pilot.',
+    procession:'Win your first fight as Admiral.',shoal:'Clear jump 6 as Admiral.',
+    arc:'Clear jump 2 as Pilot.',shrike:'Clear jump 4 as Pilot.',pall:'Clear jump 7 as Pilot.',
+    latch:'Clear jump 2 as Admiral.',loom:'Clear jump 4 as Admiral.',anchor:'Clear jump 7 as Admiral.',
     votive:'Finish a Pilot voyage.',vigil:'Finish an Admiral voyage.',
-    furnace:'Take the more dangerous fork and win.',choir:'Listen to the black box.',
-    lance:'Look through the drowned lens.',sabot:'Capture a relay.',
-    bell:'Defeat Old Iron.',spore:'Hear the hollow diver sing.',bombers:'Bring a courier through.',gnath:'Reach the Throat as Admiral.'
+    furnace:'Win a high-risk fork or find a reactor cache.',choir:'Keep the signal at jump 2.',
+    lance:'Keep the signal at jump 4.',sabot:'Capture a relay or find its plans in transit.',
+    bell:'Clear jump 3.',spore:'Keep the signal at jump 7.',bombers:'Win a fight with a carrier, escort a courier or recover flight plans.',gnath:'Reach the Throat as Admiral.'
 };
 export const patternName=(id:string)=>starters.find(s=>s.id===id)?.name??upgrades.find(u=>u.id===id)?.name??enhancements.find(u=>u.id===id)?.name??fleetPackages.find(u=>u.id===id)?.name??id;
 export const title=(m:Mode)=>m==='pilot'?'Pilot':'Admiral';
 
-export type Phase='route'|'deployed'|'draft'|'signal'|'choice'|'lost'|'won';
+export type Phase='story'|'route'|'deployed'|'draft'|'signal'|'choice'|'lost'|'won';
 export type Cause='clear'|'adrift'|'lost'|'disarmed'|'clock'|'cargo'|'relay'|'tender'|'scuttled';
 export const reason:Record<Cause,string>={
     clear:'Passage secured',adrift:'Your ship went dark',lost:'The fleet fell silent',clock:'The passage closed',
@@ -53,17 +47,22 @@ export const reason:Record<Cause,string>={
     disarmed:'No working weapons left',scuttled:'You broke off the voyage'
 };
 type LossLog={index:number;rows:Incident[]};
-type Battle={type:'result';ticks:number;plates:number[];cause:Cause;log?:LossLog};
+type Battle={type:'result';ticks:number;plates:number[];cause:Cause;log?:LossLog;recovery?:string;hunterDown?:true};
 export type Order=
-    {type:'launch';fork:number;formation:Formation}|Battle|{type:'repair';index:number}|
+    {type:'story';id:string}|{type:'launch';fork:number;formation:Formation}|Battle|{type:'repair';index:number}|
     {type:'draft';id:string;index?:number}|{type:'buy';id:string;index?:number}|{type:'reroll'}|{type:'signal';listen:boolean}|{type:'ending';id:Ending}|
-    {type:'lead';index:number}|{type:'abandon'};
-export interface Ticket {starter:string; seed:number; known:string[]; orders:Order[]}
-export interface RecordEntry {
+    {type:'wing';index:number;ratio:WingRatio}|{type:'lead';index:number}|{type:'abandon'};
+export interface Departure {remix?:true; veteran?:true; contract?:string}
+export interface Ticket extends Departure {expanded?:true; edition?:2; starter:string; seed:number; known:string[]; orders:Order[]}
+export interface RecordEntry extends Departure {
+    signals?:boolean[]; recovered?:number; contracted?:true;
     starter:string;seed:number;cleared:number;ticks:number;ending?:Ending;
     cause:Cause;build:string[];losses:string[];
 }
+export interface Broadcast {seed:number;signals:boolean[];ending:Ending}
+export interface Honors {legacy:Ending[];wins:string[];veterans:string[];jobs:string[];broadcasts:Broadcast[]}
 export interface Profile {
+    honors?:Honors;
     version:1;
     patterns:string[];
     endings:Ending[];
@@ -74,29 +73,41 @@ export interface Profile {
     cleared:number;
     last?:Mode;
 }
-export interface Run {
+export interface Run extends Departure {
+    progress?:number; recovered?:number; hunterWins?:number[];
+    expanded?:true; edition?:2;
     seed:number; starter:Starter; mode:Mode;
     fleet:Blueprint[]; armor:number[];
     formation:Formation; phase:Phase; depth:number; scrap:number; rerolls:number;
     picks:string[]; spares:string[]; workshop:HullMod[]; signals:boolean[]; unlocks:string[]; known:string[];
     path:number[]; lost:string[]; ticks:number; cause:Cause; ending?:Ending;
     last?:{encounter:Encounter;ticks:number;lost:string[];gains:string[];bounty:number;log?:{ship:Blueprint;rows:Incident[]};
+        storyChoice?:StoryChoice; repairPoints?:number; recovery?:string;
+        paidJob?:{ships:string[];mod:HullMod};
         signalArmor?:{name:string;before:number;after:number}[];
         fitted?:{before:Blueprint;ship:Blueprint;pick:Upgrade}[]};
 }
 
 export const freshProfile=():Profile=>({version:1,patterns:[],endings:[],runs:{},records:[],victories:0,defeats:0,cleared:0});
 export const finished=(r:Run)=>r.phase==='won'||r.phase==='lost';
-export const chartSites=(r:Run,depth=r.depth)=>encounters(r.mode,r.seed,depth,endingAvailable(r,'open'));
+// Each sector has one bounty pilot. Record the jump where they fell, so
+// backtracking over the route log still shows who was there for the fight.
+const pursued=(r:Run,depth:number)=>!!r.veteran&&!r.hunterWins?.some(i=>i<depth&&Math.floor(i/3)===Math.floor(depth/3));
+export const chartSites=(r:Run,depth=r.depth)=>encounters(r.mode,r.seed,depth,endingAvailable(r,'open'),r.expanded,r.edition,r.remix,pursued(r,depth));
 export const encounter=(r:Run)=>chartSites(r)[r.path[r.depth]];
 export const salvage=(e:Encounter)=>e.risk===1?1:e.risk===2?2:3;
+// The sheltered fork pays less cash. Its yard patches every surviving
+// ship after the fight. Independent of the event, which may cost armor.
+export const dockRepair=(r:Run,fork:number,depth=r.depth)=>r.expanded&&fork===0&&depth%3!==2?20:0;
 export const spareCost=3;
 // A rescued crew can help the flagship's engineers with a single upgrade.
 // Both orders cost the same. Ordinary refit pairs keep their original price.
 export const crewCost=1;
+export const secondBasePrice=(r:Run,pick:Upgrade)=>r.edition===2&&pick.mod?2:spareCost;
 export function secondPrice(r:Run,pick:Upgrade):number {
+    if(r.last?.storyChoice?.discount)return 1;
     const first=r.last?.fitted?.[0]?.pick;
-    return first&&(first.mod&&pick.recruit||first.recruit&&pick.mod)?crewCost:spareCost;
+    return first&&(first.mod&&pick.recruit||first.recruit&&pick.mod)?crewCost:secondBasePrice(r,pick);
 }
 export const endingAvailable=(r:Run,id:Ending)=>id!=='open'||r.signals.filter(Boolean).length===3;
 const check=(ok:unknown):void=>{if(!ok)throw Error('Invalid voyage record.')};
@@ -105,13 +116,34 @@ const has=(set:object,v:string)=>typeof v==='string'&&Object.prototype.hasOwnPro
 const prefix=(xs:string[],max:number,all:(x:string)=>boolean)=>
     Array.isArray(xs)&&xs.length<=max&&new Set(xs).size===xs.length&&xs.every(x=>typeof x==='string'&&all(x));
 
-export function startRun(p:Profile,id:string,seed:number):Profile {
+// An absent edition is the original journal format. Never reinterpret an
+// existing fork, insert a decision into a saved run or reroll its offers.
+export function honors(p:Profile):Honors {
+    return p.honors??{legacy:p.endings.slice(),wins:[...new Set(p.records.filter(x=>x.ending).map(x=>x.starter))],veterans:[],jobs:[],broadcasts:[]};
+}
+export function contractOf(r:Run){return r.contract?contracts.find(c=>c.id===r.contract):undefined;}
+export function completedJob(r:Run){
+    const job=contractOf(r);
+    return !!job&&r.progress===job.target;
+}
+function validDeparture(p:Profile,s:Starter,n:number,edition:2|undefined,opt:Departure) {
+    if(opt.remix===undefined)return opt.veteran===undefined&&opt.contract===undefined;
+    if(opt.remix!==true||edition!==2||opt.veteran!==undefined&&opt.veteran!==true)return false;
+    const id=opt.contract;
+    if(id===undefined)return true;
+    return typeof id==='string'&&(contractOffers(s,n).some(c=>c.id===id)||
+        honors(p).jobs.includes(id)&&eligibleContracts(s).some(c=>c.id===id));
+}
+export function startRun(p:Profile,id:string,seed:number,expanded=false,edition?:2,opt:Departure={}):Profile {
+    check(edition===undefined||edition===2&&expanded);
     const starter=starters.find(s=>s.id===id);
     if(!starter||!int(seed,0xffffffff)||(has(patterns,id)&&!p.patterns.includes(id)))throw Error('Unavailable departure.');
+    check(validDeparture(p,starter,seed,edition,opt));
     const mode=starter.mode;
     const prev=readRun(p,mode);
     if(prev&&!finished(prev))throw Error('Voyage already underway.');
-    return {...p,last:mode,runs:{...p.runs,[mode]:{starter:id,seed,known:[...p.patterns],orders:[]}}};
+    return {...p,last:mode,runs:{...p.runs,[mode]:{starter:id,seed,...(opt.remix?{remix:true as const}:{}),
+        ...(opt.contract?{contract:opt.contract}:{}),...(opt.veteran?{veteran:true as const}:{}),...(edition?{edition}:{}),...(expanded?{expanded:true as const}:{}),known:[...p.patterns],orders:[]}}};
 }
 
 function learn(r:Run,id:string) {
@@ -136,7 +168,10 @@ export function offers(r:Run):Upgrade[] {
             const at=pool.findIndex(predicate);
             if(at!==-1)hand.push(...pool.splice(at,1));
         };
-        if(!cycle&&r.last?.gains.length)take(x=>r.last!.gains.includes(x.id));
+        // Give carrier captains an early chance to mix their air group. This
+        // uses a regular refit card, never an extra or unearned upgrade.
+        if(r.edition===2&&!cycle&&r.depth===1&&r.fleet[0].utility==='carrier')take(x=>x.group==='wing');
+        if(!cycle&&!hand.length&&r.last?.gains.length)take(x=>r.last!.gains.includes(x.id));
         if(r.mode==='admiral' && (r.fleet.length<3 || (r.depth+cycle)%2===1) && !hand.some(x=>x.recruit))take(x=>!!x.recruit);
         if(!hand.some(x=>x.group==='battery'))take(x=>x.group==='battery');
         if(hand.length<3)take(x=>x.group!=='battery'&&!x.recruit&&!hand.some(c=>c.group===x.group));
@@ -175,8 +210,7 @@ export function fleetOffers(r:Run):Upgrade[] {
     return [jobs[0],recruit,jobs[1]??crew.find(u=>u!==recruit)].filter(Boolean);
 }
 
-// Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
-// refits. Salvaging a workshop job consumes that wreck's only upgrade.
+// Preserve the free draft and the original journals' one-upgrade limit.
 export function workshop(r:Run):Upgrade[] {return workshopCards(r,false);}
 
 function workshopCards(r:Run,preview:boolean):Upgrade[] {
@@ -190,7 +224,7 @@ function workshopCards(r:Run,preview:boolean):Upgrade[] {
     const deck=modKinds.filter(m=>m!=='relay'&&(!preview||m!=='deck')).sort((a,b)=>rank(a)-rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
-    if(r.depth===1){
+    if(r.depth===1&&!r.contract){
         const opening:HullMod[]=!preview&&b.utility==='carrier'?['deck','caliber']:['caliber','field'];
         deck.sort((a,b)=>Number(opening[0]===b)-Number(opening[0]===a)||Number(opening[1]===b)-Number(opening[1]===a));
     }
@@ -200,6 +234,14 @@ function workshopCards(r:Run,preview:boolean):Upgrade[] {
     deck.sort((a,b)=>Number(ready(b))-Number(ready(a)));
     // After the first pair of upgrades, make room to buy back power headroom.
     if(!preview&&(b.mods?.length??0)>=2&&!b.mods?.includes('dynamo'))deck.sort((a,b)=>Number(b==='dynamo')-Number(a==='dynamo'));
+    if(r.remix&&r.depth>1){
+        const aim=nextPairMod(b,deck.filter(m=>!!nextUpgrade(b,m)));
+        if(aim)deck.sort((a,b)=>Number(b===aim)-Number(a===aim));
+    }
+    // A client already offers a particular part as payment. Leave space
+    // in a signed crew’s first draw for an independent second combination.
+    const promised=contractOf(r)?.reward;
+    if(r.depth===1&&promised&&!completedJob(r))deck.sort((a,b)=>Number(a===promised)-Number(b===promised));
     const cards=forHull(deck);
     const start=cards.length>3?(3*r.rerolls)%cards.length:0;
     return [...cards.slice(start),...cards.slice(0,start)].slice(0,3);
@@ -217,18 +259,47 @@ export function redraw(r:Run){
     const next={...r,rerolls:r.rerolls+1},jobs=workshop(r);
     const upgradesChange=workshop(next).some(u=>!jobs.includes(u));
     const refits=offers(next);
-    return {allowed:r.phase==='draft'&&r.rerolls<2&&r.scrap>=1&&(refits.length>=2||upgradesChange),
+    const cost=r.last?.storyChoice?.redraw&&!r.rerolls?0:1;
+    return {cost,allowed:r.phase==='draft'&&r.rerolls<2&&r.scrap>=cost&&(refits.length>=2||upgradesChange),
         label:upgradesChange?(refits.length||offers(r).length?'Redraw both':'Redraw upgrades'):'Redraw refits'};
+}
+
+// Roll the paid hand separately from salvage. Ship identity follows a promotion,
+// and neither opening the yard nor paying for repairs can reroll the cards.
+function yardHand(r:Run,lead:boolean):Upgrade[] {
+    const b=r.fleet[0],{pick:first,ship}=r.last!.fitted![0];
+    let salt=r.seed^Math.imul(r.depth,0x4f1bbcdc)^Math.imul(r.path[r.depth-1]+1,0x632be5ab)^r.rerolls;
+    for(const c of b.name)salt=Math.imul(salt^c.charCodeAt(0),0x01000193);
+    const rank=(u:Upgrade)=>{
+        let n=salt;
+        for(const c of u.id)n=Math.imul(n^c.charCodeAt(0),0x01000193);
+        return hash(n);
+    };
+    const roll=(a:Upgrade,b:Upgrade)=>rank(a)-rank(b);
+    const jobs=modKinds.flatMap(m=>nextUpgrade(b,m)??[]).sort(roll);
+    const pair=jobs.find(u=>!b.mods?.includes(u.mod!)&&pairs.some(p=>supportsPair(b,p)&&
+        (p.a===u.mod&&b.mods?.includes(p.b)||p.b===u.mod&&b.mods?.includes(p.a))));
+    const refits=upgrades.filter(u=>(!u.recruit||lead)&&(!u.rare||r.known.includes(u.id))&&
+        canFit(r.mode,r.fleet,u,r.picks)).sort(roll);
+    // Avoid immediately undoing the free fitting when another change fits.
+    const installed=ship.name===b.name?Object.keys(first.patch??{}):[];
+    const change=refits.find(u=>u.patch&&!installed.some(k=>k in u.patch!)&&
+        (!b.mods?.includes('deck')||!u.patch?.utility||u.patch.utility==='carrier')&&
+        (!b.mods?.includes('field')||!u.patch?.defense||u.patch.defense==='shield'))??refits.find(u=>!u.recruit);
+    const crew=first.mod&&refits.find(u=>u.recruit);
+    const pursuit=r.remix&&nextPairMod(b,jobs.map(u=>u.mod!));
+    const hand=[(pursuit&&jobs.find(u=>u.mod===pursuit))||pair||jobs[0],change,crew,...jobs,...refits].filter((u):u is Upgrade=>!!u);
+    return [...new Set(hand)].slice(0,3);
 }
 
 export function secondChoices(r:Run,index:number):Upgrade[] {
     if(r.phase!=='route'||!r.last?.fitted?.length)return [];
     const view=forShip(r,index);
+    if(r.edition===2)return r.last.fitted.length===1&&!r.last.fitted[0].pick.fleetMod?yardHand(view,!index):[];
     return [...spares(view),...workshop(view),...tuning(view)].filter(u=>!index||!u.recruit);
 }
 export const hasSecondPick=(r:Run)=>r.fleet.some((_,i)=>secondChoices(r,i).length>0);
-// The second fitting comes from the same wreck. A change of flagship can
-// make an item fit, but cannot conjure another card or restore a sold berth.
+// Original journals draw second fittings from the free hand's leftovers.
 export function spares(r:Run):Upgrade[] {
     if(r.phase!=='route')return [];
     return r.spares.flatMap(id=>{
@@ -240,9 +311,9 @@ export function spares(r:Run):Upgrade[] {
 function install(r:Run,pick:Upgrade,index:number) {
     const before=r.fleet[index];
     if(pick.recruit){
-        r.fleet=fit(r.mode,r.fleet,pick);
+        r.fleet=fit(r.mode,r.fleet,pick,r.edition===2);
         r.armor.push(100);
-    }else r.fleet[index]=fit(r.mode,[before],pick)[0];
+    }else r.fleet[index]=fit(r.mode,[before],pick,r.edition===2)[0];
     r.picks.push(pick.id);
     // Rebuilt from the order journal. No recipe or derived rating enters the save.
     (r.last!.fitted??=[]).push({before,ship:r.fleet[pick.recruit?r.fleet.length-1:index],pick});
@@ -251,10 +322,18 @@ function install(r:Run,pick:Upgrade,index:number) {
 function update(r:Run,a:Order,savedJob?:HullMod) {
     check(a&&typeof a==='object'&&!finished(r));
     const chart=r.phase==='route', draft=r.phase==='draft';
+    // Only successful journal orders can commit progress. Replaying rederives
+    // the payment from the one transition across the target.
+    const job=contractOf(r),progress=job&&advanceContract(job,r,a);
     switch(a.type){
+        case 'wing':{
+            check(chart&&r.edition===2&&int(a.index,r.fleet.length-1)&&int(a.ratio,4));
+            r.fleet[a.index]=setWingRatio(r.fleet[a.index],a.ratio);
+            break;
+        }
         case 'launch':{
             check(chart&&has(formations,a.formation)&&(r.mode==='admiral'||a.formation==='spear'));
-            check(int(a.fork,encounters(r.mode,r.seed,r.depth).length-1));
+            check(int(a.fork,chartSites(r).length-1));
             r.spares=[];r.workshop=[];r.path.push(a.fork);r.formation=a.formation;r.phase='deployed';break;
         }
         case 'abandon':{
@@ -264,8 +343,12 @@ function update(r:Run,a:Order,savedJob?:HullMod) {
         case 'result':{
             check(r.phase==='deployed');
             const target=encounter(r);
-            check(int(a.ticks,target.deadline*30+1,1)&&has(reason,a.cause)&&a.cause!=='scuttled');
+            // Older journals can still carry a clock loss on a now untimed fight.
+            const limit=target.deadline===undefined?Number.MAX_SAFE_INTEGER:target.deadline*30+1;
+            check(int(a.ticks,limit,1)&&Number.isSafeInteger(r.ticks+a.ticks)&&has(reason,a.cause)&&a.cause!=='scuttled');
             check(Array.isArray(a.plates)&&a.plates.length===r.fleet.length&&a.plates.every(hp=>hp===0||int(hp,100,40)));
+            if(a.recovery!==undefined)check(r.remix&&r.depth%3!==2&&a.cause==='clear'&&r.fleet.some(b=>b.name===a.recovery));
+            if(a.hunterDown!==undefined)check(a.hunterDown===true&&!!target.hunter&&a.cause==='clear');
             const lost=r.fleet.filter((_,i)=>!a.plates[i]).map(s=>s.name);
             r.last={encounter:target,ticks:a.ticks,gains:[],lost,bounty:a.cause==='clear'?salvage(target):0};
             if(a.log!==undefined){
@@ -285,17 +368,32 @@ function update(r:Run,a:Order,savedJob?:HullMod) {
             r.armor=a.plates.filter(Boolean);
             if(a.cause!=='clear'){r.phase='lost';break;}
             check(r.fleet.length>0);
+            if(a.recovery){
+                r.last.recovery=a.recovery;
+                r.last.bounty++;r.scrap++;r.recovered=(r.recovered??0)+1;
+            }
+            if(a.hunterDown)(r.hunterWins??=[]).push(r.depth);
+            const repair=dockRepair(r,r.path[r.depth]);
+            if(repair){
+                const before=r.armor;
+                r.armor=before.map(value=>Math.min(100,value+repair));
+                r.last.repairPoints=r.armor.reduce((sum,value,i)=>sum+value-before[i],0);
+            }
             r.depth++; r.scrap+=salvage(target); r.rerolls=0;
             if(r.depth===1)learn(r,r.mode==='pilot'?'kite':'procession');
             if(target.kind==='control')learn(r,'sabot');
-            if(target.kind==='convoy')learn(r,'bombers');
+            if(target.kind==='convoy'||r.edition===2&&r.fleet.some(b=>b.utility==='carrier'))learn(r,'bombers');
             if(r.path[r.depth-1]===1)learn(r,'furnace');
             if(r.depth===3)learn(r,'bell');
             if(r.depth===6){
                 learn(r,r.mode==='pilot'?'flint':'shoal');
                 if(r.mode==='admiral')learn(r,'gnath');
             }
-            r.phase=r.depth===9?'choice':signals[r.depth]?'signal':'draft';
+            if(r.expanded){
+                const milestone=r.depth===2?0:r.depth===4?1:r.depth===7?2:-1;
+                if(milestone>=0)learn(r,(r.mode==='pilot'?['arc','shrike','pall']:['latch','loom','anchor'])[milestone]);
+            }
+            r.phase=r.depth===9?'choice':signals[r.depth]?'signal':r.expanded&&hasStory(r.depth)?'story':'draft';
             break;
         }
         case 'repair':
@@ -304,6 +402,16 @@ function update(r:Run,a:Order,savedJob?:HullMod) {
         case 'lead':{
             check((chart||draft)&&r.mode==='admiral'&&int(a.index,r.fleet.length-1,1));
             r.fleet.unshift(r.fleet.splice(a.index,1)[0]);r.armor.unshift(r.armor.splice(a.index,1)[0]);break;
+        }
+        case 'story':{
+            check(r.phase==='story'&&r.expanded);
+            const choice=storyChoices(r).find(c=>c.id===a.id&&!c.disabled);
+            if(!choice)throw Error('Unavailable encounter response.');
+            r.scrap+=choice.scrap;
+            r.armor=choice.armor.slice();
+            if(choice.learn)learn(r,choice.learn);
+            r.last!.storyChoice=choice;
+            r.phase='draft';break;
         }
         case 'signal':{
             check(r.phase==='signal'&&typeof a.listen==='boolean');
@@ -319,7 +427,7 @@ function update(r:Run,a:Order,savedJob?:HullMod) {
         }
         case 'reroll':
             check(redraw(r).allowed);
-            r.rerolls++;r.scrap--;break;
+            r.scrap-=redraw(r).cost;r.rerolls++;break;
         case 'draft':{
             check(draft);
             if(a.id==='scrap'){
@@ -365,21 +473,36 @@ function update(r:Run,a:Order,savedJob?:HullMod) {
             r.ending=a.id;r.phase='won';break;
         default:throw Error('Unknown voyage order.');
     }
+    if(job&&progress!==undefined){
+        if(progress===job.target&&!completedJob(r)){
+            check(!!r.last&&r.phase!=='lost');
+            const prior=r.fleet;
+            r.fleet=contractFleet(prior,job.reward);
+            const ships=r.fleet.filter((b,i)=>(b.mods?.length??0)>(prior[i].mods?.length??0)).map(b=>b.name);
+            r.last!.paidJob={ships,mod:job.reward};
+            r.scrap+=2;
+        }
+        r.progress=progress;
+    }
 }
 
 export function readRun(p:Profile,mode:Mode):Run|undefined {
     const t=p.runs[mode];
     if(t===undefined)return;
     const s=starters.find(s=>s.mode===mode&&s.id===t.starter);
-    if(!s||!int(t.seed,0xffffffff)||!prefix(t.known,Object.keys(patterns).length,id=>p.patterns.includes(id))||
+    if((t.edition!==undefined&&(t.edition!==2||!t.expanded))||(t.expanded!==undefined&&t.expanded!==true)||!s||!int(t.seed,0xffffffff)||!prefix(t.known,Object.keys(patterns).length,id=>p.patterns.includes(id))||
         (has(patterns,s.id)&&!t.known.includes(s.id))||!Array.isArray(t.orders)||t.orders.length>384)throw Error('Unknown voyage.');
-    const r:Run={starter:s,mode,seed:t.seed,fleet:s.fleet.map(b=>({...b})),armor:s.fleet.map(()=>100),formation:'spear',
+    check(validDeparture(p,s,t.seed,t.edition,t));
+    const r:Run={...(t.remix?{remix:true as const,recovered:0}:{}),...(t.veteran?{veteran:true as const}:{}),
+        ...(t.contract?{contract:t.contract,progress:0}:{}),expanded:t.expanded,edition:t.edition,starter:s,mode,seed:t.seed,fleet:s.fleet.map(b=>({...b})),armor:s.fleet.map(()=>100),formation:'spear',
         phase:'route',depth:0,scrap:1,rerolls:0,picks:[],spares:[],workshop:[],signals:[],unlocks:[],known:[...t.known],path:[],lost:[],ticks:0,cause:'clear'};
+    const job=contractOf(r);
+    if(job)r.fleet=contractFleet(r.fleet,job.start);
     // A paid job comes from the hand at the original draft, even after a
     // promotion. Restore that hand before replaying intervening orders.
     for(const [i,a] of t.orders.entries()){
         let savedJob:HullMod|undefined;
-        if(a?.type==='draft'&&a.index===undefined){
+        if(!t.edition&&a?.type==='draft'&&a.index===undefined){
             let pick:Order|undefined=a;
             if(!enhancements.some(u=>u.id===a.id))
                 pick=t.orders.slice(i+1).find(o=>o?.type==='buy'||o?.type==='launch');
@@ -399,7 +522,19 @@ export function command(p:Profile,mode:Mode,a:Order):Profile {
     // A change of flagship is a selection, not a new roll. Store only the
     // net permutations actually needed for that particular pause.
     let orders=t.orders.concat(a);
-    if(a.type==='lead'){
+    if(a.type==='wing'){
+        // A slider is one decision. Keep the last choice per deck until
+        // the next non-wing order, regardless of how often it was adjusted.
+        update(r,a);
+        let base=t.orders.length;
+        while(base&&t.orders[base-1].type==='wing')base--;
+        orders=t.orders.slice(0,base);
+        const prior=readRun({...p,runs:{[mode]:{...t,orders}}},mode)!;
+        r.fleet.forEach((ship,index)=>{
+            const ratio=wingRatio(ship);
+            if(ratio!==wingRatio(prior.fleet[index]))orders.push({type:'wing',index,ratio});
+        });
+    } else if(a.type==='lead'){
         let base=t.orders.length;
         while(base&&t.orders[base-1].type==='lead')base--;
         const prior=readRun({...p,runs:{[mode]:{...t,orders:t.orders.slice(0,base)}}},mode)!;
@@ -419,10 +554,28 @@ export function command(p:Profile,mode:Mode,a:Order):Profile {
     const next:Profile={...p,last:mode,runs:{...p.runs,[mode]:{...t,orders}},
         patterns:[...new Set([...p.patterns,...r.unlocks])]};
     if(a.type==='result'&&a.cause==='clear')next.cleared++;
+    if(completedJob(r)||r.ending){
+        const h=honors(p);
+        const add=<T extends string>(xs:T[],id:T)=>xs.includes(id)?xs:xs.concat(id);
+        const prizes={...h};
+        if(completedJob(r))prizes.jobs=add(h.jobs,r.contract!);
+        if(r.ending){
+            prizes.wins=add(h.wins,r.starter.id);
+            if(r.veteran)prizes.veterans=add(h.veterans,r.starter.id);
+            if(r.remix){
+                const ending=r.ending;
+                prizes.broadcasts=[{seed:r.seed,signals:r.signals.slice(),ending},
+                    ...h.broadcasts.filter(q=>q.ending!==ending||idForSeed(q.seed)!==idForSeed(r.seed))];
+            }else prizes.legacy=add(h.legacy,r.ending);
+        }
+        next.honors=prizes;
+    }
     if(finished(r)){
         if(r.ending){next.victories++;next.endings=[...new Set([...p.endings,r.ending])];}
         else next.defeats++;
-        const entry:RecordEntry={starter:r.starter.id,seed:r.seed,cleared:r.depth,ticks:r.ticks,...(r.ending?{ending:r.ending}:{}),cause:r.cause,build:r.picks,losses:r.lost};
+        const entry:RecordEntry={...(r.remix?{remix:true as const,signals:r.signals.slice(),recovered:r.recovered}:{}),
+            ...(r.contract?{contract:r.contract}:{}),...(completedJob(r)?{contracted:true as const}:{}),
+            ...(r.veteran?{veteran:true as const}:{}),starter:r.starter.id,seed:r.seed,cleared:r.depth,ticks:r.ticks,...(r.ending?{ending:r.ending}:{}),cause:r.cause,build:r.picks,losses:r.lost};
         next.records=[entry,...p.records].slice(0,12);
     }
     return next;
@@ -435,9 +588,25 @@ export function parseProfile(raw:string):Profile {
     check(prefix(p.patterns,Object.keys(patterns).length,id=>has(patterns,id))&&prefix(p.endings,3,id=>has(endings,id)));
     check([p.victories,p.defeats,p.cleared].every(i=>int(i,99999999))&&(p.last===undefined||(tracks.includes(p.last)&&p.runs[p.last])));
     check(Array.isArray(p.records)&&p.records.length<=12);
+    const signalLog=(v:unknown):v is boolean[]=>Array.isArray(v)&&v.length<=3&&v.every(x=>typeof x==='boolean');
+    if(p.honors!==undefined){
+        const h=p.honors;
+        check(h&&prefix(h.legacy,3,id=>p.endings.includes(id as Ending))&&prefix(h.wins,starters.length,id=>starters.some(s=>s.id===id))&&
+            prefix(h.veterans,starters.length,id=>h.wins.includes(id))&&
+            prefix(h.jobs,contracts.length,id=>contracts.some(c=>c.id===id)));
+        check(Array.isArray(h.broadcasts)&&h.broadcasts.length<=9&&h.broadcasts.every(q=>q&&int(q.seed,0xffffffff)&&
+            has(endings,q.ending)&&p.endings.includes(q.ending)&&signalLog(q.signals)&&q.signals.length===3&&
+            (q.ending!=='open'||q.signals.every(Boolean))));
+        check(new Set(h.broadcasts.map(q=>idForSeed(q.seed)+q.ending)).size===h.broadcasts.length);
+    }
     const names=starters.flatMap(s=>s.fleet.map(b=>b.name)).concat(upgrades.filter(u=>u.recruit).map(u=>u.recruit!.name));
     for(const e of p.records) {
-        check(starters.some(s=>s.id===e.starter)&&int(e.seed,0xffffffff)&&int(e.cleared,9)&&int(e.ticks,9*120*30+9)&&has(reason,e.cause));
+        check(starters.some(s=>s.id===e.starter)&&int(e.seed,0xffffffff)&&int(e.cleared,9)&&int(e.ticks,Number.MAX_SAFE_INTEGER)&&has(reason,e.cause));
+        check(validDeparture(p,starters.find(s=>s.id===e.starter)!,e.seed,e.remix?2:undefined,e));
+        if(e.remix)check(signalLog(e.signals)&&e.signals.length<=[2,4,7].filter(d=>d<=e.cleared).length&&
+            int(e.recovered!,6)&&e.recovered!<=e.cleared&&(!e.ending||e.signals.length===3)&&
+            (e.ending!=='open'||e.signals.every(Boolean)));
+        check(e.contracted===undefined||e.contracted===true&&!!e.contract&&!!p.honors?.jobs.includes(e.contract));
         check(e.ending!==undefined?has(endings,e.ending)&&e.cleared===9&&e.cause==='clear':e.cause!=='clear');
         // Ranks can repeat across ships. Only a fleet package consumes both picks at a wreck.
         check(Array.isArray(e.build)&&e.build.length<=16&&prefix(e.losses,9,id=>names.includes(id)));
@@ -457,7 +626,7 @@ export function parseProfile(raw:string):Profile {
 // shape. All other modules are rebuilt. A missing powered core costs the ship.
 export function sail(r:Run) {
     if(r.phase!=='deployed')throw Error('No deployment.');
-    const {world,roots}=buildEncounter(r.mode,r.seed,r.depth,r.path[r.depth],r.fleet,r.formation,endingAvailable(r,'open'));
+    const {world,roots}=buildEncounter(r.mode,r.seed,r.depth,r.path[r.depth],r.fleet,r.formation,endingAvailable(r,'open'),r.expanded,r.edition,r.remix,pursued(r,r.depth));
     const plates=roots.map((id,i)=>{
         const ship=world.ships.find(s=>s.id===id)!;
         const armor=ship.parts.filter(p=>p.kind==='armor');
@@ -469,9 +638,11 @@ export function sail(r:Run) {
         }
         return armor.reduce((n,p)=>n+p.maxHp,0);
     });
+    if(r.expanded)applyCondition(world,encounter(r),r.seed,r.depth,r.path[r.depth]);
     refreshSensors(world);
     startRecorder(world,roots);
-    return {world,roots,plates,site:encounter(r),mode:r.mode};
+    const recovery=r.remix?cacheAt(world,roots,r.seed,r.depth,r.path[r.depth]):undefined;
+    return {world,roots,plates,site:encounter(r),mode:r.mode,recovery};
 }
 export type Deployment=ReturnType<typeof sail>;
 
@@ -491,6 +662,7 @@ export function commandSection(world:World,root:string):Ship|undefined {
 }
 export function endTick(d:Deployment) {
     const w=d.world;
+    updateRecovery(w,d.roots,d.recovery);
     finishEncounter(w,d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
     let command:Ship|undefined;
@@ -514,8 +686,13 @@ export function receipt(d:Deployment):Battle {
         for(const s of w.ships)if(s.root===id)for(const p of s.parts)if(p.kind==='armor')hp+=Math.max(0,p.hp);
         return Math.min(100,Math.max(40,Math.round(100*hp/d.plates[i])));
     });
+    // A vault destroyed on the last tick still counts as a cargo loss.
+    const o=w.objective;
+    const missedBeacon=o?.kind==='extract'&&o.deadline!==undefined&&w.time>=o.deadline&&
+        w.ships.some(s=>s.root===o.targetRoot&&s.parts.some(p=>p.id===o.payloadId&&p.hp>0));
     const cause:Cause=w.winner===0&&plates.some(Boolean)?'clear':!plates.some(Boolean)?d.mode==='pilot'?'adrift':'lost':
-        w.time>=d.site.deadline?'clock':d.site.kind==='convoy'?'cargo':d.site.kind==='control'?'relay':d.site.kind==='survive'?'tender':
+        d.site.kind==='survive'?'tender':d.site.kind==='control'?'relay':
+        d.site.kind==='convoy'?(missedBeacon?'clock':'cargo'):
         !w.ships.some(s=>s.team===0&&combatPower(s)>0)?'disarmed':d.mode==='pilot'?'adrift':'lost';
     let log:LossLog|undefined;
     if(cause!=='clear')for(const [index,root] of d.roots.entries()){
@@ -523,5 +700,7 @@ export function receipt(d:Deployment):Battle {
         const rows=finalIncidents(w,root);
         if(rows.length&&(!log||rows[rows.length-1].tick>log.rows[log.rows.length-1].tick))log={index,rows};
     }
-    return {type:'result',ticks:w.tick,plates,cause,...(log?{log}:{})};
+    return {type:'result',ticks:w.tick,plates,cause,
+        ...(cause==='clear'&&hunterDisabled(w,d.site)?{hunterDown:true as const}:{}),
+        ...(cause==='clear'&&d.recovery?.collectedBy?{recovery:d.recovery.collectedBy}:{}),...(log?{log}:{})};
 }

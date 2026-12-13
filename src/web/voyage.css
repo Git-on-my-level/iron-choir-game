@@ -180,8 +180,6 @@
 #ic .ic-goal small { margin-top:.4em; }
 #ic .ic-brief .ic-main { margin-top:auto; }
 #ic .ic-mast { margin-bottom:.65em; }
-#ic .ic-mast .ic-yard { margin-left:auto; color:var(--sun); border-color:#d3b78580; text-transform:none; }
-#ic .ic-mast .ic-yard+.ic-plain { margin-left:0; }
 #ic .ic-mast>.ic-plain { padding:0; margin-left:auto; min-height:0; }
 #ic .ic-mast>.ic-plain+.ic-plain { margin-left:0; }
 #ic .ic-formation { display:flex; gap:.4em; }
@@ -395,4 +393,103 @@ body:not(.ic-still) #ic :is(.ic-cover-copy,.ic-illustration,.ic-story,.ic-modes)
     #ic .ic-result .ic-run-stats { gap:.22em; padding-block:.4em; }
     #ic .ic-result .ic-main { gap:.55em; min-width:0; }
     #ic .ic-transmission .ic-btn { padding:.52em .8em; }
+}
+
+/* Keep the stakes on both route cards, even when the other lane is selected. */
+#ic .ic-route-pay {display:block;margin-top:.38em;color:var(--mist);font:500 .88em var(--mono)}
+#ic .ic-weather,#ic .ic-next-stop {color:#d5e1e7;font-size:.94em;line-height:1.38}
+#ic .ic-weather b,#ic .ic-story-receipt strong {color:var(--mist)}
+#ic .ic-next-stop b,#ic .ic-export-log {color:var(--sun)}
+#ic .ic-story-receipt {font-size:.9em;line-height:1.35}
+#ic .ic-story-receipt span {margin-left:.55em;color:var(--sub)}
+#ic .ic-crossing button:disabled {opacity:.7}
+#ic .ic-crossing button:disabled span small:last-child {color:#ffb195}
+#ic .ic-logs {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1em;border-top:1px solid var(--rule);padding-top:1em}
+#ic .ic-logs>div:first-child {flex:1;min-width:17em}
+#ic .ic-logs p {max-width:54em;color:var(--sub);margin-top:.45em;font-size:.95em}
+#ic .ic-log-actions {display:flex;gap:.65em;flex-wrap:wrap}
+#ic .ic-run-stats .ic-export-log {font-size:.92em;min-height:0;padding:0}
+@media(min-width:901px) {
+    #ic .ic-hangar:not(.ic-plans) .ic-berths {grid-template-rows:repeat(8,minmax(0,1fr));gap:clamp(4px,.7vh,9px)}
+    #ic .ic-hangar .ic-berth {padding:.52em .85em;gap:.8em}
+    #ic .ic-hangar .ic-mini {height:clamp(30px,4.3vh,62px);width:clamp(54px,5vw,98px)}
+    #ic .ic-hangar .ic-berth strong {font-size:1em}
+    #ic .ic-hangar .ic-berth small {font-size:.82em}
+}
+@media(max-height:820px) and (min-width:901px){
+    #ic .ic-route .ic-brief {gap:.55em;padding:1.15em 1.45em}
+    #ic .ic-brief .ic-weather,#ic .ic-brief .ic-next-stop {font-size:.9em}
+    #ic .ic-story-receipt span {font-size:.97em}
+}
+
+/* Resolve salvage before the next jump. The fitted hardware and the offer
+   share one row, outside the chart and the scrollable fleet roster. */
+#ic .ic-wreck { display:flex; align-items:stretch; gap:.65em; }
+#ic .ic-wreck .ic-fitted { flex:1 1 auto; min-width:0; }
+#ic .ic-pick-note { color:var(--sub); font-size:.91em; }
+#ic .ic-wreck .ic-yard {
+    flex:0 0 auto; justify-content:space-between; gap:1em; padding:.7em 1em;
+    color:var(--paper); background:#122d3b; border-color:#74c8ceaa;
+}
+#ic .ic-wreck .ic-yard strong { font-size:1.08em; }
+#ic .ic-wreck .ic-yard small { color:#bedde4; margin-top:.16em; }
+#ic .ic-wreck .ic-yard:enabled:hover { background:#1e4554; border-color:var(--mist); }
+#ic .ic-wreck .ic-yard:enabled:not([data-deal="standard"]) {
+    color:#211c13; background:linear-gradient(110deg,#ffdb9f,#ebbd78); border-color:#ffdfab;
+}
+#ic .ic-wreck .ic-yard:enabled:not([data-deal="standard"]) small { color:#503b1a; }
+#ic .ic-wreck .ic-yard:enabled:not([data-deal="standard"]):hover { background:#ffe4b5; }
+#ic .ic-wreck .ic-yard:disabled { opacity:1; color:var(--sub); border-color:var(--rule); background:#101e2a; }
+#ic .ic-wreck .ic-yard:disabled small { color:#ffc29d; }
+#ic .ic-rewards [data-free="true"] { color:var(--sun); border-color:var(--sun); background:#30291fea; }
+#ic .ic-rewards [data-free="true"]:hover { color:var(--ink); background:var(--sun); }
+@media(min-width:851px) and (max-height:690px) {
+    #ic .ic-route:has(.ic-wreck) { gap:6px; padding-block:6px; }
+    #ic .ic-wreck .ic-fitted { font-size:.92em; padding:.5em .75em; gap:.23em .85em; }
+    #ic .ic-wreck .ic-yard { font-size:.93em; padding:.5em .85em; gap:.75em; }
+    #ic .ic-route:has(.ic-wreck) .ic-brief { padding:.85em 1em; gap:.46em; }
+    #ic .ic-route:has(.ic-wreck) .ic-brief h3 { font-size:1.75em; }
+    #ic .ic-route:has(.ic-wreck) .ic-brief .ic-flavor { font-size:1.01em; }
+    #ic .ic-route:has(.ic-wreck) .ic-main { min-height:2.6em; padding-block:.56em; }
+}
+@media(max-width:850px) {
+    #ic .ic-wreck { flex-direction:column; }
+    #ic .ic-wreck .ic-yard { width:100%; white-space:normal; }
+}
+#ic .ic-spares .ic-card.ic-deal:enabled { color:#aaf2e8; background:#153a3c; border-color:#70d2c3; }
+#ic .ic-spares .ic-card.ic-deal:enabled:hover { color:var(--ink); background:var(--mist); }
+
+/* A carrier trades magazine space, never scrap, when changing its air group. */
+#ic .ic-manifest { display:grid; gap:.5em; font-size:.92em; }
+#ic .ic-manifest [role=group] { display:grid; grid-template-columns:repeat(5,1fr); gap:.35em; }
+#ic .ic-manifest .ic-pack { min-width:0; padding:.6em .2em; display:grid; text-align:center; gap:.12em; justify-items:center; font-size:clamp(11px,.9em,17px); }
+#ic .ic-pack span:first-child { color:#8fdfdf; }
+#ic .ic-pack span+span { color:var(--sun); }
+#ic .ic-pack[aria-pressed=true] { border-color:var(--sun); background:#f5c17e19; box-shadow:inset 0 -3px var(--sun); }
+#ic .ic-btn.ic-edit-wing { flex-shrink:0; font-size:.88em; padding:.75em; color:var(--sun); border-color:#ffca7977; }
+#ic .ic-comparison .ic-part-map .ic-scheme { height:clamp(110px,15vh,200px); }
+#ic .ic-opportunity { padding-top:.35em; }
+#ic .ic-opportunity[data-equipped=true] { color:var(--mist); }
+
+/* Plan controls sit directly below the choices. The diagram can expand
+   independently without making the confirmation scroll out of reach. */
+@media(min-width:851px) {
+    #ic .ic-plans { display:grid; grid-template-columns:minmax(270px,33fr) minmax(0,64fr); column-gap:2%; grid-template-rows:auto auto 1fr; }
+    #ic .ic-plans>.ic-spread { grid-column:1/-1; }
+    #ic .ic-plans .ic-hangar-grid { display:contents; }
+    #ic .ic-plans .ic-berths { grid-column:1; grid-row:2; gap:.55em; }
+    #ic .ic-plans .ic-berth { min-height:clamp(58px,9.5vh,94px); }
+    #ic .ic-plans .ic-blueprint { grid-column:2; grid-row:2/4; min-width:0; }
+    #ic .ic-plans .ic-foot { grid-column:1; grid-row:3; display:grid; gap:.65em; align-self:start; }
+    #ic .ic-plans .ic-foot .ic-main { grid-row:1; justify-content:space-between; }
+    #ic .ic-plans .ic-foot small { text-align:left; }
+    #ic .ic-plans .ic-foot button:not(.ic-main) { justify-self:start; }
+    #ic .ic-mate:has(.ic-edit-wing) { flex-wrap:wrap; }
+    #ic .ic-mate:has(.ic-edit-wing) .ic-flag { min-width:62%; }
+}
+@media(min-width:851px) and (max-height:610px) {
+    #ic .ic-plans .ic-berth { min-height:49px; }
+    #ic .ic-plans .ic-berths { gap:5px; }
+    #ic .ic-plans .ic-ship-log { padding:.45em 0; }
+    #ic .ic-story-receipt span { display:none; }
 }

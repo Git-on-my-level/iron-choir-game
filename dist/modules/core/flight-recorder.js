@@ -11,6 +11,7 @@ exports.recordBattery = recordBattery;
 exports.recordPeak = recordPeak;
 exports.fittingHighlight = fittingHighlight;
 exports.sealIncidents = sealIncidents;
+exports.recordImpact = recordImpact;
 exports.finalIncidents = finalIncidents;
 exports.tagBreach = tagBreach;
 exports.breachCause = breachCause;
@@ -99,7 +100,8 @@ function fittingHighlight(w) {
         return;
     for (const { hull, activity } of recorders.get(w)?.values() ?? []) {
         const mods = hull.mods ?? [];
-        const paired = (0, hull_mods_1.activePairs)(hull);
+        // Only the original four systems have dedicated measured events.
+        const paired = (0, hull_mods_1.activePairs)(hull).filter((p) => !('aRank' in p));
         for (let i = mods.length - 1; i >= 0; i--) {
             const id = mods[i], pair = paired.find(p => p.a === id || p.b === id);
             const bonus = pair && activity[pair.part];
@@ -118,12 +120,35 @@ function sealIncidents(w, root) {
     if (track)
         track.sealedAt ?? (track.sealedAt = w.tick);
 }
-function finalIncidents(w, root) {
+// Called after local damage, before the impulse changes either velocity.
+// A burst may include several partners. Identify only its first damaging contact.
+function recordImpact(w, s, other, closure) {
+    if (s.team || s.neutral || s.sortie)
+        return;
+    const track = recorders.get(w)?.get(s.root);
+    if (!track || track.sealedAt !== undefined)
+        return;
+    const row = track.rows[track.rows.length - 1];
+    if (!row || row.tick !== w.tick || row.contact || (row.kind !== 'impact' && row.kind !== 'rock'))
+        return;
+    const contact = { tick: w.tick, id: s.id, speed: Math.hypot(s.vx, s.vy) };
+    if (other && (w.visibility === 'open' || !other.team && !other.neutral || row.kind === 'rock')) {
+        contact.other = other.id;
+        contact.closure = closure;
+    }
+    row.contact = contact;
+}
+function finalIncidents(w, root, details = false) {
     const track = recorders.get(w)?.get(root);
     if (!track)
         return [];
     const since = (track.sealedAt ?? w.tick) - windowTicks;
-    return track.rows.filter(r => r.tick >= since).map(r => ({ ...r, lost: r.lost.slice() }));
+    return track.rows.filter(r => r.tick >= since).map(({ contact, ...r }) => {
+        const copy = { ...r, lost: r.lost.slice() };
+        if (details && contact)
+            copy.contact = { ...contact };
+        return copy;
+    });
 }
 const origins = new WeakMap();
 function tagBreach(w, blast, s, kind) {

@@ -65,6 +65,11 @@ def trial(browser, game, seat, report):
         action("berth:" + log["starter"])
         page.locator("#ic-seed").fill("42")
         action("start")
+        check(page.locator('[data-action="contract:free"]').get_attribute("aria-pressed") == "true"
+              and page.locator('[data-action="veteran"]').get_attribute("aria-pressed") == "false",
+              "Expected independent departure without a hunter")
+        snap("contracts")
+        action("cast-off")
         action("launch")
         check(page.evaluate("ironChoir.app.tour.active.voyage.site.id==='toll' && ironChoir.world.tick===0"),
               "Seed 42 opening changed")
@@ -110,11 +115,18 @@ def trial(browser, game, seat, report):
               "The result took over or the battle advanced during aftermath")
         page.locator("#see-debrief").click()
         if metrics["winner"] == 0:
+            story = page.locator('.ic-transmission [data-action^="story:"]:enabled').first
+            log["story"] = story.get_attribute("data-action")
+            snap("story")
+            story.click()
+            check(page.evaluate(READ_PROFILE)["runs"][seat]["orders"][-1] ==
+                  {"type":"story", "id":log["story"].split(":")[1]}, "Story choice was not saved")
             pick = page.locator(".ic-card").first
             log["pick"] = pick.get_attribute("data-action")
             pick.click()
         else:
             action("retry")
+            action("cast-off")
         page.locator(".ic-route").wait_for()
         saved = page.evaluate(READ_PROFILE)
         log["orders"] = saved["runs"][seat]["orders"]

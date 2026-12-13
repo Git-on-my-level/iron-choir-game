@@ -1,5 +1,6 @@
 import {reportFacts} from '../core/reporting';
 import { foundryForm, renderComparison } from './foundry';
+import { shieldNames } from './voyage-shields';
 import {dist} from '../core/math';
 import {tileWidth,tileHeight} from '../core/tiles';
 import { blueprint, DRIFT_FITTINGS, FITTINGS, WINGS, HULLS, DOCTRINES, UTILITIES, PARTS, REACTORS, ARMOR_LAYOUTS, TILE_STYLES, BATTERY_LAYOUTS, supportsRecessed } from "../core/content";
@@ -97,7 +98,9 @@ foundry(preset?: Blueprint, pinned?: Blueprint) {
             $('battery-description').textContent=BATTERY_LAYOUTS[bp.batteryLayout||'axial'].description;
             $('plant-description').textContent=REACTORS[bp.reactorType||'stable'].description;
             $('armor-description').textContent=(HULLS[bp.hull].shape&&bp.armorLayout==='spaced'?'Native voids remain empty. Between armor belts, thin support ribs are retained so the open frame stays connected.':ARMOR_LAYOUTS[bp.armorLayout||'uniform'])+' '+TILE_STYLES[bp.tileStyle||'plates'];
-            $('shield-description').textContent=`${(bp.shieldRadius||1.08).toFixed(2)}× hull radius. Larger fields cost more power and leave more interior space. Outboard emitters couple better; resonance vanes help only their powered island. Exposed rim modules and gaps remain vulnerabilities.`;
+            const fields=shieldNames.map((name,i)=>name+' '+(preview.cap.shieldMax[i]?Math.round(preview.cap.shieldMax[i])+' MJ':'open'));
+            $('shield-description').textContent=(bp.defense==='shield'?fields.join(' · ')+'. ':'')+
+                `${(bp.shieldRadius||1.08).toFixed(2)}× hull radius. Larger fields cost more power. Outboard emitters couple better. Resonance vanes help only their powered island.`;
             $('hull-description').textContent=HULLS[bp.hull].description ? 'Stock hull · '+HULLS[bp.hull].description : 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
             const organic=!!HULLS[bp.hull].anatomy;
             $<HTMLSelectElement>('design-defense').value=bp.defense;

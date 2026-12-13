@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {test,done}=require('./harness.cjs')('voyage-fits');
 const {starters,upgrades,canFit,fit,fitHint}=require('../dist/modules/core/voyage-fits');
-const {blueprint,carrierBayCount,WINGS}=require('../dist/modules/core/content');
+const {blueprint,carrierBayCount,deckLoadout,WINGS}=require('../dist/modules/core/content');
 const {validateBlueprint}=require('../dist/modules/core/validation');
 const {makeShip}=require('../dist/modules/core/ships');
 const {createWorld}=require('../dist/modules/core/simulation');
@@ -25,6 +25,18 @@ const entry=blueprint=>({blueprint,count:1});
 const arena=fleet=>createWorld({mode:'custom',seed:83,blue:fleet.map(entry),red:[entry(blueprint('lancer'))]});
 const checks={pairings:0};
 
+function readySkills(w,ship,label=ship.name){
+    let skills=pilotSkills(w,ship);
+    if(skills[0].id==='brake'){
+        assert.equal(skills[0].blocked,'Already stopped',label);
+        assert(!skills[1].blocked,label);
+        ship.vx=10;
+        skills=pilotSkills(w,ship);
+    }
+    assert(skills.every(skill=>!skill.blocked),label);
+    return skills;
+}
+
 test('Starters deploy complete crews and powered pilot actions on ordinary ships',()=>{
     assert.equal(new Set(starters.map(s=>s.id)).size,starters.length);
     for(const mode of ['pilot','admiral']){
@@ -42,11 +54,14 @@ test('Starters deploy complete crews and powered pilot actions on ordinary ships
                 const ship=w.ships[0];
                 const second=fleet[0].utility==='carrier'?'scramble':'salvo';
                 const planned=pilotLoadout(fleet[0]);
-                assert.deepEqual(planned,pilotSkills(w,ship).map(({id,name,detail})=>({id,name,detail})));
+                assert.deepEqual(planned,readySkills(w,ship).map(({id,name,detail})=>({id,name,detail})));
                 assert.equal(planned[1].id,second);
                 for(const {id:ability} of planned)assert(issue(w,'player',{type:'ability',ability,ships:[ship.id]}).ok);
                 if(second==='salvo')assert(w.projectiles.some(p=>p.salvo));
-                else assert(ship.scrambleUntil>0&&ship.cap.reserveCraft===12);
+                else {
+                    assert(ship.scrambleUntil>0);
+                    assert.equal(ship.cap.reserveCraft,carrierBayCount(fleet[0])*WINGS[fleet[0].wing].stock);
+                }
             }
             assertWorld(w);
         }
@@ -90,8 +105,7 @@ test('Every offered refit changes physical hardware without mutating or renaming
             assert.equal(connected.size,ship.parts.length,label+' launches as one body');
             assert(ship.parts.some(p=>p.kind===changed.weapon && p.primary && p.connected && p.supplied>0),label);
             if(!pick.recruit)assert.notDeepEqual(ship.parts,before.parts,label);
-            const skills=pilotSkills({ships:[ship],tick:0,time:0,actors:[],intents:[]},ship);
-            assert(skills.every(skill=>!skill.blocked),label);
+            const skills=readySkills({ships:[ship],tick:0,time:0,actors:[],intents:[]},ship,label);
             if(mode==='pilot')assert.equal(skills[1].id,changed.utility==='carrier'?'scramble':'salvo',label);
             checks.pairings++;
         }
@@ -104,7 +118,8 @@ test('Physical decks change mass, active skill and inventory, then unload cleanl
         const next=canFit(mode,fleet,card(id),[])?fit(mode,fleet,card(id)):fleet;
         const w=arena(next), lead=w.ships[0];
         if(fleet[0].utility!=='carrier')assert(lead.cap.mass>build(fleet[0]).cap.mass);
-        assert.equal(lead.cap.reserveCraft,carrierBayCount(next[0])*WINGS[next[0].wing].stock);
+        const {interceptors,bombers}=deckLoadout(next[0]);
+        assert.equal(lead.cap.reserveCraft,carrierBayCount(next[0])*(interceptors+bombers));
         assert(issue(w,'player',{type:'ability',ability:'scramble',ships:[lead.id]}).ok);
         assertWorld(w);
         const restored=fit(mode,next,card('glass'));
@@ -145,7 +160,7 @@ test('Eight common picks can stack without exhausting the draft or disabling the
             history.push(pick.id);
         }
         const w=arena(fleet);
-        for(const ship of w.ships.filter(s=>s.team===0))assert(pilotSkills(w,ship).every(s=>!s.blocked));
+        for(const ship of w.ships.filter(s=>s.team===0))readySkills(w,ship);
         assertWorld(w);
     }
 });

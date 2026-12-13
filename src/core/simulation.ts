@@ -1,4 +1,7 @@
+import {feedingForce,landedBite,pounceForce} from './living-helm';
 import {rockLeg} from './rock-navigation';
+import {BREACH_BRAKE_TICKS,liveMount} from './abilities';
+import {absorbShield,SHIELD_DOWN_MJ} from './shields';
 import {validateScenario} from './validation';
 import {recordWork,recordBattery,volleyHit} from './flight-recorder';
 import {fittedMount} from './hull-mods';
@@ -16,7 +19,7 @@ import {hasActiveSystems,canAct,capabilityReason,needsControlRecovery,systemEnab
 import {indexPhase,endIndexPhase,queryBodies} from './spatial';
 import {coolDefense,defenseReady,heatDefense} from './close-defense';
 import {planPusher,updateGrapples} from './salvage';
-import {departureMotion} from './carriers';
+import {departureMotion,wingPressure} from './carriers';
 import {batteryEnvelope,mountHasLine, mountMuzzle, chooseTacticalTarget} from './fire-control';
 import {spreadVelocity} from './navigation';
 import {gapRun,weakpointAim} from './assault-navigation';
@@ -210,6 +213,8 @@ export function planCaptain(w: World, s: Ship): void {
         }
     }
     if(!nav){const specialist=specialistMotion(w,s,target);if(specialist)policy=specialist;}
+    if(!nav&&!dIntent&&!policy&&!departure&&home&&target&&mission.kind==='engage'&&mission.target===target.id)
+        policy=wingPressure(w,s,home,target,fittedRange);
     if(departure){desired=departure.point;s.desiredVelocity=departure.velocity;face=departure.heading;s.trace='Protected flight gallery · clearing launch aperture';}
     else if(policy){desired=policy.point;s.desiredVelocity=policy.velocity;face=policy.heading;s.trace=policy.trace;}
     else if(mission.kind==='push'){const push=planPusher(w,s,reports,mission);if(push){desired=push.point;s.desiredVelocity=push.velocity;face=push.heading;s.trace=push.trace;}else{s.pushPlan=undefined;s.trace='Following assault · seeking observed wreck ammunition';if(target){const n=normalize(s.x-target.x,s.y-target.y),stand=Math.max(target.radius+2600,Math.min(9000,range*1.5));desired={x:target.x+n.x*stand,y:target.y+n.y*stand};face=Math.atan2(target.y-s.y,target.x-s.x);}}}
@@ -333,15 +338,17 @@ export function planCaptain(w: World, s: Ship): void {
         face=dist(desired,s)>12?Math.atan2(desired.y-s.y,desired.x-s.x):s.angle;
     }
     if(s.sortie&&home&&!nav?.mission&&mission.kind==='move')s.trace=`Wing ${home.wingPlan?.phase||'muster'} · regrouping with ${home.name}`;
-    // Follow an ordered course through public terrain. Existing friendly-hull
-    // and operation-envelope corrections below can still supersede this leg.
+    // An autonomous gunship closing to range needs the same chart as an
+    // ordered Engage. Wings and specialist policies have their own approaches.
     let rockWaypoint:Vec|undefined;
-    if(nav?.mission&&!s.departure&&!s.assault&&!w.chart&&s.cap.acceleration>0&&
+    const autoClose=!nav&&!s.sortie&&s.tactical?.role==='engage'&&target&&surface&&
+        dist(s,surface)>fittedRange&&(!w.bounds||dist(target,w.bounds.center)<w.bounds.radius);
+    if((nav?.mission||autoClose)&&!s.departure&&!s.assault&&!w.chart&&s.cap.acceleration>0&&
        (mission.kind==='move'||mission.kind==='engage'&&target&&!policy&&!mission.leash&&d>range)){
         // An Engage station can land inside the rock. Plan along the sight line
         // to the report, then resume ordinary range keeping as soon as it clears.
         const goal=mission.kind==='engage'&&target?target:desired;
-        const leg=rockLeg(w,s,goal);
+        const leg=rockLeg(w,s,goal,autoClose?desired:undefined);
         if(leg){
             if(leg.point!==goal){
                 desired=leg.point;
@@ -375,18 +382,20 @@ export function planCaptain(w: World, s: Ship): void {
         if(r>limit){desired={x:w.bounds.center.x+(desired.x-w.bounds.center.x)/r*limit,y:w.bounds.center.y+(desired.y-w.bounds.center.y)/r*limit};s.desiredVelocity=arrivalVelocity(s,desired);s.trace='Returning to operation envelope';}
     }
 
-    // A moving firing station can carry two opponents out of the arena together.
-    // Check the projected stop as well as the destination. Allow for the velocity
-    // controller's settling time. No force is added and direct helm orders still win.
-    if(!nav&&!departure&&w.bounds?.stormRadius&&s.cap.acceleration>0&&mission.kind!=='hold'&&s.desiredVelocity){
+    // Combat orders can carry two opponents into the rim rocks long before
+    // the gas. Brake on projected stopping distance, leaving direct courses
+    // and intentional contact alone. Keep the intended station visible.
+    if(!nav?.manual&&!departure&&w.bounds?.stormRadius&&s.cap.acceleration>0&&
+       !['move','retreat','hold','ram','push'].includes(mission.kind)&&s.desiredVelocity){
         const b=w.bounds,speed=Math.hypot(s.vx,s.vy);
         const span=(reportedStoppingDistance(s)??0)/Math.max(1,speed)+.8;
         const stop={x:s.x+s.vx*span,y:s.y+s.vy*span};
         const outward=(s.x-b.center.x)*s.desiredVelocity.x+(s.y-b.center.y)*s.desiredVelocity.y;
-        if(outward>0 && dist(stop,b.center)+s.radius>w.bounds.stormRadius && dist(stop,b.center)>dist(s,b.center)){
-            desired={...b.center};
-            s.desiredVelocity=arrivalVelocity(s,desired);
-            s.trace='Braking before the ion drift';
+        if(outward>0 && dist(stop,b.center)+s.radius>b.radius && dist(stop,b.center)>dist(s,b.center)){
+            s.desiredVelocity=arrivalVelocity(s,b.center);
+            rockWaypoint=undefined;
+            s.trace='Braking before the outer belt';
+            s.navigation.phase=s.trace;
         }
     }
 
@@ -419,16 +428,39 @@ export function planCaptain(w: World, s: Ship): void {
 
 function moveShip(w: World, s: Ship, dt: number): void {
     if (!s.parts.length) return;
+    if(s.springUntil!==undefined&&(s.springUntil<=w.tick||s.cap.acceleration<=0))s.springUntil=undefined;
+    if(s.driveBurn&&(w.tick>s.driveBurn.until||(s.driveBurn.id==='pivot'?s.cap.turn:s.cap.acceleration)<=0)){
+        s.driveBurn=undefined;
+        s.boostSide=undefined;
+    }
+    if(s.pivotBrakeUntil!==undefined&&(w.tick>s.pivotBrakeUntil||s.cap.turn<=0||s.omega===0))
+        s.pivotBrakeUntil=undefined;
     if(s.cap.anchored){s.vx=0;s.vy=0;s.omega=0;s.controlForce={x:0,y:0};s.throttle=0;return;}
     if(s.cap.acceleration<=0&&s.cap.turn<=0){s.x+=s.vx*dt;s.y+=s.vy*dt;s.angle=normAngle(s.angle+s.omega*dt);s.throttle=0;s.controlForce={x:0,y:0};s.hitFlash=Math.max(0,s.hitFlash-dt);return;}
     const owner=winningIntent(w,s,'movement');
     const manual=owner?.manual;
+    if(manual?.brake){
+        // Cut the burn before applying torque. The spent charge still has to recover.
+        if(s.driveBurn?.id==='pivot'&&s.omega)s.pivotBrakeUntil=s.driveBurn.until;
+        s.driveBurn=undefined;
+        s.boostUntil=undefined;
+        s.boostSide=undefined;
+        s.reverseUntil=undefined;
+    }
+    const burn=s.driveBurn;
+    const charging=burn?.id==='breach'&&burn.until-w.tick>=BREACH_BRAKE_TICKS;
+    // Contractile drives trade sustained forward thrust for vectoring.
+    // Only a live helm uses the pilot response curve. Captains keep their
+    // existing station and braking model. A neutral stick still coasts.
+    const flex=!!(manual&&s.morphology&&s.cap.brains);
+    const lateral=flex?1.2:.4, reverse=flex?1.35:.78;
+    const cruise=s.cap.maxSpeed*(flex ? .78 : 1);
     const yaw=manual?.turn;
     const direct=yaw!==undefined;
     let desired:Vec,face=s.desiredAngle;
     if(manual){
         face=direct?s.angle:manual.heading;
-        desired=direct?{x:s.vx,y:s.vy}:rotate(manual.throttle*s.cap.maxSpeed,manual.strafe*s.cap.maxSpeed*.4,face);
+        desired=direct?{x:s.vx,y:s.vy}:rotate(manual.throttle*cruise,manual.strafe*cruise*lateral,face);
         s.trace='Manual helm · persistent mission resumes on release';
         s.activeBy.movement=owner!.actor;
         s.navigation={phase:'Manual helm',brakingDistance:reportedStoppingDistance(s)};
@@ -446,43 +478,63 @@ function moveShip(w: World, s: Ship, dt: number): void {
     const error=normAngle(face-s.angle);
     // Direct turn requests a rate, never a future bearing. Key-up arrests rotation
     // with available torque, so holding a turn cannot queue revolutions on a carrier.
-    const omega=direct?yaw*Math.min(1.35,Math.sqrt(.8*s.cap.turn)):
-        (!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*s.cap.turn*Math.abs(error))*.86);
-    s.omega+=clamp(omega-s.omega,-s.cap.turn*dt,s.cap.turn*dt);
+    // A short contraction takes up slack quickly in either direction.
+    // Separate that initial response from the lower sustained turning rate.
+    const steering=s.cap.turn*(flex?8:1);
+    const torque=s.cap.turn*(flex?18:burn?.id==='pivot'||s.pivotBrakeUntil!==undefined?10:1);
+    let omega=direct?yaw*Math.min(1.35,Math.sqrt(.8*steering)):
+        (!owner?.manual&&s.avoidance?.turnBlocked)?0:Math.sign(error)*Math.min(1.35,Math.abs(error)*2,Math.sqrt(2*steering*Math.abs(error))*.86);
+    // A cancelled turn spends only its remaining counter-thrust to arrest the spin.
+    if(s.pivotBrakeUntil!==undefined)omega=0;
+    else if(burn?.id==='pivot'){
+        const side=s.boostSide==='port'?-1:1;
+        let remaining=normAngle((burn.heading-s.angle)*side);
+        // Resolve the half-turn tie in the requested direction even when already spinning.
+        if(remaining< -Math.PI/2)remaining+=Math.PI*2;
+        // A slower bank may only turn partway. Reserve torque to arrest the spin before expiry.
+        const stopRate=torque*(burn.until-w.tick)*DT;
+        omega=side*Math.sign(remaining)*Math.min(2.8,stopRate,Math.abs(remaining)*7,Math.sqrt(2*torque*Math.abs(remaining))*.9);
+    }else if(charging)omega*=.2;
+    s.omega+=clamp(omega-s.omega,-torque*dt,torque*dt);
     s.angle=normAngle(s.angle+s.omega*dt);
     let dv:Vec;
     if(direct&&manual){
         // Apply thrust in the current hull frame. Unpowered axes coast in world space.
         const local=rotate(s.vx,s.vy,-s.angle);
         if(manual.brake){
-            // A deliberate brake cuts the burn. The spent charge still has to recover.
-            s.boostUntil=undefined;
-            s.boostSide=undefined;
-            s.reverseUntil=undefined;
             dv={x:-local.x/dt,y:-local.y/dt};
         }
         else {
             const force=limited({x:manual.throttle,y:manual.strafe},1);
-            dv={x:force.x*s.cap.acceleration*(force.x<0 ? .78 : 1),y:force.y*s.cap.acceleration*.4};
+            dv={x:force.x*s.cap.acceleration*(force.x<0 ? reverse : 1),y:force.y*s.cap.acceleration*lateral};
+            if(flex&&force.x>0&&!force.y&&yaw){
+                // Bend a powered stroke into the turn. Q/E always has priority.
+                const bend=clamp(-local.y*2,-s.cap.acceleration,s.cap.acceleration)*Math.abs(yaw);
+                dv.y=bend;
+                dv.x=Math.sqrt(Math.max(0,dv.x*dv.x-bend*bend));
+            }
             // Project the next velocity onto the speed limit. Keep the sideways
             // impulse at cruise and allow a faster drifting hull to redirect.
-            const ceiling=Math.max(s.cap.maxSpeed,Math.hypot(local.x,local.y));
+            const ceiling=Math.max(cruise,Math.hypot(local.x,local.y));
             const next={x:local.x+dv.x*dt,y:local.y+dv.y*dt};
             if(Math.hypot(next.x,next.y)>ceiling && s.cap.acceleration>0){
                 const goal=limited(next,ceiling);
                 const x=(goal.x-local.x)/dt,y=(goal.y-local.y)/dt;
                 // Scale the complete correction to fit the weaker jet, preserving
                 // its direction so component clipping cannot add excess speed.
-                const load=Math.max(1,Math.abs(x)/(s.cap.acceleration*(x<0 ? .78 : 1)),
-                    Math.abs(y)/(s.cap.acceleration*.4));
+                const load=Math.max(1,Math.abs(x)/(s.cap.acceleration*(x<0 ? reverse : 1)),
+                    Math.abs(y)/(s.cap.acceleration*lateral));
                 dv={x:x/load,y:y/load};
             }
         }
     }else dv=rotate((desired.x-s.vx)*1.6,(desired.y-s.vy)*1.6,-s.angle);
-    // A burn commits one axis. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
-    let ax=clamp(dv.x,-s.cap.acceleration*.78,s.cap.acceleration);
-    let ay=clamp(dv.y,-s.cap.acceleration*.4,s.cap.acceleration*.4);
+    let ax=clamp(dv.x,-s.cap.acceleration*reverse,s.cap.acceleration);
+    let ay=clamp(dv.y,-s.cap.acceleration*lateral,s.cap.acceleration*lateral);
+    if(flex&&manual?.brake){
+        const stop=limited(dv,s.cap.acceleration*2.4);
+        ax=stop.x;ay=stop.y;
+    }
     if(s.boostUntil!==undefined&&w.tick<=s.boostUntil){
         if(s.boostSide){
             // An equal counter-burn takes out the side kick on a steady
@@ -499,9 +551,32 @@ function moveShip(w: World, s: Ship, dt: number): void {
         const forward=s.vx*Math.cos(s.angle)+s.vy*Math.sin(s.angle);
         ax=forward>0?-Math.min(forward/dt,s.cap.acceleration*16)
             :-clamp((s.cap.maxSpeed*.5+forward)/dt,0,s.cap.acceleration*5);
+    }else if(burn&&burn.id!=='pivot'){
+        const local=rotate(s.vx,s.vy,-s.angle),a=s.cap.acceleration;
+        if(burn.id==='pounce'){
+            const stroke=pounceForce(w,s,dt,burn.until-w.tick);
+            ax=stroke.x;ay=stroke.y;
+        }else if(burn.id==='brake'){
+            const stop=limited({x:-local.x/dt,y:-local.y/dt},a*8);
+            ax=stop.x;ay=stop.y;
+        }else if(burn.id==='slide'){
+            const side=s.boostSide==='port'?-1:1;
+            ay=side*clamp((s.cap.maxSpeed*.65-side*local.y)/dt,0,a*4);
+        }else{
+            // A breach commits the bow. Counter-thrust arrests only forward motion.
+            ax=charging?clamp((s.cap.maxSpeed-local.x)/dt,0,a*6):-clamp(local.x/dt,0,a*12);
+            ay=0;
+        }
+    }
+    if(manual&&owner.actor===s.barrageActor&&!manual.brake&&s.cap.acceleration>0&&w.tick<=(s.barrageUntil??-1)&&
+        weaponDelivery(s.initial.weapon)==='contact'&&(!burn||burn.id==='pounce'&&!burn.returning&&!s.boostSide)&&
+        (s.staticParts?.modules??s.parts).some(p=>liveMount(s,p))){
+        const limitedAx=feedingForce(w,s,dt,ax);
+        if(limitedAx<ax-.01)s.navigation.phase='Matching bite range';
+        ax=limitedAx;
     }
     const acc=rotate(ax,ay,s.angle);
-    s.controlForce={x:clamp(ax/Math.max(.01,s.cap.acceleration),-1,1),y:clamp(ay/Math.max(.01,s.cap.acceleration*.4),-1,1)};
+    s.controlForce={x:clamp(ax/Math.max(.01,s.cap.acceleration),-1,1),y:clamp(ay/Math.max(.01,s.cap.acceleration*lateral),-1,1)};
     s.vx+=acc.x*dt;s.vy+=acc.y*dt;
     s.x+=s.vx*dt;s.y+=s.vy*dt;
     s.throttle=clamp(ax/Math.max(.01,s.cap.acceleration),0,1);
@@ -540,7 +615,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
             continue;
         const cp = { x: a.x + (b.x - a.x) * circle, y: a.y + (b.y - a.y) * circle };
         const sector = shieldSector(s, cp);
-        if (s.shields[sector] > .1 && dist(a,s)>(s.cap.shieldRadius||s.radius*1.08)+.01) {
+        if (s.shields[sector] > SHIELD_DOWN_MJ && dist(a,s)>(s.cap.shieldRadius||s.radius*1.08)+.01) {
             if (!hit || circle < hit.t)
                 hit = { s, t: circle, point: cp, sector };
             continue;
@@ -565,11 +640,11 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
     w.metrics.hits++;
     if (hit.sector !== undefined) {
         const factor = WEAPONS[p.kind].shieldFactor;
-        const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
-        s.shields[i] -= absorbed;
+        const i = hit.sector, absorbed = absorbShield(s,i,p.damage*factor);
         recordWork(w,s,'field',absorbed);
         if(i===0)recordWork(w,s,'shield',absorbed);
         if(p.salvo)volleyHit(w,p,'shield',absorbed);
+        if(p.kind==='claw'&&absorbed>0)landedBite(w,source,s);
         if(weaponDelivery(p.kind)==='contact'){w.metrics.meleeShieldDamage=(w.metrics.meleeShieldDamage||0)+absorbed;if(source?.combat)source.combat.contactShieldDamage=(source.combat.contactShieldDamage||0)+absorbed;}
         s.flash[i] = 1;
         p.damage = Math.max(0, p.damage - absorbed / factor);
@@ -589,7 +664,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
     }
     if (hit.part) {
         const taken=s.damageTaken;
-        if(dist(a,s)<(s.cap.shieldRadius||s.radius)&&s.shields.some(v=>v>.1))w.metrics.underShieldHits=(w.metrics.underShieldHits||0)+1;
+        if(dist(a,s)<(s.cap.shieldRadius||s.radius)&&s.shields.some(v=>v>SHIELD_DOWN_MJ))w.metrics.underShieldHits=(w.metrics.underShieldHits||0)+1;
         let damage = p.damage;
         if(WEAPONS[p.kind].drainFactor){const drained=drainLocalEnergy(w,s,hit.part,p.damage*(WEAPONS[p.kind].drainFactor||0));if(source?.combat)source.combat.ionDrain+=drained;if(drained>0)w.effects.push({kind:'ion',x:p.x,y:p.y,vx:s.vx,vy:s.vy,life:.5,maxLife:.5,size:Math.max(30,(s.cellSize||7)*2),team:s.team});}
         const material=ARMORS[hit.part.material||'steel'];
@@ -599,6 +674,7 @@ export function traceShot(w: World, p: Projectile, a: Vec, b: Vec): boolean {
         damagePart(w, s, hit.part, (burst?.direct??damage) * resistance, source,'fire');
         if(weaponDelivery(p.kind)==='contact'){
          const dealt=hpBefore-hit.part.hp;w.metrics.meleeHits=(w.metrics.meleeHits||0)+1;w.metrics.meleeHullDamage=(w.metrics.meleeHullDamage||0)+dealt;
+         if(p.kind==='claw'&&dealt>0)landedBite(w,source,s);
          recordBattery(w,source,s,p,dealt);
          if(source?.combat){source.combat.contactHits=(source.combat.contactHits||0)+1;source.combat.contactDamage=(source.combat.contactDamage||0)+dealt;}
          const residual=Math.max(0,damage-dealt/Math.max(.0001,resistance));

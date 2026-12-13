@@ -1,16 +1,45 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.modName = exports.fleetPackages = exports.enhancements = exports.upgrades = exports.starters = void 0;
+exports.modName = exports.fleetPackages = exports.enhancements = exports.upgrades = exports.starters = exports.wingRatio = exports.hasBothWings = void 0;
+exports.setWingRatio = setWingRatio;
+exports.wingChoices = wingChoices;
+exports.wingManifest = wingManifest;
 exports.nextUpgrade = nextUpgrade;
 exports.canFit = canFit;
 exports.fit = fit;
+exports.fitDetail = fitDetail;
 exports.previewFit = previewFit;
 exports.fitHint = fitHint;
 /** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
 const content_1 = require("./content");
 const hull_mods_1 = require("./hull-mods");
 const abilities_1 = require("./abilities");
+const ships_1 = require("./ships");
 const validation_1 = require("./validation");
+// An explicit endpoint remembers both designs. Removing a deck leaves that
+// knowledge on the hull, but cannot enable a wing order on a ship without bays.
+const hasBothWings = (b) => b.utility === 'carrier' && b.wingMix !== undefined;
+exports.hasBothWings = hasBothWings;
+const wingRatio = (b) => b.wingMix ?? (b.wing === 'bomber' ? 4 : 0);
+exports.wingRatio = wingRatio;
+const ratios = [0, 1, 2, 3, 4];
+function setWingRatio(b, ratio) {
+    if (!(0, exports.hasBothWings)(b) || !ratios.includes(ratio))
+        throw Error('Unavailable wing mix.');
+    return (0, validation_1.validateBlueprint)({ ...b, wingMix: ratio });
+}
+function wingChoices(b) {
+    if (!(0, exports.hasBothWings)(b))
+        return [];
+    return ratios.map(ratio => {
+        const { interceptors, bombers } = (0, content_1.deckLoadout)(setWingRatio(b, ratio));
+        return { ratio, interceptors, bombers };
+    });
+}
+function wingManifest(b) {
+    const n = (0, content_1.carrierBayCount)(b), { interceptors, bombers } = (0, content_1.deckLoadout)(b);
+    return [interceptors ? n * interceptors + ' fighters' : '', bombers ? n * bombers + ' bombers' : ''].filter(Boolean).join(' + ');
+}
 function ship(hull, name, changes) {
     return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
 }
@@ -59,7 +88,34 @@ exports.starters = [
         fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
                 armor: .7, engine: 1.15, defense: 'pd', doctrine: 'carrier' }),
             ship('needle', 'Ash', { weapon: 'shard', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' }),
-            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] }
+            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] },
+    { id: 'arc', mode: 'pilot', name: 'Arc', role: 'Plasma breaker',
+        description: 'Strip shields with six plasma guns. Flak can stop rockets. With no shield of your own, dodge rail fire.',
+        fleet: [ship('bulwark', 'Arc', { weapon: 'plasma', defense: 'flak', utility: 'sentinel', reactorType: 'fusion', reactor: 1.4,
+                engine: 1.6, armorLayout: 'prow', armorMaterial: 'ablative' })] },
+    { id: 'shrike', mode: 'pilot', name: 'Shrike', role: 'Scatter racer',
+        description: 'Burst across a flank and fire four shard fans at close range. Tight shields cover a fragile truss ring.',
+        fleet: [ship('chime', 'Shrike', { weapon: 'shard', batteryLayout: 'axial', defense: 'shield', shieldRadius: 1.02, utility: 'resonator',
+                armor: .75, tileStyle: 'truss', engine: 1.95, doctrine: 'interceptor' })] },
+    { id: 'pall', mode: 'pilot', name: 'Pall', role: 'Bomber carrier',
+        description: 'Launch up to three of eight bombers at a time. Suppress shields with ion fire. The guns alone barely scratch armor.',
+        fleet: [ship('tender', 'Pall', { weapon: 'ion', utility: 'carrier', wing: 'bomber', doctrine: 'carrier',
+                reactorType: 'fusion', engine: 1.55, armor: .9 })] },
+    { id: 'latch', mode: 'admiral', name: 'Latchkey', role: 'Shield hunters',
+        description: 'Pin one target. Key and Ward suppress its shields while Bolt lines up a piercing shot. Guard Bolt during the long reload.',
+        fleet: [ship('lancer', 'Bolt', { weapon: 'sabot', reactorType: 'fusion', engine: 1.5, utility: 'ballast', doctrine: 'siege' }),
+            ship('petrel', 'Key', { weapon: 'siphon', doctrine: 'interceptor' }),
+            ship('needle', 'Ward', { weapon: 'ion', reactorType: 'fusion', engine: 1.7, doctrine: 'crossfire' })] },
+    { id: 'loom', mode: 'admiral', name: 'Twin Loom', role: 'Fighter screens',
+        description: 'Warp and Weft each carry twelve fighters. Keep their launch lanes clear and Spindle between the slow decks and incoming fire.',
+        fleet: [ship('cormorant', 'Warp', { weapon: 'railgun', utility: 'carrier', wing: 'interceptor', reactorType: 'fusion', engine: 1.6 }),
+            ship('lancer', 'Weft', { weapon: 'plasma', utility: 'carrier', wing: 'interceptor', reactorType: 'fusion', engine: 1.6, defense: 'pd' }),
+            ship('needle', 'Spindle', { weapon: 'shard', defense: 'flak', utility: 'sentinel', reactorType: 'fusion', engine: 1.8, doctrine: 'picket' })] },
+    { id: 'anchor', mode: 'admiral', name: 'Anchor Song', role: 'Repair convoy',
+        description: 'Turn Fathom side-on to fire three rails. Keep Hem close for repairs and Reef on guard. Lost guns stay lost.',
+        fleet: [ship('crescent', 'Hem', { weapon: 'beam', utility: 'nanoforge', reactorType: 'fusion', engine: 1.7, doctrine: 'triage' }),
+            ship('cormorant', 'Fathom', { batteryLayout: 'broadside', doctrine: 'broadside', armorLayers: 2, reactorType: 'fusion', engine: 1.55 }),
+            ship('needle', 'Reef', { weapon: 'plasma', defense: 'pd', reactorType: 'fusion', engine: 1.8, doctrine: 'picket' })] }
 ];
 function refit(group, id, name, summary, detail, patch, rare = false, admiralOnly = false) {
     return { group, id, name, summary, detail, patch, rare, admiralOnly };
@@ -97,14 +153,14 @@ exports.upgrades = [
     refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
     refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
     refit('tech', 'scope', 'Split second', 'Fire control computers', 'Powered computers turn turrets faster on the same electrical island. Short-range weapons benefit most on a flyby.', { utility: 'firecontrol' }),
-    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'First launch after 4 s of work, then 12 s each. Up to 4 out per deck. Extra mass and two side beams cost speed and bow guns.', { utility: 'carrier', wing: 'interceptor' }),
-    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'First launch after 4 s of work, then 17 s each. Up to 3 out per deck. Heavy reserves and side beams replace bow guns.', { utility: 'carrier', wing: 'bomber' }, true),
+    refit('wing', 'motes', 'Moth nest', 'Mote fighters', 'Fast beam fighters screen the ship. A full deck carries 12. A new deck replaces the utility bay and some main guns.', { utility: 'carrier', wing: 'interceptor' }),
+    refit('wing', 'bombers', 'Widow maker', 'Wraith bombers', 'Bombers dive under shields to drop charges. A full deck carries 8. A new deck replaces the utility bay and some main guns.', { utility: 'carrier', wing: 'bomber' }, true),
     recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
     recruit('opal', ship('fulmar', 'Opal', {}), 'Recruit a shield cutter', 'Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
     recruit('gull', ship('crescent', 'Gull', { weapon: 'beam', utility: 'nanoforge', engine: 1.65, reactorType: 'fusion', doctrine: 'triage' }), 'Recruit a repair tender', 'Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
     recruit('yew', ship('crescent', 'Yew', { weapon: 'beam', defense: 'pd', utility: 'sentinel', engine: 1.7, reactorType: 'fusion', doctrine: 'picket' }), 'Recruit an interception picket', 'Yew brings 4 cooled defense posts and a pair of beams. No shield covers the wings.'),
     recruit('wisp', ship('needle', 'Wisp', { weapon: 'bomb', engine: 1.95, armor: .75, reactorType: 'fusion', doctrine: 'bomber' }), 'Recruit a breach bomber', 'Wisp dives under shields to drop charges. The light hull has to survive an 18 s reload.'),
-    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.', true)
+    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Pilot Thorn to leap into bite range or sidestep with Q / E + 1. Four claws, no shields. Protect the brain.', true)
 ];
 // Keep the original refit table and its order stable. Released saves rebuild
 // their hands from its indices, including the refits left behind at a wreck.
@@ -174,10 +230,12 @@ function canFit(mode, fleet, pick, history) {
         return false;
     if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
         return false;
+    if (patch.utility === 'carrier' && (0, exports.hasBothWings)(lead))
+        return false;
     // A different armor-layer count can be meaningful even if the layout is unchanged.
     return Object.keys(patch).some(key => lead[key] !== patch[key]);
 }
-function fit(mode, fleet, pick) {
+function fit(mode, fleet, pick, mixed = true) {
     if (!canFit(mode, fleet, pick, []))
         throw Error('Incompatible voyage fitting.');
     const next = fleet.map(bp => ({ ...bp }));
@@ -189,6 +247,10 @@ function fit(mode, fleet, pick) {
         const lead = next[0];
         const wasCarrier = lead.utility === 'carrier';
         Object.assign(lead, pick.patch);
+        // A second design shares the existing deck. Old journals record a
+        // replacement instead. A returning deck keeps any prior unlocked mix.
+        if (mixed && wasCarrier && pick.patch?.utility === 'carrier')
+            lead.wingMix = 2;
         if (lead.utility === 'carrier')
             lead.doctrine = 'carrier';
         else if (wasCarrier) {
@@ -207,20 +269,34 @@ const power = { stable: 'Fission plant', fusion: 'Fusion plant', pulse: 'Pulse p
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function equipment(b) {
     const id = b.utility ?? 'standard';
-    if (id === 'standard')
+    if (id === 'standard' || id === 'carrier')
         return [];
-    if (id === 'carrier') {
-        const wing = content_1.WINGS[b.wing ?? 'interceptor'];
-        return [(0, content_1.carrierBayCount)(b) * wing.stock + ' ' + wing.label.toLowerCase() + 's'];
-    }
     if ((0, content_1.isModulePackage)(id))
         return content_1.MODULE_PACKAGES[id].modules.map(k => k === 'capacitor' ? 'Extra capacitor' : content_1.UTILITIES[k].label);
     return [content_1.UTILITIES[id].label];
 }
+/** Use the actual post-refit complement, including ships with several decks. */
+function fitDetail(before, after, pick) {
+    if (pick.recruit || !pick.patch?.utility)
+        return pick.detail;
+    if (after.utility === 'carrier') {
+        const manifest = wingManifest(after);
+        if (before.utility === 'carrier')
+            return (0, exports.hasBothWings)(after) ?
+                'Split deck space evenly for ' + manifest + '. Adjust the mix in ship plans, including all fighters or all bombers.' :
+                'Replace ' + wingManifest(before) + ' with ' + manifest + '.';
+        const old = equipment(before).map(x => x.toLowerCase()).join(' and ');
+        return 'Carry ' + manifest + '. Two deck beams replace some main guns.' + (old ? ' Remove ' + old + '.' : '') +
+            ((0, exports.hasBothWings)(after) ? ' Your previous wing mix returns.' : '');
+    }
+    if (before.utility === 'carrier')
+        return 'Remove the flight ' + ((0, content_1.carrierBayCount)(before) === 1 ? 'deck' : 'decks') + ' and ' + wingManifest(before) + '. Restore the main battery. ' + pick.detail;
+    return pick.detail;
+}
 /** Fitting changes, separate from performance. A shared module in two
  * different utility suites is retained, and an empty bay costs no equipment. */
-function previewFit(mode, fleet, pick) {
-    const old = fleet[0], next = fit(mode, fleet, pick), ship = next[pick.recruit ? next.length - 1 : 0];
+function previewFit(mode, fleet, pick, mixed = true) {
+    const old = fleet[0], next = fit(mode, fleet, pick, mixed), ship = next[pick.recruit ? next.length - 1 : 0];
     const removed = [], added = [];
     if (pick.recruit)
         return { ship, removed, added: [ship.name + ' · berth ' + next.length + ' of 6'] };
@@ -240,7 +316,7 @@ function previewFit(mode, fleet, pick) {
     swap(plating(old), plating(ship));
     swap(cap(old.armorMaterial ?? 'steel') + ' plates', cap(ship.armorMaterial ?? 'steel') + ' plates');
     swap(cap(old.tileStyle ?? 'plates') + ' frame', cap(ship.tileStyle ?? 'plates') + ' frame');
-    const bank = (b) => b.batteryLayout === 'broadside' ? 'Flank banks' : 'Bow mounts';
+    const bank = (b) => b.batteryLayout === 'broadside' ? 'Flank banks' : b.batteryLayout === 'recessed' ? 'Recessed mounts' : 'Bow mounts';
     swap(bank(old), bank(ship));
     swap('Drive ' + old.engine, 'Drive ' + ship.engine);
     if (old.defense !== ship.defense) {
@@ -259,9 +335,35 @@ function previewFit(mode, fleet, pick) {
     const a = equipment(old), b = equipment(ship);
     removed.push(...a.filter(x => !b.includes(x)));
     added.push(...b.filter(x => !a.includes(x)));
+    if (old.utility === 'carrier' || ship.utility === 'carrier') {
+        const prior = (0, content_1.deckLoadout)(old), nextWing = (0, content_1.deckLoadout)(ship);
+        for (const kind of ['interceptors', 'bombers']) {
+            const delta = (0, content_1.carrierBayCount)(ship) * nextWing[kind] - (0, content_1.carrierBayCount)(old) * prior[kind];
+            if (delta)
+                (delta > 0 ? added : removed).push(Math.abs(delta) + (kind === 'interceptors' ? ' fighters' : ' bombers'));
+        }
+        if (!(0, exports.hasBothWings)(old) && (0, exports.hasBothWings)(ship))
+            added.push('Adjustable wing mix');
+    }
+    if (old.utility !== ship.utility && (old.utility === 'carrier' || ship.utility === 'carrier' || a.some(x => b.includes(x)))) {
+        // A suite may keep one module but reduce its count on a larger hull.
+        // Count the same built sockets used by the live battery and repair grid.
+        const previous = (0, ships_1.makeShip)(old, 'before', 0, 0, 0), current = (0, ships_1.makeShip)(ship, 'after', 0, 0, 0);
+        const countChange = (delta, label) => {
+            if (delta)
+                (delta > 0 ? added : removed).push(Math.abs(delta) + ' ' + label + (Math.abs(delta) === 1 ? '' : 's'));
+        };
+        for (const [kind, label] of [['repair', 'repair fabricator'], ['firecontrol', 'fire-control computer']]) {
+            if (a.includes(content_1.UTILITIES[kind].label) && b.includes(content_1.UTILITIES[kind].label)) {
+                countChange(current.parts.filter(p => p.kind === kind).length - previous.parts.filter(p => p.kind === kind).length, label);
+            }
+        }
+        countChange(current.parts.filter(p => (0, hull_mods_1.fittedMount)(ship, p)).length - previous.parts.filter(p => (0, hull_mods_1.fittedMount)(old, p)).length, 'main gun');
+        countChange((0, content_1.carrierBayCount)(ship) - (0, content_1.carrierBayCount)(old), 'flight deck');
+        countChange(current.parts.filter(p => p.supportMount === 'deck').length - previous.parts.filter(p => p.supportMount === 'deck').length, 'deck beam');
+    }
     if ((old.utility === 'carrier') !== (ship.utility === 'carrier')) {
         const carrier = ship.utility === 'carrier';
-        swap(carrier ? 'Full main bank' : 'Deck beams', carrier ? 'Deck beams' : 'Full main bank');
         if ((0, hull_mods_1.rankOf)(old, 'deck')) {
             const gear = (0, hull_mods_1.rankOf)(old, 'dynamo') ? 'Flight control and launch rails' : 'Flight control';
             if (carrier)
@@ -276,9 +378,9 @@ function previewFit(mode, fleet, pick) {
         swap(before[i].name, after[i].name);
     return { ship, removed, added };
 }
-function fitHint(mode, fleet, pick) {
+function fitHint(mode, fleet, pick, mixed = true) {
     if (!canFit(mode, fleet, pick, []))
         return 'Unavailable for this fleet.';
-    const { removed, added } = previewFit(mode, fleet, pick);
+    const { removed, added } = previewFit(mode, fleet, pick, mixed);
     return [removed.length ? 'Removes ' + removed.join(' · ') : 'No removals', added.length ? 'Adds ' + added.join(' · ') : ''].filter(Boolean).join(' / ');
 }

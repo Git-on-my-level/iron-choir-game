@@ -4,6 +4,7 @@ const {test,done}=require('./harness.cjs')('voyage');
 const {readRun,command,parseProfile,freshProfile,startRun,sail,receipt,endTick,offers,spares,spareCost,patterns,endingAvailable,commandSection}=require('../dist/modules/core/voyage');
 const {starters,upgrades}=require('../dist/modules/core/voyage-fits');
 const {encounters}=require('../dist/modules/core/voyage-encounters');
+const {storyChoices}=require('../dist/modules/core/voyage-stories');
 const {step,disableSubsystem,cutShip}=require('../dist/modules/core/simulation');
 const {issue}=require('../dist/modules/core/permissions');
 const {helm}=require('../dist/modules/web/pilot');
@@ -15,8 +16,11 @@ const launch=(p,fork=0)=>order(p,{type:'launch',fork,formation:'spear'});
 const result=(p,plates=run(p).fleet.map(()=>84),cause='clear')=>order(p,{type:'result',ticks:240,plates,cause});
 const start=(id='tern',seed=42)=>startRun(freshProfile(),id,seed);
 const take=(p,id='scrap')=>order(p,{type:'draft',id});
+const chartUnlocks={pilot:['arc','shrike','pall'],admiral:['latch','loom','anchor']};
+const newBerths=Object.values(chartUnlocks).flat();
 test('Every rare pattern and every locked starter has a route to discovery',()=>{
-    assert.deepEqual(Object.keys(patterns).sort(),upgrades.filter(u=>u.rare).map(u=>u.id).concat(['flint','kite','procession','shoal','votive','vigil']).sort());
+    assert.deepEqual(Object.keys(patterns).sort(),upgrades.filter(u=>u.rare).map(u=>u.id).concat(['flint','kite','procession','shoal','votive','vigil'],newBerths).sort());
+    for(const id of newBerths)assert.throws(()=>start(id));
     assert.throws(()=>start('votive'));assert.throws(()=>start('vigil'));
     assert.throws(()=>start('kite'));
     assert.throws(()=>start('procession'));
@@ -99,6 +103,7 @@ test('A ship under power that loses its last battery gets a disarmament report i
     const p=launch(start()),d=sail(run(p)),w=d.world;
     disableSubsystem(w,d.roots[0],'weapons');
     assert(w.ships[0].cap.engines>0);
+    w.tick=3001;w.time=w.tick/30; // The old hunt timeout cannot mask the actual loss.
     for(let i=0;i<180&&!w.ended;i++){
         // Stay on the helm. An autonomous captain can still try to ram.
         issue(w,'player',{ships:d.roots,type:'manual',manual:helm('inertial',new Set(),w.ships[0].angle)});
@@ -109,6 +114,44 @@ test('A ship under power that loses its last battery gets a disarmament report i
     assert(result.plates[0]>0);
     assert.equal(result.cause,'disarmed');
     assert.equal(order(p,result).records[0].cause,'disarmed');
+});
+test('Late combat receipts, old clock losses and long archive totals survive a reload in both seats',()=>{
+    for(const id of ['tern','watch']){
+        const p=launch(start(id)),d=sail(run(p)),w=d.world;
+        assert.equal(d.site.kind,'hunt');
+        w.tick=36000-1;w.time=w.tick/30;
+        for(const ship of w.ships.filter(s=>s.team===1))disableSubsystem(w,ship.id,'weapons');
+        step(w);endTick(d);
+        const battle=receipt(d);
+        assert.equal(battle.cause,'clear');
+        assert.equal(battle.ticks,36000);
+        const q=order(p,battle);
+        assert.equal(run(q).last.ticks,battle.ticks);
+        assert.equal(order(q,{type:'abandon'}).records[0].ticks,battle.ticks);
+        const old=order(p,{...battle,cause:'clock',ticks:3000});
+        assert.equal(run(old).cause,'clock');
+        assert.equal(old.records[0].cause,'clock');
+        for(const ticks of [0,2.5,NaN,Infinity,Number.MAX_SAFE_INTEGER+1])
+            assert.throws(()=>order(p,{...battle,ticks}));
+        const over=order(p,{...battle,ticks:Number.MAX_SAFE_INTEGER});
+        assert.throws(()=>result(launch(take(over))));
+    }
+});
+test('The courier must arrive by the last tick. Losing the vault on that tick still reports cargo loss',()=>{
+    const p=launch(take(result(launch(start()))));
+    for(const expected of ['clear','clock','cargo']){
+        const d=sail(run(p)),w=d.world,o=w.objective;
+        assert.equal(d.site.deadline,100);
+        const courier=w.ships.find(s=>s.root===o.targetRoot);
+        if(expected==='clear')Object.assign(courier,o.point);
+        if(expected==='cargo')disableSubsystem(w,courier.id,'cargo');
+        w.tick=2999;w.time=w.tick/30;
+        step(w);endTick(d);
+        const battle=receipt(d);
+        assert.equal(battle.cause,expected);
+        assert.equal(run(order(p,battle)).cause,expected);
+        assert.throws(()=>order(p,{...battle,ticks:3002}));
+    }
 });
 test('A severed battery takes the helm only when its original hull can no longer act',()=>{
     const p=launch(start()),d=sail(run(p)),w=d.world,id=d.roots[0];
@@ -169,12 +212,32 @@ test('Both roles can unlock the full ledger. All three endings, event choices an
         p=order(p,{type:'ending',id});assert.equal(run(p).phase,'won');
     }
     assert.equal(p.victories,3);assert.equal(p.cleared,27);assert.equal(p.records.length,3);
-    assert.deepEqual(p.patterns.sort(),Object.keys(patterns).sort());
+    // Legacy tickets still unlock exactly the original ledger.
+    assert.deepEqual(p.patterns.sort(),Object.keys(patterns).filter(id=>!newBerths.includes(id)).sort());
     for(const id of ['votive','vigil']){
         const q=startRun(p,id,42);
         assert.equal(run(load(q)).fleet[0].utility,'carrier');
         const d=sail(run(launch(q)));
         assert.equal(d.world.ships[0].cap.reserveCraft,id==='votive'?12:16);
+    }
+});
+test('Expanded charts unlock three new berths per seat at jumps 2, 4 and 7',()=>{
+    for(const [mode,id] of [['pilot','tern'],['admiral','watch']]){
+        let p=startRun(freshProfile(),id,42,true);
+        for(let depth=1;depth<=7;depth++){
+            p=result(launch(p));
+            const learned=chartUnlocks[mode].filter((_,i)=>depth>=[2,4,7][i]);
+            assert.deepEqual(p.patterns.filter(key=>newBerths.includes(key)),learned);
+            if(run(p).phase==='signal')p=order(p,{type:'signal',listen:false});
+            if(run(p).phase==='story')p=order(p,{type:'story',id:storyChoices(run(p)).find(c=>!c.disabled).id});
+            p=take(p);
+        }
+        p=order(p,{type:'abandon'});
+        for(const berth of chartUnlocks[mode]){
+            const q=load(startRun(p,berth,17,true));
+            assert.equal(run(q).mode,mode);
+            assert.equal(run(q).starter.id,berth);
+        }
     }
 });
 test('Untrusted backups cannot inject a recipe, position, impossible draft, malformed phase or unbounded journal',()=>{

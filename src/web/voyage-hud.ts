@@ -1,6 +1,7 @@
 import {commandSection,type Deployment} from '../core/voyage';
 import type {Ship, Vec, Contact} from '../core/types';
 import {pilotSkills, type PilotSkill} from '../core/abilities';
+import {deckReserve} from '../core/carriers';
 import {isGuided} from '../core/content';
 import {closingHull, evasiveCue, limitedPower} from './voyage-hazards';
 import {clamp, dist} from '../core/math';
@@ -10,6 +11,7 @@ import type {GameApp} from './main';
 import {$, clock, esc} from './dom';
 import {pilotTracks} from './pilot';
 import {readBatteries,paintBatteries} from './voyage-battery';
+import {fittedFaces,shieldNames,shieldReadout} from './voyage-shields';
 
 interface Brief extends Encounter {
     mode:'pilot'|'admiral';
@@ -28,6 +30,28 @@ function level(node:HTMLElement, value:number) {
 }
 const distance=(meters:number)=>meters<1000?Math.round(meters)+' m':(meters/1000).toFixed(1)+' km';
 const sum=(values:number[])=>values.reduce((n,v)=>n+v,0);
+const faceStrip=shieldNames.map((name,i)=>
+    `<span data-sector="${i}"><span>${name}</span><i><em></em></i><span></span></span>`).join('');
+
+function paintFaces(strip:HTMLElement,alert:HTMLElement,ship:Ship|undefined,fitted:number) {
+    strip.hidden=!ship||!fitted;
+    if(!ship||!fitted){
+        alert.hidden=true;
+        return;
+    }
+    const {faces,weak}=shieldReadout(ship,fitted);
+    for(const [i,f] of faces.entries()){
+        const node=strip.children[i] as HTMLElement;
+        if(node.dataset.state!==f.state)node.dataset.state=f.state;
+        write(node.lastElementChild as HTMLElement,f.label);
+        level(node.querySelector('em')!,f.fraction);
+    }
+    alert.hidden=!weak;
+    if(weak){
+        if(alert.dataset.state!==weak.state)alert.dataset.state=weak.state;
+        write(alert,weak.name+' '+weak.state);
+    }
+}
 
 function capability(s:Ship) {
     if(s.cap.brains===0)return 'Neural link lost';
@@ -47,7 +71,16 @@ function flightLine(s:Ship) {
     const state=!reserve?'Empty':f&&!f.available?'No power':
         f?.mode==='hold'||f?.mode==='recall'?'Held':progress>=1?'Ready':'Deck '+Math.floor(progress*100)+'%';
     const limit=(s.staticParts?.modules??s.parts).reduce((sum,p)=>sum+(p.hp>0&&p.deck?p.deck.activeLimit:0),0);
-    return state+' · '+(f?.active??0)+'/'+limit+' out · '+reserve+' left';
+    const line=state+' · '+(f?.active??0)+'/'+limit+' out';
+    if(s.initial.wingMix!==undefined){
+        let fighters=0,bombers=0;
+        for(const p of s.staticParts?.modules??s.parts)if(p.hp>0&&p.deck){
+            const stock=deckReserve(p.deck);
+            fighters+=stock.interceptors;bombers+=stock.bombers;
+        }
+        return line+' · Reserve '+fighters+' fighters / '+bombers+' bombers';
+    }
+    return line+' · '+reserve+' left';
 }
 
 type Camera={x:number;y:number;zoom:number};
@@ -58,10 +91,11 @@ export class VoyageHud {
     private brief?:Brief;
     private expanded=false;
     private rows=new Map<string,HTMLButtonElement>();
+    private faces=new Map<string,number>();
     private following?:Camera;
     private aim?:Camera;
     private sampled=-1;
-    private guns?:{ship:Ship;tick:number;salvo?:number;reverse?:number;style:string;paused:boolean};
+    private guns?:{ship:Ship;tick:number;special:number;drive:number;style:string;paused:boolean};
     private hazardId?:string;
     private hazardTone?:string;
     private impact?:Ship['lastImpact'];
@@ -90,6 +124,7 @@ export class VoyageHud {
             <div id="voyage-progress"></div>
             <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
             <button id="voyage-waypoint" hidden></button>
+            <button id="voyage-rival-track" hidden></button>
             <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
               <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
               <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
@@ -123,9 +158,15 @@ export class VoyageHud {
             <div id="voyage-vitals">
               <div><span>Hull</span><b id="voyage-hull"></b></div>
               <div class="v-gauge"><i id="voyage-integrity"></i></div>
-              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
-              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <div><span id="voyage-defense">Shields</span><span id="voyage-shield-alert" class="v-shield-alert" hidden></span><b id="voyage-charge"></b></div>
+              <div class="v-gauge" id="voyage-neural" hidden><i id="voyage-shield"></i></div>
+              <section id="voyage-faces" class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</section>
               <small id="voyage-capability"></small>
+              <small id="voyage-stranded" hidden></small>
+              <div id="voyage-camera">
+                <button id="voyage-look"><span></span> <kbd>V</kbd></button>
+                <small id="voyage-pan"></small>
+              </div>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
               <section id="voyage-new" hidden></section>
@@ -135,6 +176,7 @@ export class VoyageHud {
         $('battlefield').append(hud);
         $('voyage-menu').onclick=()=>this.onMenu();
         $('voyage-toggle').onclick=()=>this.app.togglePause();
+        $('voyage-look').onclick=()=>this.app.pilot.toggleCamera();
         $('voyage-map').onclick=()=>{
             if(this.following)this.following=undefined;
             else this.app.frameMap();
@@ -142,10 +184,24 @@ export class VoyageHud {
         };
         $('voyage-all').onclick=()=>this.app.select(this.fleet().map(s=>s.id));
         $('voyage-waypoint').onclick=()=>this.waypoint();
+        $('voyage-rival-track').onclick=()=>{
+            const a=this.app,w=a.world;
+            if(w.ended||!data.hunter)return;
+            const hero=w.ships.find(s=>s.id===a.view.hero);
+            const tracks=hero?pilotTracks(w,hero):w.contacts[0].values();
+            const rival=trackForRoot(tracks,'r'+data.enemies.length,w.time);
+            if(!rival||rival.neutral||rival.team!==1||w.time-rival.seen>.5)return;
+            if(hero)a.pilot.target(rival.id);
+            else if(a.selected().length)a.issueMission('engage',rival.id);
+        };
         for(const root of data.roots){
+            const ship=commandSection(this.app.world,root);
+            if(ship)this.faces.set(root,fittedFaces(ship));
             const row=document.createElement('button');
             row.dataset.voyageRoot=root;
-            row.innerHTML='<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.innerHTML=`<span><b></b><span class="v-shield-alert" hidden></span><strong></strong></span>
+                <span class="v-gauge"><i></i></span><small></small>
+                <span class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</span>`;
             row.onclick=e=>{
                 const s=this.fleet().find(s=>s.root===root);
                 if(!s)return;
@@ -167,6 +223,7 @@ export class VoyageHud {
         this.opening=undefined;
         this.following=this.aim=undefined;this.sampled=-1;
         this.rows.clear();
+        this.faces.clear();
         document.getElementById('voyage-hud')?.remove();
         document.body.classList.remove('voyage-battle','voyage-pilot');
         if(this.expanded)this.app.deck.layout(true);
@@ -184,12 +241,23 @@ export class VoyageHud {
             points.push({x:t.x,y:t.y,r:t.radius});
         if(w.objective?.point)points.push({...w.objective.point,r:w.objective.radius});
         if(!points.length||!renderer.width||!renderer.height)return;
-        const x0=Math.min(...points.map(p=>p.x-p.r)),x1=Math.max(...points.map(p=>p.x+p.r));
-        const y0=Math.min(...points.map(p=>p.y-p.r)),y1=Math.max(...points.map(p=>p.y+p.r));
+        let x0=Math.min(...points.map(p=>p.x-p.r)),x1=Math.max(...points.map(p=>p.x+p.r));
+        let y0=Math.min(...points.map(p=>p.y-p.r)),y1=Math.max(...points.map(p=>p.y+p.r));
         const ww=renderer.width,hh=renderer.height;
         const l=Math.max(50,ww*.064),r=ww-Math.min(295,ww*.275);
         const top=Math.min(211,hh*.31),bottom=hh-Math.min(146,hh*.22);
-        const zoom=clamp(Math.min((r-l)/Math.max(650,x1-x0),(bottom-top)/Math.max(420,y1-y0)),.004,1.4);
+        const fit=(width:number,height:number)=>Math.min((r-l)/Math.max(650,width),(bottom-top)/Math.max(420,height));
+        // A distant side objective has its own edge marker. Keep the fleet
+        // legible and hand the camera back to the battle once the clock runs.
+        const pod=d.recovery;
+        if(d.mode==='admiral'&&!w.tick&&pod&&!pod.collectedBy){
+            const left=Math.min(x0,pod.x-pod.radius),right=Math.max(x1,pod.x+pod.radius);
+            const up=Math.min(y0,pod.y-pod.radius),down=Math.max(y1,pod.y+pod.radius);
+            if(fit(right-left,down-up)>=.8*fit(x1-x0,y1-y0)){
+                x0=left;x1=right;y0=up;y1=down;
+            }
+        }
+        const zoom=clamp(fit(x1-x0,y1-y0),.004,1.4);
         return {zoom,x:(x0+x1)/2+(ww-l-r)/2/zoom,y:(y0+y1)/2+(hh-top-bottom)/2/zoom};
     }
 
@@ -275,10 +343,13 @@ export class VoyageHud {
         const a=this.app,w=a.world,o=w.objective;
         $('voyage-hud').hidden=w.ended||a.modalOpen;
         if(w.ended||a.modalOpen)return;
-        const remaining=Math.max(0,Math.ceil(b.deadline-w.time));
+        const remaining=b.deadline===undefined?undefined:Math.max(0,Math.ceil(b.deadline-w.time));
         const timer=$('voyage-clock');
-        write(timer,clock(remaining));
-        timer.classList.toggle('v-urgent',remaining<=15);
+        write(timer,clock(remaining??w.time));
+        const label=remaining===undefined?'Elapsed time':'Time remaining';
+        timer.setAttribute('aria-label',label);
+        timer.title=remaining===undefined?'Elapsed · No time limit':label;
+        timer.classList.toggle('v-urgent',remaining!==undefined&&remaining<=15);
         write($('voyage-toggle').querySelector('span')!,w.paused?w.tick?'Resume':'Start':'Pause');
         $('voyage-toggle').classList.toggle('v-paused',w.paused);
         $('voyage-hint').hidden=!w.paused||!b.hint;
@@ -296,6 +367,15 @@ export class VoyageHud {
 
         const ally=this.payload();
         const tracks=hero?pilotTracks(w,hero):[...w.contacts[0].values()].filter(c=>!c.neutral&&c.team===1&&w.time-c.seen<=.5);
+        const hunt=$<HTMLButtonElement>('voyage-rival-track');
+        hunt.hidden=!b.hunter;
+        if(b.hunter){
+            const contact=trackForRoot(tracks,'r'+b.enemies.length,w.time);
+            const live=contact&&w.time-contact.seen<=.5;
+            hunt.disabled=!live||!hero&&!a.selected().length;
+            write(hunt,!live?b.hunter+' · Off radar':(hero?'Target ':'Engage ')+b.hunter+' ↗');
+            hunt.title=b.guardian?'Optional hunter. Complete the main objective to leave.':'Disable this hunter to lose it for the rest of the sector.';
+        }
         const marked=b.guardian||b.kind==='raid';
         const target=trackForRoot(tracks,'r1',w.time);
         let progress='',action='',fill:number|undefined,rival=0;
@@ -309,7 +389,7 @@ export class VoyageHud {
             progress=ally?'Cargo · '+distance(Math.max(0,dist(ally,o.point)-o.radius))+' to safety':'Cargo lost';
             action='Escort cargo';
         } else if(o?.kind==='survival'){
-            fill=w.time/b.deadline;
+            fill=w.time/o.duration;
             progress=ally?'Core intact · '+clock(w.time)+' held':'Core lost';
             action='Protect core';
         } else if(o?.kind==='rendezvous'){
@@ -318,8 +398,13 @@ export class VoyageHud {
             action=o.beacon?'Move to transmitter':'Move to beacon';
         } else if(b.quota&&w.visibility==='open'){
             const broken=patrolDisabled(w,b);
-            progress=broken+' / '+b.quota+' disabled · '+(b.enemies.length-broken)+' fighting';
-            fill=broken/b.quota;
+            if(b.guardian){
+                fill=guardianIntegrity(w);
+                progress='Boss '+Math.ceil(fill*100)+'% → '+b.withdrawal+'% · Escorts '+broken+'/'+b.quota+' down';
+            }else{
+                progress=broken+' / '+b.quota+' disabled · '+(b.enemies.length-Number(!!b.hunter)-broken)+' fighting';
+                fill=broken/b.quota;
+            }
         } else if(b.withdrawal&&target&&w.visibility==='open'){
             fill=guardianIntegrity(w);
             progress=(b.guardian?'Guardian hull':b.target)+' · '+Math.ceil(fill*100)+'% · Goal '+b.withdrawal+'%';
@@ -353,19 +438,32 @@ export class VoyageHud {
         write(node.querySelector('span')!,label+' · '+distance(dist(hero,point)));
     }
 
-    private instruments(ship:Ship) {
-        const cap=ship.cap,max=sum(cap.shieldMax),charge=sum(ship.shields);
+    private shields(ship:Ship) {
+        const {cap}=ship;
         const organic=cap.brains!==undefined;
+        write($('voyage-defense'),organic?'Neural link':'Shields');
+        const fitted=this.faces.get(ship.root)??fittedFaces(ship);
+        const alert=$('voyage-shield-alert');
+        paintFaces($('voyage-faces'),alert,ship,organic?0:fitted);
+        $('voyage-charge').hidden=!alert.hidden;
+        write($('voyage-charge'),organic?Math.round((cap.controlledFraction||0)*100)+'%':fitted?Math.round(sum(ship.shields))+' MJ':'None fitted');
+        $('voyage-neural').hidden=!organic;
+        if(organic)level($('voyage-shield'),cap.controlledFraction||0);
+    }
+
+    private instruments(ship:Ship) {
+        const {cap}=ship;
         write($('voyage-hull'),Math.round(cap.integrity*100)+'%');
         level($('voyage-integrity'),cap.integrity);
         $('voyage-integrity').classList.toggle('v-danger',cap.integrity<.35);
-        write($('voyage-defense'),organic?'Neural link':'Shields');
-        write($('voyage-charge'),organic?Math.round((cap.controlledFraction||0)*100)+'%':max?Math.round(charge)+' MJ':ship.initial.defense==='shield'?'Offline':'None fitted');
-        level($('voyage-shield'),organic?cap.controlledFraction||0:max?charge/max:0);
+        this.shields(ship);
         const status=$('voyage-capability');
         const wing=flightLine(ship),surging=(ship.scrambleUntil??0)>this.app.world.tick;
         write(status,wing?wing+(surging?' · 4× reload':''):capability(ship)+(cap.armed?' · Auto fire':''));
         status.title=ship.flight?.reason??'';
+        const stranded=ship.flight?.stranded??0;
+        $('voyage-stranded').hidden=!stranded;
+        if(stranded)write($('voyage-stranded'),stranded+' adrift · '+(stranded===1?'slot freed':'slots freed'));
         const power=limitedPower(ship);
         $('voyage-power').hidden=!power;
         write($('voyage-power'),power);
@@ -377,12 +475,26 @@ export class VoyageHud {
     batteries(ship:Ship,skills?:readonly PilotSkill[],reports?:readonly Contact[]) {
         const w=this.app.world;
         if(!this.brief||this.app.modalOpen||w.ended)return;
-        const {tick,time,paused}=w,{salvo,reverse}=ship.abilityReady??{},style=this.app.pilot.style;
+        const {view,pilot}=this.app,away=pilot.camera!=='ship';
+        const look=$('voyage-look');
+        write(look.querySelector('span')!,away?'Back to ship':ship.flight?.active?'Wing view':'Free view');
+        if(look.dataset.mode!==pilot.camera){
+            look.dataset.mode=pilot.camera;
+            look.title='Drag or use arrow keys to look around. Scroll to zoom. V returns to your ship.';
+        }
+        const position=dist(view,ship),bearing=Math.atan2(ship.y-view.y,ship.x-view.x);
+        const arrow='→↘↓↙←↖↑↗'[(Math.round(bearing*4/Math.PI)+8)%8];
+        write($('voyage-pan'),!away?'Drag to look':position<ship.radius?
+            pilot.camera==='wing'?'Tracking wing':'Free view':arrow+' '+distance(position));
+        const {tick,time,paused}=w,style=this.app.pilot.style;
+        const fitted=skills??pilotSkills(w,ship),drive=fitted[0].remaining,special=fitted[1].remaining;
         const old=this.guns;
-        if(old?.ship===ship&&old.tick===tick&&old.salvo===salvo&&old.reverse===reverse&&
+        if(old?.ship===ship&&old.tick===tick&&old.special===special&&old.drive===drive&&
             old.paused===paused&&old.style===style)return;
         if(old?.ship!==ship)this.hazardTone=this.hazardId=this.impact=undefined;
-        this.guns={ship,tick,salvo,reverse,style,paused};
+        this.guns={ship,tick,special,drive,style,paused};
+        // A face can drop and start recharging between ordinary roster updates.
+        if(reports)this.shields(ship);
         paintBatteries($('voyage-banks'),readBatteries(ship,time));
         const help=$('voyage-skills');
         help.hidden=!!tick||!paused;
@@ -392,11 +504,16 @@ export class VoyageHud {
             const change=this.brief.changes[this.brief.roots.indexOf(ship.root)];
             gear.hidden=!change;
             if(change)gear.innerHTML=`<b>New this jump</b>${esc(change.items)}${change.pair?`<strong>+ ${esc(change.pair)}</strong>`:''}`;
-            help.innerHTML=(skills??pilotSkills(w,ship)).map(skill=>{
+            help.innerHTML=fitted.map(skill=>{
                 const hint=skill.id==='reverse'?'Brake, then back away. Shift cuts the burn.':
                     skill.id==='boost'?'Burst forward, or hold Q or E + 1 to dodge.':
-                    skill.id==='scramble'?'Rapid launch and 4× wing reload for 5 s.':
-                    skill.id==='barrage'?(skill.name==='Feeding frenzy'?'Stay close. 3× bite rate for 4 s.':'Turn side-on. 3× reload for 4 s.'):
+                    skill.id==='pounce'?(ship.initial.weapon==='claw'?'Leap forward. Land a bite, then press 1 again to spring back.':'Dash forward. Q or E + 1 dodges sideways. Shift brakes.'):
+                    skill.id==='breach'?'Rush straight for 1.4 s, then brake. Shift cuts the burn.':
+                    skill.id==='slide'?'Slide right and drift. Hold Q + 1 for left, E + 1 for right.':
+                    skill.id==='pivot'?'Swing the bow around. Q + 1 left, E + 1 right.':
+                    skill.id==='brake'?'Brake in all directions for 1.5 s. Turn freely to aim.':
+                    skill.id==='scramble'?'Click a target to focus the wing. Launch and reload faster for 5 s.':
+                    skill.id==='barrage'?(skill.name==='Feeding frenzy'?'Bite 3× faster for 4 s. Aim at prey to brake automatically.':'Turn side-on. 3× reload for 4 s.'):
                     isGuided(ship.initial.weapon)?'Press T to mark a target before launch.':
                     skill.name==='Snap lance'?'Aim straight at the hull. No charge time.':
                     skill.spread?'Catch them up close in the spread.':
@@ -426,7 +543,7 @@ export class VoyageHud {
             warning.querySelector('path')!.setAttribute('transform','rotate('+degrees+')');
             write($('voyage-closure'),Math.round(risk.closure)+' m/s closing');
             write($('voyage-obstacle'),'≈ '+risk.seconds.toFixed(1)+' s · '+risk.name);
-            write($('voyage-evade'),evasiveCue(ship,risk.bearing,(skills??pilotSkills(w,ship))[0],style==='assisted'));
+            write($('voyage-evade'),evasiveCue(ship,risk.bearing,fitted[0],style==='assisted'));
         }
 
         // Keep one receipt for the hardest recent contact. Small follow-on
@@ -450,12 +567,19 @@ export class VoyageHud {
             row.setAttribute('aria-pressed',String(!!ship&&selected.has(ship.id)));
             if(ship)write(row.querySelector('b')!,ship.name);
             const integrity=ship?.cap.integrity||0;
-            write(row.querySelector('strong')!,ship?Math.round(integrity*100)+'%':'Lost');
+            write(row.querySelector('strong')!,ship?'Hull '+Math.round(integrity*100)+'%':'Lost');
             const meter=row.querySelector('i')!;
             level(meter,integrity);
             meter.classList.toggle('v-danger',integrity<.35);
-            const max=ship&&sum(ship.cap.shieldMax);
-            write(row.querySelector('small')!,ship?flightLine(ship)??(capability(ship)+(max?' · '+Math.round(sum(ship.shields)/max*100)+'% shield':'')):'');
+            const fitted=this.faces.get(root)??0;
+            const alert=row.querySelector<HTMLElement>('.v-shield-alert')!;
+            paintFaces(row.querySelector('.v-faces')!,alert,ship,fitted);
+            if(ship&&!fitted){
+                alert.hidden=false;
+                alert.dataset.state='none';
+                write(alert,'No shields');
+            }
+            write(row.querySelector('small')!,ship?flightLine(ship)??capability(ship):'');
             row.title=ship?.flight?.reason??'';
         }
     }

@@ -92,7 +92,8 @@ test('A powered relay shortens only the fitted special and adds a real communica
             assert.equal(comms.supplied,1);
             assert.equal(specialCooldown(s.initial),seconds[rank]);
             const [drive,skill]=skills(w);
-            assert.equal(drive.cooldown,8);
+            if(hull==='gnath')assert.equal(drive.id,'pounce');
+            assert.equal(drive.cooldown,hull==='gnath'?5:8);
             assert.equal(skill.id,id);
             assert.equal(skill.cooldown,seconds[rank]);
             assert(press(w,id).ok);
@@ -434,11 +435,12 @@ test('Each pilot kit follows its fitting through a deck conversion and an actual
     const {starters,upgrades,fit}=require('../dist/modules/core/voyage-fits');
     const expected={
         tern:['Crash reverse','Heavy salvo'],rook:['Drive burst','Pulse fan'],
-        kite:['Drive burst','Rocket fan'],flint:['Crash reverse','Snap lance'],votive:['Crash reverse','Scramble']
+        kite:['Drift slide','Rocket fan'],flint:['Full stop','Snap lance'],votive:['Crash reverse','Scramble'],
+        arc:['Breach drive','Shield breaker'],shrike:['Snap turn','Scatter burst'],pall:['Crash reverse','Scramble']
     };
     for(const {id,fleet} of starters.filter(s=>s.mode==='pilot')){
         const plan=pilotLoadout(fleet[0]);
-        if(expected[id])assert.deepEqual(plan.map(k=>k.name),expected[id]);
+        assert.deepEqual(plan.map(k=>k.name),expected[id]);
         assert.deepEqual(pilotLoadout({...fleet[0],name:'Unmarked'}),plan);
         const bp=fleet[0].utility==='carrier'?fleet[0]:fit('pilot',fleet,upgrades.find(u=>u.id==='motes'))[0];
         const w=arena(bp.hull,bp),s=w.ships[0];
@@ -462,7 +464,7 @@ test('Each pilot kit follows its fitting through a deck conversion and an actual
 test('Separated hulls inherit independent cooldowns and no additional active bursts',()=>{
     for(const special of ['salvo','barrage']){
         const w=arena('leviathan',special==='barrage'?{batteryLayout:'broadside'}:{}),s=w.ships[0];
-        assert(press(w,'reverse').ok);
+        assert(press(w,special==='barrage'?'pivot':'reverse').ok);
         assert(press(w,special).ok);
         cutShip(w,s.id);
         const fragment=w.ships.find(x=>x.root===s.root&&x!==s);
@@ -471,6 +473,8 @@ test('Separated hulls inherit independent cooldowns and no additional active bur
         assert.notEqual(fragment.abilityReady,s.abilityReady);
         assert.equal(fragment.boostUntil,undefined);
         assert.equal(fragment.reverseUntil,undefined);
+        assert.equal(fragment.driveBurn,undefined);
+        assert.equal(fragment.boostSide,undefined);
         assert.equal(fragment.barrageUntil,undefined);
         assertWorld(w);
     }

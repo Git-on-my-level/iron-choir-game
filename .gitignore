@@ -10,3 +10,7 @@ __pycache__/
 .PLAY.html.tmp
 
 /release/
+
+# Local playtest diagnostics and private preview copies
+iron-choir-flight*.json
+/playtests-local/

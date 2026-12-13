@@ -5,6 +5,7 @@ import { CELL, clamp, dist, rotate } from './math';
 import { Manifold, polygonContact, worldHull, bodyContact, materialPolygonContact, rebuildHull } from './geometry';
 import {materialCandidates} from './material';
 import { damagePart, event } from './ships';
+import { recordImpact } from './flight-recorder';
 export const IMPACT = { restitution: .12, friction: .2, harmlessSpeed: 10, damagePerMJ: .9 } as const;
 const cross=(a:Vec,b:Vec)=>a.x*b.y-a.y*b.x;
 function localImpact(w:World,s:Ship,point:Vec,budget:number,other?:Ship):number {
@@ -70,7 +71,9 @@ export function resolveImpact(w:World,a:Ship,b:Ship|undefined,m:Manifold,remaini
         const energy=.5/effectiveInv*Math.max(0,vn*vn-IMPACT.harmlessSpeed**2)*(1-restitution**2)/1000;
         const budget=energy*IMPACT.damagePerMJ;
         const da=localImpact(w,a,m.point,b?budget*.5:budget,b);
+        if(da>0)recordImpact(w,a,b,-vn);
         const db=b?localImpact(w,b,m.point,budget*.5,a):0;
+        if(b&&db>0)recordImpact(w,b,a,-vn);
         if(a.dirty&&!a.neutral)rebuildHull(a);if(b?.dirty&&!b.neutral)rebuildHull(b);
         residual=remainingContact?remainingContact():b?bodyContact(a,b):m;
         // No surviving contact: pay the dissipated work with a reciprocal impulse, then

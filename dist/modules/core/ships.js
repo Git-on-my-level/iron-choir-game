@@ -2,6 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.emptyCapabilities = void 0;
 exports.rebuildGrid = rebuildGrid;
+exports.carriedMass = carriedMass;
 exports.makeShip = makeShip;
 exports.resolvePower = resolvePower;
 exports.event = event;
@@ -182,9 +183,12 @@ function makeShip(input, id, team, x, y, angle = 0) {
             p.output = 285 * (1 + Math.hypot(hx, hy) * unit / 160) * Math.pow(scale, .65);
         }
         if (kind === 'hangar') {
-            const wing = bp.wing || 'interceptor', spec = (0, content_1.deckSpecification)(bp), mass = carriedMass(wing);
-            p.deck = { stock: spec.stock, capacity: spec.stock, activeLimit: spec.active, progress: 0, cycle: spec.cycle, wing, dryMass: p.mass, craftMass: mass, serial: 0 };
-            p.mass += mass * spec.stock;
+            const spec = (0, content_1.deckSpecification)(bp), wing = spec.interceptors ? 'interceptor' : 'bomber';
+            p.deck = { stock: spec.stock, capacity: spec.stock, activeLimit: spec.active, progress: 0, cycle: spec.cycle,
+                wing, dryMass: p.mass, craftMass: carriedMass(wing), serial: 0 };
+            if (spec.interceptors && spec.bombers)
+                p.deck.bombers = spec.bombers;
+            p.mass += (spec.interceptors && spec.interceptors * carriedMass('interceptor')) + (spec.bombers && spec.bombers * carriedMass('bomber'));
             p.output = 1;
         }
         if (kind === 'resonator') {
@@ -893,6 +897,8 @@ function damagePart(w, s, p, amount, source, cause = 'other') {
     if (p.deck) {
         w.metrics.reserveLost = (w.metrics.reserveLost || 0) + p.deck.stock;
         p.deck.stock = 0;
+        if (p.deck.bombers !== undefined)
+            p.deck.bombers = 0;
         p.mass = p.deck.dryMass;
     }
     if (!['armor', 'structure'].includes(p.kind))

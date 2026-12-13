@@ -37,6 +37,7 @@ export type WingKind = 'interceptor' | 'bomber';
 export type FlightMode = 'auto' | 'hold' | 'recall' | 'defend' | 'assault';
 
 export interface FlightStatus {
+    stranded?: number;
     bays: number;
     stock: number;
     active: number;
@@ -81,6 +82,8 @@ export interface Blueprint {
     mods?: readonly HullMod[];
     wing?: WingKind;
     flightMode?: FlightMode;
+    /** Quarters of deck capacity reserved for bombers. Explicit endpoints retain both designs. */
+    wingMix?: 0 | 1 | 2 | 3 | 4;
     batteryLayout?: BatteryLayout;
     reactorType?: ReactorType;
     armorLayout?: ArmorLayout;
@@ -266,7 +269,7 @@ export interface SupportStatus {
     stock: number;
 }
 
-export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble' | 'barrage';
+export type PilotAbility = 'boost' | 'reverse' | 'pounce' | 'breach' | 'slide' | 'brake' | 'pivot' | 'salvo' | 'scramble' | 'barrage';
 
 export interface Contact {
     carrierEstimate?: number;
@@ -388,9 +391,6 @@ export interface Objective {
     arrived?: number;
     required?: number;
     beacon?: string;
-    /** An alternate objective can win here. The enclosing encounter resolves a timeout after all paths. */
-    optionalRendezvous?: boolean;
-    leadAtDeadline?: boolean;
     kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival';
     title: string;
     point: Vec;
@@ -403,7 +403,7 @@ export interface Objective {
         number
     ];
     contested: boolean;
-    deadline: number;
+    deadline?: number;
     outcome?: 'success' | 'failure';
 }
 

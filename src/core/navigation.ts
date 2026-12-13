@@ -34,6 +34,11 @@ export function combatVelocity(s:Ship,target:Contact,range:number,orbit:number,s
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match=clamp(1-Math.max(0,Math.abs(error)-band)/Math.max(100,range*.40),0,1);
     const drift=limited({x:target.vx,y:target.vy},s.cap.maxSpeed*.85);
+    // Two captains can choose the same world-space tangent. Copying that
+    // velocity and adding another orbit burn each update accelerates both
+    // straight out of the fight. Keep the radial and opposing components.
+    const across=drift.x*t.x+drift.y*t.y;
+    if(tangential*across>0){drift.x-=across*t.x;drift.y-=across*t.y;}
     // When a target is pulling away, a world-speed brake curve alone can stall at
     // exactly its retreat speed outside firing range. Match only its outward
     // component here. Incoming traffic still gets the normal approach controller.
@@ -64,7 +69,7 @@ export interface Avoidance {velocity:Vec; obstacle?:string; turnBlocked?:boolean
 export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoidance {
     let velocity={...desired},obstacle:string|undefined,mostUrgent=0,turnBlocked=false,turnConflict=false;
     const visible=contactsForShip(w,s).filter(c=>w.time-c.seen<.8);
-    const stopping=stoppingDistance(s),nearbyHostile=s.radius+Math.max(850,stopping*1.4);
+    const stopping=stoppingDistance(s),trafficReach=s.radius+Math.max(850,stopping*1.4);
     // Never use hidden hostile velocity to steer. Contacts supply approximate geometry.
     const traffic:Array<Vec&{id:string;vx:number;vy:number;radius:number;body?:Ship;observedRadius?:number;rock?:boolean;label:string}>=[];
     for(const o of candidates){if(o===s||!o.parts.length||o.root===s.root&&w.time<Math.max(o.collisionGraceUntil,s.collisionGraceUntil))continue;
@@ -108,7 +113,7 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         (s.tactical?.role==='ordered'&&!!s.aim&&s.engagement?.target===s.aim));
     for(const c of visible){
         // Only reports close enough to contribute may pay for an observed material face.
-        if((s.x-c.x)**2+(s.y-c.y)**2>(nearbyHostile+c.radius)**2)continue;
+        if((s.x-c.x)**2+(s.y-c.y)**2>(trafficReach+c.radius)**2)continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
         // Tiny hostile wrecks retain real impact damage but no capital-sized
@@ -116,10 +121,10 @@ export function avoidTraffic(w:World,s:Ship,desired:Vec,candidates:Ship[]):Avoid
         if(s.currentMission.kind==='ram'||closingForContact&&(c.assessment!=='unarmed'||c.radius*6<s.radius)||s.pushPlan?.wreck===c.id&&s.pushPlan.phase!=='release')continue;
         if(w.chart?.structures.some(st=>st.id===c.root))continue; // Charted local material is handled below.
         const face=targetSurface(s,c);
-        if(dist(s,face)<nearbyHostile)traffic.push({id:c.id,x:face.x,y:face.y,vx:c.vx,vy:c.vy,radius:8,observedRadius:c.radius,label:'hostile hull'});
+        if(dist(s,face)<trafficReach)traffic.push({id:c.id,x:face.x,y:face.y,vx:c.vx,vy:c.vy,radius:8,observedRadius:c.radius,label:'hostile hull'});
     }
     for(const wall of nearbyChartWalls(w,s,s.radius+Math.max(650,Math.min(6000,stopping*1.6))))traffic.push({...wall,vx:0,vy:0,label:'charted station wall'});
-    for(const t of w.terrain)if(t.kind==='asteroid'&&(t.hp??1)>0&&dist(s,t)<s.radius+t.radius+850)traffic.push({...t,vx:t.vx||0,vy:t.vy||0,rock:true,label:'drifting asteroid'});
+    for(const t of w.terrain)if(t.kind==='asteroid'&&(t.hp??1)>0&&dist(s,t)<trafficReach+t.radius)traffic.push({...t,vx:t.vx||0,vy:t.vy||0,rock:true,label:'drifting asteroid'});
     for(const o of traffic){
         const dx=o.x-s.x,dy=o.y-s.y,d=Math.hypot(dx,dy);if(d<.001)continue;
         const n={x:dx/d,y:dy/d};

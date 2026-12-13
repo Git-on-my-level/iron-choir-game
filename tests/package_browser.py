@@ -152,6 +152,7 @@ def play(browser, report, url, embedded=None):
         click("berth:tern" if embedded else "berth:watch")
         frame.locator("#ic-seed").fill("42")
         click("start")
+        click("cast-off")
         click("launch")
         frame.locator("#voyage-vitals" if embedded else "#voyage-roster").wait_for()
         check(frame.evaluate("""() => !!ironChoir.app.tour.active?.voyage &&

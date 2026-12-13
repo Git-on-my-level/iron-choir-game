@@ -1,4 +1,5 @@
 import {Firmament,ejecta} from './firmament';
+import {shieldFaceState} from './voyage-shields';
 import {drawDrift,drawFissures,overviewScale} from './outskirts';
 import { drawOrderPreviews, orderPreviews } from './order-preview';
 import {tissue,pulse,living,budding} from './organic-renderer';
@@ -494,7 +495,7 @@ render(w: World, time: number) {
         for (const s of w.ships) {
             if (!s.parts.length || (s.team !== 0||s.neutral) && !fullView(w) || s.x + s.radius < left || s.x - s.radius > right || s.y + s.radius < top || s.y - s.radius > bottom)
                 continue;
-            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || fullView(w)), this.view.selected.has(s.id), time,(s.boostUntil??0)>w.tick,(s.reverseUntil??0)>w.tick);
+            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || fullView(w)), this.view.selected.has(s.id), time,w.tick);
             // A small pair of gold chevrons follows only the craft actually
             // receiving Scramble. The carrier can lose its link mid-burn.
             if(this.firmament&&s.team===0&&s.sortie&&wingReload(w,s)>1){
@@ -759,7 +760,7 @@ render(w: World, time: number) {
     }
 ghost(c: CanvasRenderingContext2D, t: Contact, time: number, z: number) { c.save(); c.globalAlpha = clamp(1 - (time - t.seen) / 12, 0, .5); c.strokeStyle = RED; c.setLineDash([2 / z, 4 / z]); c.lineWidth = 1 / z; c.beginPath(); c.arc(t.x, t.y, (t.radius + 20 + (time - t.seen) * 8), 0, TAU); c.stroke(); c.setLineDash([]); c.font = `${8 / z}px ui-monospace,monospace`; c.fillStyle = RED; c.textAlign = 'center'; c.fillText('LAST CONTACT', t.x, t.y); c.restore(); }
 contactIcon(c: CanvasRenderingContext2D, t: Contact, z: number) { c.strokeStyle = t.neutral?'#a2afb8':RED; c.lineWidth = 1 / z; c.beginPath(); c.moveTo(t.x, t.y - 7 / z); c.lineTo(t.x + 6 / z, t.y); c.lineTo(t.x, t.y + 7 / z); c.lineTo(t.x - 6 / z, t.y); c.closePath(); c.stroke(); }
-drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, selected: boolean, time: number, boosting=false, reversing=false) {
+drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, selected: boolean, time: number, tick=Infinity) {
         this.drawnShips++;
         const color = s.neutral?'#a2afb8':s.team === 0 ? BLUE : RED;
         c.save();
@@ -767,8 +768,13 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
         c.rotate(s.angle);
         const organic=living(s);
         const marked=!internals && s.id===this.firmament?.markedId;
-        const dodging=boosting&&!!s.boostSide;
-        if(dodging)boosting=false;
+        const burst=(s.boostUntil??0)>tick, burn=s.driveBurn&&s.driveBurn.until>tick?s.driveBurn.id:undefined;
+        // Burn timers select the accent. Actual local thrust determines which jets fire.
+        const braking=burn==='pounce'||burn==='brake'||burn==='breach';
+        const dodging=burst&&!!s.boostSide||burn==='slide'||burn==='brake';
+        const boosting=(burst&&!s.boostSide||braking)&&(s.controlForce?.x??0)>.08;
+        const reversing=(s.reverseUntil??0)>tick||braking;
+        const hot=boosting&&burn==='breach';
         const trails=this.firmament && !this.view.reducedMotion && boosting && s.team===0;
         const jets=rankOf(s.initial,'vector'),field=rankOf(s.initial,'field');
         let plumes=0;
@@ -779,8 +785,8 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 const len = (2 + (boosting?115:28) * p.supplied * (boosting?1:s.throttle)*(1+.33*jets))*Math.sqrt((s.cellSize||CELL)/CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
                 const g = c.createLinearGradient(p.x, p.y, p.x - len, p.y);
                 g.addColorStop(0, boosting?'#ffffff':organic?'#c4e5b3':s.team === 0 ? '#bdfff0' : '#ffd7a8');
-                g.addColorStop(.25, organic?'#a7c39699':s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
-                g.addColorStop(1, organic?'#a7c39600':s.team === 0 ? '#378cba00' : '#d3432400');
+                g.addColorStop(.25, hot?'#ffab75ed':organic?'#a7c39699':s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
+                g.addColorStop(1, hot?'#ff702600':organic?'#a7c39600':s.team === 0 ? '#378cba00' : '#d3432400');
                 c.fillStyle = g;
                 c.beginPath();
                 c.moveTo(p.x + 1, p.y - tileHeight(p) * .35);
@@ -789,11 +795,25 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 c.fill();
                 if(trails && p.connected && len*z>7 && plumes++<8){
                     const jet=Math.min(112/z,len*1.5), half=tileHeight(p)*.18;
-                    c.strokeStyle='#a2f5ff9c';c.lineWidth=.85/z;
+                    c.strokeStyle=hot?'#ffbd899c':'#a2f5ff9c';c.lineWidth=.85/z;
                     c.beginPath();c.moveTo(p.x,p.y);
                     c.lineTo(p.x-jet*.32,p.y-half);c.lineTo(p.x-jet,p.y);
                     c.lineTo(p.x-jet*.32,p.y+half);c.closePath();c.stroke();
                 }
+            }
+        }
+        // A lateral stroke fans out from the flexing edge. Anchor each
+        // filament to surviving outer tissue and follow the actual thrust.
+        if(organic&&s.controlForce&&Math.abs(s.controlForce.y)>.08&&s.radius*z>8){
+            const side=-Math.sign(s.controlForce.y);
+            const length=clamp(s.radius*z*(burn==='pounce' ? .65 : .23),6,74)/z*Math.abs(s.controlForce.y);
+            const rays=s.collisionHull.filter(p=>p.y*side>0);
+            c.lineWidth=1.4/z;
+            for(const edge of rays){
+                const x=edge.x,y=edge.y,tail=y+length*side;
+                const g=c.createLinearGradient(x,y,x,tail);
+                g.addColorStop(0,'#dcffc9cd');g.addColorStop(1,'#6ac29e00');c.strokeStyle=g;
+                c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+length*.2,y+side*length*.5,x-length*.25,tail);c.stroke();
             }
         }
         // Pair the retro plumes with surviving bow material, including split spars.
@@ -807,13 +827,13 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 const x=lip.x+tileWidth(lip)*.5,y=lip.y;
                 const len=clamp(s.radius*z*.85,26,93)/z,half=clamp(tileHeight(lip)*z*.58,2,7)/z;
                 const plume=c.createLinearGradient(x,y,x+len,y);
-                plume.addColorStop(0,'#f4ffff');plume.addColorStop(.22,'#73efff');
+                plume.addColorStop(0,'#f4ffff');plume.addColorStop(.22,organic?'#c4e5b3':braking?'#a2d1ff':'#73efff');
                 plume.addColorStop(1,'#3398ff00');c.fillStyle=plume;
                 c.beginPath();c.moveTo(x,y-half);c.lineTo(x+len,y+side*len*.12);
                 c.lineTo(x,y+half);c.closePath();c.fill();
             }
         }
-        if (!organic && s.team === 0 && s.controlForce && z > .35) {
+        if (!organic && s.team === 0 && s.controlForce && s.cap.acceleration>0 && (z>.35||dodging&&s.radius*z>=9)) {
             const force = s.controlForce;
             c.fillStyle = '#9dedf0b0';
             const jet = (x:number, y:number, dx:number, dy:number, f:number) => { if (f < .08)
@@ -827,7 +847,7 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
                 if(dodging){
                     const len=clamp(s.radius*z*.84,29,74)/z;
                     const nozzle=c.createLinearGradient(edge.x,edge.y,edge.x,edge.y-sign*len);
-                    nozzle.addColorStop(0,'#f4ffff');nozzle.addColorStop(.25,'#70f2ff');nozzle.addColorStop(1,'#3398ff00');
+                    nozzle.addColorStop(0,'#f4ffff');nozzle.addColorStop(.25,burn==='slide'?'#76f3da':burn==='brake'?'#a2d1ff':'#70f2ff');nozzle.addColorStop(1,'#3398ff00');
                     c.fillStyle=nozzle;
                     c.beginPath();c.moveTo(edge.x-5/z,edge.y);c.lineTo(edge.x,edge.y-sign*len);
                     c.lineTo(edge.x+5/z,edge.y);c.closePath();c.fill();
@@ -878,19 +898,54 @@ drawVessel(c: CanvasRenderingContext2D, s: Ship, z: number, internals: boolean, 
             }
             c.lineCap='butt';
         }
+        const focus=s.team===0&&!s.neutral&&(selected||this.view.hero===s.id)&&s.radius*z>=9;
+        const shieldRadius=s.cap.shieldRadius||s.radius*1.08;
+        if(focus&&burn==='pivot'&&s.cap.turn>0&&Math.abs(s.omega)>.05){
+            // A short arc follows measured yaw even if the ship started counter-rotating.
+            const sign=Math.sign(s.omega),r=Math.max(s.radius,shieldRadius)+9/z;
+            c.save();c.scale(1,sign);c.rotate(-.23);
+            c.strokeStyle=c.fillStyle='#c8b1ff';c.lineWidth=2/z;
+            c.beginPath();c.arc(0,0,r,-1.05,0);c.stroke();
+            c.beginPath();c.moveTo(r,5/z);c.lineTo(r-4/z,-3/z);c.lineTo(r+4/z,-3/z);c.fill();
+            c.restore();
+        }
         for (let i = 0; i < 4; i++) {
-            if (s.shields[i] < 1)
+            const max=s.cap.shieldMax[i];
+            if(!max)continue;
+            const state=shieldFaceState(s.shields[i],max);
+            const angle=i*Math.PI/2,half=Math.PI/4-.035;
+            if(state==='down'){
+                if(!focus)continue;
+                // Dashed shoulders leave a visible hole even without color.
+                c.strokeStyle='#ff917d';
+                c.lineWidth=2/z;
+                c.setLineDash([4/z,3/z]);
+                for(const side of [-1,1]){
+                    c.beginPath();
+                    c.arc(0,0,shieldRadius,angle+side*.50-.23,angle+side*.50+.23);
+                    c.stroke();
+                }
+                c.setLineDash([]);
                 continue;
-            const ratio = s.shields[i] / Math.max(1, s.cap.shieldMax[i]);
-            c.strokeStyle = s.flash[i] > .01 ? (s.team === 0 ? `rgba(154,237,255,${.5 + s.flash[i] * .5})` : `rgba(255,191,140,${.5 + s.flash[i] * .5})`) : (s.team === 0 ? `rgba(95,177,226,${.07 + ratio * .14})` : `rgba(218,146,112,${.07 + ratio * .12})`);
-            c.lineWidth = (s.flash[i] > .01 ? 3 : 1) / z;
+            }
+            const ratio = s.shields[i] / max;
+            const warning=focus&&state==='low';
+            const flash=!this.view.reducedMotion&&s.flash[i]>.01;
+            c.strokeStyle = warning?'#ffc067':flash ? (s.team === 0 ? `rgba(154,237,255,${.5 + s.flash[i] * .5})` : `rgba(255,191,140,${.5 + s.flash[i] * .5})`) : (s.team === 0 ? `rgba(95,177,226,${(focus?.22:.07) + ratio * .14})` : `rgba(218,146,112,${.07 + ratio * .12})`);
+            c.lineWidth = (flash?3:warning?2:1) / z;
             c.beginPath();
-            c.arc(0, 0, (s.cap.shieldRadius||s.radius*1.08), i * Math.PI / 2 - Math.PI / 4 + .03, i * Math.PI / 2 + Math.PI / 4 - .03);
+            c.arc(0,0,shieldRadius,angle-half,angle+half);
             c.stroke();
+            if(warning){
+                // The pointer rotates with the weakened face, outside the impact surface.
+                c.save();c.rotate(angle);c.translate(shieldRadius,0);c.scale(1/z,1/z);
+                c.beginPath();c.moveTo(4,0);c.lineTo(10,-4);c.lineTo(10,4);c.closePath();
+                c.fillStyle='#ffc067';c.fill();c.restore();
+            }
             if(field && s.radius*z>14){
                 c.lineWidth=1/z;
                 c.strokeStyle=`rgba(131,236,255,${.15+ratio*.24+s.flash[i]*.39})`;
-                const angle=i*Math.PI/2,span=ratio*.64;
+                const span=ratio*.64;
                 for(let j=1;j<=field;j++){
                     c.beginPath();
                     c.arc(0,0,Math.max(1,(s.cap.shieldRadius||s.radius*1.08)-j*3/z),angle-span,angle+span);

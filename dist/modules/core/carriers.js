@@ -1,6 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ACTIVE_WING_LIMIT_PER_TEAM = void 0;
+exports.deckReserve = deckReserve;
+exports.nextWing = nextWing;
+exports.deckHasBerth = deckHasBerth;
 exports.stageFirstFlight = stageFirstFlight;
 exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
@@ -14,6 +17,7 @@ exports.carrierLaunchReach = carrierLaunchReach;
 exports.carrierStation = carrierStation;
 exports.rallyPoint = rallyPoint;
 exports.wingMission = wingMission;
+exports.wingPressure = wingPressure;
 exports.departureMotion = departureMotion;
 const traffic_1 = require("./traffic");
 const ships_1 = require("./ships");
@@ -27,6 +31,23 @@ const asteroids_1 = require("./asteroids");
 const flight_recorder_1 = require("./flight-recorder");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
+/** Mixed stock lives on its physical bay. Pure decks need only their original counter. */
+function deckReserve(deck) {
+    const bombers = deck.bombers ?? (deck.wing === 'bomber' ? deck.stock : 0);
+    return { interceptors: deck.stock - bombers, bombers };
+}
+/** Only successful releases advance serial. A blocked bomber keeps its place. */
+function nextWing(deck) {
+    const { interceptors, bombers } = deckReserve(deck);
+    return bombers && (!interceptors || deck.serial % 2) ? 'bomber' : 'interceptor';
+}
+/** A mixed complement can fill the fighter ceiling, including at most the
+ * equivalent pure bomber ceiling. Upgrades add one berth to both limits. */
+function deckHasBerth(home, bay, active) {
+    const deck = bay.deck, flying = active.filter(c => c.sortie.carrierRoot === home.root && c.sortie.bayId === bay.id);
+    return flying.length < deck.activeLimit && (deck.bombers === undefined || nextWing(deck) !== 'bomber' ||
+        flying.filter(c => c.initial.weapon === 'bomb').length < deck.activeLimit - 1);
+}
 /** Deployment option for a crew that staged its first craft in transit.
  * It grants no stock, supply or clearance. The live flight controller still
  * owns every launch and resets the deck to an ordinary cycle afterward. */
@@ -40,7 +61,17 @@ function stageFirstFlight(w, remaining) {
                 deck.progress = Math.max(0, deck.cycle - remaining);
         }
 }
-function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
+function armedSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
+// Reserve a berth for a craft that can still fly a sortie. Temporary bus
+// allocation and cooldowns do not count as hardware losses. A stranded
+// hull keeps its momentum, guns and last orders, and yields no refund.
+function usefulSortie(s) {
+    if (!armedSortie(s))
+        return false;
+    const modules = s.staticParts?.modules || s.parts;
+    return modules.some(p => p.kind === 'engine' && p.hp > 0 && p.connected) &&
+        modules.some(p => p.kind === 'thruster' && p.hp > 0 && p.connected);
+}
 function wingRepresentatives(ships) { const roots = new Map(); for (const s of ships)
     if (usefulSortie(s)) {
         const old = roots.get(s.root);
@@ -70,6 +101,10 @@ function wingReload(w, craft) {
         return 1;
     const mode = flightMode(w, home);
     return mode === 'recall' || mode === 'hold' ? 1 : 4;
+}
+function catapult(mother, craft, speed) {
+    craft.vx = mother.vx - mother.omega * (craft.y - mother.y) + Math.cos(craft.angle) * speed;
+    craft.vy = mother.vy + mother.omega * (craft.x - mother.x) + Math.sin(craft.angle) * speed;
 }
 /** Clearance is a safety check, not added sensor intelligence: no hidden positions are returned. */
 function clearLaunch(w, mother, p, craft) {
@@ -108,19 +143,43 @@ function clearLaunch(w, mother, p, craft) {
             from = end;
         }
         craft.angle = Math.atan2(points[0].y - craft.y, points[0].x - craft.x);
+        catapult(mother, craft, 12);
         craft.departure = { carrierRoot: mother.root, bayId: p.id, points: offsets.map(q => ({ ...q })), cursor: 0 };
         return true;
     }
-    const offset = (0, math_1.rotate)(p.x, p.y, mother.angle), normal = (0, math_1.normalize)(offset.x, offset.y);
-    const base = Math.atan2(normal.y, normal.x), unit = mother.cellSize || 7;
-    for (const turn of [0, .45, -.45, .9, -.9]) {
-        const a = base + turn, v = { x: Math.cos(a), y: Math.sin(a) };
-        craft.x = mother.x + offset.x + v.x * (unit * 1.7 + craft.radius * 1.4 + 25);
-        craft.y = mother.y + offset.y + v.y * (unit * 1.7 + craft.radius * 1.4 + 25);
-        craft.angle = a;
-        if (w.terrain.some(t => t.kind === 'asteroid' && (0, math_1.dist)(t, craft) < t.radius + craft.radius + 18))
+    // An exposed stern deck fans outward across the quarters. A radial
+    // launch would leave the pilot directly in the carrier's braking path.
+    const offset = (0, math_1.rotate)(p.x, p.y, mother.angle), unit = mother.cellSize || 7;
+    const side = Math.sign(p.y) || (p.deck.serial % 2 ? 1 : -1);
+    // Try the sharper stern angle only when the carrier's own shoulders
+    // prevent a side exit. Outside traffic should wait, not force a rear launch.
+    for (const lane of [side, -side]) {
+        const fits = [1.95, 2.65].some(angle => {
+            craft.angle = mother.angle + lane * angle;
+            const distance = unit * 1.7 + craft.radius * 1.4 + 25;
+            craft.x = mother.x + offset.x + Math.cos(craft.angle) * distance;
+            craft.y = mother.y + offset.y + Math.sin(craft.angle) * distance;
+            return !(0, geometry_1.bodyContact)(mother, craft);
+        });
+        if (!fits)
             continue;
-        if (w.ships.some(s => s.parts.length && (0, math_1.dist)(s, craft) < s.radius + craft.radius + 20 && (0, geometry_1.bodyContact)(s, craft)))
+        // Sweep half a second of catapult travel relative to charted rocks
+        // and friendly traffic. Only immediate overlap checks see other ships.
+        catapult(mother, craft, 100);
+        const end = (o) => ({ x: craft.x + (craft.vx - (o.vx ?? 0)) * .5, y: craft.y + (craft.vy - (o.vy ?? 0)) * .5 });
+        if (w.terrain.some(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.pointSegment)(t, craft, end(t)) < t.radius + craft.radius + 18))
+            continue;
+        if (w.ships.some(s => {
+            if (s === mother || !s.parts.length)
+                return false;
+            if (s.team !== mother.team || s.neutral)
+                return (0, math_1.dist)(s, craft) < s.radius + craft.radius + 20 && !!(0, geometry_1.bodyContact)(s, craft);
+            const to = end(s);
+            if ((0, math_1.pointSegment)(s, craft, to) > s.radius + craft.radius)
+                return false;
+            const hull = (0, geometry_1.worldHull)(craft);
+            return !!(0, geometry_1.materialPolygonContact)(s, (0, geometry_1.convexHull)([...hull, ...hull.map(q => ({ x: q.x + to.x - craft.x, y: q.y + to.y - craft.y }))]));
+        }))
             continue;
         if (w.bounds && (0, math_1.dist)(craft, w.bounds.center) > w.bounds.radius)
             continue;
@@ -141,9 +200,13 @@ function updateCarriers(w, dt) {
         const scrambling = s.scrambleUntil !== undefined && w.tick < s.scrambleUntil;
         const mode = flightMode(w, s), children = active.filter(a => a.sortie.carrierRoot === s.root && bays.some(b => b.id === a.sortie.bayId));
         const status = { bays: bays.length, stock: 0, active: children.length, available: 0, mode, progress: 0, reason: 'Ready / awaiting observed target' };
+        const stranded = new Set(w.ships.filter(c => c.sortie?.carrierRoot === s.root && armedSortie(c) &&
+            bays.some(b => b.id === c.sortie.bayId) && !children.some(a => a.root === c.root)).map(c => c.root));
+        if (stranded.size)
+            status.stranded = stranded.size;
         const contacts = (0, observation_1.contactsForShip)(w, s).filter(c => !c.neutral && w.time - c.seen < 2.5 && c.assessment !== 'unarmed' && (0, math_1.dist)(s, (0, fire_control_1.targetSurface)(s, c)) < carrierLaunchReach(s));
         for (const p of bays) {
-            const deck = p.deck, running = active.filter(a => a.sortie.carrierRoot === s.root && a.sortie.bayId === p.id).length;
+            const deck = p.deck;
             status.stock += deck.stock;
             status.available += p.connected && p.supplied > .05 ? 1 : 0;
             if (!deck.stock)
@@ -158,7 +221,7 @@ function updateCarriers(w, dt) {
             }
             deck.progress = Math.min(deck.cycle, deck.progress + dt * (scrambling ? 18 : 1) * Math.min(1.65, p.supplied) * (0, math_1.clamp)(p.hp / p.maxHp, .1, 1));
             status.progress = Math.max(status.progress, deck.progress / deck.cycle);
-            if (running >= deck.activeLimit) {
+            if (!deckHasBerth(s, p, active)) {
                 status.reason = 'Active wing cap · preserving reserve';
                 continue;
             }
@@ -177,7 +240,7 @@ function updateCarriers(w, dt) {
             // Retry blocked ports at 2 Hz, not thirty expensive hull constructions per second.
             if (w.tick % 15 !== 1)
                 continue;
-            const serial = deck.serial + 1, craft = (0, ships_1.makeShip)((0, content_1.wingBlueprint)(deck.wing), `wing-${w.nextId + 1}`, s.team, 0, 0);
+            const serial = deck.serial + 1, wing = nextWing(deck), craft = (0, ships_1.makeShip)((0, content_1.wingBlueprint)(wing), `wing-${w.nextId + 1}`, s.team, 0, 0);
             if (!clearLaunch(w, s, p, craft)) {
                 status.reason = 'Launch lane obstructed · reserve preserved';
                 continue;
@@ -193,11 +256,19 @@ function updateCarriers(w, dt) {
             s.revision++;
             s.staticParts = undefined;
             (0, geometry_1.rebuildHull)(s);
-            craft.name = `${s.initial.name} / ${content_1.WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
+            if (deck.bombers !== undefined) {
+                if (wing === 'bomber')
+                    deck.bombers--;
+                if (deck.stock) {
+                    deck.wing = nextWing(deck);
+                    // Retain the installed rail and deep-magazine multipliers.
+                    deck.cycle = deck.cycle / content_1.WINGS[wing].cycle * content_1.WINGS[deck.wing].cycle;
+                    deck.craftMass = (0, ships_1.carriedMass)(deck.wing);
+                }
+            }
+            craft.name = `${s.initial.name} / ${content_1.WINGS[wing].label.split(' ')[0]} ${p.id}.${serial}`;
             craft.initial.name = craft.name;
             craft.sortie = { carrierRoot: s.root, bayId: p.id, serial, home: s.id };
-            craft.vx = s.vx - s.omega * (craft.y - s.y) + Math.cos(craft.angle) * 12;
-            craft.vy = s.vy + s.omega * (craft.x - s.x) + Math.sin(craft.angle) * 12;
             craft.desiredVelocity = { x: craft.vx, y: craft.vy };
             craft.wingLaunchedAt = w.time;
             craft.home = { x: s.x, y: s.y };
@@ -214,7 +285,7 @@ function updateCarriers(w, dt) {
             w.metrics.craftLaunched = (w.metrics.craftLaunched || 0) + 1;
             (0, flight_recorder_1.recordWork)(w, s, 'catapult', 1);
             w.effects.push({ kind: 'launch', x: craft.x, y: craft.y, vx: s.vx, vy: s.vy, life: 1.2, maxLife: 1.2, size: Math.max(40, craft.radius * 1.3), team: s.team, angle: craft.angle });
-            (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[deck.wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
+            (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
             (0, ships_1.resolvePower)(s, 0);
             status.reason = 'Wing away · finite reserves';
         }
@@ -259,6 +330,13 @@ function wingTarget(w, s, contacts) {
         const c = active.find(c => c.id === pref);
         if (c)
             return c;
+    }
+    // A passing escort shouldn't draw the entire sortie off a regenerating field.
+    // An explicit priority wins immediately. Defenders still cover the nearest threat.
+    if (mode !== 'defend' && s.wingPlan?.phase === 'attack' && s.initial.wing === 'interceptor') {
+        const committed = active.find(c => c.id === s.wingPlan.target);
+        if (committed?.snapshot?.shields.some(v => v > 0) && w.time - committed.seen < 1)
+            return committed;
     }
     return active.filter(c => mode !== 'defend' || (0, math_1.dist)(s, c) < s.radius + 3200 + c.radius).sort((a, b) => {
         const score = (c) => Math.max(100, (0, math_1.dist)(s, c) - c.radius) / (s.initial.wing === 'bomber' ? Math.max(1, c.radius / 150) : 1);
@@ -316,7 +394,7 @@ function coordinateWing(w, home, contacts, bays, scrambling) {
     // A destroyed or unpowered bay cannot fill the remaining places.
     const available = bays.reduce((n, p) => {
         const active = children.filter(c => c.sortie.bayId === p.id).length;
-        return n + (p.connected && p.supplied > .05 ? Math.min(p.deck.activeLimit, active + p.deck.stock) : active);
+        return n + (p.connected && p.supplied > .05 && deckHasBerth(home, p, children) ? Math.min(p.deck.activeLimit, active + p.deck.stock) : active);
     }, 0);
     const batch = Math.max(1, Math.min(home.initial.wing === 'bomber' ? 3 : 6, available));
     if (plan.phase === 'attack' && (w.time - plan.since > 48 || deployed.length < Math.min(2, batch) || !target)) {
@@ -325,6 +403,7 @@ function coordinateWing(w, home, contacts, bays, scrambling) {
         return;
     }
     if (plan.phase === 'attack') {
+        plan.target = target?.id;
         // Scramble commits the whole launch window to this sortie. Reinforcements
         // still clear the actual flight deck before joining, even on a moving hull.
         if (scrambling)
@@ -359,7 +438,30 @@ function wingMission(w, s, home) {
             return { kind: 'move', point: rallyPoint(w, home, s, target) };
         return { kind: s.initial.weapon === 'bomb' || target.radius > s.radius * 7 ? 'strike' : 'engage', target: target.id, point: { x: home.x, y: home.y }, leash: carrierLaunchReach(home) };
     }
-    return { kind: 'move', point: rallyPoint(w, home, s, target) };
+    // Keep mustering, but spend any shots already in reach on the pilot's
+    // priority. A fighter still needs its own firing solution and clear arc.
+    const priority = (0, permissions_1.winningIntent)(w, home, 'targeting')?.target;
+    return { kind: 'move', point: rallyPoint(w, home, s, target), target: priority === target?.id ? priority : undefined };
+}
+/** Fire from the carrier's side instead of orbiting through four independent
+ * shield pools. The first two pairs take separate stations inside beam range.
+ * Further craft keep circling rather than crowding those firing lanes. */
+function wingPressure(w, s, home, target, reach) {
+    if (w.time - target.seen > 1 || !target.snapshot?.shields.some(v => v > 0) || (0, math_1.dist)(s, target) > target.radius + reach * 2.5)
+        return;
+    const slot = (0, traffic_1.trafficSlot)(w, s, 'pressure:' + home.root);
+    if (slot >= 4)
+        return;
+    const lane = (0, traffic_1.signedLane)(slot + 1), r = target.radius + reach * .52;
+    // Center the lanes on the reported quadrant facing the carrier. Offsetting
+    // from the carrier bearing itself can straddle two independently charging fields.
+    const bearing = Math.atan2(home.y - target.y, home.x - target.x), arc = Math.PI / 2;
+    const sector = target.bearing + Math.round((bearing - target.bearing) / arc) * arc;
+    const angle = sector + Math.sign(lane) * (Math.abs(lane) - .5) * arc / 4;
+    const point = { x: target.x + Math.cos(angle) * r, y: target.y + Math.sin(angle) * r };
+    const v = (0, navigation_1.arrivalVelocity)(s, point);
+    const velocity = (0, navigation_1.limited)({ x: v.x + target.vx, y: v.y + target.vy }, s.cap.maxSpeed);
+    return { point, velocity, heading: Math.atan2(target.y - s.y, target.x - s.x), trace: 'Wing attack · concentrating on the near shield sector' };
 }
 /** Local-frame sheltered launch transit. Ordinary hull/asteroid collision is never disabled.
  * Manual movement wins; recalling a wing does not refund stock or teleport it through plating. */

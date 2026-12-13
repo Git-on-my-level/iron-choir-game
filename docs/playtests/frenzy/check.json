@@ -1,0 +1,556 @@
+{
+  "passed": 1150,
+  "total": 1150,
+  "durationMs": 91283,
+  "gate": true,
+  "mechanicsAndRenderingVerified": true,
+  "browserMode": "navigation",
+  "build": {
+    "version": "1.2.0-playtest.7",
+    "sourceHash": "3d71d7702036962ca49b9e34bc3f077e0c7d1a938d3faf18c820c681db21a723",
+    "artifactHash": "713cd84a7ad357364f8a8f217dbac1d4c5b63296d5562c940cb0253390c6f09d"
+  },
+  "runtime": "v22.23.2",
+  "runs": [
+    {
+      "name": "build",
+      "passed": true,
+      "ms": 1514,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "sdk-types",
+      "passed": true,
+      "ms": 1294,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "polish",
+      "passed": true,
+      "ms": 2165,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "core",
+      "passed": true,
+      "ms": 3875,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "mcp",
+      "passed": true,
+      "ms": 5037,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "foundations",
+      "passed": true,
+      "ms": 6391,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "first-command",
+      "passed": true,
+      "ms": 126,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "expedition",
+      "passed": true,
+      "ms": 147,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "arrival",
+      "passed": true,
+      "ms": 352,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "action-review",
+      "passed": true,
+      "ms": 252,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "order-preview",
+      "passed": true,
+      "ms": 59,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "helm",
+      "passed": true,
+      "ms": 317,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "blackwake",
+      "passed": true,
+      "ms": 3543,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "pursuit",
+      "passed": true,
+      "ms": 187,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "decks",
+      "passed": true,
+      "ms": 758,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "wing-relief",
+      "passed": true,
+      "ms": 192,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "carrier-departure",
+      "passed": true,
+      "ms": 271,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "wing-pressure",
+      "passed": true,
+      "ms": 629,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "shield-balance",
+      "passed": true,
+      "ms": 115,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-shields",
+      "passed": true,
+      "ms": 75,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-perks",
+      "passed": true,
+      "ms": 149,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "carrier-mix",
+      "passed": true,
+      "ms": 251,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-wings",
+      "passed": true,
+      "ms": 126,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-yard",
+      "passed": true,
+      "ms": 103,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "part-map",
+      "passed": true,
+      "ms": 190,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-deck",
+      "passed": true,
+      "ms": 215,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-conditions",
+      "passed": true,
+      "ms": 214,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-stories",
+      "passed": true,
+      "ms": 64,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-hangar",
+      "passed": true,
+      "ms": 203,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-atlas",
+      "passed": true,
+      "ms": 1149,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-arcs",
+      "passed": true,
+      "ms": 53,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-guardians",
+      "passed": true,
+      "ms": 2780,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-contracts",
+      "passed": true,
+      "ms": 63,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "ship-combos",
+      "passed": true,
+      "ms": 149,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-salvage",
+      "passed": true,
+      "ms": 395,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-recovery",
+      "passed": true,
+      "ms": 23,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "pilot-drives",
+      "passed": true,
+      "ms": 213,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "living-helm",
+      "passed": true,
+      "ms": 480,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "bank-readout",
+      "passed": true,
+      "ms": 47,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "pilot-feedback",
+      "passed": true,
+      "ms": 135,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-remix",
+      "passed": true,
+      "ms": 118,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-log",
+      "passed": true,
+      "ms": 161,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "inspect-voyage",
+      "passed": true,
+      "ms": 259,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "iris-pursuit",
+      "passed": true,
+      "ms": 1639,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "fracture",
+      "passed": true,
+      "ms": 90,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "drift",
+      "passed": true,
+      "ms": 1059,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "drift-pack",
+      "passed": true,
+      "ms": 503,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "shipyard",
+      "passed": true,
+      "ms": 350,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "ram-command",
+      "passed": true,
+      "ms": 207,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "abilities",
+      "passed": true,
+      "ms": 521,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "pilot",
+      "passed": true,
+      "ms": 234,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "passage",
+      "passed": true,
+      "ms": 472,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "firmament",
+      "passed": true,
+      "ms": 32,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "score",
+      "passed": true,
+      "ms": 29,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-fits",
+      "passed": true,
+      "ms": 1156,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-diagrams",
+      "passed": true,
+      "ms": 657,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-upgrades",
+      "passed": true,
+      "ms": 920,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-signals",
+      "passed": true,
+      "ms": 60,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-fleet",
+      "passed": true,
+      "ms": 50,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "rock-routes",
+      "passed": true,
+      "ms": 410,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "flight-recorder",
+      "passed": true,
+      "ms": 164,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-hazards",
+      "passed": true,
+      "ms": 23,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-encounters",
+      "passed": true,
+      "ms": 1788,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage-store",
+      "passed": true,
+      "ms": 24,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "voyage",
+      "passed": true,
+      "ms": 212,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "scale",
+      "passed": true,
+      "ms": 1313,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "capitals",
+      "passed": true,
+      "ms": 6629,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "alien",
+      "passed": true,
+      "ms": 1837,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "assault",
+      "passed": true,
+      "ms": 2771,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "endurance",
+      "passed": true,
+      "ms": 3768,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "tactics",
+      "passed": true,
+      "ms": 1780,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "living",
+      "passed": true,
+      "ms": 2519,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "unit-ai",
+      "passed": true,
+      "ms": 3114,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "expansion",
+      "passed": true,
+      "ms": 1554,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "balance",
+      "passed": true,
+      "ms": 859,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "contracts",
+      "passed": true,
+      "ms": 1173,
+      "code": 0,
+      "timedOut": false
+    },
+    {
+      "name": "rendering",
+      "passed": true,
+      "ms": 25694,
+      "code": 0,
+      "timedOut": false
+    }
+  ],
+  "note": "Full local gate including actual file and HTTP browser navigation."
+}

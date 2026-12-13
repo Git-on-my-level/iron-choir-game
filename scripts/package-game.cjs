@@ -35,8 +35,10 @@ Pilot  /  Fly one ship
   Q/E      Strafe left or right            Shift  Brake
   1        Drive skill                     2      Ship special
   T        Cycle targets                   C      Switch steering layout
-  Tern, Flint and Votive brake and reverse on 1. Rook and Kite burst
-  forward, or dodge sideways if you hold Q or E when pressing 1.
+  Press 1 for your fitted drive. Arc charges and brakes, Flint stops,
+  Shrike turns about, Kite slides, Rook bursts and Tern reverses.
+  Hold Q or E to choose a side for a turn, slide or burst. Shift cancels.
+  Pass through a gold cache ring and win the fight for 1 extra scrap.
 
 Admiral  /  Command the fleet
   Click a ship or drag a box around a group. Right-click open space to move
@@ -49,7 +51,10 @@ After battle
   Each wreck gives one free pick. Upgrades strengthen current gear.
   Combine matching upgrades for extra modules. Refits change equipment
   or add crew. Click a card to preview, then use its install button.
-  Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick.
+  Spend 1 scrap to redraw or 2 to repair armor. Before you jump, a second
+  pick costs 2 for an upgrade or 3 for a refit. Look for 1-scrap deals.
+  Hover a part in Ship plans or select it by name to inspect the hardware.
+  With both aircraft designs, use Edit wing to mix fighters and bombers.
   In Admiral, choose Fleet for a group upgrade or recruit. Group upgrades
   close the yard. Click a ship name to fit it without changing command.
   Pair a recruit with a single-ship upgrade for 1 scrap total.

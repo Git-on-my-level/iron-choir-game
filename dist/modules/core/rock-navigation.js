@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.rockLeg = rockLeg;
 const math_1 = require("./math");
-function rockLeg(w, s, goal) {
+function rockLeg(w, s, goal, station) {
     const clearance = s.radius + Math.max(38, Math.min(100, s.radius * .22));
     const horizon = 1800 + clearance * 2;
     const near = [];
@@ -11,7 +11,9 @@ function rockLeg(w, s, goal) {
         if (r.kind !== 'asteroid' || (r.hp ?? 1) <= 0 || (0, math_1.dist)(r, s) > horizon + r.radius)
             continue;
         near.push(r);
-        if ((0, math_1.pointSegment)(r, s, goal) < r.radius + clearance)
+        // An autonomous approach ends at its firing station. Commit to a
+        // detour only for a blocked hull path. Local steering handles margins.
+        if ((0, math_1.pointSegment)(r, s, station ?? goal) < r.radius + (station ? s.radius : clearance))
             blocked = true;
     }
     if (!blocked)

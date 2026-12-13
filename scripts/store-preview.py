@@ -36,12 +36,12 @@ EDITS = [
     ("pilot-seats", 0, 66, "title", "select"),
     ("pilot-hangar", 0, 64, "title", "order"),
     ("pilot-03", 1, 91, "battle", "jump"),
-    ("pilot-04-mirrors-chart", 0, 78, "map", "order"),
+    ("pilot-04-{site}-chart", 0, 78, "map", "order"),
     ("pilot-04", 66, 152, "battle", "scramble"),
-    ("pilot-04-mirrors-signal", 0, 89, "map", "unlock"),
+    ("pilot-04-{site}-signal", 0, 89, "map", "unlock"),
     ("admiral-hangar", 0, 58, "map", "select"),
     ("admiral-01", 122, 102, "battle", "order"),
-    ("admiral-02-kindle-salvage", 0, 84, "battle", "draft"),
+    ("admiral-02-{site}-salvage", 0, 84, "battle", "draft"),
     ("admiral-03", 67, 125, "guardian", "jump"),
     ("admiral-07", 117, 104, "guardian", "order"),
     ("admiral-09", 150, 100, "guardian", "salvo"),
@@ -49,6 +49,20 @@ EDITS = [
 ]
 SPANS = {name: range(start, start + length) for name, start, length, *_ in EDITS if start}
 TOTAL = sum(e[2] for e in EDITS)
+
+
+def resolve_edits(report):
+    # A new chart can change the location at a given jump. Only accept stills
+    # captured by this replay, even when older images remain in the folder.
+    edits = []
+    for name, *cut in EDITS:
+        if "{site}" in name:
+            seat, jump, _ = name.split("-", 2)
+            replay = report[seat]
+            name = name.format(site=replay["battles"][int(jump)-1]["site"])
+            check(replay["verified"] and name+".png" in replay["screens"], f"Missing replay still {name}")
+        edits.append((name, *cut))
+    return edits
 
 
 class Capture:
@@ -156,14 +170,14 @@ AUDIO = """async ({length,rate,scenes,cues})=>{
 }"""
 
 
-def soundtrack(browser, capture):
+def soundtrack(browser, capture, edits):
     page = browser.new_page(viewport={"width": 1600, "height": 900})
     try:
         page.context.set_offline(True)
         page.goto(ARTIFACT.as_uri())
         page.locator(".ic-word").wait_for()
         scenes, cues, n = [], [], 0
-        for name, _, count, scene, cue in EDITS:
+        for name, _, count, scene, cue in edits:
             scenes.append([n / FPS, scene])
             cues.append([n / FPS, cue])
             cues.extend([[(n + i) / FPS, key] for i, key in capture.cues.get(name, [])])
@@ -189,11 +203,11 @@ def soundtrack(browser, capture):
         page.context.close()
 
 
-def encode(tmp, audio):
+def encode(tmp, audio, edits):
     # Encode each contiguous cut. Menu captures stay on screen long enough
     # to read without inventing extra simulation ticks or moving the artwork.
     parts = []
-    for i, (name, start, count, _, _) in enumerate(EDITS):
+    for i, (name, start, count, _, _) in enumerate(edits):
         if start:
             src = ["-framerate", str(FPS), "-start_number", str(start), "-i", str(tmp / f"{name}-%d.jpg")]
             check(all((tmp / f"{name}-{tick}.jpg").is_file() for tick in SPANS[name]), f"Missing frames for {name}")
@@ -235,11 +249,12 @@ def main(evidence):
             try:
                 for seat in ("pilot", "admiral"):
                     play(browser, evidence, seat, report, capture_batch=capture.batch)
+                report["edits"] = resolve_edits(report)
                 report["aftermath"] = capture.endings
-                report["score"] = soundtrack(browser, capture)
+                report["score"] = soundtrack(browser, capture, report["edits"])
             finally:
                 browser.close()
-            report["video"] = encode(capture.tmp, report["score"])
+            report["video"] = encode(capture.tmp, report["score"], report["edits"])
             report["passed"] = True
             print(report["video"])
     finally:

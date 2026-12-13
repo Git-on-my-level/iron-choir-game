@@ -1,9 +1,10 @@
 /** Read-only refit illustrations. No World, ticking simulation, timers or input handlers. */
-import { isGuided, WEAPONS, weaponDelivery } from '../core/content';
-import { activePairs, pairs, rankOf, supportsPair } from '../core/hull-mods';
+import { isGuided, WEAPONS, weaponDelivery, deckLoadout } from '../core/content';
+import { activePairs, allPairs, Pair, pairRank, pairUnlocks, rankOf, supportsPair } from '../core/hull-mods';
 import type { Blueprint, HullMod } from '../core/types';
 import { modName, nextUpgrade, Upgrade } from '../core/voyage-fits';
 import { diagram, systems } from './voyage-diagrams';
+import { shieldNames } from './voyage-shields';
 import { esc } from './dom';
 
 const burst=(x:number,y:number,size=1)=>`<g transform="translate(${x} ${y}) scale(${size})">
@@ -38,7 +39,7 @@ function volley(b:Blueprint){
  * illustrated arcs and timing communicate roles, not a predicted hit. */
 export function trial(b:Blueprint,u:Upgrade,scale=false) {
     const s=systems(b),m=u.mod;
-    const pair=activePairs(b).find(p=>p.a===m||p.b===m);
+    const linked=activePairs(b).filter(p=>p.a===m||p.b===m);
     const defense=m==='field'||m==='screen'||(!m&&u.patch?.defense!==undefined);
     const plate=u.group==='armor',engine=m==='vector'||(!m&&u.group==='drive'&&u.patch?.engine!==undefined);
     const launch=b.utility==='carrier'&&(u.group==='wing'||u.recruit);
@@ -48,9 +49,17 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
     let under='',over='';
     if(s.shields>0){
         const emph=defense&&m!=='screen';
-        under+=`<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53,r*.64)}"
-          fill="#42c7e6" fill-opacity="${emph?'.13':'.04'}" stroke="#6be3eb" stroke-opacity="${emph?'.94':'.37'}"
-          stroke-width="${emph?1.6+rankOf(b,'field')*1.2:1}" stroke-dasharray="${emph?'none':'4 5'}"/>`;
+        // Draw just the fitted sectors. A bow/stern pair leaves the flanks open.
+        const h=Math.min(53,r*.64);
+        const edge=(a:number)=>Math.round(left+r*Math.cos(a))+' '+Math.round(56+h*Math.sin(a));
+        under+=`<g data-field="shield" fill="none" stroke="#6be3eb" stroke-opacity="${emph?'.94':'.5'}"
+          stroke-width="${emph?1.6+rankOf(b,'field')*1.2:1.2}">`;
+        for(const [i,name] of shieldNames.entries()){
+            if(!s.shieldFaces.some(f=>f.toLowerCase()===name.toLowerCase()))continue;
+            const mid=i*Math.PI/2;
+            under+=`<path data-face="${i}" d="M${edge(mid-.73)}A${r} ${h} 0 0 1 ${edge(mid+.73)}"/>`;
+        }
+        under+='</g>';
         if(activePairs(b).some(p=>p.part==='shield'))over+=`<path d="M${left+r-11} 27Q${left+r+18} 56 ${left+r-11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
     if(m==='relay'){
@@ -60,11 +69,14 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
             <path d="M-37 20l5 -10 9 6" stroke-width="3"/>
             <text y="6" text-anchor="middle" fill="#eff7f5" stroke="none" font-size="18">${s.special} s</text></g>`;
     } else if(launch){
+        const deck=deckLoadout(b);
         for(let i=0;i<Math.min(12,s.active);i++){
+            const slot=i%deck.active;
+            const bomber=!deck.interceptors||deck.bombers>0&&(slot>=deck.interceptors*2||slot%2===1&&slot<deck.bombers*2);
             const col=Math.floor(i/6),rows=Math.min(6,s.active-6*col),t=i%6-(rows-1)/2;
             over+=`<g transform="translate(${250+col*58-Math.abs(t)*18} ${56+t*16})">
               <g class="ic-wing"><path d="M-32 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
-              <path d="M-10 -6L12 0L-10 6L-5 0Z" fill="${b.wing==='bomber'?'#ffb671':'#74e0df'}" stroke="#fff1ca"/></g></g>`;
+              <path data-craft="${bomber?'bomber':'fighter'}" d="${bomber?'M-11 -6L3 -6L11 0L3 6L-11 6L-8 0Z':'M-10 -6L12 0L-10 6L-5 0Z'}" fill="${bomber?'#ffb671':'#74e0df'}" stroke="#fff1ca"/></g></g>`;
         }
     } else if(defense) {
         const screen=s.intercepts>0&&(m==='screen'||b.defense!=='shield');
@@ -89,7 +101,8 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
           d="M${left-32+i*31} 56h15m-7.5 -7.5v15" stroke="#7af9b2" stroke-width="5"/>`;
     } else if(u.group==='tech')over+='<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
     else over+=volley(b);
-    if(pair){
+    let badge=0;
+    for(const pair of linked){
         // The gold trace belongs to the extra hardware. It appears only
         // in the preview for one of its two host upgrades.
         let trace='';
@@ -101,6 +114,17 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
         }else if(pair.part==='flak')trace=beam(`M${bow-22} 41L284 19`,'#ffca70',2.5,'ic-defense')+burst(284,19,.83);
         else if(pair.part==='catapult')for(const y of [34,78])
             trace+=beam(`M${bow-42} ${y}h96`,'#ffca70',3);
+        else if('aRank' in pair){
+            const symbol={
+                firecontrol:'M-8 0H8M0 -8V8M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0',
+                heatsink:'M-7 -6H6Q9 -3 6 0H-6Q-9 3 -6 6H7',
+                thruster:'M7 -6L-7 0L7 6M7 0H1',
+                repair:'M-7 0H7M0 -7V7',
+                capacitor:'M-8 0H-3M-3 -7V7M3 -7V7M3 0H8'
+            }[pair.part];
+            trace=`<g transform="translate(${309-badge++*29} 21)" stroke="#ffca70" stroke-width="2">
+                <circle r="12" fill="#0a202c"/><path d="${symbol}"/></g>`;
+        }
         if(trace)over+=`<g data-pair="${pair.part}">${trace}</g>`;
     }
     return `<svg class="ic-trial" viewBox="0 0 336 112" aria-hidden="true" fill="none" stroke-linecap="round">
@@ -108,15 +132,19 @@ export function trial(b:Blueprint,u:Upgrade,scale=false) {
         ${under}<svg x="${left-size/2}" y="9" width="${size}" height="94">${diagram(b,scale)}</svg>${over}</svg>`;
 }
 
-type Metric=keyof ReturnType<typeof systems>;
+type Metric=Exclude<keyof ReturnType<typeof systems>,'shieldFaces'>;
 const metrics:Record<Metric,[string,string,number?,boolean?]>={
     special:['Skill 2 cooldown',' s',1,true],damage:['Damage per hit',''],cycle:['Base reload',' s',2,true],range:['Reach',' m'],shots:['Shots per volley',''],guns:['Main mounts',''],
     armor:['Armor',' HP'],shields:['Shields',' MJ'],regen:['Recharge',' MJ/s',1],mass:['Mass',' t',1,true],
-    tracking:['Fire control','×',2],power:['Output',' MW'],draw:['Demand',' MW',0,true],speed:['Speed',' m/s'],
+    tracking:['Fire control','×',2],cooling:['Defense cooling','×',2],power:['Output',' MW'],draw:['Demand',' MW',0,true],speed:['Speed',' m/s'],
     turn:['Turn','°/s',1],reserve:['Reserve craft',''],intercepts:['Defense guns',''],repair:['Repair',' HP/s',1],
     stock:['Repair stock',''],kinetic:['Kinetic taken','×',2,true],energy:['Energy taken','×',2,true],
     stored:['Storage',' MJ'],penetration:['Pierce',''],splash:['Blast',' m'],shieldHit:['Shield hit',''],
     active:['In flight',''],launchCycle:['Deck cycle',' s',1,true]
+};
+const pairMetric:Record<Pair['part'],Metric>={
+    main:'guns',shield:'shields',flak:'intercepts',catapult:'launchCycle',
+    firecontrol:'tracking',heatsink:'cooling',thruster:'turn',repair:'stock',capacitor:'stored'
 };
 const priorities:Record<HullMod,Metric[]>={
     caliber:['damage','range','cycle','draw'],field:['shields','draw','regen'],screen:['intercepts','draw','speed'],
@@ -138,7 +166,7 @@ function differences(old:Blueprint,b:Blueprint,u?:Upgrade) {
         u.recruit?['guns','range','speed']:[...order(u)];
     if(u?.mod){
         for(const pair of activePairs(b))if(!activePairs(old).includes(pair))
-            keys.unshift(pair.part==='main'?'guns':pair.part==='shield'?'shields':pair.part==='catapult'?'launchCycle':'intercepts');
+            keys.unshift(pairMetric[pair.part]);
         keys.push('draw','speed','armor');
     }
     const changed=[...new Set(keys)].filter(k=>u?.recruit||format(k,now[k])!==format(k,before[k]));
@@ -175,14 +203,21 @@ export function gridLine(b:Blueprint){
 export function combination(b:Blueprint,u:Upgrade){
     const m=u.mod;
     if(!m)return '';
-    const pair=pairs.find(p=>p.a===m||p.b===m);
+    const unlocks=pairUnlocks(b,m);
+    if(unlocks.length)return unlocks.map(p=>`<span class="ic-linkage paired"><b>+ ${esc(p.label)}</b> · ${esc(p.benefit)}</span>`).join('');
+    const candidates=allPairs.filter(p=>(p.a===m||p.b===m)&&supportsPair(b,p));
+    const online=activePairs(b),otherMod=(p:Pair)=>p.a===m?p.b:p.a;
+    // Point toward the closest available combination, including an unfinished rank II.
+    const missing=(p:Pair,id:HullMod)=>Math.max(0,pairRank(p,id)-rankOf(b,id)-(m===id?1:0));
+    const pending=candidates.filter(p=>!online.includes(p)&&(!missing(p,otherMod(p))||nextUpgrade(b,otherMod(p))));
+    const steps=(p:Pair)=>missing(p,m)+missing(p,otherMod(p));
+    const pair=pending.sort((a,b)=>steps(a)-steps(b))[0]??candidates.find(p=>online.includes(p));
     if(!pair)return '';
-    const other=pair.a===m?pair.b:pair.a;
-    const both=activePairs(b).includes(pair);
-    if(both)return `<span class="ic-linkage paired">${esc(pair.label)} online · ${esc(pair.benefit)}</span>`;
-    if(!supportsPair(b,pair))return '';
-    if(rankOf(b,other))return `<span class="ic-linkage paired"><b>+ ${esc(pair.label)}</b> · ${esc(pair.benefit)}</span>`;
-    if(!nextUpgrade(b,other))return '';
+    const other=otherMod(pair);
+    if(online.includes(pair))return `<span class="ic-linkage paired">${esc(pair.label)} online · ${esc(pair.benefit)}</span>`;
+    if('aRank' in pair){
+        return `<span class="ic-linkage"><b>${modName(pair.a)} II + ${modName(pair.b)} I</b> for ${esc(pair.label)}</span>`;
+    }
     const article=pair.part==='main'?'an ':pair.part==='catapult'?'':'a ';
     return `<span class="ic-linkage">Pair with <b>${modName(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;
 }

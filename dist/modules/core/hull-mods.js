@@ -1,8 +1,14 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.newPair = exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.activePairs = exports.allPairs = exports.advancedPairs = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.pairRank = pairRank;
+exports.supportsPair = supportsPair;
+exports.newPair = newPair;
+exports.pairUnlocks = pairUnlocks;
+exports.nextPairMod = nextPairMod;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
+const content_1 = require("./content");
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck', 'relay'];
 const rankOf = (b, id) => b.mods?.filter(m => m === id).length ?? 0;
 exports.rankOf = rankOf;
@@ -11,20 +17,64 @@ exports.maxRank = 2;
 // manual special and bore upgrades belong to the one the player fitted.
 const fittedMount = (b, p) => !!p.primary && !p.supportMount && p.kind === b.weapon;
 exports.fittedMount = fittedMount;
-// The first three pairs add destructible mounts. Launch rails work on each
-// live deck. Replacing a host system leaves its upgrades dormant.
+// Keep the historical rank-I list separate. Its order also seeds saved hands.
 exports.pairs = [
     { a: 'caliber', b: 'vector', part: 'main', label: 'Extra bow mount', benefit: 'Fire one more main gun straight ahead' },
     { a: 'field', b: 'plating', part: 'shield', label: 'Bow shield', benefit: 'Double up on forward emitters' },
     { a: 'screen', b: 'mender', part: 'flak', label: 'Flak turret', benefit: 'Intercept volleys and fire on nearby ships' },
     { a: 'deck', b: 'dynamo', part: 'catapult', label: 'Launch rails', benefit: 'Cut deck cycle time by a third' }
 ];
-const supportsPair = (b, p) => (p.part !== 'shield' || b.defense === 'shield') && (p.part !== 'catapult' || b.utility === 'carrier');
-exports.supportsPair = supportsPair;
-const activePairs = (b) => exports.pairs.filter(p => b.mods?.includes(p.a) && b.mods.includes(p.b) && (0, exports.supportsPair)(b, p));
+// Specializations require rank II in the first system and rank I in the second.
+// The order of installation doesn't matter. A refit can put the extra equipment to sleep.
+exports.advancedPairs = [
+    { aRank: 2, a: 'relay', b: 'caliber', part: 'firecontrol', label: 'Lead computer', benefit: 'Track targets faster with powered turrets and defense posts' },
+    { aRank: 2, a: 'screen', b: 'dynamo', part: 'heatsink', label: 'Heat exchanger', benefit: 'Cool defense guns faster on the same circuit' },
+    { aRank: 2, a: 'vector', b: 'plating', part: 'thruster', label: 'Turning jet', benefit: 'Fit another powered jet for tighter turns' },
+    { aRank: 2, a: 'mender', b: 'deck', part: 'repair', label: 'Hull workshop', benefit: 'Fit another fabricator with finite stock for the carrier' },
+    { aRank: 2, a: 'field', b: 'dynamo', part: 'capacitor', label: 'Reserve cell', benefit: 'Store more energy in a capacitor that can burst if hit' }
+];
+exports.allPairs = [...exports.pairs, ...exports.advancedPairs];
+function pairRank(p, id) {
+    return p.a === id ? ('aRank' in p ? p.aRank : 1) : p.b === id ? 1 : 0;
+}
+function supportsPair(b, p) {
+    switch (p.part) {
+        case 'capacitor':
+        case 'shield': return b.defense === 'shield';
+        case 'repair':
+        case 'catapult': return b.utility === 'carrier';
+        case 'thruster': return !content_1.HULLS[b.hull].station;
+        case 'firecontrol': return b.utility !== 'firecontrol' && b.utility !== 'sentinel' && (0, content_1.weaponDelivery)(b.weapon) !== 'contact';
+        case 'heatsink': return b.utility !== 'heatsink' && b.utility !== 'sentinel';
+        default: return true;
+    }
+}
+const activePairs = (b) => exports.allPairs.filter(p => (0, exports.rankOf)(b, p.a) >= pairRank(p, p.a) && b.mods?.includes(p.b) && supportsPair(b, p));
 exports.activePairs = activePairs;
-const newPair = (before, after) => (0, exports.activePairs)(after).find(p => !(0, exports.activePairs)(before).includes(p));
-exports.newPair = newPair;
+function newPair(before, after) {
+    const old = (0, exports.activePairs)(before);
+    return (0, exports.activePairs)(after).find(p => !old.includes(p));
+}
+function pairUnlocks(b, mod) {
+    const next = (0, exports.rankOf)(b, mod) + 1;
+    return exports.allPairs.filter(p => {
+        const other = p.a === mod ? p.b : p.a;
+        return next === pairRank(p, mod) && (0, exports.rankOf)(b, other) >= pairRank(p, other) && supportsPair(b, p);
+    });
+}
+/** Prefer an immediate rank-I match, then a specialization, then a step toward one. */
+function nextPairMod(b, choices) {
+    let advanced;
+    for (const m of choices) {
+        const ready = pairUnlocks(b, m);
+        if (ready.some(p => !('aRank' in p)))
+            return m;
+        if (ready.length)
+            advanced ?? (advanced = m);
+    }
+    return advanced ?? choices.find(m => exports.advancedPairs.some(p => (0, exports.rankOf)(b, m) < pairRank(p, m) &&
+        b.mods?.includes(p.a === m ? p.b : p.a) && supportsPair(b, p)));
+}
 function validateMods(value, organic) {
     if (!Array.isArray(value) || value.length > exports.maxRank * exports.modKinds.length)
         throw Error('Invalid hull upgrades');
@@ -70,6 +120,16 @@ function installMods(b, parts, place, hx, hy) {
             p.defenseHeat = 0;
             p.pairedMount = 'flak';
         }
+        else if (pair.part === 'firecontrol')
+            place('firecontrol', hx * .32, hy * .18);
+        else if (pair.part === 'heatsink')
+            place('heatsink', hx * .31, -hy * .32);
+        else if (pair.part === 'thruster')
+            place('thruster', -hx * .68, hy * .5);
+        else if (pair.part === 'repair')
+            place('repair', -hx * .36, hy * .12);
+        else if (pair.part === 'capacitor')
+            place('capacitor', hx * .5, -hy * .16);
     }
     const bore = n('caliber'), field = n('field'), plate = n('plating'), drive = n('vector'), core = n('dynamo'), deck = n('deck'), relay = n('relay');
     const rails = live.some(p => p.part === 'catapult');

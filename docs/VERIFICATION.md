@@ -1,6 +1,30 @@
 # Verification · IRON CHOIR
 
-## Current playtest · 1.2.0-playtest.1
+## Branch handoff · 1.2.0-playtest.7
+
+[Feeding frenzy](playtests/2026-12-12-frenzy.md) passed 1,150 checks across 77 suites with browser navigation, strict type checking and 62 contract checks. The separate offline Chromium drill passed. Both archive entry points match the tested HTML. The [gate report](playtests/frenzy/check.json) records the source and HTML hashes. The [offline drill report](playtests/frenzy/practice.json) records the separate practice hash. The branch now tracks this build in `PLAY.html` and `dist/`. Earlier notes describe the state at each playtest.
+
+## Private preview · 1.2.0-playtest.6
+
+[Spring back](playtests/2026-12-12-spring.md) passed 1,146 checks and a separate offline Chromium practice run. The private folder contains the gate report and checksums. The root HTML remains unchanged.
+
+## Private preview · 1.2.0-playtest.5
+
+[Tide](playtests/2026-12-12-tide.md) includes an eight-pair collision comparison, full private build checks, four-ship practice coverage and review of a sampled flight export. Compare artifacts with the SHA-256 values for the private preview. The root HTML remains an earlier distribution.
+
+## Private preview · 1.2.0-playtest.4
+
+The [Crosswinds report](playtests/2026-12-12-crosswinds.md) covers the separate preview directory, paired playthroughs, reference replays, earlier failures and browser captures. Match evidence against the candidate in that directory. Generated files at the checkout root still describe the earlier distribution.
+
+## Private preview · 1.2.0-playtest.3
+
+[Clear signals](playtests/2026-12-12-clear-signals.md) covers the new and legacy journals, mixed deck inventories, shield sharing, editable ship plans, dialogue and route checks. Verify the fingerprint and archive hashes against the isolated preview. The root HTML and manifest still describe an earlier build.
+
+## Private preview · 1.2.0-playtest.2
+
+[Flight log](playtests/2026-12-12-flight-log.md) identifies the isolated build, navigation reconstruction, carrier tests and browser coverage. The repository-root HTML, manifest and published files remain at their previous revisions.
+
+## Previous playtest · 1.2.0-playtest.1
 
 See [Visible choices](playtests/2026-12-12-visible-choices.md) for the candidate hash, explicit assisted fixtures, failure and correction, deployment checks and actual movement trials. The 1.1 evidence below is historical.
 

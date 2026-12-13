@@ -154,3 +154,51 @@ Keep the automatic behavior of dual-purpose turrets. A defensive post and an upg
 Pilot compares a job, an equipment change and a radio upgrade where available. Admiral first sees group upgrades and recruits. A group upgrade uses the wreck and installs one ordinary rank per eligible current ship. Later recruits arrive with their own gear. A single-ship order can name an escort without moving the flagship. This keeps the cost of concentrating power distinct from the cost of spreading it.
 
 Keep highlights separate from the seeded decks so existing journals still replay. Derive gains, losses, ability labels and cooling times from the fitting. Keep event receipts in the reconstructed voyage. For rock avoidance, steer toward the next clear leg while preserving the issued order and reported destination. See [the playtest record](playtests/2026-12-12-visible-choices.md).
+
+## 2026-12-12 · Capture the approach to a loss
+
+An impact followed by two reactors can bury the initiating event in the final damage window. Sample the player's command sections once a second and retain accepted orders and damage bursts alongside the launch journal. Bound local history to six slots, isolate it from saves, and make file access explicit and temporary. This history is diagnostic. Simulation and profile reconstruction never read it.
+
+Use elapsed time for attrition and actual progress for control. A countdown belongs on a crossing or a survival objective. Preserve the old chart for saved tickets and opt fresh voyages into the expanded encounter tables. Pick conditions and stories from the route seed before deployment. Disclose them before commitment and calculate rewards against the survivors.
+
+Captains should spend thrust correcting their own position and brake before a projected belt crossing. Leave manual inputs and deliberate rams under player control. A fighter without working propulsion frees a slot, while its wreck and the cost of launching it remain in the simulation. See [the playtest record](playtests/2026-12-12-flight-log.md).
+
+## 2026-12-12 · Clear signals
+
+An extra pick should let a player keep building on the first one. Deal a small hand from a separate seed tied to the wreck and the ship. Favor a compatible pair and a different fitting. Let the player see the price, compatibility, lost abilities and physical locations first. A standard upgrade costs less than a complete refit. Reserve the one-scrap price for deals. Use an explicit edition on new tickets so old purchases retain their original offers and effects.
+
+A launch bay holds real craft. Three fighters and two bombers take the same space. Only another design unlocks reallocation. Charge no scrap for changing that balance between fights. A change during combat would bypass inventory, mass and berth limits, so it is unavailable there.
+
+Use the ship's live charge by side. When a hit reaches the last 40% of one field, let healthy neighbors on the same bus spend a small amount of their own charge. Keep ion suppression, absent emitters and open faces meaningful. Retain the danger of a concentrated attack.
+
+Give a caller a job, a reason to offer it and a reply. Put the requirement and cost where the player chooses. When an objective offers another way through, implement it in the encounter and test both paths. See [research, evidence and test routes](playtests/2026-12-12-clear-signals.md).
+
+## 2026-12-12 · Crosswinds
+
+A second win felt less satisfying even after fitting rewards improved. Give players a reason to change their opening plan, a distraction worth taking a risk for in battle, and a short story they can choose to finish differently. A new route favors less familiar calls and guardians. Keep a typed seed exact, including when the captain returns to it after previewing another route.
+
+Contract progress comes from accepted orders and results. Pay once, with ordinary fittings on compatible surviving ships. Save access to the client on completion and keep earned power local to the voyage. The first free draw on a signed voyage gives the player alternatives to the part they are about to earn.
+
+Arc needs to close distance and hold the bow on target. Its first skill gives limited steering during the approach, then brakes through the drive. Apply the same rule to compatible refits. Matching a hull name must never change forces, damage or targeting. Let the preview show both skill changes alongside the hardware exchange.
+
+A recovery ring is optional and has no countdown. Use real surviving, powered ship material to trigger a pickup. Keep its value conditional on winning. Let an Admiral peel off an escort while the rest of the fleet carries out another order. Keep Veteran hunters out of patrol and escort victory counts.
+
+In a matched set of twelve voyages, an extra opponent in each ordinary fight changed the result in both directions. Give that decision a consequence the player can anticipate. An armed hunter follows the crew through a sector and can show up with its guardian. A hunter disabled on a winning jump stays behind. Journal the first disabled jump, preserve earlier chart entries, and start a new pursuit next sector. The hunter must use real contacts and regular engagement orders. Each new battle reconstructs surviving opponents at full strength.
+
+A full Arc run on route 1 exposed a gap in the drive rule. After Porcelain and Double skin, the ship still had its short-range plasma battery and two layers of bow protection, yet jump five switched it to Crash reverse. Count two full armor belts as bow protection for this purpose. A deck conversion still takes precedence. The [paired trace](playtests/2026-12-12-crosswinds.md) also checks the preview against the deployed ship.
+
+## 2026-12-12 · Tide
+
+Keep Fathom’s ability to trade a depleted side for a fresh one. Show which bank has loaded mounts, which shield is at risk, and which bank can bear on a reported center. The pilot owns the turn.
+
+A plated Gnath was still accelerating when it struck another hull during Breach drive. Let its contractile organs trade sustained manual speed for quick changes of direction. Pounce lets the player choose a leap or a dodge and starts shedding speed on approach. A damaged drive has less force. Normal impact damage applies throughout. Keeping these controls on a helm lease preserves the existing captain model. Keep Arc’s straight charge and the deck clearance rule.
+
+Record the first damaging contact before the impulse changes speeds. Keep extra details in private diagnostics. Keep a target pin distinct from a collision partner. Older recordings cannot establish the latter. See the [comparison](playtests/2026-12-12-tide.md).
+
+## 2026-12-12 · Make the retreat depend on a bite
+
+A forward leap that damages an enemy with a claw earns one optional escape. A pilot can trade the chance to stay close and feed for a clean exit. The movement command stays on key 1. Only a real contact against hostile material or shields grants the window. Missing, hitting cover and sidestepping cannot start chains. The original controller keeps the opportunity while split bodies retain only the underlying cooldown. [Timing comparison](playtests/2026-12-12-spring.md)
+
+## 2026-12-12 · Limit closing speed while the pilot feeds
+
+The pilot chooses to stay in the fight by using Feeding frenzy. Give that choice four seconds of powered braking against observed closing movement. Preserve manual steering and the escape stroke, as well as ordinary inertia and collision damage. Only the live pilot helm uses the assist. [Controlled and moving-target comparisons](playtests/2026-12-12-frenzy.md)

@@ -56,7 +56,7 @@ export function drawCampaignStatus(app:GameApp) {
     $('bw-status').classList.toggle('hidden',!active||app.modalOpen||w.ended);
     if(!active||!o||w.ended)return;
     const rendezvous=o.kind==='rendezvous';
-    $('bw-clock').textContent=`${rendezvous?'02 · ESCORT':o.contested?'01 · CONTESTED':'01 · RELAY'}  /  ${clock(Math.max(0,Math.ceil(o.deadline-w.time)))}`;
+    $('bw-clock').textContent=`${rendezvous?'02 · ESCORT':o.contested?'01 · CONTESTED':'01 · RELAY'}  /  ${clock(o.deadline===undefined?w.time:Math.max(0,Math.ceil(o.deadline-w.time)))}`;
     $('bw-lead').textContent=flagshipOperational(w)?'Resolute ready':'Resolute disabled';
     const go=$<HTMLButtonElement>('bw-contest');
     go.textContent=rendezvous?'Join convoy ↗':'Move to relay ↗';

@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Panels = exports.SCENARIOS = void 0;
 const reporting_1 = require("../core/reporting");
 const foundry_1 = require("./foundry");
+const voyage_shields_1 = require("./voyage-shields");
 const math_1 = require("../core/math");
 const tiles_1 = require("../core/tiles");
 const content_1 = require("../core/content");
@@ -115,7 +116,9 @@ class Panels {
             (0, dom_1.$)('battery-description').textContent = content_1.BATTERY_LAYOUTS[bp.batteryLayout || 'axial'].description;
             (0, dom_1.$)('plant-description').textContent = content_1.REACTORS[bp.reactorType || 'stable'].description;
             (0, dom_1.$)('armor-description').textContent = (content_1.HULLS[bp.hull].shape && bp.armorLayout === 'spaced' ? 'Native voids remain empty. Between armor belts, thin support ribs are retained so the open frame stays connected.' : content_1.ARMOR_LAYOUTS[bp.armorLayout || 'uniform']) + ' ' + content_1.TILE_STYLES[bp.tileStyle || 'plates'];
-            (0, dom_1.$)('shield-description').textContent = `${(bp.shieldRadius || 1.08).toFixed(2)}× hull radius. Larger fields cost more power and leave more interior space. Outboard emitters couple better; resonance vanes help only their powered island. Exposed rim modules and gaps remain vulnerabilities.`;
+            const fields = voyage_shields_1.shieldNames.map((name, i) => name + ' ' + (preview.cap.shieldMax[i] ? Math.round(preview.cap.shieldMax[i]) + ' MJ' : 'open'));
+            (0, dom_1.$)('shield-description').textContent = (bp.defense === 'shield' ? fields.join(' · ') + '. ' : '') +
+                `${(bp.shieldRadius || 1.08).toFixed(2)}× hull radius. Larger fields cost more power. Outboard emitters couple better. Resonance vanes help only their powered island.`;
             (0, dom_1.$)('hull-description').textContent = content_1.HULLS[bp.hull].description ? 'Stock hull · ' + content_1.HULLS[bp.hull].description : 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
             const organic = !!content_1.HULLS[bp.hull].anatomy;
             (0, dom_1.$)('design-defense').value = bp.defense;

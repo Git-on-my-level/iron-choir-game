@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.VoyageHud = void 0;
 const voyage_1 = require("../core/voyage");
 const abilities_1 = require("../core/abilities");
+const carriers_1 = require("../core/carriers");
 const content_1 = require("../core/content");
 const voyage_hazards_1 = require("./voyage-hazards");
 const math_1 = require("../core/math");
@@ -11,6 +12,7 @@ const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
 const voyage_battery_1 = require("./voyage-battery");
+const voyage_shields_1 = require("./voyage-shields");
 function write(node, value) {
     if (node.textContent !== value)
         node.textContent = value;
@@ -22,6 +24,28 @@ function level(node, value) {
 }
 const distance = (meters) => meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km';
 const sum = (values) => values.reduce((n, v) => n + v, 0);
+const faceStrip = voyage_shields_1.shieldNames.map((name, i) => `<span data-sector="${i}"><span>${name}</span><i><em></em></i><span></span></span>`).join('');
+function paintFaces(strip, alert, ship, fitted) {
+    strip.hidden = !ship || !fitted;
+    if (!ship || !fitted) {
+        alert.hidden = true;
+        return;
+    }
+    const { faces, weak } = (0, voyage_shields_1.shieldReadout)(ship, fitted);
+    for (const [i, f] of faces.entries()) {
+        const node = strip.children[i];
+        if (node.dataset.state !== f.state)
+            node.dataset.state = f.state;
+        write(node.lastElementChild, f.label);
+        level(node.querySelector('em'), f.fraction);
+    }
+    alert.hidden = !weak;
+    if (weak) {
+        if (alert.dataset.state !== weak.state)
+            alert.dataset.state = weak.state;
+        write(alert, weak.name + ' ' + weak.state);
+    }
+}
 function capability(s) {
     if (s.cap.brains === 0)
         return 'Neural link lost';
@@ -44,7 +68,18 @@ function flightLine(s) {
     const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
         f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
     const limit = (s.staticParts?.modules ?? s.parts).reduce((sum, p) => sum + (p.hp > 0 && p.deck ? p.deck.activeLimit : 0), 0);
-    return state + ' · ' + (f?.active ?? 0) + '/' + limit + ' out · ' + reserve + ' left';
+    const line = state + ' · ' + (f?.active ?? 0) + '/' + limit + ' out';
+    if (s.initial.wingMix !== undefined) {
+        let fighters = 0, bombers = 0;
+        for (const p of s.staticParts?.modules ?? s.parts)
+            if (p.hp > 0 && p.deck) {
+                const stock = (0, carriers_1.deckReserve)(p.deck);
+                fighters += stock.interceptors;
+                bombers += stock.bombers;
+            }
+        return line + ' · Reserve ' + fighters + ' fighters / ' + bombers + ' bombers';
+    }
+    return line + ' · ' + reserve + ' left';
 }
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
 // and skills keep their existing owners and input paths throughout the battle.
@@ -54,6 +89,7 @@ class VoyageHud {
         this.onMenu = onMenu;
         this.expanded = false;
         this.rows = new Map();
+        this.faces = new Map();
         this.sampled = -1;
     }
     begin(data) {
@@ -78,6 +114,7 @@ class VoyageHud {
             <div id="voyage-progress"></div>
             <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
             <button id="voyage-waypoint" hidden></button>
+            <button id="voyage-rival-track" hidden></button>
             <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
               <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
               <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
@@ -111,9 +148,15 @@ class VoyageHud {
             <div id="voyage-vitals">
               <div><span>Hull</span><b id="voyage-hull"></b></div>
               <div class="v-gauge"><i id="voyage-integrity"></i></div>
-              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
-              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <div><span id="voyage-defense">Shields</span><span id="voyage-shield-alert" class="v-shield-alert" hidden></span><b id="voyage-charge"></b></div>
+              <div class="v-gauge" id="voyage-neural" hidden><i id="voyage-shield"></i></div>
+              <section id="voyage-faces" class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</section>
               <small id="voyage-capability"></small>
+              <small id="voyage-stranded" hidden></small>
+              <div id="voyage-camera">
+                <button id="voyage-look"><span></span> <kbd>V</kbd></button>
+                <small id="voyage-pan"></small>
+              </div>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
               <section id="voyage-new" hidden></section>
@@ -123,6 +166,7 @@ class VoyageHud {
         (0, dom_1.$)('battlefield').append(hud);
         (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
         (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
+        (0, dom_1.$)('voyage-look').onclick = () => this.app.pilot.toggleCamera();
         (0, dom_1.$)('voyage-map').onclick = () => {
             if (this.following)
                 this.following = undefined;
@@ -132,10 +176,29 @@ class VoyageHud {
         };
         (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
         (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
+        (0, dom_1.$)('voyage-rival-track').onclick = () => {
+            const a = this.app, w = a.world;
+            if (w.ended || !data.hunter)
+                return;
+            const hero = w.ships.find(s => s.id === a.view.hero);
+            const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : w.contacts[0].values();
+            const rival = (0, observation_1.trackForRoot)(tracks, 'r' + data.enemies.length, w.time);
+            if (!rival || rival.neutral || rival.team !== 1 || w.time - rival.seen > .5)
+                return;
+            if (hero)
+                a.pilot.target(rival.id);
+            else if (a.selected().length)
+                a.issueMission('engage', rival.id);
+        };
         for (const root of data.roots) {
+            const ship = (0, voyage_1.commandSection)(this.app.world, root);
+            if (ship)
+                this.faces.set(root, (0, voyage_shields_1.fittedFaces)(ship));
             const row = document.createElement('button');
             row.dataset.voyageRoot = root;
-            row.innerHTML = '<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.innerHTML = `<span><b></b><span class="v-shield-alert" hidden></span><strong></strong></span>
+                <span class="v-gauge"><i></i></span><small></small>
+                <span class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</span>`;
             row.onclick = e => {
                 const s = this.fleet().find(s => s.root === root);
                 if (!s)
@@ -162,6 +225,7 @@ class VoyageHud {
         this.following = this.aim = undefined;
         this.sampled = -1;
         this.rows.clear();
+        this.faces.clear();
         document.getElementById('voyage-hud')?.remove();
         document.body.classList.remove('voyage-battle', 'voyage-pilot');
         if (this.expanded)
@@ -182,12 +246,26 @@ class VoyageHud {
             points.push({ ...w.objective.point, r: w.objective.radius });
         if (!points.length || !renderer.width || !renderer.height)
             return;
-        const x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
-        const y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
+        let x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
+        let y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
         const ww = renderer.width, hh = renderer.height;
         const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
         const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
-        const zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(650, x1 - x0), (bottom - top) / Math.max(420, y1 - y0)), .004, 1.4);
+        const fit = (width, height) => Math.min((r - l) / Math.max(650, width), (bottom - top) / Math.max(420, height));
+        // A distant side objective has its own edge marker. Keep the fleet
+        // legible and hand the camera back to the battle once the clock runs.
+        const pod = d.recovery;
+        if (d.mode === 'admiral' && !w.tick && pod && !pod.collectedBy) {
+            const left = Math.min(x0, pod.x - pod.radius), right = Math.max(x1, pod.x + pod.radius);
+            const up = Math.min(y0, pod.y - pod.radius), down = Math.max(y1, pod.y + pod.radius);
+            if (fit(right - left, down - up) >= .8 * fit(x1 - x0, y1 - y0)) {
+                x0 = left;
+                x1 = right;
+                y0 = up;
+                y1 = down;
+            }
+        }
+        const zoom = (0, math_1.clamp)(fit(x1 - x0, y1 - y0), .004, 1.4);
         return { zoom, x: (x0 + x1) / 2 + (ww - l - r) / 2 / zoom, y: (y0 + y1) / 2 + (hh - top - bottom) / 2 / zoom };
     }
     frame(d) {
@@ -283,10 +361,13 @@ class VoyageHud {
         (0, dom_1.$)('voyage-hud').hidden = w.ended || a.modalOpen;
         if (w.ended || a.modalOpen)
             return;
-        const remaining = Math.max(0, Math.ceil(b.deadline - w.time));
+        const remaining = b.deadline === undefined ? undefined : Math.max(0, Math.ceil(b.deadline - w.time));
         const timer = (0, dom_1.$)('voyage-clock');
-        write(timer, (0, dom_1.clock)(remaining));
-        timer.classList.toggle('v-urgent', remaining <= 15);
+        write(timer, (0, dom_1.clock)(remaining ?? w.time));
+        const label = remaining === undefined ? 'Elapsed time' : 'Time remaining';
+        timer.setAttribute('aria-label', label);
+        timer.title = remaining === undefined ? 'Elapsed · No time limit' : label;
+        timer.classList.toggle('v-urgent', remaining !== undefined && remaining <= 15);
         write((0, dom_1.$)('voyage-toggle').querySelector('span'), w.paused ? w.tick ? 'Resume' : 'Start' : 'Pause');
         (0, dom_1.$)('voyage-toggle').classList.toggle('v-paused', w.paused);
         (0, dom_1.$)('voyage-hint').hidden = !w.paused || !b.hint;
@@ -306,6 +387,15 @@ class VoyageHud {
         }
         const ally = this.payload();
         const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
+        const hunt = (0, dom_1.$)('voyage-rival-track');
+        hunt.hidden = !b.hunter;
+        if (b.hunter) {
+            const contact = (0, observation_1.trackForRoot)(tracks, 'r' + b.enemies.length, w.time);
+            const live = contact && w.time - contact.seen <= .5;
+            hunt.disabled = !live || !hero && !a.selected().length;
+            write(hunt, !live ? b.hunter + ' · Off radar' : (hero ? 'Target ' : 'Engage ') + b.hunter + ' ↗');
+            hunt.title = b.guardian ? 'Optional hunter. Complete the main objective to leave.' : 'Disable this hunter to lose it for the rest of the sector.';
+        }
         const marked = b.guardian || b.kind === 'raid';
         const target = (0, observation_1.trackForRoot)(tracks, 'r1', w.time);
         let progress = '', action = '', fill, rival = 0;
@@ -321,7 +411,7 @@ class VoyageHud {
             action = 'Escort cargo';
         }
         else if (o?.kind === 'survival') {
-            fill = w.time / b.deadline;
+            fill = w.time / o.duration;
             progress = ally ? 'Core intact · ' + (0, dom_1.clock)(w.time) + ' held' : 'Core lost';
             action = 'Protect core';
         }
@@ -332,8 +422,14 @@ class VoyageHud {
         }
         else if (b.quota && w.visibility === 'open') {
             const broken = (0, voyage_encounters_1.patrolDisabled)(w, b);
-            progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - broken) + ' fighting';
-            fill = broken / b.quota;
+            if (b.guardian) {
+                fill = (0, voyage_encounters_1.guardianIntegrity)(w);
+                progress = 'Boss ' + Math.ceil(fill * 100) + '% → ' + b.withdrawal + '% · Escorts ' + broken + '/' + b.quota + ' down';
+            }
+            else {
+                progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - Number(!!b.hunter) - broken) + ' fighting';
+                fill = broken / b.quota;
+            }
         }
         else if (b.withdrawal && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
@@ -370,19 +466,33 @@ class VoyageHud {
         node.querySelector('path').setAttribute('transform', 'rotate(' + angle.toFixed(1) + ')');
         write(node.querySelector('span'), label + ' · ' + distance((0, math_1.dist)(hero, point)));
     }
-    instruments(ship) {
-        const cap = ship.cap, max = sum(cap.shieldMax), charge = sum(ship.shields);
+    shields(ship) {
+        const { cap } = ship;
         const organic = cap.brains !== undefined;
+        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
+        const fitted = this.faces.get(ship.root) ?? (0, voyage_shields_1.fittedFaces)(ship);
+        const alert = (0, dom_1.$)('voyage-shield-alert');
+        paintFaces((0, dom_1.$)('voyage-faces'), alert, ship, organic ? 0 : fitted);
+        (0, dom_1.$)('voyage-charge').hidden = !alert.hidden;
+        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : fitted ? Math.round(sum(ship.shields)) + ' MJ' : 'None fitted');
+        (0, dom_1.$)('voyage-neural').hidden = !organic;
+        if (organic)
+            level((0, dom_1.$)('voyage-shield'), cap.controlledFraction || 0);
+    }
+    instruments(ship) {
+        const { cap } = ship;
         write((0, dom_1.$)('voyage-hull'), Math.round(cap.integrity * 100) + '%');
         level((0, dom_1.$)('voyage-integrity'), cap.integrity);
         (0, dom_1.$)('voyage-integrity').classList.toggle('v-danger', cap.integrity < .35);
-        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
-        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
-        level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
+        this.shields(ship);
         const status = (0, dom_1.$)('voyage-capability');
         const wing = flightLine(ship), surging = (ship.scrambleUntil ?? 0) > this.app.world.tick;
         write(status, wing ? wing + (surging ? ' · 4× reload' : '') : capability(ship) + (cap.armed ? ' · Auto fire' : ''));
         status.title = ship.flight?.reason ?? '';
+        const stranded = ship.flight?.stranded ?? 0;
+        (0, dom_1.$)('voyage-stranded').hidden = !stranded;
+        if (stranded)
+            write((0, dom_1.$)('voyage-stranded'), stranded + ' adrift · ' + (stranded === 1 ? 'slot freed' : 'slots freed'));
         const power = (0, voyage_hazards_1.limitedPower)(ship);
         (0, dom_1.$)('voyage-power').hidden = !power;
         write((0, dom_1.$)('voyage-power'), power);
@@ -394,14 +504,29 @@ class VoyageHud {
         const w = this.app.world;
         if (!this.brief || this.app.modalOpen || w.ended)
             return;
-        const { tick, time, paused } = w, { salvo, reverse } = ship.abilityReady ?? {}, style = this.app.pilot.style;
+        const { view, pilot } = this.app, away = pilot.camera !== 'ship';
+        const look = (0, dom_1.$)('voyage-look');
+        write(look.querySelector('span'), away ? 'Back to ship' : ship.flight?.active ? 'Wing view' : 'Free view');
+        if (look.dataset.mode !== pilot.camera) {
+            look.dataset.mode = pilot.camera;
+            look.title = 'Drag or use arrow keys to look around. Scroll to zoom. V returns to your ship.';
+        }
+        const position = (0, math_1.dist)(view, ship), bearing = Math.atan2(ship.y - view.y, ship.x - view.x);
+        const arrow = '→↘↓↙←↖↑↗'[(Math.round(bearing * 4 / Math.PI) + 8) % 8];
+        write((0, dom_1.$)('voyage-pan'), !away ? 'Drag to look' : position < ship.radius ?
+            pilot.camera === 'wing' ? 'Tracking wing' : 'Free view' : arrow + ' ' + distance(position));
+        const { tick, time, paused } = w, style = this.app.pilot.style;
+        const fitted = skills ?? (0, abilities_1.pilotSkills)(w, ship), drive = fitted[0].remaining, special = fitted[1].remaining;
         const old = this.guns;
-        if (old?.ship === ship && old.tick === tick && old.salvo === salvo && old.reverse === reverse &&
+        if (old?.ship === ship && old.tick === tick && old.special === special && old.drive === drive &&
             old.paused === paused && old.style === style)
             return;
         if (old?.ship !== ship)
             this.hazardTone = this.hazardId = this.impact = undefined;
-        this.guns = { ship, tick, salvo, reverse, style, paused };
+        this.guns = { ship, tick, special, drive, style, paused };
+        // A face can drop and start recharging between ordinary roster updates.
+        if (reports)
+            this.shields(ship);
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
@@ -413,15 +538,20 @@ class VoyageHud {
             gear.hidden = !change;
             if (change)
                 gear.innerHTML = `<b>New this jump</b>${(0, dom_1.esc)(change.items)}${change.pair ? `<strong>+ ${(0, dom_1.esc)(change.pair)}</strong>` : ''}`;
-            help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
+            help.innerHTML = fitted.map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
                     skill.id === 'boost' ? 'Burst forward, or hold Q or E + 1 to dodge.' :
-                        skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
-                            skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Stay close. 3× bite rate for 4 s.' : 'Turn side-on. 3× reload for 4 s.') :
-                                (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
-                                    skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
-                                        skill.spread ? 'Catch them up close in the spread.' :
-                                            'Aim your bow at the lead circle, then fire.';
+                        skill.id === 'pounce' ? (ship.initial.weapon === 'claw' ? 'Leap forward. Land a bite, then press 1 again to spring back.' : 'Dash forward. Q or E + 1 dodges sideways. Shift brakes.') :
+                            skill.id === 'breach' ? 'Rush straight for 1.4 s, then brake. Shift cuts the burn.' :
+                                skill.id === 'slide' ? 'Slide right and drift. Hold Q + 1 for left, E + 1 for right.' :
+                                    skill.id === 'pivot' ? 'Swing the bow around. Q + 1 left, E + 1 right.' :
+                                        skill.id === 'brake' ? 'Brake in all directions for 1.5 s. Turn freely to aim.' :
+                                            skill.id === 'scramble' ? 'Click a target to focus the wing. Launch and reload faster for 5 s.' :
+                                                skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Bite 3× faster for 4 s. Aim at prey to brake automatically.' : 'Turn side-on. 3× reload for 4 s.') :
+                                                    (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
+                                                        skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
+                                                            skill.spread ? 'Catch them up close in the spread.' :
+                                                                'Aim your bow at the lead circle, then fire.';
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }
@@ -446,7 +576,7 @@ class VoyageHud {
             warning.querySelector('path').setAttribute('transform', 'rotate(' + degrees + ')');
             write((0, dom_1.$)('voyage-closure'), Math.round(risk.closure) + ' m/s closing');
             write((0, dom_1.$)('voyage-obstacle'), '≈ ' + risk.seconds.toFixed(1) + ' s · ' + risk.name);
-            write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, (skills ?? (0, abilities_1.pilotSkills)(w, ship))[0], style === 'assisted'));
+            write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, fitted[0], style === 'assisted'));
         }
         // Keep one receipt for the hardest recent contact. Small follow-on
         // scrapes must not overwrite it, and tactical pause freezes its clock.
@@ -470,12 +600,19 @@ class VoyageHud {
             if (ship)
                 write(row.querySelector('b'), ship.name);
             const integrity = ship?.cap.integrity || 0;
-            write(row.querySelector('strong'), ship ? Math.round(integrity * 100) + '%' : 'Lost');
+            write(row.querySelector('strong'), ship ? 'Hull ' + Math.round(integrity * 100) + '%' : 'Lost');
             const meter = row.querySelector('i');
             level(meter, integrity);
             meter.classList.toggle('v-danger', integrity < .35);
-            const max = ship && sum(ship.cap.shieldMax);
-            write(row.querySelector('small'), ship ? flightLine(ship) ?? (capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '')) : '');
+            const fitted = this.faces.get(root) ?? 0;
+            const alert = row.querySelector('.v-shield-alert');
+            paintFaces(row.querySelector('.v-faces'), alert, ship, fitted);
+            if (ship && !fitted) {
+                alert.hidden = false;
+                alert.dataset.state = 'none';
+                write(alert, 'No shields');
+            }
+            write(row.querySelector('small'), ship ? flightLine(ship) ?? capability(ship) : '');
             row.title = ship?.flight?.reason ?? '';
         }
     }

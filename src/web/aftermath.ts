@@ -28,7 +28,7 @@ export function voyageResult(w:World,site:Encounter):string {
     const o=w.objective, won=w.winner===0;
     if(o?.kind==='control'){
         const [ours,rival]=o.progress.map(t=>t.toFixed(1));
-        const tie=ours===rival&&w.time>=o.deadline;
+        const tie=o.deadline!==undefined&&ours===rival&&w.time>=o.deadline;
         return (tie?'Relay tied':'Relay')+' · You '+ours+' s · Rival '+rival+' s';
     }
     if(o?.kind==='extract'){
@@ -43,11 +43,14 @@ export function voyageResult(w:World,site:Encounter):string {
     if(w.visibility!=='open')return '';
     if(site.kind==='hunt'){
         const n=patrolDisabled(w,site);
-        if(site.enemies.length===1)return site.enemies[0]+(n?' disabled':' still fighting');
-        return n+' of '+site.enemies.length+' hostiles disabled';
+        const count=site.enemies.length-Number(!!site.hunter);
+        if(count===1)return site.enemies[0]+(n?' disabled':' still fighting');
+        return n+' of '+count+' hostiles disabled';
     }
     if(site.target){
         if(!w.ships.some(s=>s.root==='r1'&&combatPower(s)>0))return site.target+' disabled';
+        if(won&&site.kind==='guardian'&&site.quota&&patrolDisabled(w,site)>=site.quota)
+            return 'Escorts routed · '+site.target+' withdrew';
         if(site.withdrawal){
             const left=Math.ceil(guardianIntegrity(w)*100);
             return won?site.target+' withdrew at '+left+'% hull':site.target+' at '+left+'% · Goal '+site.withdrawal+'%';

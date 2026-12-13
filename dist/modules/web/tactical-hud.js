@@ -59,7 +59,7 @@ function drawCampaignStatus(app) {
     if (!active || !o || w.ended)
         return;
     const rendezvous = o.kind === 'rendezvous';
-    (0, dom_1.$)('bw-clock').textContent = `${rendezvous ? '02 · ESCORT' : o.contested ? '01 · CONTESTED' : '01 · RELAY'}  /  ${(0, dom_1.clock)(Math.max(0, Math.ceil(o.deadline - w.time)))}`;
+    (0, dom_1.$)('bw-clock').textContent = `${rendezvous ? '02 · ESCORT' : o.contested ? '01 · CONTESTED' : '01 · RELAY'}  /  ${(0, dom_1.clock)(o.deadline === undefined ? w.time : Math.max(0, Math.ceil(o.deadline - w.time)))}`;
     (0, dom_1.$)('bw-lead').textContent = (0, blackwake_1.flagshipOperational)(w) ? 'Resolute ready' : 'Resolute disabled';
     const go = (0, dom_1.$)('bw-contest');
     go.textContent = rendezvous ? 'Join convoy ↗' : 'Move to relay ↗';

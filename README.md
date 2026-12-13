@@ -1,5 +1,43 @@
 # IRON CHOIR · The Returning Call
 
+**1.2.0-playtest.7 · Feeding frenzy**
+
+Open [PLAY.html](PLAY.html) in a desktop browser to start a voyage or use the sandbox. This branch includes the matching offline game, compiled modules and source. See the [cloud handoff](HANDOFF.md#cloud-handoff) for build commands, isolated practice modes and test evidence.
+
+In the Thorn drill (`release/LIVING.html`), press 1, then Space. Press 2 at the first bite. The helm now helps keep the jaws clear during the four seconds of rapid bites. Keep steering. [Practice and measurements](docs/playtests/2026-12-12-frenzy.md)
+
+## Earlier playtests
+
+The paths under `playtests-local/` below describe earlier local sessions. They are excluded from Git.
+
+**Private playtest 1.2.0-playtest.6 · Spring back**
+
+Open `playtests-local/spring/LIVING.html`. Press 1, then Space. A bite lights up a two-second escape. Press 1 again to spring back or stay close and use 2. A faster leap means less time to dodge an incoming ship. [Practice and measurements](docs/playtests/2026-12-12-spring.md)
+
+**Private playtest 1.2.0-playtest.5 · Tide**
+
+Start with the helm drill. It opens paused on Thorn. Tap 1 for a short leap, steer during the stroke or use Q/E + 1 to sidestep. When **Bite range** lights up, use 2. Switch to Fathom to compare banks, watch the two side shields and flip the fresh side toward the target. Restart resets only the drill. For voyages use PLAY.html or ALL-SHIPS.html in the same folder.
+
+Keep the faster turning response and shorter stroke specific to living propulsion. The old straight charge remains on Arc. See [measured differences and limits](docs/playtests/2026-12-12-tide.md).
+
+**Private playtest 1.2.0-playtest.4 · Crosswinds**
+
+Open `playtests-local/crosswinds/PLAY.html` for normal progression. Try `ALL-SHIPS.html` in the same folder for all 16 starting crews and a separate archive. It opens on Arc, route 1. Choose **Bus 13**, sign **Double fare**, and try to win both risky forks. The first key commits the bow and then brakes. Use Shift to cut the rush.
+
+Choose a different story to change the route, guardians and job offers. Completing a job lets you request it with another compatible crew. The **New route** button favors a different, less explored story. The numerical seed still reproduces the original chart. See the [playtest notes and evidence](docs/playtests/2026-12-12-crosswinds.md).
+
+**Private playtest 1.2.0-playtest.3 · Clear signals**
+
+Open `playtests-local/clear-signals/PLAY.html` on the playtest machine. Start a fresh voyage for the new salvage, dialogue and route tables. To try Votive immediately, open `VOTIVE.html` beside it. The practice copy starts at the first wreck, uses a temporary profile and resets on reload. Build both in an isolated copy with `npm run build`, `npm run package:game` and `node scripts/carrier-practice.cjs`. The practice copy goes to `release/` and stays out of the store and offline ZIPs.
+
+Inspect a module by pointing at the hull or choosing its name in Ship plans. A second aircraft type unlocks five free loadouts in **Edit wing**. A new paid hand offers upgrades alongside refits before the next jump. Prices, retained parts and losses appear before purchase. The four shield readings and the flight log now identify the exposed side. [Playtest evidence and known limits](docs/playtests/2026-12-12-clear-signals.md).
+
+**Private playtest 1.2.0-playtest.2 · Flight log**
+
+Start a fresh Pilot or Admiral voyage for the expanded chart. Existing voyages keep their routes. The local preview lives in `playtests-local/PLAY.html` on the playtest machine. Build from source with `npm run build` in a separate checkout to recreate it. At the time of this test the root HTML still contained the previous playtest.
+
+**Settings → Flight log** keeps the last six battles in this browser. Export a JSON file at any time, or choose **Save to folder…** in a supporting desktop browser for one file per completed battle until reload. Nothing is uploaded. Read [the playtest record](docs/playtests/2026-12-12-flight-log.md) for the scope and inspection command.
+
 **1.2 playtest · Visible choices**
 
 Open this branch’s **PLAY.html** for the playtest. Pilot highlights a change of fighting style alongside upgrades. Admiral can spend a whole wreck on fleet gear or fit an escort without changing command. See [playtest evidence](docs/playtests/2026-12-12-visible-choices.md). The public downloads below are for 1.1.

@@ -10,6 +10,7 @@ export function validateBlueprint(value: unknown): Blueprint {
     if (typeof x.name !== 'string' || x.name.length < 1 || x.name.length > 64)
         throw Error('Name must be 1–64 characters');
     if(x.wing!==undefined&&!['interceptor','bomber'].includes(x.wing))throw Error('Invalid carried wing');
+    if(x.wingMix!==undefined&&![0,1,2,3,4].includes(x.wingMix))throw Error('Invalid wing mix');
     if(x.flightMode!==undefined&&!['auto','hold','recall','defend','assault'].includes(x.flightMode))throw Error('Invalid flight mode');
     for (const k of ['armor', 'reactor', 'engine'] as const)
         if (!finite(x[k]) || x[k] < .5 || x[k] > 2)
@@ -21,7 +22,7 @@ export function validateBlueprint(value: unknown): Blueprint {
     if(x.armorLayers!==undefined&&(!Number.isInteger(x.armorLayers)||x.armorLayers<1||x.armorLayers>4))throw Error('Armor layers must be 1–4');
     if(x.shieldRadius!==undefined&&(!finite(x.shieldRadius)||x.shieldRadius<1.02||x.shieldRadius>1.85))throw Error('Shield radius must be 1.02–1.85');
     if(x.targetPolicy!==undefined&&!['threat','nearest','finish'].includes(x.targetPolicy))throw Error('Invalid target policy');
-    return blueprint(x.hull,{ ...(x.mods===undefined?{}:{mods:validateMods(x.mods,!!HULLS[x.hull].anatomy)}), wing:x.wing||'interceptor',flightMode:x.flightMode||'auto', batteryLayout:x.batteryLayout||blueprint(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine,reactorType:x.reactorType||'stable',armorMaterial:x.armorMaterial||'steel',armorLayout:x.armorLayout||'uniform',tileStyle:x.tileStyle||'plates',armorLayers:x.armorLayers||1,shieldRadius:x.shieldRadius||1.08,targetPolicy:x.targetPolicy||'threat' });
+    return blueprint(x.hull,{ ...(x.mods===undefined?{}:{mods:validateMods(x.mods,!!HULLS[x.hull].anatomy)}), ...(x.wingMix===undefined?{}:{wingMix:x.wingMix}),wing:x.wing||'interceptor',flightMode:x.flightMode||'auto', batteryLayout:x.batteryLayout||blueprint(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine,reactorType:x.reactorType||'stable',armorMaterial:x.armorMaterial||'steel',armorLayout:x.armorLayout||'uniform',tileStyle:x.tileStyle||'plates',armorLayers:x.armorLayers||1,shieldRadius:x.shieldRadius||1.08,targetPolicy:x.targetPolicy||'threat' });
 }
 
 export function validateScenario(value: unknown): ScenarioConfig {

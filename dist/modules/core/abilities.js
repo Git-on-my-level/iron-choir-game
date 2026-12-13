@@ -1,9 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.BREACH_BRAKE_TICKS = void 0;
 exports.pilotLoadout = pilotLoadout;
 exports.specialCooldown = specialCooldown;
+exports.liveMount = liveMount;
 exports.pilotSkills = pilotSkills;
 exports.activateAbility = activateAbility;
+/** Pilot actions consume simulation ticks. The HUD reads the same gates as issue(). */
+const living_helm_1 = require("./living-helm");
 const math_1 = require("./math");
 const content_1 = require("./content");
 const observation_1 = require("./observation");
@@ -13,22 +17,44 @@ const flight_recorder_1 = require("./flight-recorder");
 const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
-// A fitting selects the controls. Its live hardware still has to do the work.
-function pilotLoadout(b) {
+exports.BREACH_BRAKE_TICKS = Math.round(.8 / math_1.DT);
+// Deck clearance takes precedence over the battery when a hull converts.
+function drivePlan(b) {
     const hull = content_1.HULLS[b.hull], battery = content_1.WEAPONS[b.weapon];
     const reinforced = b.armorLayout === 'prow' && (b.armor >= 1 || (b.armorLayers ?? 1) > 1);
+    // Double skin trades the outermost prow layer for protection aft.
+    // Two full belts still support the close-range approach.
+    const armoredBow = reinforced || ((b.armorLayout ?? 'uniform') === 'uniform' && (b.armorLayers ?? 1) >= 2);
+    const banks = b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed';
+    if (b.utility !== 'carrier') {
+        if (hull.anatomy)
+            return { id: 'pounce', name: 'Pounce',
+                detail: 'Dash forward. Q or E + 1 dodges sideways. Shift brakes.' + (b.weapon === 'claw' ? ' Land a bite during a forward dash to unlock Spring back for 2 s.' : '') };
+        if (battery.delivery === 'contact' || !banks && armoredBow && battery.range <= 650 && !battery.guided)
+            return { id: 'breach', name: 'Breach drive', detail: 'Commit the bow for 1.4 s with limited steering. Brake forward speed for 0.8 s. Leave room to stop. Shift cuts the burn.' };
+        if (banks || battery.pattern && !battery.guided)
+            return { id: 'pivot', name: 'Snap turn', detail: 'Swing the bow around with 2.5 s of extra turning thrust. Keep your drift. Q or E + 1 picks a side. Defaults to starboard. Shift cancels.' };
+        if (battery.guided)
+            return { id: 'slide', name: 'Drift slide', detail: 'Push sideways for 1 s and keep drifting. Q or E + 1 picks a side. Defaults to starboard. Shift cuts the burn.' };
+        if (battery.windup)
+            return { id: 'brake', name: 'Full stop', detail: 'Brake forward and sideways for 1.5 s. Keep turning to line up a shot. Shift releases the drive.' };
+    }
     const length = hull.nx * (hull.cell ?? math_1.CELL);
     const heavy = length >= 250 || length >= 175 && b.armor >= 1;
     const sniper = battery.range >= 1000 && !battery.guided;
-    const drive = b.utility === 'carrier' || heavy || reinforced || sniper ?
+    return b.utility === 'carrier' || heavy || reinforced || sniper ?
         { id: 'reverse', name: 'Crash reverse', detail: 'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.' } :
         { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.' };
+}
+// A fitting selects the controls. Its live hardware still has to do the work.
+function pilotLoadout(b) {
+    const drive = drivePlan(b), battery = content_1.WEAPONS[b.weapon];
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
                 detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
     if (battery.delivery === 'contact')
         return [drive, { id: 'barrage', name: 'Feeding frenzy',
-                detail: 'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.' }];
+                detail: 'Bite 3× as fast for 4 seconds. The helm slows your approach and backs up if prey closes. Keep the jaws pointed at it. You can still turn, strafe or escape.' }];
     if (b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed')
         return [drive, { id: 'barrage', name: 'Rolling barrage',
                 detail: 'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.' }];
@@ -102,16 +128,27 @@ function deckBlock(w, s, decks) {
     const ready = decks.filter(p => p.deck.stock > 0 && (0, components_1.systemEnabled)(p) && p.connected && p.supplied > .05);
     if (!ready.length)
         return 'No deck power';
-    if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => active.filter(c => c.sortie.carrierRoot === s.root && c.sortie.bayId === p.id).length < p.deck.activeLimit))
+    if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => (0, carriers_1.deckHasBerth)(s, p, active)))
         return 'Wing limit reached';
 }
 function pilotSkills(w, s) {
     const remaining = (id) => Math.max(0, (s.abilityReady?.[id] ?? 0) - w.tick) * math_1.DT;
     const blocked = w.ended ? 'Battle ended' : s.neutral || !s.parts.length || s.cap.controlledFraction === 0 ? 'No control' : undefined;
     const [movement, special] = pilotLoadout(s.initial);
-    const drive = { ...movement, key: '1', cooldown: 8, remaining: remaining(movement.id),
-        active: s.cap.acceleration > 0 && ((movement.id === 'reverse' ? s.reverseUntil : s.boostUntil) ?? 0) > w.tick,
-        blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
+    const wait = remaining(movement.id);
+    const until = movement.id === 'reverse' ? s.reverseUntil : movement.id === 'boost' ? s.boostUntil :
+        s.driveBurn?.id === movement.id ? s.driveBurn.until : undefined;
+    const unavailable = movement.id === 'pivot' ? (s.cap.turn <= 0 ? 'No powered thrusters' : undefined) :
+        s.cap.acceleration <= 0 ? 'No powered drive' :
+            movement.id === 'brake' && !wait && Math.hypot(s.vx, s.vy) < 5 ? 'Already stopped' : undefined;
+    const drive = { ...movement, key: '1', cooldown: movement.id === 'pounce' ? 5 : 8, remaining: wait,
+        active: !unavailable && (until ?? 0) > w.tick, blocked: blocked || unavailable };
+    if (movement.id === 'pounce' && (s.springUntil ?? 0) > w.tick) {
+        drive.name = 'Spring back';
+        drive.detail = 'Press 1 to leap backward. Q or E + 1 escapes sideways. Your original cooldown keeps running.';
+        drive.remaining = 0;
+        drive.active = false;
+    }
     // Sample this body's powered controller at activation. A split cannot reset an
     // existing deadline or grant the next accelerated recharge to a radio-less fragment.
     const relay = (0, hull_mods_1.rankOf)(s.initial, 'relay');
@@ -142,7 +179,7 @@ function rocketTrack(w, s) {
     return pin ? tracks.find(c => c.id === pin) : tracks.sort((a, b) => (0, math_1.dist)(s, a) - (0, math_1.dist)(s, b))[0];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
-function activateAbility(w, s, id, side) {
+function activateAbility(w, s, id, actor, side) {
     const skill = pilotSkills(w, s).find(a => a.id === id);
     if (!skill)
         return 'Not fitted';
@@ -153,17 +190,29 @@ function activateAbility(w, s, id, side) {
     const ready = s.abilityReady ?? (s.abilityReady = {});
     if (skill.key === '2' && skill.cooldown < specialSeconds(id, 0))
         (0, flight_recorder_1.recordWork)(w, s, 'relay', 1);
-    ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
+    const returning = id === 'pounce' && (s.springUntil ?? 0) > w.tick;
+    if (returning)
+        s.springUntil = undefined;
+    else
+        ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
     if (id === 'boost') {
         s.boostSide = side;
         s.boostUntil = w.tick + Math.round((side ? .8 : 1) / math_1.DT);
     }
     else if (id === 'reverse')
         s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
+    else if (id === 'pounce' || id === 'breach' || id === 'slide' || id === 'brake' || id === 'pivot') {
+        s.boostSide = id === 'pounce' ? side : id === 'slide' || id === 'pivot' ? side ?? 'starboard' : undefined;
+        const ticks = id === 'pounce' ? living_helm_1.POUNCE_TICKS : id === 'breach' ? Math.round(1.4 / math_1.DT) + exports.BREACH_BRAKE_TICKS :
+            Math.round((id === 'slide' ? 1 : id === 'brake' ? 1.5 : 2.5) / math_1.DT);
+        s.driveBurn = { id, until: w.tick + ticks, ...(returning ? { returning } : {}), heading: id === 'pivot' ? s.angle + Math.PI : s.angle };
+    }
     else if (id === 'scramble')
         s.scrambleUntil = w.tick + Math.round(5 / math_1.DT);
-    else if (id === 'barrage')
+    else if (id === 'barrage') {
         s.barrageUntil = w.tick + Math.round(4 / math_1.DT);
+        s.barrageActor = actor;
+    }
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;

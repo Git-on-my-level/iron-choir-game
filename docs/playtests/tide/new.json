@@ -1,0 +1,95 @@
+{
+  "source": "c5c0f9b624ca64f356b010031b93e1644f0e55019a4c14b7f138896a36a5d95a",
+  "turn": {
+    "range": 3100,
+    "speed": 0,
+    "ability": "pounce",
+    "ticks": 30,
+    "peak": 0,
+    "turnDegrees": 45.539272533771054,
+    "damage": 0,
+    "bites": 0
+  },
+  "trials": [
+    {
+      "range": 280,
+      "speed": 0,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 207.639478850111,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 19
+    },
+    {
+      "range": 340,
+      "speed": 0,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 245,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 18
+    },
+    {
+      "range": 400,
+      "speed": 0,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 245,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 10
+    },
+    {
+      "range": 460,
+      "speed": 0,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 245,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 2
+    },
+    {
+      "range": 280,
+      "speed": -65,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 166.17393496681984,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 15
+    },
+    {
+      "range": 340,
+      "speed": -65,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 220.04792018685538,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 15
+    },
+    {
+      "range": 400,
+      "speed": -65,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 245,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 19
+    },
+    {
+      "range": 460,
+      "speed": -65,
+      "ability": "pounce",
+      "ticks": 48,
+      "peak": 245,
+      "turnDegrees": 0,
+      "damage": 0,
+      "bites": 4
+    }
+  ]
+}

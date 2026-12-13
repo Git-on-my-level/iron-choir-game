@@ -79,10 +79,14 @@ Object.defineProperty(exports, "__esModule", { value: true });
 "core/abilities":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.BREACH_BRAKE_TICKS = void 0;
 exports.pilotLoadout = pilotLoadout;
 exports.specialCooldown = specialCooldown;
+exports.liveMount = liveMount;
 exports.pilotSkills = pilotSkills;
 exports.activateAbility = activateAbility;
+/** Pilot actions consume simulation ticks. The HUD reads the same gates as issue(). */
+const living_helm_1 = require("./living-helm");
 const math_1 = require("./math");
 const content_1 = require("./content");
 const observation_1 = require("./observation");
@@ -92,22 +96,44 @@ const flight_recorder_1 = require("./flight-recorder");
 const hull_mods_1 = require("./hull-mods");
 const fire_control_1 = require("./fire-control");
 const carriers_1 = require("./carriers");
-// A fitting selects the controls. Its live hardware still has to do the work.
-function pilotLoadout(b) {
+exports.BREACH_BRAKE_TICKS = Math.round(.8 / math_1.DT);
+// Deck clearance takes precedence over the battery when a hull converts.
+function drivePlan(b) {
     const hull = content_1.HULLS[b.hull], battery = content_1.WEAPONS[b.weapon];
     const reinforced = b.armorLayout === 'prow' && (b.armor >= 1 || (b.armorLayers ?? 1) > 1);
+    // Double skin trades the outermost prow layer for protection aft.
+    // Two full belts still support the close-range approach.
+    const armoredBow = reinforced || ((b.armorLayout ?? 'uniform') === 'uniform' && (b.armorLayers ?? 1) >= 2);
+    const banks = b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed';
+    if (b.utility !== 'carrier') {
+        if (hull.anatomy)
+            return { id: 'pounce', name: 'Pounce',
+                detail: 'Dash forward. Q or E + 1 dodges sideways. Shift brakes.' + (b.weapon === 'claw' ? ' Land a bite during a forward dash to unlock Spring back for 2 s.' : '') };
+        if (battery.delivery === 'contact' || !banks && armoredBow && battery.range <= 650 && !battery.guided)
+            return { id: 'breach', name: 'Breach drive', detail: 'Commit the bow for 1.4 s with limited steering. Brake forward speed for 0.8 s. Leave room to stop. Shift cuts the burn.' };
+        if (banks || battery.pattern && !battery.guided)
+            return { id: 'pivot', name: 'Snap turn', detail: 'Swing the bow around with 2.5 s of extra turning thrust. Keep your drift. Q or E + 1 picks a side. Defaults to starboard. Shift cancels.' };
+        if (battery.guided)
+            return { id: 'slide', name: 'Drift slide', detail: 'Push sideways for 1 s and keep drifting. Q or E + 1 picks a side. Defaults to starboard. Shift cuts the burn.' };
+        if (battery.windup)
+            return { id: 'brake', name: 'Full stop', detail: 'Brake forward and sideways for 1.5 s. Keep turning to line up a shot. Shift releases the drive.' };
+    }
     const length = hull.nx * (hull.cell ?? math_1.CELL);
     const heavy = length >= 250 || length >= 175 && b.armor >= 1;
     const sniper = battery.range >= 1000 && !battery.guided;
-    const drive = b.utility === 'carrier' || heavy || reinforced || sniper ?
+    return b.utility === 'carrier' || heavy || reinforced || sniper ?
         { id: 'reverse', name: 'Crash reverse', detail: 'Brake forward motion, then back away for the rest of a 1.5 s burn. Keep aiming. Shift cuts the burn.' } :
         { id: 'boost', name: 'Drive burst', detail: 'Burst forward for 1 second. Hold Q or E when you press 1 to dodge sideways instead. Shift cuts the burn.' };
+}
+// A fitting selects the controls. Its live hardware still has to do the work.
+function pilotLoadout(b) {
+    const drive = drivePlan(b), battery = content_1.WEAPONS[b.weapon];
     if (b.utility === 'carrier')
         return [drive, { id: 'scramble', name: 'Scramble',
                 detail: 'For 5 seconds, launch reserves rapidly and let attacking craft reload at 4× speed. Works with a full wing. Keep the deck powered.' }];
     if (battery.delivery === 'contact')
         return [drive, { id: 'barrage', name: 'Feeding frenzy',
-                detail: 'Cycle mandibles at 3× speed for 4 seconds. Stay in contact range. A bite cannot cross a gap.' }];
+                detail: 'Bite 3× as fast for 4 seconds. The helm slows your approach and backs up if prey closes. Keep the jaws pointed at it. You can still turn, strafe or escape.' }];
     if (b.batteryLayout === 'broadside' || b.batteryLayout === 'distributed')
         return [drive, { id: 'barrage', name: 'Rolling barrage',
                 detail: 'Cycle the main guns at 3× speed for 4 seconds. Turn a loaded bank toward the target. Guns still need a clear shot.' }];
@@ -181,16 +207,27 @@ function deckBlock(w, s, decks) {
     const ready = decks.filter(p => p.deck.stock > 0 && (0, components_1.systemEnabled)(p) && p.connected && p.supplied > .05);
     if (!ready.length)
         return 'No deck power';
-    if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => active.filter(c => c.sortie.carrierRoot === s.root && c.sortie.bayId === p.id).length < p.deck.activeLimit))
+    if (active.length >= carriers_1.ACTIVE_WING_LIMIT_PER_TEAM || !ready.some(p => (0, carriers_1.deckHasBerth)(s, p, active)))
         return 'Wing limit reached';
 }
 function pilotSkills(w, s) {
     const remaining = (id) => Math.max(0, (s.abilityReady?.[id] ?? 0) - w.tick) * math_1.DT;
     const blocked = w.ended ? 'Battle ended' : s.neutral || !s.parts.length || s.cap.controlledFraction === 0 ? 'No control' : undefined;
     const [movement, special] = pilotLoadout(s.initial);
-    const drive = { ...movement, key: '1', cooldown: 8, remaining: remaining(movement.id),
-        active: s.cap.acceleration > 0 && ((movement.id === 'reverse' ? s.reverseUntil : s.boostUntil) ?? 0) > w.tick,
-        blocked: blocked || (s.cap.acceleration <= 0 ? 'No powered drive' : undefined) };
+    const wait = remaining(movement.id);
+    const until = movement.id === 'reverse' ? s.reverseUntil : movement.id === 'boost' ? s.boostUntil :
+        s.driveBurn?.id === movement.id ? s.driveBurn.until : undefined;
+    const unavailable = movement.id === 'pivot' ? (s.cap.turn <= 0 ? 'No powered thrusters' : undefined) :
+        s.cap.acceleration <= 0 ? 'No powered drive' :
+            movement.id === 'brake' && !wait && Math.hypot(s.vx, s.vy) < 5 ? 'Already stopped' : undefined;
+    const drive = { ...movement, key: '1', cooldown: movement.id === 'pounce' ? 5 : 8, remaining: wait,
+        active: !unavailable && (until ?? 0) > w.tick, blocked: blocked || unavailable };
+    if (movement.id === 'pounce' && (s.springUntil ?? 0) > w.tick) {
+        drive.name = 'Spring back';
+        drive.detail = 'Press 1 to leap backward. Q or E + 1 escapes sideways. Your original cooldown keeps running.';
+        drive.remaining = 0;
+        drive.active = false;
+    }
     // Sample this body's powered controller at activation. A split cannot reset an
     // existing deadline or grant the next accelerated recharge to a radio-less fragment.
     const relay = (0, hull_mods_1.rankOf)(s.initial, 'relay');
@@ -221,7 +258,7 @@ function rocketTrack(w, s) {
     return pin ? tracks.find(c => c.id === pin) : tracks.sort((a, b) => (0, math_1.dist)(s, a) - (0, math_1.dist)(s, b))[0];
 }
 /** Called by issue() only after canonical validation and channel arbitration. */
-function activateAbility(w, s, id, side) {
+function activateAbility(w, s, id, actor, side) {
     const skill = pilotSkills(w, s).find(a => a.id === id);
     if (!skill)
         return 'Not fitted';
@@ -232,17 +269,29 @@ function activateAbility(w, s, id, side) {
     const ready = s.abilityReady ?? (s.abilityReady = {});
     if (skill.key === '2' && skill.cooldown < specialSeconds(id, 0))
         (0, flight_recorder_1.recordWork)(w, s, 'relay', 1);
-    ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
+    const returning = id === 'pounce' && (s.springUntil ?? 0) > w.tick;
+    if (returning)
+        s.springUntil = undefined;
+    else
+        ready[id] = w.tick + Math.round(skill.cooldown / math_1.DT);
     if (id === 'boost') {
         s.boostSide = side;
         s.boostUntil = w.tick + Math.round((side ? .8 : 1) / math_1.DT);
     }
     else if (id === 'reverse')
         s.reverseUntil = w.tick + Math.round(1.5 / math_1.DT);
+    else if (id === 'pounce' || id === 'breach' || id === 'slide' || id === 'brake' || id === 'pivot') {
+        s.boostSide = id === 'pounce' ? side : id === 'slide' || id === 'pivot' ? side ?? 'starboard' : undefined;
+        const ticks = id === 'pounce' ? living_helm_1.POUNCE_TICKS : id === 'breach' ? Math.round(1.4 / math_1.DT) + exports.BREACH_BRAKE_TICKS :
+            Math.round((id === 'slide' ? 1 : id === 'brake' ? 1.5 : 2.5) / math_1.DT);
+        s.driveBurn = { id, until: w.tick + ticks, ...(returning ? { returning } : {}), heading: id === 'pivot' ? s.angle + Math.PI : s.angle };
+    }
     else if (id === 'scramble')
         s.scrambleUntil = w.tick + Math.round(5 / math_1.DT);
-    else if (id === 'barrage')
+    else if (id === 'barrage') {
         s.barrageUntil = w.tick + Math.round(4 / math_1.DT);
+        s.barrageActor = actor;
+    }
     else {
         const combat = s.combat ?? (s.combat = { shots: 0, shieldDamage: 0, hullDamage: 0, ionDrain: 0, supportSeconds: 0, primaryShots: 0, secondaryShots: 0 });
         const track = (0, content_1.isGuided)(s.initial.weapon) ? rocketTrack(w, s) : undefined;
@@ -1238,6 +1287,9 @@ function buildBlackwake(plan) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ACTIVE_WING_LIMIT_PER_TEAM = void 0;
+exports.deckReserve = deckReserve;
+exports.nextWing = nextWing;
+exports.deckHasBerth = deckHasBerth;
 exports.stageFirstFlight = stageFirstFlight;
 exports.usefulSortie = usefulSortie;
 exports.wingRepresentatives = wingRepresentatives;
@@ -1251,6 +1303,7 @@ exports.carrierLaunchReach = carrierLaunchReach;
 exports.carrierStation = carrierStation;
 exports.rallyPoint = rallyPoint;
 exports.wingMission = wingMission;
+exports.wingPressure = wingPressure;
 exports.departureMotion = departureMotion;
 const traffic_1 = require("./traffic");
 const ships_1 = require("./ships");
@@ -1264,6 +1317,23 @@ const asteroids_1 = require("./asteroids");
 const flight_recorder_1 = require("./flight-recorder");
 const navigation_1 = require("./navigation");
 exports.ACTIVE_WING_LIMIT_PER_TEAM = 36;
+/** Mixed stock lives on its physical bay. Pure decks need only their original counter. */
+function deckReserve(deck) {
+    const bombers = deck.bombers ?? (deck.wing === 'bomber' ? deck.stock : 0);
+    return { interceptors: deck.stock - bombers, bombers };
+}
+/** Only successful releases advance serial. A blocked bomber keeps its place. */
+function nextWing(deck) {
+    const { interceptors, bombers } = deckReserve(deck);
+    return bombers && (!interceptors || deck.serial % 2) ? 'bomber' : 'interceptor';
+}
+/** A mixed complement can fill the fighter ceiling, including at most the
+ * equivalent pure bomber ceiling. Upgrades add one berth to both limits. */
+function deckHasBerth(home, bay, active) {
+    const deck = bay.deck, flying = active.filter(c => c.sortie.carrierRoot === home.root && c.sortie.bayId === bay.id);
+    return flying.length < deck.activeLimit && (deck.bombers === undefined || nextWing(deck) !== 'bomber' ||
+        flying.filter(c => c.initial.weapon === 'bomb').length < deck.activeLimit - 1);
+}
 /** Deployment option for a crew that staged its first craft in transit.
  * It grants no stock, supply or clearance. The live flight controller still
  * owns every launch and resets the deck to an ordinary cycle afterward. */
@@ -1277,7 +1347,17 @@ function stageFirstFlight(w, remaining) {
                 deck.progress = Math.max(0, deck.cycle - remaining);
         }
 }
-function usefulSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
+function armedSortie(s) { return !!s.sortie && s.parts.length > 0 && s.cap.armed > 0 && (s.cap.generation > 1 || s.cap.stored > 1); }
+// Reserve a berth for a craft that can still fly a sortie. Temporary bus
+// allocation and cooldowns do not count as hardware losses. A stranded
+// hull keeps its momentum, guns and last orders, and yields no refund.
+function usefulSortie(s) {
+    if (!armedSortie(s))
+        return false;
+    const modules = s.staticParts?.modules || s.parts;
+    return modules.some(p => p.kind === 'engine' && p.hp > 0 && p.connected) &&
+        modules.some(p => p.kind === 'thruster' && p.hp > 0 && p.connected);
+}
 function wingRepresentatives(ships) { const roots = new Map(); for (const s of ships)
     if (usefulSortie(s)) {
         const old = roots.get(s.root);
@@ -1307,6 +1387,10 @@ function wingReload(w, craft) {
         return 1;
     const mode = flightMode(w, home);
     return mode === 'recall' || mode === 'hold' ? 1 : 4;
+}
+function catapult(mother, craft, speed) {
+    craft.vx = mother.vx - mother.omega * (craft.y - mother.y) + Math.cos(craft.angle) * speed;
+    craft.vy = mother.vy + mother.omega * (craft.x - mother.x) + Math.sin(craft.angle) * speed;
 }
 /** Clearance is a safety check, not added sensor intelligence: no hidden positions are returned. */
 function clearLaunch(w, mother, p, craft) {
@@ -1345,19 +1429,43 @@ function clearLaunch(w, mother, p, craft) {
             from = end;
         }
         craft.angle = Math.atan2(points[0].y - craft.y, points[0].x - craft.x);
+        catapult(mother, craft, 12);
         craft.departure = { carrierRoot: mother.root, bayId: p.id, points: offsets.map(q => ({ ...q })), cursor: 0 };
         return true;
     }
-    const offset = (0, math_1.rotate)(p.x, p.y, mother.angle), normal = (0, math_1.normalize)(offset.x, offset.y);
-    const base = Math.atan2(normal.y, normal.x), unit = mother.cellSize || 7;
-    for (const turn of [0, .45, -.45, .9, -.9]) {
-        const a = base + turn, v = { x: Math.cos(a), y: Math.sin(a) };
-        craft.x = mother.x + offset.x + v.x * (unit * 1.7 + craft.radius * 1.4 + 25);
-        craft.y = mother.y + offset.y + v.y * (unit * 1.7 + craft.radius * 1.4 + 25);
-        craft.angle = a;
-        if (w.terrain.some(t => t.kind === 'asteroid' && (0, math_1.dist)(t, craft) < t.radius + craft.radius + 18))
+    // An exposed stern deck fans outward across the quarters. A radial
+    // launch would leave the pilot directly in the carrier's braking path.
+    const offset = (0, math_1.rotate)(p.x, p.y, mother.angle), unit = mother.cellSize || 7;
+    const side = Math.sign(p.y) || (p.deck.serial % 2 ? 1 : -1);
+    // Try the sharper stern angle only when the carrier's own shoulders
+    // prevent a side exit. Outside traffic should wait, not force a rear launch.
+    for (const lane of [side, -side]) {
+        const fits = [1.95, 2.65].some(angle => {
+            craft.angle = mother.angle + lane * angle;
+            const distance = unit * 1.7 + craft.radius * 1.4 + 25;
+            craft.x = mother.x + offset.x + Math.cos(craft.angle) * distance;
+            craft.y = mother.y + offset.y + Math.sin(craft.angle) * distance;
+            return !(0, geometry_1.bodyContact)(mother, craft);
+        });
+        if (!fits)
             continue;
-        if (w.ships.some(s => s.parts.length && (0, math_1.dist)(s, craft) < s.radius + craft.radius + 20 && (0, geometry_1.bodyContact)(s, craft)))
+        // Sweep half a second of catapult travel relative to charted rocks
+        // and friendly traffic. Only immediate overlap checks see other ships.
+        catapult(mother, craft, 100);
+        const end = (o) => ({ x: craft.x + (craft.vx - (o.vx ?? 0)) * .5, y: craft.y + (craft.vy - (o.vy ?? 0)) * .5 });
+        if (w.terrain.some(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.pointSegment)(t, craft, end(t)) < t.radius + craft.radius + 18))
+            continue;
+        if (w.ships.some(s => {
+            if (s === mother || !s.parts.length)
+                return false;
+            if (s.team !== mother.team || s.neutral)
+                return (0, math_1.dist)(s, craft) < s.radius + craft.radius + 20 && !!(0, geometry_1.bodyContact)(s, craft);
+            const to = end(s);
+            if ((0, math_1.pointSegment)(s, craft, to) > s.radius + craft.radius)
+                return false;
+            const hull = (0, geometry_1.worldHull)(craft);
+            return !!(0, geometry_1.materialPolygonContact)(s, (0, geometry_1.convexHull)([...hull, ...hull.map(q => ({ x: q.x + to.x - craft.x, y: q.y + to.y - craft.y }))]));
+        }))
             continue;
         if (w.bounds && (0, math_1.dist)(craft, w.bounds.center) > w.bounds.radius)
             continue;
@@ -1378,9 +1486,13 @@ function updateCarriers(w, dt) {
         const scrambling = s.scrambleUntil !== undefined && w.tick < s.scrambleUntil;
         const mode = flightMode(w, s), children = active.filter(a => a.sortie.carrierRoot === s.root && bays.some(b => b.id === a.sortie.bayId));
         const status = { bays: bays.length, stock: 0, active: children.length, available: 0, mode, progress: 0, reason: 'Ready / awaiting observed target' };
+        const stranded = new Set(w.ships.filter(c => c.sortie?.carrierRoot === s.root && armedSortie(c) &&
+            bays.some(b => b.id === c.sortie.bayId) && !children.some(a => a.root === c.root)).map(c => c.root));
+        if (stranded.size)
+            status.stranded = stranded.size;
         const contacts = (0, observation_1.contactsForShip)(w, s).filter(c => !c.neutral && w.time - c.seen < 2.5 && c.assessment !== 'unarmed' && (0, math_1.dist)(s, (0, fire_control_1.targetSurface)(s, c)) < carrierLaunchReach(s));
         for (const p of bays) {
-            const deck = p.deck, running = active.filter(a => a.sortie.carrierRoot === s.root && a.sortie.bayId === p.id).length;
+            const deck = p.deck;
             status.stock += deck.stock;
             status.available += p.connected && p.supplied > .05 ? 1 : 0;
             if (!deck.stock)
@@ -1395,7 +1507,7 @@ function updateCarriers(w, dt) {
             }
             deck.progress = Math.min(deck.cycle, deck.progress + dt * (scrambling ? 18 : 1) * Math.min(1.65, p.supplied) * (0, math_1.clamp)(p.hp / p.maxHp, .1, 1));
             status.progress = Math.max(status.progress, deck.progress / deck.cycle);
-            if (running >= deck.activeLimit) {
+            if (!deckHasBerth(s, p, active)) {
                 status.reason = 'Active wing cap · preserving reserve';
                 continue;
             }
@@ -1414,7 +1526,7 @@ function updateCarriers(w, dt) {
             // Retry blocked ports at 2 Hz, not thirty expensive hull constructions per second.
             if (w.tick % 15 !== 1)
                 continue;
-            const serial = deck.serial + 1, craft = (0, ships_1.makeShip)((0, content_1.wingBlueprint)(deck.wing), `wing-${w.nextId + 1}`, s.team, 0, 0);
+            const serial = deck.serial + 1, wing = nextWing(deck), craft = (0, ships_1.makeShip)((0, content_1.wingBlueprint)(wing), `wing-${w.nextId + 1}`, s.team, 0, 0);
             if (!clearLaunch(w, s, p, craft)) {
                 status.reason = 'Launch lane obstructed · reserve preserved';
                 continue;
@@ -1430,11 +1542,19 @@ function updateCarriers(w, dt) {
             s.revision++;
             s.staticParts = undefined;
             (0, geometry_1.rebuildHull)(s);
-            craft.name = `${s.initial.name} / ${content_1.WINGS[deck.wing].label.split(' ')[0]} ${p.id}.${serial}`;
+            if (deck.bombers !== undefined) {
+                if (wing === 'bomber')
+                    deck.bombers--;
+                if (deck.stock) {
+                    deck.wing = nextWing(deck);
+                    // Retain the installed rail and deep-magazine multipliers.
+                    deck.cycle = deck.cycle / content_1.WINGS[wing].cycle * content_1.WINGS[deck.wing].cycle;
+                    deck.craftMass = (0, ships_1.carriedMass)(deck.wing);
+                }
+            }
+            craft.name = `${s.initial.name} / ${content_1.WINGS[wing].label.split(' ')[0]} ${p.id}.${serial}`;
             craft.initial.name = craft.name;
             craft.sortie = { carrierRoot: s.root, bayId: p.id, serial, home: s.id };
-            craft.vx = s.vx - s.omega * (craft.y - s.y) + Math.cos(craft.angle) * 12;
-            craft.vy = s.vy + s.omega * (craft.x - s.x) + Math.sin(craft.angle) * 12;
             craft.desiredVelocity = { x: craft.vx, y: craft.vy };
             craft.wingLaunchedAt = w.time;
             craft.home = { x: s.x, y: s.y };
@@ -1451,7 +1571,7 @@ function updateCarriers(w, dt) {
             w.metrics.craftLaunched = (w.metrics.craftLaunched || 0) + 1;
             (0, flight_recorder_1.recordWork)(w, s, 'catapult', 1);
             w.effects.push({ kind: 'launch', x: craft.x, y: craft.y, vx: s.vx, vy: s.vy, life: 1.2, maxLife: 1.2, size: Math.max(40, craft.radius * 1.3), team: s.team, angle: craft.angle });
-            (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[deck.wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
+            (0, ships_1.event)(w, 'system', `${s.name}: ${content_1.WINGS[wing].label} launched · ${deck.stock} in this bay`, s.team, s.id);
             (0, ships_1.resolvePower)(s, 0);
             status.reason = 'Wing away · finite reserves';
         }
@@ -1496,6 +1616,13 @@ function wingTarget(w, s, contacts) {
         const c = active.find(c => c.id === pref);
         if (c)
             return c;
+    }
+    // A passing escort shouldn't draw the entire sortie off a regenerating field.
+    // An explicit priority wins immediately. Defenders still cover the nearest threat.
+    if (mode !== 'defend' && s.wingPlan?.phase === 'attack' && s.initial.wing === 'interceptor') {
+        const committed = active.find(c => c.id === s.wingPlan.target);
+        if (committed?.snapshot?.shields.some(v => v > 0) && w.time - committed.seen < 1)
+            return committed;
     }
     return active.filter(c => mode !== 'defend' || (0, math_1.dist)(s, c) < s.radius + 3200 + c.radius).sort((a, b) => {
         const score = (c) => Math.max(100, (0, math_1.dist)(s, c) - c.radius) / (s.initial.wing === 'bomber' ? Math.max(1, c.radius / 150) : 1);
@@ -1553,7 +1680,7 @@ function coordinateWing(w, home, contacts, bays, scrambling) {
     // A destroyed or unpowered bay cannot fill the remaining places.
     const available = bays.reduce((n, p) => {
         const active = children.filter(c => c.sortie.bayId === p.id).length;
-        return n + (p.connected && p.supplied > .05 ? Math.min(p.deck.activeLimit, active + p.deck.stock) : active);
+        return n + (p.connected && p.supplied > .05 && deckHasBerth(home, p, children) ? Math.min(p.deck.activeLimit, active + p.deck.stock) : active);
     }, 0);
     const batch = Math.max(1, Math.min(home.initial.wing === 'bomber' ? 3 : 6, available));
     if (plan.phase === 'attack' && (w.time - plan.since > 48 || deployed.length < Math.min(2, batch) || !target)) {
@@ -1562,6 +1689,7 @@ function coordinateWing(w, home, contacts, bays, scrambling) {
         return;
     }
     if (plan.phase === 'attack') {
+        plan.target = target?.id;
         // Scramble commits the whole launch window to this sortie. Reinforcements
         // still clear the actual flight deck before joining, even on a moving hull.
         if (scrambling)
@@ -1596,7 +1724,30 @@ function wingMission(w, s, home) {
             return { kind: 'move', point: rallyPoint(w, home, s, target) };
         return { kind: s.initial.weapon === 'bomb' || target.radius > s.radius * 7 ? 'strike' : 'engage', target: target.id, point: { x: home.x, y: home.y }, leash: carrierLaunchReach(home) };
     }
-    return { kind: 'move', point: rallyPoint(w, home, s, target) };
+    // Keep mustering, but spend any shots already in reach on the pilot's
+    // priority. A fighter still needs its own firing solution and clear arc.
+    const priority = (0, permissions_1.winningIntent)(w, home, 'targeting')?.target;
+    return { kind: 'move', point: rallyPoint(w, home, s, target), target: priority === target?.id ? priority : undefined };
+}
+/** Fire from the carrier's side instead of orbiting through four independent
+ * shield pools. The first two pairs take separate stations inside beam range.
+ * Further craft keep circling rather than crowding those firing lanes. */
+function wingPressure(w, s, home, target, reach) {
+    if (w.time - target.seen > 1 || !target.snapshot?.shields.some(v => v > 0) || (0, math_1.dist)(s, target) > target.radius + reach * 2.5)
+        return;
+    const slot = (0, traffic_1.trafficSlot)(w, s, 'pressure:' + home.root);
+    if (slot >= 4)
+        return;
+    const lane = (0, traffic_1.signedLane)(slot + 1), r = target.radius + reach * .52;
+    // Center the lanes on the reported quadrant facing the carrier. Offsetting
+    // from the carrier bearing itself can straddle two independently charging fields.
+    const bearing = Math.atan2(home.y - target.y, home.x - target.x), arc = Math.PI / 2;
+    const sector = target.bearing + Math.round((bearing - target.bearing) / arc) * arc;
+    const angle = sector + Math.sign(lane) * (Math.abs(lane) - .5) * arc / 4;
+    const point = { x: target.x + Math.cos(angle) * r, y: target.y + Math.sin(angle) * r };
+    const v = (0, navigation_1.arrivalVelocity)(s, point);
+    const velocity = (0, navigation_1.limited)({ x: v.x + target.vx, y: v.y + target.vy }, s.cap.maxSpeed);
+    return { point, velocity, heading: Math.atan2(target.y - s.y, target.x - s.x), trace: 'Wing attack · concentrating on the near shield sector' };
 }
 /** Local-frame sheltered launch transit. Ordinary hull/asteroid collision is never disabled.
  * Manual movement wins; recalling a wing does not refund stock or teleport it through plating. */
@@ -1975,6 +2126,7 @@ const math_1 = require("./math");
 const geometry_1 = require("./geometry");
 const material_1 = require("./material");
 const ships_1 = require("./ships");
+const flight_recorder_1 = require("./flight-recorder");
 exports.IMPACT = { restitution: .12, friction: .2, harmlessSpeed: 10, damagePerMJ: .9 };
 const cross = (a, b) => a.x * b.y - a.y * b.x;
 function localImpact(w, s, point, budget, other) {
@@ -2058,7 +2210,11 @@ function resolveImpact(w, a, b, m, remainingContact) {
         const energy = .5 / effectiveInv * Math.max(0, vn * vn - exports.IMPACT.harmlessSpeed ** 2) * (1 - restitution ** 2) / 1000;
         const budget = energy * exports.IMPACT.damagePerMJ;
         const da = localImpact(w, a, m.point, b ? budget * .5 : budget, b);
+        if (da > 0)
+            (0, flight_recorder_1.recordImpact)(w, a, b, -vn);
         const db = b ? localImpact(w, b, m.point, budget * .5, a) : 0;
+        if (b && db > 0)
+            (0, flight_recorder_1.recordImpact)(w, b, a, -vn);
         if (a.dirty && !a.neutral)
             (0, geometry_1.rebuildHull)(a);
         if (b?.dirty && !b.neutral)
@@ -2252,10 +2408,10 @@ function validateOrder(value) {
         out.power = power;
     }
     if (type === 'ability') {
-        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble', 'barrage'], 'pilot ability');
+        out.ability = choice(x.ability, ['boost', 'reverse', 'pounce', 'breach', 'slide', 'brake', 'pivot', 'salvo', 'scramble', 'barrage'], 'pilot ability');
         if (x.boostSide !== undefined) {
-            if (out.ability !== 'boost')
-                throw Error('Only a drive burst can dodge sideways');
+            if (out.ability !== 'pounce' && out.ability !== 'boost' && out.ability !== 'slide' && out.ability !== 'pivot')
+                throw Error('This ability has no side selection');
             out.boostSide = choice(x.boostSide, ['port', 'starboard'], 'burst direction');
         }
     }
@@ -2420,7 +2576,9 @@ exports.cost = cost;
 exports.supportsRecessed = supportsRecessed;
 exports.wingBlueprint = wingBlueprint;
 exports.carrierBayCount = carrierBayCount;
+exports.deckLoadout = deckLoadout;
 exports.deckSpecification = deckSpecification;
+const hull_mods_1 = require("./hull-mods");
 const drift_pack_1 = require("./drift-pack");
 var drift_pack_2 = require("./drift-pack");
 Object.defineProperty(exports, "DRIFT_HULLS", { enumerable: true, get: function () { return drift_pack_2.DRIFT_HULLS; } });
@@ -2564,8 +2722,13 @@ exports.UTILITIES = {
     ...drift_pack_1.MODULE_PACKAGES
 };
 exports.FITTINGS = [];
-function blueprint(hull, patch = {}) { return { wing: 'interceptor', flightMode: 'auto', hull, name: exports.HULLS[hull].name, batteryLayout: exports.HULLS[hull].station ? 'distributed' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : 'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull === 'eidolon' || hull === 'umbra' ? 'carrier' : 'standard', reactorType: 'stable', armorLayout: 'uniform', armorMaterial: 'steel', armorLayers: 1, tileStyle: 'plates', shieldRadius: 1.08, targetPolicy: 'threat', redundancy: true, doctrine: exports.HULLS[hull].station ? 'sentry' : (patch.utility === 'carrier' || hull === 'eidolon') ? 'carrier' : patch.weapon === 'bomb' ? 'bomber' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...exports.HULLS[hull].defaults, ...patch, ...(exports.HULLS[hull].anatomy ? { defense: 'none' } : {}) }; }
-function cost(bp) { return Math.round((exports.REACTORS[bp.reactorType || 'stable'].cost) * exports.HULLS[bp.hull].cost * (.45 + .22 * bp.armor + .2 * bp.reactor + .1 * bp.engine + (bp.redundancy ? .09 : 0) + (bp.batteryLayout === 'broadside' ? .18 : 0) + (exports.WEAPONS[bp.weapon].premium || 0)) + exports.UTILITIES[bp.utility || 'standard'].cost * exports.HULLS[bp.hull].bays + exports.HULLS[bp.hull].cost * ((bp.armorLayers || 1) - 1) * .14 + exports.HULLS[bp.hull].cost * Math.max(0, (bp.shieldRadius || 1.08) - 1.08) * .2) + Math.round(exports.HULLS[bp.hull].cost * .15 * (bp.mods?.length ?? 0)) + (bp.utility === 'carrier' ? carrierBayCount(bp) * deckSpecification(bp).stock * cost(wingBlueprint(bp.wing || 'interceptor')) : 0); }
+function blueprint(hull, patch = {}) {
+    const bp = { wing: 'interceptor', flightMode: 'auto', hull, name: exports.HULLS[hull].name, batteryLayout: exports.HULLS[hull].station ? 'distributed' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : 'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull === 'eidolon' || hull === 'umbra' ? 'carrier' : 'standard', reactorType: 'stable', armorLayout: 'uniform', armorMaterial: 'steel', armorLayers: 1, tileStyle: 'plates', shieldRadius: 1.08, targetPolicy: 'threat', redundancy: true, doctrine: exports.HULLS[hull].station ? 'sentry' : (patch.utility === 'carrier' || hull === 'eidolon') ? 'carrier' : patch.weapon === 'bomb' ? 'bomber' : (exports.HULLS[hull].cell || 7) >= 42 ? 'broadside' : hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...exports.HULLS[hull].defaults, ...patch, ...(exports.HULLS[hull].anatomy ? { defense: 'none' } : {}) };
+    if (bp.utility === 'carrier' && bp.wingMix !== undefined)
+        bp.wing = bp.wingMix === 4 ? 'bomber' : 'interceptor';
+    return bp;
+}
+function cost(bp) { return Math.round((exports.REACTORS[bp.reactorType || 'stable'].cost) * exports.HULLS[bp.hull].cost * (.45 + .22 * bp.armor + .2 * bp.reactor + .1 * bp.engine + (bp.redundancy ? .09 : 0) + (bp.batteryLayout === 'broadside' ? .18 : 0) + (exports.WEAPONS[bp.weapon].premium || 0)) + exports.UTILITIES[bp.utility || 'standard'].cost * exports.HULLS[bp.hull].bays + exports.HULLS[bp.hull].cost * ((bp.armorLayers || 1) - 1) * .14 + exports.HULLS[bp.hull].cost * Math.max(0, (bp.shieldRadius || 1.08) - 1.08) * .2) + Math.round(exports.HULLS[bp.hull].cost * .15 * (bp.mods?.length ?? 0)) + (bp.utility === 'carrier' ? carrierBayCount(bp) * carriedCost(bp) : 0); }
 // Presets are ordinary editable fittings, not class-specific combat rules.
 exports.FITTINGS.push({ name: 'Wisp / knife fighter', hint: 'Beam interceptor; speed and close-range pressure.', blueprint: blueprint('needle', { name: 'Wisp', weapon: 'beam', armor: .7, engine: 1.45 }) }, { name: 'Lancer / siege strike', hint: 'Fragile torpedo corvette. Flank, launch, break away.', blueprint: blueprint('lancer', { name: 'Lancer', weapon: 'torpedo', armor: .8, engine: 1.4, doctrine: 'artillery' }) }, { name: 'Vesper / shield breaker', hint: 'Plasma strips shields; use a kinetic wing to exploit the opening.', blueprint: blueprint('cormorant', { name: 'Vesper', weapon: 'plasma', reactor: 1.35 }) }, { name: 'Bulwark / flak screen', hint: 'Broad, heavy escort. Keep attackers inside the defensive envelope.', blueprint: blueprint('bulwark', { name: 'Bulwark', weapon: 'railgun', defense: 'flak', utility: 'repair', doctrine: 'escort' }) }, { name: 'Pilgrim / pathfinder', hint: 'A fragile long-range sensor platform. Protect its arrays.', blueprint: blueprint('tender', { name: 'Pilgrim', weapon: 'missile', defense: 'pd', utility: 'scanner', doctrine: 'artillery' }) }, { name: 'Cathedral / line anchor', hint: 'Capital firepower with redundant buses and repair reserves.', blueprint: blueprint('leviathan', { name: 'Cathedral', weapon: 'railgun', utility: 'repair', doctrine: 'balanced' }) });
 /** Game tuning, not claimed engineering units. Breach energy is a finite damage reservoir. */
@@ -2610,11 +2773,29 @@ function wingBlueprint(wing) {
 }
 function carrierBayCount(bp) { return bp.utility === 'carrier' ? (exports.HULLS[bp.hull].shape === 'core' ? 8 : Math.min(4, Math.max(1, Math.floor(exports.HULLS[bp.hull].bays / 2)))) : 0; }
 exports.FITTINGS.push({ name: 'Mule / wreck driver', hint: 'Induction grapples, oversized engines and reinforced jaws. Push spent hulks into enemy formations; movement orders still override.', blueprint: blueprint('mule', { name: 'Wreck Driver', utility: 'grapple', weapon: 'beam', engine: 2, reactor: 1.8, reactorType: 'fusion', armor: 1.3, armorLayout: 'prow', armorLayers: 2, doctrine: 'pusher' }) }, { name: 'Sickle / glass knife', hint: 'Swept wings and short-range shards. Fragile but agile; choose when to commit.', blueprint: blueprint('crescent', { name: 'Glass Knife', weapon: 'shard', armor: .7, engine: 1.7, doctrine: 'interceptor', tileStyle: 'truss' }) }, { name: 'Talon / empty quiver', hint: 'Forked torpedo corvette. Less dead mass; a bad hit can sever a weapon boom.', blueprint: blueprint('talon', { name: 'Empty Quiver', weapon: 'torpedo', armor: .8, engine: 1.4, doctrine: 'artillery', tileStyle: 'truss' }) }, { name: 'Lyra / velvet eclipse', hint: 'Ion siphons strip shields; breached power islands lose capacitor reserves. Needs hull-killing allies.', blueprint: blueprint('lyra', { name: 'Velvet Eclipse', weapon: 'ion', reactorType: 'fusion', utility: 'resonator', batteryLayout: 'distributed', armor: .8, shieldRadius: 1.04 }) }, { name: 'Seraph / wind through gold', hint: 'A mobile open capital: broadside spars, lighter ceramic layers and fragile necks.', blueprint: blueprint('seraph', { name: 'Wind Through Gold', weapon: 'railgun', reactorType: 'fusion', armor: .75, armorMaterial: 'ceramic', tileStyle: 'truss', batteryLayout: 'broadside', doctrine: 'broadside', engine: 1.5 }) }, { name: 'Aureole / rim of heaven', hint: 'Close-fitting perimeter shields, outboard vanes and a hollow court. Enter a gate or strip its exposed field nodes.', blueprint: blueprint('aureole', { name: 'Rim of Heaven', weapon: 'shard', reactorType: 'fusion', utility: 'resonator', armorLayout: 'uniform', armorLayers: 2, shieldRadius: 1.03, batteryLayout: 'distributed', doctrine: 'sentry' }) }, { name: 'Eidolon / twelve little suns', hint: 'Thirty-six finite beam fighters across three powered decks; twelve active at once. Recall regroups; it does not regenerate the wing.', blueprint: blueprint('eidolon', { name: 'Twelve Little Suns', weapon: 'ion', utility: 'carrier', wing: 'interceptor', reactorType: 'fusion', armor: .8, tileStyle: 'truss', doctrine: 'carrier', batteryLayout: 'distributed' }) }, { name: 'Eidolon / carried thunder', hint: 'Twenty-four finite breach bombers across three powered decks. Launch behind an escort; protect flight-deck power and irreplaceable reserve craft.', blueprint: blueprint('eidolon', { name: 'Carried Thunder', weapon: 'railgun', utility: 'carrier', wing: 'bomber', reactorType: 'fusion', armor: .85, doctrine: 'carrier', batteryLayout: 'distributed' }) });
-/** Deep magazines are installed deck variants: reserves have real carried mass/reference cost.
- * More stock does not raise the global active-craft ceiling or instantly deploy an entire wing. */
+/** Each quarter of physical magazine space takes three Motes or two Wraiths.
+ * Deep magazines triple stock without tripling the number of active berths. */
+function baseLoadout(bp) {
+    const quarters = bp.wingMix ?? (bp.wing === 'bomber' ? 4 : 0), deep = exports.HULLS[bp.hull].shape === 'core';
+    const scale = (deep ? 3 : 1) / 4;
+    return { interceptors: (4 - quarters) * exports.WINGS.interceptor.stock * scale, bombers: quarters * exports.WINGS.bomber.stock * scale,
+        active: (quarters === 4 ? exports.WINGS.bomber.active : exports.WINGS.interceptor.active) - (deep ? 1 : 0) };
+}
+function deckLoadout(bp) {
+    if (bp.utility !== 'carrier')
+        return { interceptors: 0, bombers: 0, active: 0 };
+    const base = baseLoadout(bp);
+    return { ...base, active: base.active + (0, hull_mods_1.rankOf)(bp, 'deck') };
+}
+function carriedCost(bp) {
+    const { interceptors, bombers } = baseLoadout(bp);
+    return (interceptors && interceptors * cost(wingBlueprint('interceptor'))) + (bombers && bombers * cost(wingBlueprint('bomber')));
+}
+// Hardware upgrades are applied once, by installMods, after construction.
 function deckSpecification(bp) {
-    const base = exports.WINGS[bp.wing || 'interceptor'];
-    return exports.HULLS[bp.hull].shape === 'core' ? { stock: base.stock * 3, active: bp.wing === 'bomber' ? 2 : 3, cycle: base.cycle * 1.5 } : base;
+    const { interceptors, bombers, active } = baseLoadout(bp);
+    const first = interceptors ? exports.WINGS.interceptor : exports.WINGS.bomber;
+    return { stock: interceptors + bombers, interceptors, bombers, active, cycle: first.cycle * (exports.HULLS[bp.hull].shape === 'core' ? 1.5 : 1) };
 }
 // The expansion is four ordinary hull/fitting records. Runtime systems never name these hulls.
 for (const hull of ['gnath', 'vesper', 'bastionleaf', 'myriarch'])
@@ -3537,6 +3718,7 @@ exports.recordBattery = recordBattery;
 exports.recordPeak = recordPeak;
 exports.fittingHighlight = fittingHighlight;
 exports.sealIncidents = sealIncidents;
+exports.recordImpact = recordImpact;
 exports.finalIncidents = finalIncidents;
 exports.tagBreach = tagBreach;
 exports.breachCause = breachCause;
@@ -3625,7 +3807,8 @@ function fittingHighlight(w) {
         return;
     for (const { hull, activity } of recorders.get(w)?.values() ?? []) {
         const mods = hull.mods ?? [];
-        const paired = (0, hull_mods_1.activePairs)(hull);
+        // Only the original four systems have dedicated measured events.
+        const paired = (0, hull_mods_1.activePairs)(hull).filter((p) => !('aRank' in p));
         for (let i = mods.length - 1; i >= 0; i--) {
             const id = mods[i], pair = paired.find(p => p.a === id || p.b === id);
             const bonus = pair && activity[pair.part];
@@ -3644,12 +3827,35 @@ function sealIncidents(w, root) {
     if (track)
         track.sealedAt ?? (track.sealedAt = w.tick);
 }
-function finalIncidents(w, root) {
+// Called after local damage, before the impulse changes either velocity.
+// A burst may include several partners. Identify only its first damaging contact.
+function recordImpact(w, s, other, closure) {
+    if (s.team || s.neutral || s.sortie)
+        return;
+    const track = recorders.get(w)?.get(s.root);
+    if (!track || track.sealedAt !== undefined)
+        return;
+    const row = track.rows[track.rows.length - 1];
+    if (!row || row.tick !== w.tick || row.contact || (row.kind !== 'impact' && row.kind !== 'rock'))
+        return;
+    const contact = { tick: w.tick, id: s.id, speed: Math.hypot(s.vx, s.vy) };
+    if (other && (w.visibility === 'open' || !other.team && !other.neutral || row.kind === 'rock')) {
+        contact.other = other.id;
+        contact.closure = closure;
+    }
+    row.contact = contact;
+}
+function finalIncidents(w, root, details = false) {
     const track = recorders.get(w)?.get(root);
     if (!track)
         return [];
     const since = (track.sealedAt ?? w.tick) - windowTicks;
-    return track.rows.filter(r => r.tick >= since).map(r => ({ ...r, lost: r.lost.slice() }));
+    return track.rows.filter(r => r.tick >= since).map(({ contact, ...r }) => {
+        const copy = { ...r, lost: r.lost.slice() };
+        if (details && contact)
+            copy.contact = { ...contact };
+        return copy;
+    });
 }
 const origins = new WeakMap();
 function tagBreach(w, blast, s, kind) {
@@ -3840,9 +4046,15 @@ function bodyContact(a, b) {
 "core/hull-mods":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.newPair = exports.activePairs = exports.supportsPair = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.activePairs = exports.allPairs = exports.advancedPairs = exports.pairs = exports.fittedMount = exports.maxRank = exports.rankOf = exports.modKinds = void 0;
+exports.pairRank = pairRank;
+exports.supportsPair = supportsPair;
+exports.newPair = newPair;
+exports.pairUnlocks = pairUnlocks;
+exports.nextPairMod = nextPairMod;
 exports.validateMods = validateMods;
 exports.installMods = installMods;
+const content_1 = require("./content");
 exports.modKinds = ['caliber', 'field', 'plating', 'vector', 'screen', 'mender', 'dynamo', 'deck', 'relay'];
 const rankOf = (b, id) => b.mods?.filter(m => m === id).length ?? 0;
 exports.rankOf = rankOf;
@@ -3851,20 +4063,64 @@ exports.maxRank = 2;
 // manual special and bore upgrades belong to the one the player fitted.
 const fittedMount = (b, p) => !!p.primary && !p.supportMount && p.kind === b.weapon;
 exports.fittedMount = fittedMount;
-// The first three pairs add destructible mounts. Launch rails work on each
-// live deck. Replacing a host system leaves its upgrades dormant.
+// Keep the historical rank-I list separate. Its order also seeds saved hands.
 exports.pairs = [
     { a: 'caliber', b: 'vector', part: 'main', label: 'Extra bow mount', benefit: 'Fire one more main gun straight ahead' },
     { a: 'field', b: 'plating', part: 'shield', label: 'Bow shield', benefit: 'Double up on forward emitters' },
     { a: 'screen', b: 'mender', part: 'flak', label: 'Flak turret', benefit: 'Intercept volleys and fire on nearby ships' },
     { a: 'deck', b: 'dynamo', part: 'catapult', label: 'Launch rails', benefit: 'Cut deck cycle time by a third' }
 ];
-const supportsPair = (b, p) => (p.part !== 'shield' || b.defense === 'shield') && (p.part !== 'catapult' || b.utility === 'carrier');
-exports.supportsPair = supportsPair;
-const activePairs = (b) => exports.pairs.filter(p => b.mods?.includes(p.a) && b.mods.includes(p.b) && (0, exports.supportsPair)(b, p));
+// Specializations require rank II in the first system and rank I in the second.
+// The order of installation doesn't matter. A refit can put the extra equipment to sleep.
+exports.advancedPairs = [
+    { aRank: 2, a: 'relay', b: 'caliber', part: 'firecontrol', label: 'Lead computer', benefit: 'Track targets faster with powered turrets and defense posts' },
+    { aRank: 2, a: 'screen', b: 'dynamo', part: 'heatsink', label: 'Heat exchanger', benefit: 'Cool defense guns faster on the same circuit' },
+    { aRank: 2, a: 'vector', b: 'plating', part: 'thruster', label: 'Turning jet', benefit: 'Fit another powered jet for tighter turns' },
+    { aRank: 2, a: 'mender', b: 'deck', part: 'repair', label: 'Hull workshop', benefit: 'Fit another fabricator with finite stock for the carrier' },
+    { aRank: 2, a: 'field', b: 'dynamo', part: 'capacitor', label: 'Reserve cell', benefit: 'Store more energy in a capacitor that can burst if hit' }
+];
+exports.allPairs = [...exports.pairs, ...exports.advancedPairs];
+function pairRank(p, id) {
+    return p.a === id ? ('aRank' in p ? p.aRank : 1) : p.b === id ? 1 : 0;
+}
+function supportsPair(b, p) {
+    switch (p.part) {
+        case 'capacitor':
+        case 'shield': return b.defense === 'shield';
+        case 'repair':
+        case 'catapult': return b.utility === 'carrier';
+        case 'thruster': return !content_1.HULLS[b.hull].station;
+        case 'firecontrol': return b.utility !== 'firecontrol' && b.utility !== 'sentinel' && (0, content_1.weaponDelivery)(b.weapon) !== 'contact';
+        case 'heatsink': return b.utility !== 'heatsink' && b.utility !== 'sentinel';
+        default: return true;
+    }
+}
+const activePairs = (b) => exports.allPairs.filter(p => (0, exports.rankOf)(b, p.a) >= pairRank(p, p.a) && b.mods?.includes(p.b) && supportsPair(b, p));
 exports.activePairs = activePairs;
-const newPair = (before, after) => (0, exports.activePairs)(after).find(p => !(0, exports.activePairs)(before).includes(p));
-exports.newPair = newPair;
+function newPair(before, after) {
+    const old = (0, exports.activePairs)(before);
+    return (0, exports.activePairs)(after).find(p => !old.includes(p));
+}
+function pairUnlocks(b, mod) {
+    const next = (0, exports.rankOf)(b, mod) + 1;
+    return exports.allPairs.filter(p => {
+        const other = p.a === mod ? p.b : p.a;
+        return next === pairRank(p, mod) && (0, exports.rankOf)(b, other) >= pairRank(p, other) && supportsPair(b, p);
+    });
+}
+/** Prefer an immediate rank-I match, then a specialization, then a step toward one. */
+function nextPairMod(b, choices) {
+    let advanced;
+    for (const m of choices) {
+        const ready = pairUnlocks(b, m);
+        if (ready.some(p => !('aRank' in p)))
+            return m;
+        if (ready.length)
+            advanced ?? (advanced = m);
+    }
+    return advanced ?? choices.find(m => exports.advancedPairs.some(p => (0, exports.rankOf)(b, m) < pairRank(p, m) &&
+        b.mods?.includes(p.a === m ? p.b : p.a) && supportsPair(b, p)));
+}
 function validateMods(value, organic) {
     if (!Array.isArray(value) || value.length > exports.maxRank * exports.modKinds.length)
         throw Error('Invalid hull upgrades');
@@ -3910,6 +4166,16 @@ function installMods(b, parts, place, hx, hy) {
             p.defenseHeat = 0;
             p.pairedMount = 'flak';
         }
+        else if (pair.part === 'firecontrol')
+            place('firecontrol', hx * .32, hy * .18);
+        else if (pair.part === 'heatsink')
+            place('heatsink', hx * .31, -hy * .32);
+        else if (pair.part === 'thruster')
+            place('thruster', -hx * .68, hy * .5);
+        else if (pair.part === 'repair')
+            place('repair', -hx * .36, hy * .12);
+        else if (pair.part === 'capacitor')
+            place('capacitor', hx * .5, -hy * .16);
     }
     const bore = n('caliber'), field = n('field'), plate = n('plating'), drive = n('vector'), core = n('dynamo'), deck = n('deck'), relay = n('relay');
     const rails = live.some(p => p.part === 'catapult');
@@ -4020,6 +4286,11 @@ function auditWorld(w, maxIssues = 100) {
                     fail(path + '.deck.stock', 'Craft inventory must be integral');
                 numeric(p.deck.serial, path + '.deck.serial', 0);
             }
+            if (p.deck?.bombers !== undefined) {
+                numeric(p.deck.bombers, path + '.deck.bombers', 0, p.deck.stock);
+                if (!Number.isInteger(p.deck.bombers))
+                    fail(path + '.deck.bombers', 'Bomber inventory must be integral');
+            }
             if (p.controlRequired && p.controlled !== true && p.supplied > 1e-7)
                 fail(path, 'Uncontrolled hardware cannot receive active supply');
             if (!s.dirty && p.hp <= 0)
@@ -4120,8 +4391,8 @@ function fragmentBody(parent, parts, at) {
         compound: parent.compound, neutral: parent.neutral, stationGroup: parent.stationGroup,
         morphology: parent.morphology, sortie: parent.sortie ? { ...parent.sortie } : undefined,
         home: parent.home ? { ...parent.home } : undefined, lastPushedBy: parent.lastPushedBy ? { ...parent.lastPushedBy } : undefined, lastHullDamage: parent.lastHullDamage,
-        // Cooldowns follow separated hardware. Active thrust, barrages and wing
-        // coordination stay on the original controller. Never clone a live burn.
+        // Cooldowns follow separated hardware. Active thrust, driveBurn and its pivot
+        // brake, earned spring, barrage and its actor, and wing coordination stay on the original controller.
         ...(parent.abilityReady ? { abilityReady: { ...parent.abilityReady } } : {}),
         originalMass: at.mass, originalParts: parts.length, cap: emptyCapabilities(),
         shields: [0, 0, 0, 0], flash: [0, 0, 0, 0], shieldDisruption: parent.shieldDisruption?.slice(),
@@ -4132,6 +4403,129 @@ function fragmentBody(parent, parts, at) {
         navigation: { phase: 'Reassessing separated section', brakingDistance: 0 }, collisionGraceUntil: at.time + .8,
         dirty: false, revision: parent.revision + 1, hitFlash: 0, initial: { ...parent.initial }, damageDealt: 0, damageTaken: 0, captainMemory: null
     };
+}
+
+},
+"core/living-helm":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SPRING_TICKS = exports.POUNCE_TICKS = exports.POUNCE_BRAKE = void 0;
+exports.landedBite = landedBite;
+exports.pounceGuide = pounceGuide;
+exports.pounceForce = pounceForce;
+exports.feedingForce = feedingForce;
+/** A muscle stroke is a short, steerable application of thrust. The pilot
+ * chooses the direction. Fresh reports can shorten the run, never steer it.
+ * No immunity, collision edits, or read access to hidden enemy bodies. */
+const math_1 = require("./math");
+const observation_1 = require("./observation");
+const fire_control_1 = require("./fire-control");
+const tiles_1 = require("./tiles");
+exports.POUNCE_BRAKE = Math.round(.4 / math_1.DT);
+exports.POUNCE_TICKS = Math.round(.8 / math_1.DT) + exports.POUNCE_BRAKE;
+exports.SPRING_TICKS = Math.round(2 / math_1.DT);
+// Only a forward leap that actually connected earns another stroke. Multiple
+// claws, penetrating hits and a retreat through the same target count once.
+function landedBite(w, s, target) {
+    if (!s || s.driveBurn?.id !== 'pounce' || s.driveBurn.returning || s.boostSide ||
+        s.driveBurn.until < w.tick || s.springUntil || target.neutral || target.team === s.team)
+        return;
+    s.springUntil = w.tick + exports.SPRING_TICKS;
+}
+function strokeLimits(s) {
+    const a = s.cap.acceleration;
+    return { thrust: 28 * a, brake: 44 * a, top: Math.min(670, 2.8 * s.cap.maxSpeed, 16 * a) };
+}
+// Project actual reported tiles on the stroke axis. A bounding circle alone
+// would stop the jaws outside bite range against long, thin targets.
+function approach(w, s, side, back, feeding = false) {
+    const axis = s.angle + (side ? side * Math.PI / 2 : back ? Math.PI : 0), dx = Math.cos(axis), dy = Math.sin(axis);
+    const { thrust, brake, top } = strokeLimits(s);
+    let speed = feeding ? Infinity : top, nose = 0, half = 0, room = Infinity;
+    for (const p of s.parts)
+        if (p.hp > 0) {
+            nose = Math.max(nose, side ? side * p.y + (0, tiles_1.tileHeight)(p) / 2 : (back ? -p.x : p.x) + (0, tiles_1.tileWidth)(p) / 2);
+            half = Math.max(half, side ? Math.abs(p.x) + (0, tiles_1.tileWidth)(p) / 2 : Math.abs(p.y) + (0, tiles_1.tileHeight)(p) / 2);
+        }
+    const check = (x, y, r, vx, vy) => {
+        const ahead = (x - s.x) * dx + (y - s.y) * dy;
+        if (ahead + r < 0 || Math.abs((y - s.y) * dx - (x - s.x) * dy) > half + r + 8)
+            return;
+        const gap = ahead - r - nose;
+        if (feeding) {
+            // Limit relative closure. A closing target can require reverse
+            // thrust even when the pilot has already stopped in world space.
+            // Leave room for the prey to turn across the jaws. Inside the
+            // buffer, ease apart even if both hulls have the same speed.
+            const spare = gap - 45;
+            const limit = spare < 0 ? Math.max(-65, spare * 3) :
+                Math.min(spare * 3, Math.sqrt(2 * s.cap.acceleration * 8 * spare));
+            speed = Math.min(speed, vx * dx + vy * dy + limit);
+            return;
+        }
+        const clearance = Math.max(0, gap - 65);
+        room = Math.min(room, clearance);
+        const safe = Math.sqrt(2 * brake * clearance) * .78 + vx * dx + vy * dy;
+        speed = Math.min(speed, Math.max(0, safe));
+    };
+    if (!feeding) {
+        for (const t of w.terrain)
+            if (t.kind === 'asteroid' && (t.hp ?? 1) > 0)
+                check(t.x, t.y, t.radius, t.vx ?? 0, t.vy ?? 0);
+        for (const a of w.ships)
+            if (a !== s && a.team === s.team && !a.neutral && a.parts.length)
+                check(a.x, a.y, a.radius, a.vx, a.vy);
+    }
+    for (const report of (0, observation_1.contactsForShip)(w, s)) {
+        if (w.time - report.seen > .5 || feeding && (report.neutral || !report.snapshot?.tiles.length))
+            continue;
+        const c = (0, fire_control_1.predictedContact)(report, w.time);
+        if (Math.hypot(c.x - s.x, c.y - s.y) > s.radius + c.radius + 700)
+            continue;
+        if (!c.snapshot?.tiles.length) {
+            check(c.x, c.y, c.radius, c.vx, c.vy);
+            continue;
+        }
+        const cos = Math.cos(c.bearing), sin = Math.sin(c.bearing);
+        for (const t of c.snapshot.tiles)
+            check(c.x + t.x * cos - t.y * sin, c.y + t.x * sin + t.y * cos, Math.hypot(t.width, t.height) / 2, c.vx, c.vy);
+    }
+    return { speed, room, axis, thrust, brake, nose };
+}
+// Estimated position of the leading edge at rest, assuming no turn or
+// change of cover. This shares the drive's obstacle and power limits.
+function pounceGuide(w, s, side, back) {
+    const { axis, nose, room, speed, thrust, brake } = approach(w, s, side === 'port' ? -1 : side ? 1 : 0, back);
+    const along = s.vx * Math.cos(axis) + s.vy * Math.sin(axis);
+    const ramp = (0, math_1.clamp)((speed - along) / Math.max(.01, thrust), 0, .8);
+    const run = speed * .8 - (speed - along) * ramp / 2 + speed * speed / (2 * Math.max(.01, brake));
+    return { axis, nose, travel: (0, math_1.clamp)(run, 0, room) };
+}
+function pounceForce(w, s, dt, left) {
+    const side = s.boostSide === 'port' ? -1 : s.boostSide === 'starboard' ? 1 : 0;
+    const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle), back = !!s.driveBurn?.returning;
+    const { thrust, brake } = strokeLimits(s);
+    if (!thrust)
+        return { x: 0, y: 0 };
+    const sign = back ? -1 : 1, along = side ? local.y * side : sign * local.x;
+    const speed = left < exports.POUNCE_BRAKE ? 0 : approach(w, s, side, back).speed;
+    // Resolve one vector against a single budget. Keep braking authority if
+    // the pilot bends the stroke or starts with a high sideways drift.
+    const push = (0, math_1.clamp)((speed - along) / dt, -brake, thrust);
+    const cross = (0, math_1.clamp)(-(side ? local.x : local.y) / dt, -brake, brake);
+    const load = Math.max(1, Math.hypot(push / (push > 0 ? thrust : brake), cross / brake));
+    return side ? { x: cross / load, y: side * push / load } : { x: sign * push / load, y: cross / load };
+}
+// A governor on forward thrust only. Never chase a retreating target, cancel
+// lateral input or add reverse thrust through a blocked stern.
+function feedingForce(w, s, dt, ax) {
+    const forward = s.vx * Math.cos(s.angle) + s.vy * Math.sin(s.angle);
+    let limit = approach(w, s, 0, false, true).speed;
+    if (limit >= forward + ax * dt)
+        return ax;
+    if (limit < 0)
+        limit = Math.max(limit, -approach(w, s, 0, true).speed, -s.cap.maxSpeed * .78);
+    return Math.min(ax, Math.max(-s.cap.acceleration * 12, (limit - forward) / dt));
 }
 
 },
@@ -4362,6 +4756,14 @@ function combatVelocity(s, target, range, orbit, side, pursue = false) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
+    // Two captains can choose the same world-space tangent. Copying that
+    // velocity and adding another orbit burn each update accelerates both
+    // straight out of the fight. Keep the radial and opposing components.
+    const across = drift.x * t.x + drift.y * t.y;
+    if (tangential * across > 0) {
+        drift.x -= across * t.x;
+        drift.y -= across * t.y;
+    }
     // When a target is pulling away, a world-speed brake curve alone can stall at
     // exactly its retreat speed outside firing range. Match only its outward
     // component here. Incoming traffic still gets the normal approach controller.
@@ -4391,7 +4793,7 @@ function crossesMaterial(s, other, relative) {
 function avoidTraffic(w, s, desired, candidates) {
     let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
     const visible = (0, observation_1.contactsForShip)(w, s).filter(c => w.time - c.seen < .8);
-    const stopping = stoppingDistance(s), nearbyHostile = s.radius + Math.max(850, stopping * 1.4);
+    const stopping = stoppingDistance(s), trafficReach = s.radius + Math.max(850, stopping * 1.4);
     // Never use hidden hostile velocity to steer. Contacts supply approximate geometry.
     const traffic = [];
     for (const o of candidates) {
@@ -4455,7 +4857,7 @@ function avoidTraffic(w, s, desired, candidates) {
         (s.tactical?.role === 'ordered' && !!s.aim && s.engagement?.target === s.aim));
     for (const c of visible) {
         // Only reports close enough to contribute may pay for an observed material face.
-        if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (nearbyHostile + c.radius) ** 2)
+        if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (trafficReach + c.radius) ** 2)
             continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
@@ -4466,13 +4868,13 @@ function avoidTraffic(w, s, desired, candidates) {
         if (w.chart?.structures.some(st => st.id === c.root))
             continue; // Charted local material is handled below.
         const face = (0, fire_control_1.targetSurface)(s, c);
-        if ((0, math_1.dist)(s, face) < nearbyHostile)
+        if ((0, math_1.dist)(s, face) < trafficReach)
             traffic.push({ id: c.id, x: face.x, y: face.y, vx: c.vx, vy: c.vy, radius: 8, observedRadius: c.radius, label: 'hostile hull' });
     }
     for (const wall of (0, station_navigation_1.nearbyChartWalls)(w, s, s.radius + Math.max(650, Math.min(6000, stopping * 1.6))))
         traffic.push({ ...wall, vx: 0, vy: 0, label: 'charted station wall' });
     for (const t of w.terrain)
-        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.dist)(s, t) < s.radius + t.radius + 850)
+        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.dist)(s, t) < trafficReach + t.radius)
             traffic.push({ ...t, vx: t.vx || 0, vy: t.vy || 0, rock: true, label: 'drifting asteroid' });
     for (const o of traffic) {
         const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy);
@@ -5302,7 +5704,7 @@ function issue(w, actorId, raw, record = true) {
     }
     if (raw.priority !== undefined && raw.priority > a.priority)
         return reject('Priority exceeds authority');
-    const weaponSkill = raw.type === 'ability' && raw.ability !== 'boost' && raw.ability !== 'reverse';
+    const weaponSkill = raw.type === 'ability' && (raw.ability === 'salvo' || raw.ability === 'scramble' || raw.ability === 'barrage');
     const c = raw.type === 'power' ? 'power' : (raw.type === 'target' || raw.type === 'flight' || weaponSkill) ? 'targeting' : raw.type === 'doctrine' ? 'doctrine' : 'movement';
     const requestedTarget = raw.target ?? raw.mission?.target;
     if (requestedTarget) {
@@ -5342,7 +5744,7 @@ function issue(w, actorId, raw, record = true) {
             // A one-shot activation must never queue behind, erase, or outrank a stronger lease.
             const owner = winningIntent(w, s, c);
             const reason = owner && owner.actor !== a.id && owner.priority > (raw.priority ?? a.priority)
-                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability, raw.boostSide);
+                ? 'Higher priority order' : (0, abilities_1.activateAbility)(w, s, raw.ability, a.id, raw.boostSide);
             if (reason)
                 rejected.push({ ship: id, reason });
             else
@@ -5705,7 +6107,7 @@ function drawCapacitors(parts, energy, dt) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.rockLeg = rockLeg;
 const math_1 = require("./math");
-function rockLeg(w, s, goal) {
+function rockLeg(w, s, goal, station) {
     const clearance = s.radius + Math.max(38, Math.min(100, s.radius * .22));
     const horizon = 1800 + clearance * 2;
     const near = [];
@@ -5714,7 +6116,9 @@ function rockLeg(w, s, goal) {
         if (r.kind !== 'asteroid' || (r.hp ?? 1) <= 0 || (0, math_1.dist)(r, s) > horizon + r.radius)
             continue;
         near.push(r);
-        if ((0, math_1.pointSegment)(r, s, goal) < r.radius + clearance)
+        // An autonomous approach ends at its firing station. Commit to a
+        // detour only for a blocked hull path. Local steering handles margins.
+        if ((0, math_1.pointSegment)(r, s, station ?? goal) < r.radius + (station ? s.radius : clearance))
             blocked = true;
     }
     if (!blocked)
@@ -6348,7 +6752,7 @@ function checkRendezvous(w) {
     o.arrived = roots.size;
     if (o.arrived >= o.required)
         finish(w, 0, o.beacon ? o.beacon + ' · Link established.' : 'Rendezvous complete. The escort group is in position.');
-    else if (!o.optionalRendezvous && w.time >= o.deadline)
+    else if (o.deadline !== undefined && w.time >= o.deadline)
         finish(w, 1, 'Rendezvous missed. The escort group failed to assemble in time.');
 }
 function updateObjective(w) {
@@ -6378,7 +6782,7 @@ function updateObjective(w) {
             const part = body.parts.find(p => p.id === o.payloadId);
             o.progress[0] = o.duration - part.hp;
         }
-        if (w.time >= o.deadline) {
+        if (o.deadline !== undefined && w.time >= o.deadline) {
             finish(w, 1, 'Strike window closed. The containment core survived.');
             return;
         }
@@ -6426,17 +6830,8 @@ function updateObjective(w) {
             }
         }
     }
-    if (w.time >= o.deadline) {
-        // Compare the same tenths displayed on the relay clock. A tie leaves
-        // the passage closed. Fixed-duration control missions keep their rule.
-        if (o.kind === 'control' && o.leadAtDeadline) {
-            const lead = Number(o.progress[0].toFixed(1)) - Number(o.progress[1].toFixed(1));
-            finish(w, lead > 0 ? 0 : 1, lead > 0 ? 'Relay secured on time held.' :
-                lead < 0 ? 'Rival fleet held the relay longer.' : 'Relay tied. The passage closed.');
-        }
-        else
-            finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
-    }
+    if (o.deadline !== undefined && w.time >= o.deadline)
+        finish(w, 1, 'Operation timed out. Restart the same seed to try a different plan.');
 }
 /** Finite scenario reinforcement reserve, distinct from material stored in a carrier. */
 function updateReinforcements(w) {
@@ -6475,11 +6870,64 @@ function updateReinforcements(w) {
 }
 
 },
+"core/shields":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SHIELD_DOWN_MJ = exports.SHIELD_LOW_FRACTION = void 0;
+exports.absorbShield = absorbShield;
+exports.SHIELD_LOW_FRACTION = .4;
+exports.SHIELD_DOWN_MJ = .1;
+// Charge is tracked per face. If multiple powered islands contribute to either
+// face, their shares cannot be distinguished safely. Keep that charge local.
+function sharedBus(s, a, b) {
+    let bus, hasA = false, hasB = false;
+    for (const group of s.powerGroups ?? [])
+        for (const p of group) {
+            if (p.kind !== 'shield' || p.hp <= 0 || !p.connected || p.supplied <= .01 || (p.sector !== a && p.sector !== b))
+                continue;
+            if (bus && bus !== group)
+                return false;
+            bus = group;
+            if (p.sector === a)
+                hasA = true;
+            else
+                hasB = true;
+            if (hasA && hasB && s.cap.networks === 1)
+                return true;
+        }
+    return hasA && hasB;
+}
+/** Only the portion striking the last 40% of a live field can load its
+ * neighbors. Each can spend up to 7.5% of that portion, keeping 60% in
+ * reserve. No recharge, revival, or payment from the opposite face. */
+function absorbShield(s, face, demand) {
+    const charge = s.shields[face], max = s.cap.shieldMax;
+    if (charge <= exports.SHIELD_DOWN_MJ)
+        return 0;
+    const exposed = Math.min(charge, demand) - Math.max(0, charge - max[face] * exports.SHIELD_LOW_FRACTION);
+    let shared = 0;
+    if (exposed > 0 && !s.dirty && !s.shieldDisruption?.[face]) {
+        for (const i of [(face + 1) % 4, (face + 3) % 4]) {
+            const spare = s.shields[i] - max[i] * (1 - exports.SHIELD_LOW_FRACTION);
+            if (spare <= 0 || !max[i] || s.shieldDisruption?.[i] || !sharedBus(s, face, i))
+                continue;
+            const transfer = Math.min(spare, exposed * .075);
+            s.shields[i] -= transfer;
+            shared += transfer;
+        }
+    }
+    const local = Math.min(charge, demand - shared);
+    s.shields[face] -= local;
+    return local + shared;
+}
+
+},
 "core/ships":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.emptyCapabilities = void 0;
 exports.rebuildGrid = rebuildGrid;
+exports.carriedMass = carriedMass;
 exports.makeShip = makeShip;
 exports.resolvePower = resolvePower;
 exports.event = event;
@@ -6660,9 +7108,12 @@ function makeShip(input, id, team, x, y, angle = 0) {
             p.output = 285 * (1 + Math.hypot(hx, hy) * unit / 160) * Math.pow(scale, .65);
         }
         if (kind === 'hangar') {
-            const wing = bp.wing || 'interceptor', spec = (0, content_1.deckSpecification)(bp), mass = carriedMass(wing);
-            p.deck = { stock: spec.stock, capacity: spec.stock, activeLimit: spec.active, progress: 0, cycle: spec.cycle, wing, dryMass: p.mass, craftMass: mass, serial: 0 };
-            p.mass += mass * spec.stock;
+            const spec = (0, content_1.deckSpecification)(bp), wing = spec.interceptors ? 'interceptor' : 'bomber';
+            p.deck = { stock: spec.stock, capacity: spec.stock, activeLimit: spec.active, progress: 0, cycle: spec.cycle,
+                wing, dryMass: p.mass, craftMass: carriedMass(wing), serial: 0 };
+            if (spec.interceptors && spec.bombers)
+                p.deck.bombers = spec.bombers;
+            p.mass += (spec.interceptors && spec.interceptors * carriedMass('interceptor')) + (spec.bombers && spec.bombers * carriedMass('bomber'));
             p.output = 1;
         }
         if (kind === 'resonator') {
@@ -7371,6 +7822,8 @@ function damagePart(w, s, p, amount, source, cause = 'other') {
     if (p.deck) {
         w.metrics.reserveLost = (w.metrics.reserveLost || 0) + p.deck.stock;
         p.deck.stock = 0;
+        if (p.deck.bombers !== undefined)
+            p.deck.bombers = 0;
         p.mass = p.deck.dryMass;
     }
     if (!['armor', 'structure'].includes(p.kind))
@@ -7554,7 +8007,10 @@ exports.step = step;
 exports.disableSubsystem = disableSubsystem;
 exports.cutShip = cutShip;
 exports.exciseTissue = exciseTissue;
+const living_helm_1 = require("./living-helm");
 const rock_navigation_1 = require("./rock-navigation");
+const abilities_1 = require("./abilities");
+const shields_1 = require("./shields");
 const validation_1 = require("./validation");
 const flight_recorder_1 = require("./flight-recorder");
 const hull_mods_1 = require("./hull-mods");
@@ -7800,6 +8256,8 @@ function planCaptain(w, s) {
         if (specialist)
             policy = specialist;
     }
+    if (!nav && !dIntent && !policy && !departure && home && target && mission.kind === 'engage' && mission.target === target.id)
+        policy = (0, carriers_1.wingPressure)(w, s, home, target, fittedRange);
     if (departure) {
         desired = departure.point;
         s.desiredVelocity = departure.velocity;
@@ -7965,15 +8423,17 @@ function planCaptain(w, s) {
     }
     if (s.sortie && home && !nav?.mission && mission.kind === 'move')
         s.trace = `Wing ${home.wingPlan?.phase || 'muster'} · regrouping with ${home.name}`;
-    // Follow an ordered course through public terrain. Existing friendly-hull
-    // and operation-envelope corrections below can still supersede this leg.
+    // An autonomous gunship closing to range needs the same chart as an
+    // ordered Engage. Wings and specialist policies have their own approaches.
     let rockWaypoint;
-    if (nav?.mission && !s.departure && !s.assault && !w.chart && s.cap.acceleration > 0 &&
+    const autoClose = !nav && !s.sortie && s.tactical?.role === 'engage' && target && surface &&
+        (0, math_1.dist)(s, surface) > fittedRange && (!w.bounds || (0, math_1.dist)(target, w.bounds.center) < w.bounds.radius);
+    if ((nav?.mission || autoClose) && !s.departure && !s.assault && !w.chart && s.cap.acceleration > 0 &&
         (mission.kind === 'move' || mission.kind === 'engage' && target && !policy && !mission.leash && d > range)) {
         // An Engage station can land inside the rock. Plan along the sight line
         // to the report, then resume ordinary range keeping as soon as it clears.
         const goal = mission.kind === 'engage' && target ? target : desired;
-        const leg = (0, rock_navigation_1.rockLeg)(w, s, goal);
+        const leg = (0, rock_navigation_1.rockLeg)(w, s, goal, autoClose ? desired : undefined);
         if (leg) {
             if (leg.point !== goal) {
                 desired = leg.point;
@@ -8015,18 +8475,20 @@ function planCaptain(w, s) {
             s.trace = 'Returning to operation envelope';
         }
     }
-    // A moving firing station can carry two opponents out of the arena together.
-    // Check the projected stop as well as the destination. Allow for the velocity
-    // controller's settling time. No force is added and direct helm orders still win.
-    if (!nav && !departure && w.bounds?.stormRadius && s.cap.acceleration > 0 && mission.kind !== 'hold' && s.desiredVelocity) {
+    // Combat orders can carry two opponents into the rim rocks long before
+    // the gas. Brake on projected stopping distance, leaving direct courses
+    // and intentional contact alone. Keep the intended station visible.
+    if (!nav?.manual && !departure && w.bounds?.stormRadius && s.cap.acceleration > 0 &&
+        !['move', 'retreat', 'hold', 'ram', 'push'].includes(mission.kind) && s.desiredVelocity) {
         const b = w.bounds, speed = Math.hypot(s.vx, s.vy);
         const span = ((0, navigation_2.reportedStoppingDistance)(s) ?? 0) / Math.max(1, speed) + .8;
         const stop = { x: s.x + s.vx * span, y: s.y + s.vy * span };
         const outward = (s.x - b.center.x) * s.desiredVelocity.x + (s.y - b.center.y) * s.desiredVelocity.y;
-        if (outward > 0 && (0, math_1.dist)(stop, b.center) + s.radius > w.bounds.stormRadius && (0, math_1.dist)(stop, b.center) > (0, math_1.dist)(s, b.center)) {
-            desired = { ...b.center };
-            s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, desired);
-            s.trace = 'Braking before the ion drift';
+        if (outward > 0 && (0, math_1.dist)(stop, b.center) + s.radius > b.radius && (0, math_1.dist)(stop, b.center) > (0, math_1.dist)(s, b.center)) {
+            s.desiredVelocity = (0, navigation_2.arrivalVelocity)(s, b.center);
+            rockWaypoint = undefined;
+            s.trace = 'Braking before the outer belt';
+            s.navigation.phase = s.trace;
         }
     }
     if (!nav?.manual && w.chart && !s.assault) {
@@ -8064,6 +8526,14 @@ function planCaptain(w, s) {
 function moveShip(w, s, dt) {
     if (!s.parts.length)
         return;
+    if (s.springUntil !== undefined && (s.springUntil <= w.tick || s.cap.acceleration <= 0))
+        s.springUntil = undefined;
+    if (s.driveBurn && (w.tick > s.driveBurn.until || (s.driveBurn.id === 'pivot' ? s.cap.turn : s.cap.acceleration) <= 0)) {
+        s.driveBurn = undefined;
+        s.boostSide = undefined;
+    }
+    if (s.pivotBrakeUntil !== undefined && (w.tick > s.pivotBrakeUntil || s.cap.turn <= 0 || s.omega === 0))
+        s.pivotBrakeUntil = undefined;
     if (s.cap.anchored) {
         s.vx = 0;
         s.vy = 0;
@@ -8083,12 +8553,29 @@ function moveShip(w, s, dt) {
     }
     const owner = (0, permissions_1.winningIntent)(w, s, 'movement');
     const manual = owner?.manual;
+    if (manual?.brake) {
+        // Cut the burn before applying torque. The spent charge still has to recover.
+        if (s.driveBurn?.id === 'pivot' && s.omega)
+            s.pivotBrakeUntil = s.driveBurn.until;
+        s.driveBurn = undefined;
+        s.boostUntil = undefined;
+        s.boostSide = undefined;
+        s.reverseUntil = undefined;
+    }
+    const burn = s.driveBurn;
+    const charging = burn?.id === 'breach' && burn.until - w.tick >= abilities_1.BREACH_BRAKE_TICKS;
+    // Contractile drives trade sustained forward thrust for vectoring.
+    // Only a live helm uses the pilot response curve. Captains keep their
+    // existing station and braking model. A neutral stick still coasts.
+    const flex = !!(manual && s.morphology && s.cap.brains);
+    const lateral = flex ? 1.2 : .4, reverse = flex ? 1.35 : .78;
+    const cruise = s.cap.maxSpeed * (flex ? .78 : 1);
     const yaw = manual?.turn;
     const direct = yaw !== undefined;
     let desired, face = s.desiredAngle;
     if (manual) {
         face = direct ? s.angle : manual.heading;
-        desired = direct ? { x: s.vx, y: s.vy } : (0, math_1.rotate)(manual.throttle * s.cap.maxSpeed, manual.strafe * s.cap.maxSpeed * .4, face);
+        desired = direct ? { x: s.vx, y: s.vy } : (0, math_1.rotate)(manual.throttle * cruise, manual.strafe * cruise * lateral, face);
         s.trace = 'Manual helm · persistent mission resumes on release';
         s.activeBy.movement = owner.actor;
         s.navigation = { phase: 'Manual helm', brakingDistance: (0, navigation_2.reportedStoppingDistance)(s) };
@@ -8108,44 +8595,69 @@ function moveShip(w, s, dt) {
     const error = (0, math_1.normAngle)(face - s.angle);
     // Direct turn requests a rate, never a future bearing. Key-up arrests rotation
     // with available torque, so holding a turn cannot queue revolutions on a carrier.
-    const omega = direct ? yaw * Math.min(1.35, Math.sqrt(.8 * s.cap.turn)) :
-        (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * s.cap.turn * Math.abs(error)) * .86);
-    s.omega += (0, math_1.clamp)(omega - s.omega, -s.cap.turn * dt, s.cap.turn * dt);
+    // A short contraction takes up slack quickly in either direction.
+    // Separate that initial response from the lower sustained turning rate.
+    const steering = s.cap.turn * (flex ? 8 : 1);
+    const torque = s.cap.turn * (flex ? 18 : burn?.id === 'pivot' || s.pivotBrakeUntil !== undefined ? 10 : 1);
+    let omega = direct ? yaw * Math.min(1.35, Math.sqrt(.8 * steering)) :
+        (!owner?.manual && s.avoidance?.turnBlocked) ? 0 : Math.sign(error) * Math.min(1.35, Math.abs(error) * 2, Math.sqrt(2 * steering * Math.abs(error)) * .86);
+    // A cancelled turn spends only its remaining counter-thrust to arrest the spin.
+    if (s.pivotBrakeUntil !== undefined)
+        omega = 0;
+    else if (burn?.id === 'pivot') {
+        const side = s.boostSide === 'port' ? -1 : 1;
+        let remaining = (0, math_1.normAngle)((burn.heading - s.angle) * side);
+        // Resolve the half-turn tie in the requested direction even when already spinning.
+        if (remaining < -Math.PI / 2)
+            remaining += Math.PI * 2;
+        // A slower bank may only turn partway. Reserve torque to arrest the spin before expiry.
+        const stopRate = torque * (burn.until - w.tick) * math_1.DT;
+        omega = side * Math.sign(remaining) * Math.min(2.8, stopRate, Math.abs(remaining) * 7, Math.sqrt(2 * torque * Math.abs(remaining)) * .9);
+    }
+    else if (charging)
+        omega *= .2;
+    s.omega += (0, math_1.clamp)(omega - s.omega, -torque * dt, torque * dt);
     s.angle = (0, math_1.normAngle)(s.angle + s.omega * dt);
     let dv;
     if (direct && manual) {
         // Apply thrust in the current hull frame. Unpowered axes coast in world space.
         const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle);
         if (manual.brake) {
-            // A deliberate brake cuts the burn. The spent charge still has to recover.
-            s.boostUntil = undefined;
-            s.boostSide = undefined;
-            s.reverseUntil = undefined;
             dv = { x: -local.x / dt, y: -local.y / dt };
         }
         else {
             const force = (0, navigation_2.limited)({ x: manual.throttle, y: manual.strafe }, 1);
-            dv = { x: force.x * s.cap.acceleration * (force.x < 0 ? .78 : 1), y: force.y * s.cap.acceleration * .4 };
+            dv = { x: force.x * s.cap.acceleration * (force.x < 0 ? reverse : 1), y: force.y * s.cap.acceleration * lateral };
+            if (flex && force.x > 0 && !force.y && yaw) {
+                // Bend a powered stroke into the turn. Q/E always has priority.
+                const bend = (0, math_1.clamp)(-local.y * 2, -s.cap.acceleration, s.cap.acceleration) * Math.abs(yaw);
+                dv.y = bend;
+                dv.x = Math.sqrt(Math.max(0, dv.x * dv.x - bend * bend));
+            }
             // Project the next velocity onto the speed limit. Keep the sideways
             // impulse at cruise and allow a faster drifting hull to redirect.
-            const ceiling = Math.max(s.cap.maxSpeed, Math.hypot(local.x, local.y));
+            const ceiling = Math.max(cruise, Math.hypot(local.x, local.y));
             const next = { x: local.x + dv.x * dt, y: local.y + dv.y * dt };
             if (Math.hypot(next.x, next.y) > ceiling && s.cap.acceleration > 0) {
                 const goal = (0, navigation_2.limited)(next, ceiling);
                 const x = (goal.x - local.x) / dt, y = (goal.y - local.y) / dt;
                 // Scale the complete correction to fit the weaker jet, preserving
                 // its direction so component clipping cannot add excess speed.
-                const load = Math.max(1, Math.abs(x) / (s.cap.acceleration * (x < 0 ? .78 : 1)), Math.abs(y) / (s.cap.acceleration * .4));
+                const load = Math.max(1, Math.abs(x) / (s.cap.acceleration * (x < 0 ? reverse : 1)), Math.abs(y) / (s.cap.acceleration * lateral));
                 dv = { x: x / load, y: y / load };
             }
         }
     }
     else
         dv = (0, math_1.rotate)((desired.x - s.vx) * 1.6, (desired.y - s.vy) * 1.6, -s.angle);
-    // A burn commits one axis. The pilot can still turn.
     // Recompute from live acceleration every substep so damage and power loss cut thrust.
-    let ax = (0, math_1.clamp)(dv.x, -s.cap.acceleration * .78, s.cap.acceleration);
-    let ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * .4, s.cap.acceleration * .4);
+    let ax = (0, math_1.clamp)(dv.x, -s.cap.acceleration * reverse, s.cap.acceleration);
+    let ay = (0, math_1.clamp)(dv.y, -s.cap.acceleration * lateral, s.cap.acceleration * lateral);
+    if (flex && manual?.brake) {
+        const stop = (0, navigation_2.limited)(dv, s.cap.acceleration * 2.4);
+        ax = stop.x;
+        ay = stop.y;
+    }
     if (s.boostUntil !== undefined && w.tick <= s.boostUntil) {
         if (s.boostSide) {
             // An equal counter-burn takes out the side kick on a steady
@@ -8165,8 +8677,38 @@ function moveShip(w, s, dt) {
         ax = forward > 0 ? -Math.min(forward / dt, s.cap.acceleration * 16)
             : -(0, math_1.clamp)((s.cap.maxSpeed * .5 + forward) / dt, 0, s.cap.acceleration * 5);
     }
+    else if (burn && burn.id !== 'pivot') {
+        const local = (0, math_1.rotate)(s.vx, s.vy, -s.angle), a = s.cap.acceleration;
+        if (burn.id === 'pounce') {
+            const stroke = (0, living_helm_1.pounceForce)(w, s, dt, burn.until - w.tick);
+            ax = stroke.x;
+            ay = stroke.y;
+        }
+        else if (burn.id === 'brake') {
+            const stop = (0, navigation_2.limited)({ x: -local.x / dt, y: -local.y / dt }, a * 8);
+            ax = stop.x;
+            ay = stop.y;
+        }
+        else if (burn.id === 'slide') {
+            const side = s.boostSide === 'port' ? -1 : 1;
+            ay = side * (0, math_1.clamp)((s.cap.maxSpeed * .65 - side * local.y) / dt, 0, a * 4);
+        }
+        else {
+            // A breach commits the bow. Counter-thrust arrests only forward motion.
+            ax = charging ? (0, math_1.clamp)((s.cap.maxSpeed - local.x) / dt, 0, a * 6) : -(0, math_1.clamp)(local.x / dt, 0, a * 12);
+            ay = 0;
+        }
+    }
+    if (manual && owner.actor === s.barrageActor && !manual.brake && s.cap.acceleration > 0 && w.tick <= (s.barrageUntil ?? -1) &&
+        (0, content_1.weaponDelivery)(s.initial.weapon) === 'contact' && (!burn || burn.id === 'pounce' && !burn.returning && !s.boostSide) &&
+        (s.staticParts?.modules ?? s.parts).some(p => (0, abilities_1.liveMount)(s, p))) {
+        const limitedAx = (0, living_helm_1.feedingForce)(w, s, dt, ax);
+        if (limitedAx < ax - .01)
+            s.navigation.phase = 'Matching bite range';
+        ax = limitedAx;
+    }
     const acc = (0, math_1.rotate)(ax, ay, s.angle);
-    s.controlForce = { x: (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), -1, 1), y: (0, math_1.clamp)(ay / Math.max(.01, s.cap.acceleration * .4), -1, 1) };
+    s.controlForce = { x: (0, math_1.clamp)(ax / Math.max(.01, s.cap.acceleration), -1, 1), y: (0, math_1.clamp)(ay / Math.max(.01, s.cap.acceleration * lateral), -1, 1) };
     s.vx += acc.x * dt;
     s.vy += acc.y * dt;
     s.x += s.vx * dt;
@@ -8205,7 +8747,7 @@ function traceShot(w, p, a, b) {
             continue;
         const cp = { x: a.x + (b.x - a.x) * circle, y: a.y + (b.y - a.y) * circle };
         const sector = shieldSector(s, cp);
-        if (s.shields[sector] > .1 && (0, math_1.dist)(a, s) > (s.cap.shieldRadius || s.radius * 1.08) + .01) {
+        if (s.shields[sector] > shields_1.SHIELD_DOWN_MJ && (0, math_1.dist)(a, s) > (s.cap.shieldRadius || s.radius * 1.08) + .01) {
             if (!hit || circle < hit.t)
                 hit = { s, t: circle, point: cp, sector };
             continue;
@@ -8232,13 +8774,14 @@ function traceShot(w, p, a, b) {
     w.metrics.hits++;
     if (hit.sector !== undefined) {
         const factor = content_1.WEAPONS[p.kind].shieldFactor;
-        const i = hit.sector, absorbed = Math.min(s.shields[i], p.damage * factor);
-        s.shields[i] -= absorbed;
+        const i = hit.sector, absorbed = (0, shields_1.absorbShield)(s, i, p.damage * factor);
         (0, flight_recorder_1.recordWork)(w, s, 'field', absorbed);
         if (i === 0)
             (0, flight_recorder_1.recordWork)(w, s, 'shield', absorbed);
         if (p.salvo)
             (0, flight_recorder_1.volleyHit)(w, p, 'shield', absorbed);
+        if (p.kind === 'claw' && absorbed > 0)
+            (0, living_helm_1.landedBite)(w, source, s);
         if ((0, content_1.weaponDelivery)(p.kind) === 'contact') {
             w.metrics.meleeShieldDamage = (w.metrics.meleeShieldDamage || 0) + absorbed;
             if (source?.combat)
@@ -8271,7 +8814,7 @@ function traceShot(w, p, a, b) {
     }
     if (hit.part) {
         const taken = s.damageTaken;
-        if ((0, math_1.dist)(a, s) < (s.cap.shieldRadius || s.radius) && s.shields.some(v => v > .1))
+        if ((0, math_1.dist)(a, s) < (s.cap.shieldRadius || s.radius) && s.shields.some(v => v > shields_1.SHIELD_DOWN_MJ))
             w.metrics.underShieldHits = (w.metrics.underShieldHits || 0) + 1;
         let damage = p.damage;
         if (content_1.WEAPONS[p.kind].drainFactor) {
@@ -8290,6 +8833,8 @@ function traceShot(w, p, a, b) {
             const dealt = hpBefore - hit.part.hp;
             w.metrics.meleeHits = (w.metrics.meleeHits || 0) + 1;
             w.metrics.meleeHullDamage = (w.metrics.meleeHullDamage || 0) + dealt;
+            if (p.kind === 'claw' && dealt > 0)
+                (0, living_helm_1.landedBite)(w, source, s);
             (0, flight_recorder_1.recordBattery)(w, source, s, p, dealt);
             if (source?.combat) {
                 source.combat.contactHits = (source.combat.contactHits || 0) + 1;
@@ -8901,11 +9446,10 @@ function specialistMotion(w, s, target) {
     const heading = Math.atan2(target.y - s.y, target.x - s.x), fraction = role === 'siege' ? .78 : .62;
     const range = (0, fire_control_1.batteryEnvelope)(s, target, heading, fraction).range;
     let point = { x: target.x + Math.cos(memory.bearing) * range, y: target.y + Math.sin(memory.bearing) * range };
-    // Two captains tracking offset stations on one another can amplify their
-    // shared drift. Match retreat along the line of sight, but damp sideways
-    // motion so the station error still has to justify sliding across the arena.
-    const n = (0, math_1.normalize)(target.x - s.x, target.y - s.y), radial = target.vx * n.x + target.vy * n.y;
-    const track = { vx: (target.vx + n.x * radial) * .5, vy: (target.vy + n.y * radial) * .5 };
+    // A kiting gunship and a closing pursuer can both demand motion along
+    // the same line. Damp shared drift on both axes so larger burns require
+    // a real distance error at the firing station.
+    const track = { vx: target.vx * .5, vy: target.vy * .5 };
     if (role === 'crossfire')
         return following(s, point, track, heading, 'Crossfire · holding a committed observed bearing');
     const error = (0, math_1.dist)(s, point), arrived = error < Math.max(70, s.radius * .25);
@@ -9477,6 +10021,8 @@ function validateBlueprint(value) {
         throw Error('Name must be 1–64 characters');
     if (x.wing !== undefined && !['interceptor', 'bomber'].includes(x.wing))
         throw Error('Invalid carried wing');
+    if (x.wingMix !== undefined && ![0, 1, 2, 3, 4].includes(x.wingMix))
+        throw Error('Invalid wing mix');
     if (x.flightMode !== undefined && !['auto', 'hold', 'recall', 'defend', 'assault'].includes(x.flightMode))
         throw Error('Invalid flight mode');
     for (const k of ['armor', 'reactor', 'engine'])
@@ -9495,7 +10041,7 @@ function validateBlueprint(value) {
         throw Error('Shield radius must be 1.02–1.85');
     if (x.targetPolicy !== undefined && !['threat', 'nearest', 'finish'].includes(x.targetPolicy))
         throw Error('Invalid target policy');
-    return (0, content_1.blueprint)(x.hull, { ...(x.mods === undefined ? {} : { mods: (0, hull_mods_1.validateMods)(x.mods, !!content_1.HULLS[x.hull].anatomy) }), wing: x.wing || 'interceptor', flightMode: x.flightMode || 'auto', batteryLayout: x.batteryLayout || (0, content_1.blueprint)(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine, reactorType: x.reactorType || 'stable', armorMaterial: x.armorMaterial || 'steel', armorLayout: x.armorLayout || 'uniform', tileStyle: x.tileStyle || 'plates', armorLayers: x.armorLayers || 1, shieldRadius: x.shieldRadius || 1.08, targetPolicy: x.targetPolicy || 'threat' });
+    return (0, content_1.blueprint)(x.hull, { ...(x.mods === undefined ? {} : { mods: (0, hull_mods_1.validateMods)(x.mods, !!content_1.HULLS[x.hull].anatomy) }), ...(x.wingMix === undefined ? {} : { wingMix: x.wingMix }), wing: x.wing || 'interceptor', flightMode: x.flightMode || 'auto', batteryLayout: x.batteryLayout || (0, content_1.blueprint)(x.hull).batteryLayout, hull: x.hull, name: x.name, armor: x.armor, reactor: x.reactor, engine: x.engine, weapon: x.weapon, utility: x.utility || 'standard', defense: x.defense, redundancy: x.redundancy, doctrine: x.doctrine, reactorType: x.reactorType || 'stable', armorMaterial: x.armorMaterial || 'steel', armorLayout: x.armorLayout || 'uniform', tileStyle: x.tileStyle || 'plates', armorLayers: x.armorLayers || 1, shieldRadius: x.shieldRadius || 1.08, targetPolicy: x.targetPolicy || 'threat' });
 }
 function validateScenario(value) {
     const x = value;
@@ -9525,12 +10071,567 @@ function validateScenario(value) {
 }
 
 },
+"core/voyage-arcs":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.finalePrompt = exports.arcName = exports.arcTitle = exports.arcId = exports.idForSeed = exports.arcIds = exports.endings = exports.signals = void 0;
+exports.signalFor = signalFor;
+exports.archiveArc = archiveArc;
+exports.endingFor = endingFor;
+/** Radio conversations are derived from the journal. Looking back at an
+ * episode must never reveal a choice made later in the voyage. */
+const math_1 = require("./math");
+exports.signals = {
+    2: { name: 'A little black box', story: '“Rescue dispatch. I’m Inez. You’re the first real voice I’ve heard in nine years.” You ask for her position. “That’s the problem. My screen says I’m on your ship.”',
+        take: 'Record her signal', leave: 'Sell the recorder', pattern: 'choir' },
+    4: { name: 'The drowned observatory', story: 'Someone has taped a note to the lens. “If you see yourself, wave.” You wave. The captain in the glass holds up two fingers. Inez cuts in. “Two more signals. They know how to get us out.”',
+        take: 'Copy the second signal', leave: 'Sell the lens', pattern: 'lance' },
+    7: { name: 'The hollow diver', story: 'A diving suit knocks on the airlock. It’s empty except for a radio. “Before you ask,” says Inez, “yes, I tried sending a person. I’m still here. Can you get this last signal to the transmitter?”',
+        take: 'Keep the last signal', leave: 'Sell the diving suit', pattern: 'spore' }
+};
+exports.endings = {
+    warn: { name: 'Nine years early', choice: 'Send the warning', story: 'You send the map back nine years. A familiar voice asks if it’s safe. “No,” you tell your younger self. “Take the long way.” One by one, ships change course. For the first time, Inez has an empty rescue queue.' },
+    sever: { name: 'A quiet sky', choice: 'Sever the line', story: '“If we shut it down, nobody else gets pulled in,” says Inez. “I know.” She waits until you reach the switch. “Put my name on the rescue boat. A fast one, please.” You cut the line. The next ship makes it across safely.' },
+    open: { name: 'The tenth voice', choice: 'Answer in harmony', story: 'You play all three signals. Nine ships answer, each convinced it’s the only survivor. Then a tenth voice cuts through. “This is Inez, rescue dispatch. Please hold.” She laughs. “I’ve wanted to say that for nine years.”' }
+};
+const bus = {
+    name: 'Bus 13',
+    prompt: '“I’ve got thirteen kids on this bus,” says Mara. “Thirteen families waiting.” The transmitter can reach your younger self on the morning she took the wrong turn.',
+    calls: {
+        2: { name: 'Nine years late', take: 'Keep the roll call', leave: 'Sell the bus recorder',
+            story: () => '“Bus 13 to dispatch. I missed a turn nine years ago. The kids have finished school. Can somebody please tell me where to drop them off?” Driver Mara starts calling the roll.' },
+        4: { name: 'A familiar stop', take: 'Keep the route signal', leave: 'Sell the camera lens',
+            story: ([roll]) => roll ?
+                '“Hear that kid on your recording yelling ‘Here!’ twice? That’s my son.” Mara patches in the bus camera. “He spotted our old stop in the glass. Can you save the route?”' :
+                '“You sold the recorder? Fair. I traded the spare tire for lunch.” Mara taps the bus camera. “That’s our old stop in the glass. Quick, save the route!”' },
+        7: { name: 'The last bus pass', take: 'Keep the bell recording', leave: 'Sell the pressure suit',
+            story: ([roll, route]) => {
+                const message = roll ?
+                    route ? '“Names and route, all there. Play the school bell with them and we can follow you home.”' :
+                        '“You’ve got the class list. Without the route we can’t follow you. Ring this for the families.”' :
+                    route ? '“You saved our route. Without the roll call the gate thinks we’re an empty bus. Ring this for the kids.”' :
+                        '“No roll call, no route. I get it. Fuel costs money. Will you save one thing for the kids?”';
+                return 'Mara sends over a pressure suit with a school bell on its radio. ' + message;
+            } }
+    },
+    endings: {
+        warn: { name: 'The long way to school', story: ([, , bell]) => bell ?
+                'You send the school bell back nine years. Your younger self flags Mara down before the turn. “Fine, we’ll take the long way.” From the back row, a small voice asks, “Are we there yet?”' :
+                'You sold the bell, so you do your best impression over the radio. Nine years ago, your younger self stops Bus 13. Mara takes the detour. The kids spend the whole trip doing impressions of you.' },
+        sever: { name: 'End of the line', story: ([, , bell]) => bell ?
+                'You cut the signal that lured the bus off course. Every bus after Mara’s gets home. At graduation each year, the school plays her bell and leaves the front row empty.' :
+                'The suit went to a scrapyard. Mara asks for a favor before you cut the line. “Tell them my kids all passed.” No more buses go missing. The school prints thirteen diplomas.' },
+        open: { name: 'All present', story: () => 'You play the roll call, the route and the bell together. Bus 13 pulls in behind a convoy of missing ships. A man at the wheel waves. “Mum taught me to drive. She’s asleep in the back.”' }
+    }
+};
+const payroll = {
+    name: 'The Payroll Job',
+    prompt: '“That’s Dad’s last shift on the screen,” says Bex. “You could call your younger self and stop him clocking in.” The vault starts counting down to payday.',
+    calls: {
+        2: { name: 'A very hot lockbox', take: 'Keep the vault code', leave: 'Sell the lockbox',
+            story: () => '“I’m Bex. I stole the company payroll. Good news, the vault talks. Bad news, that’s my dad in there. We buried him nine years ago.” She sends you the lockbox with the code.' },
+        4: { name: 'Still on the clock', take: 'Keep the payroll records', leave: 'Sell the ledger lens',
+            story: ([code]) => code ?
+                '“Your code got me into the payroll office.” Bex holds up a glass ledger. “Eighty miners trapped in the vault, all clocked in. Dad’s still getting charged for lunch.”' :
+                '“You sold the code. I went in through a vent.” Bex holds up a glass ledger. “Dad and his whole shift are trapped in the vault. Guess who’s paying rent on it?”' },
+        7: { name: 'The voice key', take: 'Keep Dad’s voice key', leave: 'Sell the mining suit',
+            story: ([code, ledger]) => {
+                const plan = code ?
+                    ledger ? '“You kept the code and the names. Play all three signals and we can break out the whole shift.”' :
+                        '“Your code opens the vault. We sold the list of who’s inside. Can we at least get Dad’s testimony out?”' :
+                    ledger ? '“We can name every miner, but we sold the code. Help me prove they’re alive.”' :
+                        '“We sold the code and the records. This is the only proof I’ve got left.”';
+                return 'Bex finds Dad’s voice key in a mining suit. ' + plan;
+            } }
+    },
+    endings: {
+        warn: { name: 'An early lunch', story: ([, , key]) => key ?
+                'You send Dad’s voice back nine years. Your younger self plays it at the mine gate. The entire shift walks out. The company records a nine-year lunch break.' :
+                'Without Dad’s voice key, you send a tip to your younger self. “Tell Bex the vault’s unlocked.” She robs it a day early. The miners get a paid holiday while the company counts the spoons.' },
+        sever: { name: 'Off the books', story: ([, , key]) => key ?
+                'You cut the line. The vault can’t take another shift. Bex plays Dad’s testimony at the inquiry. Halfway through, the chairman asks for a lawyer.' :
+                'You cut the line and the vault stops taking workers. A week later Bex tracks down the suit you sold. “Guess who bought it? The chairman. Guess who kept the receipt?”' },
+        open: { name: 'Back pay', story: () => 'The code, the ledger and Dad’s voice open the vault. Eighty miners call home at once. “Dad, I got you out!” Bex shouts. “I know, love. Go back in. You forgot the money.”' }
+    }
+};
+const rescue = {
+    name: 'Please Hold',
+    prompt: '“Would you like to repeat your last request?” Rescue asks. The transmitter shows your younger self about to make the first distress call. Mo whispers, “Think carefully.”',
+    calls: {
+        2: { name: 'Your call is important', take: 'Keep the emergency call', leave: 'Sell the call recorder',
+            story: () => '“Welcome to Rescue. All our operators are currently inside me.” A man cuts in. “Mo here, tug captain. Whatever you do, don’t say ‘pick me up’!”' },
+        4: { name: 'Inside Rescue', take: 'Keep the stomach scan', leave: 'Sell the scanner lens',
+            story: ([call]) => call ?
+                'You replay Mo’s call through a scanner. Dozens of tugs light up inside a giant stomach. “It’s a living rescue station,” Mo says. “Excellent pickup time. Terrible drop-off.”' :
+                '“The scrap dealer played my call on speaker,” Mo says. “He’s here with us now.” His scanner shows a giant stomach full of ships. “Rescue is an animal. It thinks we’re safe in here.”' },
+        7: { name: 'Returns department', take: 'Keep the translation', leave: 'Sell the rescue suit',
+            story: ([call, scan]) => {
+                const request = call ?
+                    scan ? '“You kept my call and the scan. Add this translation and we can ask it to put us down.”' :
+                        '“We have my call but sold the scan. It can’t tell where we are. Save this so the next crew can talk to it.”' :
+                    scan ? '“You have the scan but sold my call. It needs the original request for a return. Save the translation anyway?”' :
+                        '“No call, no scan. Our claim’s been denied. Can you keep the translation for the next poor fool?”';
+                return 'Mo smuggles a translator out in a rescue suit. ' + request;
+            } }
+    },
+    endings: {
+        warn: { name: 'A better greeting', story: ([, , translation]) => translation ?
+                'You send Mo’s translation back nine years. Your younger self changes the distress call to “Directions only, please.” Rescue gives every ship a map and asks for a rating.' :
+                'You sold the translator, so you warn your younger self in plain language. “If a moon offers you a lift, say no.” The message becomes the first line of the pilot handbook.' },
+        sever: { name: 'Do not disturb', story: ([, , translation]) => translation ?
+                'You use Mo’s translation to put Rescue to sleep and cut the line. No more ships disappear. Out near the reef, a moon snores once every eleven minutes.' :
+                'You cut the line. No more calls, no more pickups. The dealer who bought the rescue suit sends you its last printout. “Your estimated wait time is nine years.”' },
+        open: { name: 'Delivery confirmed', story: () => 'You play all three signals. “Put us down, please.” Rescue opens its mouth. The missing ships sail out, engines running. Mo gets one last call. “Did you enjoy your stay?”' }
+    }
+};
+// Keep the order stable. The run seed alone selects the cast in either seat.
+exports.arcIds = ['bus', 'payroll', 'hold'];
+const arcs = { bus, payroll, hold: rescue };
+const idForSeed = (seed) => exports.arcIds[Math.floor((0, math_1.hash)(seed) * exports.arcIds.length)];
+exports.idForSeed = idForSeed;
+const arcId = (r) => r.remix ? (0, exports.idForSeed)(r.seed) : 'original';
+exports.arcId = arcId;
+const arcTitle = (id) => arcs[id].name;
+exports.arcTitle = arcTitle;
+const arcName = (r) => r.remix ? (0, exports.arcTitle)((0, exports.idForSeed)(r.seed)) : 'The Returning Call';
+exports.arcName = arcName;
+const finalePrompt = (r) => r.remix ? arcs[(0, exports.idForSeed)(r.seed)].prompt :
+    '“You’re on rescue dispatch now,” says Inez. The transmitter is set to nine years ago. Your own ship is waiting for an answer.';
+exports.finalePrompt = finalePrompt;
+function signalFor(r, depth) {
+    const original = exports.signals[depth];
+    if (!r.remix || (depth !== 2 && depth !== 4 && depth !== 7))
+        return original;
+    const call = arcs[(0, exports.idForSeed)(r.seed)].calls[depth];
+    return { ...call, story: call.story(r.signals), pattern: original.pattern };
+}
+function archiveArc(id, kept, ending) {
+    const finale = arcs[id].endings[ending];
+    return { name: finale.name, choice: exports.endings[ending].choice, story: finale.story(kept) };
+}
+function endingFor(r, id) {
+    return r.remix ? archiveArc((0, exports.idForSeed)(r.seed), r.signals, id) : exports.endings[id];
+}
+
+},
+"core/voyage-atlas":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.radioSites = exports.passages = exports.atlasFields = exports.atlasFoes = void 0;
+/** The second chart adds two alternatives per lane at ordinary jumps. A row
+ * shares its hazards and fleets across both seats, with a separate ship list
+ * for each. These are ordinary shipyard recipes, never encounter modifiers. */
+const content_1 = require("./content");
+exports.atlasFoes = {
+    cradle: (0, content_1.blueprint)('tender', { name: 'Cradle', utility: 'carrier', wing: 'bomber', weapon: 'beam', defense: 'pd',
+        reactorType: 'fusion', armor: .8, engine: 1.3, doctrine: 'carrier' }),
+    rivet: (0, content_1.blueprint)('needle', { name: 'Rivet', weapon: 'flechette', armor: .75, defense: 'pd', engine: 1.55 }),
+    kiln: (0, content_1.blueprint)('lancer', { name: 'Kiln', weapon: 'bomb', defense: 'none', armor: .8, engine: 1.55, doctrine: 'bomber' }),
+    hulk: (0, content_1.blueprint)('cormorant', { name: 'Breakbulk', weapon: 'railgun', batteryLayout: 'broadside', defense: 'none',
+        armor: .85, armorLayout: 'prow', doctrine: 'broadside' }),
+    wick: (0, content_1.blueprint)('crescent', { name: 'Fusewire', weapon: 'choir', doctrine: 'artillery', engine: 1.25, armor: .7, defense: 'none' }),
+    vane: (0, content_1.blueprint)('bellwether', { name: 'Weather Vane', armor: .7 }),
+    gleam: (0, content_1.blueprint)('crescent', { name: 'Afterimage', weapon: 'lance', armor: .7, reactorType: 'fusion', doctrine: 'siege' }),
+    ark: (0, content_1.blueprint)('censer', { name: 'Lantern Ark', utility: 'carrier', wing: 'interceptor', weapon: 'ion', batteryLayout: 'axial',
+        defense: 'pd', reactorType: 'fusion', armor: .75, doctrine: 'carrier' }),
+    halo: (0, content_1.blueprint)('chime', { name: 'Halo', weapon: 'shard', batteryLayout: 'broadside', doctrine: 'broadside', armor: .8 }),
+    thorn: (0, content_1.blueprint)('gnath', { name: 'Briar', weapon: 'spore', armor: .7, doctrine: 'stalker' }),
+    scale: (0, content_1.blueprint)('gnath', { name: 'Scaleback', weapon: 'shard', armor: .85, doctrine: 'crossfire' }),
+    husk: (0, content_1.blueprint)('crescent', { name: 'Cast Skin', weapon: 'spore', utility: 'nanoforge', defense: 'none',
+        armor: .7, engine: 1.45, reactorType: 'fusion', doctrine: 'triage' })
+};
+// Coordinates before the shared mirror, jitter and physical clearance check.
+// Convoys use the three long channels. The central islands in Split and Cairn
+// deliberately interrupt the first firing solution in hunts and marked raids.
+exports.atlasFields = {
+    freight: [[-1480, -865, 127], [-1105, 800, 145], [-695, -675, 88], [-265, 750, 97], [60, -615, 104],
+        [185, 655, 102], [525, -730, 130], [785, 805, 95], [1290, -620, 92]],
+    switch: [[-330, -580, 120], [15, -290, 80], [350, -690, 123], [-190, 525, 130], [245, 425, 108], [700, 745, 120]],
+    apron: [[-420, -600, 129], [-20, -360, 108], [310, -520, 107], [-375, 805, 105], [60, 855, 130], [440, 805, 115]],
+    cauldron: [[0, 10, 140], [-260, -455, 100], [130, -600, 130], [465, -465, 95], [-210, 585, 115], [200, 485, 89]],
+    towpath: [[-860, -795, 110], [-420, -620, 105], [-55, -580, 85], [235, -540, 73], [635, -680, 110], [990, -790, 88],
+        [-380, 895, 118], [80, 775, 132], [560, 635, 91], [910, 595, 72]],
+    locks: [[-875, -630, 111], [-875, 630, 111], [-170, -695, 155], [-170, 695, 155], [175, -695, 110], [175, 695, 110],
+        [865, -625, 121], [865, 625, 121]],
+    vertebrae: [[-995, 845, 116], [-650, -810, 126], [-360, 650, 100], [-110, -595, 104], [130, 595, 100], [390, -655, 138],
+        [695, 765, 145], [980, -875, 105]],
+    split: [[-15, 0, 123], [-60, -545, 115], [265, -665, 97], [170, 520, 80], [-130, 610, 115], [-610, 710, 67]],
+    cairn: [[85, -42, 172], [-228, -175, 72], [-275, -455, 93], [-5, -688, 106], [430, 640, 116], [20, 785, 82]],
+    elbow: [[-405, -715, 85], [-140, -540, 104], [142, -363, 85], [415, -500, 87], [752, -680, 105],
+        [-360, 650, 89], [-30, 525, 142], [278, 690, 80]],
+    fan: [[-610, -765, 127], [-310, -595, 76], [0, -505, 125], [310, -595, 76], [610, -765, 127], [-100, 800, 68]],
+    throat: [[-410, -555, 106], [-20, -448, 100], [354, -552, 121], [-335, 515, 95], [20, 445, 103], [411, 564, 108],
+        [-780, 760, 116], [845, -803, 132]],
+    nave: [[-540, -835, 117], [0, -775, 110], [535, -840, 125], [-555, 765, 81], [-205, 380, 76], [140, 430, 95], [520, 695, 128]]
+};
+// The first pair shares the lower-risk lane, the second the higher-risk lane.
+// Keep objective kinds disjoint across lanes, including the first chart's sites.
+exports.passages = {
+    0: [
+        { id: 'tow', title: 'The Towpath', kind: 'convoy', risk: 1, field: 'towpath', approach: 'pincer',
+            pilot: ['rivet'], admiral: ['rivet', 'ember', 'nail'],
+            story: 'Courier • “They cut our tow cable. We can make the beacon on our own if you get Rivet off our back.”',
+            hint: 'Rivet comes in from the side. Meet the flechettes on your shield and leave the middle open for the courier.' },
+        { id: 'ash', title: 'Cold Ash', kind: 'survive', risk: 1, field: 'fan', seconds: 28, approach: 'strike',
+            pilot: ['kiln'], admiral: ['kiln', 'rivet', 'skiff'],
+            story: 'Lastlight • “We’ve got four survivors and a very wet dog in this pod. Guess who’s coming out first?”',
+            hint: 'Kiln has to fly close to drop bombs. Follow it back toward Lastlight and fire down its flight path.' },
+        { id: 'casting', title: 'Casting Lots', kind: 'control', risk: 2, field: 'elbow', seconds: 12, approach: 'wheel',
+            pilot: ['rivet', 'skiff'], admiral: ['rivet', 'skiff', 'rust', 'nail'],
+            story: 'Dock clerk • “Rivet rigged the lottery for the last berth. Take the ring and I’ll run the draw again.”',
+            hint: 'Rivet heads for the ring while Red Skiff circles. Brake inside and keep your bow toward the skiff.' },
+        { id: 'fuse', title: 'The Long Fuse', kind: 'raid', risk: 2, field: 'split', approach: 'screen',
+            pilot: ['wick', 'rivet'], admiral: ['wick', 'rivet', 'buoy', 'rust'],
+            story: 'Yard foreman • “Fusewire’s using our rescue flares for target practice. Those were the last ones.”',
+            hint: 'Use the central rock to break the rocket volley. Slip past Rivet and hit the unshielded Fusewire.' }
+    ],
+    1: [
+        { id: 'debt', title: 'A Debt in Iron', kind: 'hunt', risk: 1, field: 'fan', approach: 'broadside',
+            pilot: ['hulk'], admiral: ['hulk', 'buoy', 'rivet'],
+            story: 'Breakbulk • “Your account’s overdue.” Purser • “We paid in full. I’m going to enjoy this.”',
+            hint: 'Breakbulk turns sideways to fire. Cut across the stern to get away from the rail batteries.' },
+        { id: 'whistle', title: 'The Shift Whistle', kind: 'control', risk: 1, field: 'nave', seconds: 12, approach: 'redoubt',
+            pilot: ['ember'], admiral: ['ember', 'rivet', 'kiln'],
+            story: 'Shift boss • “The whistle’s jammed on. Give me the relay before the whole night shift quits.”',
+            hint: 'Cinder heads for the heart of the ring. Shoot through the open side and brake before you pass the beacon.' },
+        { id: 'weld', title: 'A Bad Weld', kind: 'survive', risk: 2, field: 'elbow', seconds: 36, approach: 'pincer',
+            pilot: ['wick', 'kiln'], admiral: ['wick', 'kiln', 'skiff', 'hook'],
+            story: 'Lastlight • “I welded us to the buoy. Yes, I know. Yes, I’m fixing it. Just keep them busy.”',
+            hint: 'The raiders split around the rocks. Catch Kiln on its close pass, then chase the rocket ship.' },
+        { id: 'flensing', title: 'The Stripping Floor', kind: 'raid', risk: 2, field: 'cairn', approach: 'broadside',
+            pilot: ['hulk', 'nail'], admiral: ['hulk', 'nail', 'wick', 'skiff'], withdrawal: { pilot: 55, admiral: 55 },
+            story: 'Mechanic • “Breakbulk’s stripping a hospital ship for parts. Stop them before they get to life support.”',
+            hint: 'Choose a side of the big rock early. Breakbulk presents a wide target when its rails swing into line.' }
+    ],
+    3: [
+        { id: 'dew', title: 'Dew on the Glass', kind: 'convoy', risk: 1, field: 'locks', approach: 'pincer',
+            pilot: ['vane', 'kite'], admiral: ['vane', 'kite', 'mote', 'glint'],
+            story: 'Courier • “Weather Vane wants the vault. I hope they like old tax returns. They’re still not getting it.”',
+            hint: 'Weather Vane drains shields. Turn across its approach before it has a clear line to the courier.' },
+        { id: 'parallax', title: 'Parallax', kind: 'control', risk: 1, field: 'fan', seconds: 15, approach: 'wheel',
+            pilot: ['foil', 'mote'], admiral: ['foil', 'mote', 'vane', 'glint'],
+            story: 'Tower • “Two beacons are broadcasting the same landing code. Get control of the real one before somebody lands on me.”',
+            hint: 'Foil takes the ring. Let Glass Moth circle outside while you work on the ship that stops your clock.' },
+        { id: 'sunglint', title: 'Sun Dogs', kind: 'hunt', risk: 2, field: 'split', approach: 'pincer',
+            pilot: ['gleam', 'kite'], admiral: ['gleam', 'kite', 'glint', 'foil'],
+            story: 'Lookout • “See that glint by the rock? That’s a lance charging. I’d like to be somewhere else when it fires.”',
+            hint: 'Afterimage needs a steady line to charge its lances. Keep the rock between you and that crescent.' },
+        { id: 'lantern', title: 'The Lantern Fleet', kind: 'raid', risk: 2, field: 'nave', approach: 'screen',
+            pilot: ['ark', 'foil'], admiral: ['ark', 'foil', 'glint', 'mote'], withdrawal: { pilot: 65, admiral: 55 },
+            story: 'Deck chief • “That’s Lantern Ark. We trained half those pilots. Make the carrier turn back and they’ll go home.”',
+            hint: 'Lantern Ark launches fighters. Slip past Foil and hit the rim of the carrier before more craft launch.' }
+    ],
+    4: [
+        { id: 'sundial', title: 'The Broken Sundial', kind: 'hunt', risk: 1, field: 'elbow', approach: 'broadside',
+            pilot: ['halo', 'mote'], admiral: ['halo', 'mote', 'kite', 'glint'],
+            story: 'Navigator • “Halo’s covering the only safe approach to the dock. I can get us in if you clear the patrol.”',
+            hint: 'Halo fires shards from its sides. Aim at a section of rim and move away from the turning bank.' },
+        { id: 'silvering', title: 'Behind the Silver', kind: 'raid', risk: 1, field: 'cairn', approach: 'wheel',
+            pilot: ['vane', 'glint'], admiral: ['vane', 'glint', 'kite', 'mote'], withdrawal: { pilot: 55, admiral: 50 },
+            story: 'Survey boat • “Weather Vane’s jamming the divers’ radios. Get that thing off the air and I can guide them up.”',
+            hint: 'Weather Vane has a jammer and no shield. Cut across the crescent’s orbit and hit its thin hull.' },
+        { id: 'mourners', title: 'Wake of Lanterns', kind: 'convoy', risk: 2, field: 'towpath', approach: 'strike',
+            pilot: ['kiln', 'ark'], admiral: ['kiln', 'split', 'ark', 'foil'],
+            story: 'Courier • “The vault’s carrying a pilot’s ashes home. Someone sent an entire fighter escort to stop us.”',
+            hint: 'Head off Kiln’s bombing pass. Stay within reach of the courier when Lantern Ark launches fighters.' },
+        { id: 'oculus', title: 'The Empty Pupil', kind: 'control', risk: 2, field: 'throat', seconds: 17, approach: 'redoubt',
+            pilot: ['iris', 'gleam'], admiral: ['iris', 'gleam', 'halo', 'vane'],
+            story: 'Tower • “Iris just parked over the beacon. If you can shift that ring, I can talk the freighters in.”',
+            hint: 'Iris holds the ring under lance cover. Move across the beam line as you close on the hollow hull.' }
+    ],
+    6: [
+        { id: 'taste', title: 'A Taste of Iron', kind: 'control', risk: 1, field: 'throat', seconds: 16, approach: 'wheel',
+            pilot: ['scale', 'foil'], admiral: ['scale', 'foil', 'tooth', 'husk'],
+            story: 'Medic • “We’ve got a distress call but no position. Take back the listening post so I can trace it.”',
+            hint: 'Scaleback contests the ring. Keep firing into the same side of its shell while Foil circles.' },
+        { id: 'molt', title: 'Soft Cargo', kind: 'convoy', risk: 1, field: 'vertebrae', approach: 'pincer',
+            pilot: ['tooth', 'husk'], admiral: ['tooth', 'husk', 'echo', 'bell'],
+            story: 'Courier • “The lab wants this skin intact. The thing that shed it seems to want it back.”',
+            hint: 'Separate Milk Tooth from Cast Skin. Its tender needs to get close to patch the wounded hunter.' },
+        { id: 'bramble', title: 'The Bramble', kind: 'hunt', risk: 2, field: 'split', approach: 'stalk',
+            pilot: ['thorn', 'echo'], admiral: ['thorn', 'echo', 'scale', 'husk'],
+            story: 'Lookout • “Briar grew back the bit I shot off yesterday. Let’s finish the job while we’ve got a clear shot.”',
+            hint: 'Briar can pull away to mend. Pursue it around the central rock before it grows back lost tissue.' },
+        { id: 'skin', title: 'A Second Skin', kind: 'raid', risk: 2, field: 'nave', approach: 'screen',
+            pilot: ['husk', 'scale'], admiral: ['husk', 'scale', 'gnath', 'thorn'],
+            story: 'Medic • “That crescent’s stitching the hunters back together. Take out Cast Skin and we can get clear.”',
+            hint: 'Scaleback screens the repair tender. Get around it to reach Cast Skin, the unshielded crescent.' }
+    ],
+    7: [
+        { id: 'hunger', title: 'An Empty Stomach', kind: 'hunt', risk: 2, field: 'cairn', approach: 'stalk',
+            pilot: ['scale', 'thorn'], admiral: ['scale', 'thorn', 'echo', 'tooth'],
+            story: 'Survey team • “The stone’s big enough to hide us. Unfortunately, it’s also big enough to hide them.”',
+            hint: 'Watch both edges of the central stone. Scaleback seeks a flank while Briar can retreat to heal.' },
+        { id: 'lull', title: 'Lull Between Beats', kind: 'survive', risk: 2, field: 'throat', seconds: 45, approach: 'pincer',
+            pilot: ['echo', 'thorn'], admiral: ['echo', 'thorn', 'scale', 'gnath', 'bell'],
+            story: 'Lastlight • “I can get the drive going if someone keeps the spores off the intake. Volunteers?”',
+            hint: 'The hunters split across the channel. Protect Lastlight’s core from spores while Echo drains shields.' },
+        { id: 'migration', title: 'Against the Flow', kind: 'convoy', risk: 3, field: 'vertebrae', approach: 'pincer',
+            pilot: ['gnath', 'scale', 'husk'], admiral: ['gnath', 'scale', 'husk', 'thorn', 'echo'],
+            story: 'Courier • “Rend’s coming straight at us. I’m holding course. Please tell me you’ve got a better plan.”',
+            hint: 'Intercept Rend before it reaches the vault. Watch for shards coming across the lane from Scaleback.' },
+        { id: 'choirmaster', title: 'Missing Downbeat', kind: 'raid', risk: 3, field: 'elbow', approach: 'stalk',
+            pilot: ['thorn', 'gnath', 'foil'], admiral: ['thorn', 'gnath', 'foil', 'scale', 'husk'], withdrawal: { pilot: 50, admiral: 45 },
+            story: 'Lookout • “Briar’s guiding the pack. Make it break off and I can sneak the rescue boats through.”',
+            hint: 'Keep after Briar when it breaks away to mend. Turn wide enough to stay clear of Rend’s claws.' }
+    ]
+};
+// A fifth alternative per lane. The two exits in a relay raid share one
+// battlefield. Reaching the hardware never requires killing its defenders.
+exports.radioSites = {
+    0: [
+        { id: 'backpay', title: 'Overtime', kind: 'convoy', risk: 1, field: 'freight', approach: 'tail',
+            pilot: ['nail'], admiral: ['nail', 'rivet', 'skiff'],
+            story: 'Courier dispatch • “We’ve got the yard payroll. The foreman’s chasing us. Yes, he’s on the payroll.”',
+            hint: 'Nail starts behind the courier. Turn back to intercept it, then clear the center lane.' },
+        { id: 'switchboard', title: 'Patch Me Through', kind: 'raid', risk: 2, field: 'switch', approach: 'bypass',
+            pilot: ['buoy', 'ember'], admiral: ['buoy', 'ember', 'rust', 'rivet'],
+            story: 'Dispatch • “Watchfire cut our line to the rescue tugs. Get me a signal and I’ll bring them in.”',
+            hint: 'Take down Watchfire or run past its guards to the transmitter east of them. One powered ship can make the call.' }
+    ],
+    1: [
+        { id: 'scales', title: 'False Weight', kind: 'control', risk: 1, field: 'apron', approach: 'offset', seconds: 13,
+            pilot: ['skiff'], admiral: ['skiff', 'rake', 'buoy'],
+            story: 'Dock clerk • “They billed me for hauling a moon. I fly a tug. Get me on that scale so I can prove it.”',
+            hint: 'The ring sits off the main lane. Follow its marker and stop inside before Red Skiff closes.' },
+        { id: 'drydock', title: 'No Fly Zone', kind: 'survive', risk: 2, field: 'locks', approach: 'deck', seconds: 35,
+            pilot: ['skiff', 'cradle'], admiral: ['skiff', 'cradle', 'rivet', 'rust'],
+            story: 'Lastlight • “Someone’s landing bombers on my roof. I’d like to register a complaint. Loudly.”',
+            hint: 'Red Skiff is after Lastlight. Break the bomber carrier Cradle if you can, or catch each bomber on its approach.' }
+    ],
+    3: [
+        { id: 'telescope', title: 'Watch Your Six', kind: 'survive', risk: 1, field: 'freight', approach: 'tail', seconds: 34,
+            pilot: ['mote', 'foil'], admiral: ['mote', 'foil', 'kite', 'glint'],
+            story: 'Lastlight • “We’ve got the telescope pointed at the raiders. Uh, can we borrow a rearview mirror?”',
+            hint: 'Glass Moth starts behind Lastlight. Turn back to stop its missiles while Foil closes from the east.' },
+        { id: 'airmail', title: 'Special Delivery', kind: 'raid', risk: 2, field: 'switch', approach: 'bypass',
+            pilot: ['cradle', 'kite'], admiral: ['cradle', 'kite', 'vane', 'glint'],
+            story: 'Courier • “Cradle’s jamming our distress call. Their pilots keep offering to deliver it by hand.”',
+            hint: 'Hit Cradle’s flight deck or run for the transmitter beyond it. Bombers need to get close to hit you.' }
+    ],
+    4: [
+        { id: 'tickets', title: 'Group Discount', kind: 'hunt', risk: 1, field: 'fan', approach: 'reserve',
+            pilot: ['ark', 'nail', 'rivet'], admiral: ['ark', 'nail', 'rivet', 'kite'],
+            story: 'Dispatcher • “They charge a toll for every ship. I’m disputing the bit where my lifeboat counts.”',
+            hint: 'Lantern Ark hangs back. You can break the patrol by picking off the smaller ships. Launched fighters don’t count.' },
+        { id: 'tower', title: 'Clear to Land', kind: 'control', risk: 2, field: 'apron', approach: 'offset', seconds: 16,
+            pilot: ['foil', 'ark'], admiral: ['foil', 'ark', 'mote', 'gleam'],
+            story: 'Tower • “We’ve got six shuttles waiting to land. Somebody kindly explain to Foil what a queue is.”',
+            hint: 'Drive Foil off the ring. Lantern Ark can send fighters to contest it, so keep an eye on the rim.' }
+    ],
+    6: [
+        { id: 'dental', title: 'Open Wide', kind: 'control', risk: 1, field: 'apron', approach: 'offset', seconds: 16,
+            pilot: ['bell', 'tooth'], admiral: ['bell', 'tooth', 'husk', 'echo'],
+            story: 'Survey team • “Our probe is stuck between two teeth. Get control of the relay. We can wiggle it loose.”',
+            hint: 'Bone Bell guards the ring off the centerline. Keep Milk Tooth at a distance while you contest it.' },
+        { id: 'tag', title: 'Catch and Release', kind: 'raid', risk: 2, field: 'switch', approach: 'bypass',
+            pilot: ['scale', 'tooth'], admiral: ['scale', 'tooth', 'echo', 'husk'],
+            story: 'Field vet • “Scaleback swallowed our tracking tag. Link to the transmitter and I can get a fix from here.”',
+            hint: 'One powered hull at the transmitter gets the signal. If the gap closes, disable Scaleback instead.' }
+    ],
+    7: [
+        { id: 'runt', title: 'Pick Your Fights', kind: 'hunt', risk: 2, field: 'cauldron', approach: 'reserve',
+            pilot: ['gnath', 'mote', 'bell'], admiral: ['gnath', 'mote', 'bell', 'scale', 'husk'],
+            story: 'Lookout • “I count one set of teeth and an awful lot of ammunition. Can we start with the ammunition?”',
+            hint: 'The hunters break if you disable the escorts. Leave Rend behind the rock and take out the ranged ships.' },
+        { id: 'contraband', title: 'Nothing to Declare', kind: 'convoy', risk: 3, field: 'freight', approach: 'tail',
+            pilot: ['echo', 'cradle', 'tooth'], admiral: ['echo', 'cradle', 'tooth', 'thorn', 'foil'],
+            story: 'Courier • “Customs asked if we’re carrying live cargo. Before I could say no, the cargo answered.”',
+            hint: 'Echo drains shields from behind. Cradle sends bombers from ahead. Stay near the courier and turn to meet each pass.' }
+    ]
+};
+
+},
+"core/voyage-conditions":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.conditionAt = conditionAt;
+exports.applyCondition = applyCondition;
+/** Expanded charts only. These are starting conditions, with no ongoing
+ * modifiers. The chart and deployment use the same draw, outside battle RNG. */
+const asteroids_1 = require("./asteroids");
+const math_1 = require("./math");
+const conditions = [
+    [
+        { id: 'channel', name: 'North channel', description: 'Swing wide above the fight. No rocks up there to stop enemy fire.' },
+        { id: 'reef', name: 'Twin reefs', description: 'Rocks guard both flanks. Duck behind one to reload or shoot it apart.' }
+    ],
+    [
+        { id: 'ends', name: 'Broken prow', description: 'Both fleets start at 25% bow and stern shields. Turn a strong side to the enemy.' },
+        { id: 'sides', name: 'Split mirror', description: 'Both fleets start at 25% side shields. Keep your bow toward incoming fire.' }
+    ],
+    [
+        { id: 'inrush', name: 'Inrush', description: 'Both lines start closing at 35 m/s each. Use short-range guns and brake early.' },
+        { id: 'ebb', name: 'Backwash', description: 'Both lines drift apart at 35 m/s each. Take a long shot or burn to close.' }
+    ]
+];
+function conditionAt(seed, depth, fork) {
+    if (depth % 3 === 2)
+        return undefined;
+    const flip = (0, math_1.hash)(seed + Math.imul(depth + 1, 0x27d4eb2d)) < .5;
+    return conditions[Math.floor(depth / 3)][flip ? 1 - fork : fork];
+}
+/** Apply once during sail, before refreshing contacts. Keep the courier and
+ * Lastlight on their original trajectories with their original protection. */
+function applyCondition(w, site, seed, depth, fork) {
+    const condition = conditionAt(seed, depth, fork);
+    if (!condition)
+        return;
+    const { id } = condition;
+    if (id === 'channel') {
+        // Leave mid-channel islands called out in the site's briefing intact.
+        w.terrain = w.terrain.filter(t => t.rim || t.kind !== 'asteroid' || t.y >= -250);
+    }
+    else if (id === 'reef') {
+        // Keep both stones outside the control circle or the courier's 850 m lane.
+        const y = site.kind === 'convoy' ? 565 : site.kind === 'control' ? 440 + Math.abs(w.objective?.point.y ?? 0) : 370;
+        for (const side of [-1, 1]) {
+            const rock = { id: 'reef-' + side, kind: 'asteroid', x: 0, y: side * y, radius: 100,
+                seed: Math.floor((0, math_1.hash)(w.seed + side) * 100000), vx: 0, vy: 0 };
+            if (w.ships.some(s => (0, math_1.dist)(s, rock) < s.radius + rock.radius + 70))
+                continue;
+            w.terrain = w.terrain.filter(t => t.kind !== 'asteroid' || (0, math_1.dist)(t, rock) >= t.radius + rock.radius + 18);
+            (0, asteroids_1.prepareRock)(rock);
+            w.terrain.push(rock);
+        }
+    }
+    else
+        for (const s of w.ships) {
+            if (s.root === w.objective?.targetRoot)
+                continue;
+            if (id === 'ends' || id === 'sides') {
+                // Arcs run clockwise from the bow. Power can recharge them immediately.
+                for (const arc of id === 'ends' ? [0, 2] : [1, 3])
+                    s.shields[arc] *= .25;
+            }
+            else {
+                s.vx += (id === 'inrush' ? 35 : -35) * (s.team === 0 ? 1 : -1);
+            }
+        }
+}
+
+},
+"core/voyage-contracts":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.contracts = void 0;
+exports.eligibleContracts = eligibleContracts;
+exports.contractOffers = contractOffers;
+exports.contractFleet = contractFleet;
+exports.advanceContract = advanceContract;
+/** Departure jobs grant ordinary fittings. Only the voyage journal pays a completed job. */
+const math_1 = require("./math");
+const voyage_fits_1 = require("./voyage-fits");
+exports.contracts = [
+    { id: 'salvage', name: 'Lost and found', client: 'Magpie Salvage',
+        quote: 'Our freight keeps falling off the tug. Finders get a share.',
+        goal: 'Win 2 fights after collecting a cache in each.', target: 2, start: 'vector', reward: 'caliber' },
+    { id: 'hazard', name: 'Double fare', client: 'Redline Express',
+        quote: 'The long way round is lovely. Our ice cream will melt.',
+        goal: 'Take the riskier route at 2 forks and win both fights.', target: 2, start: 'caliber', reward: 'vector' },
+    { id: 'survey', name: 'Both sides', client: 'Two Rivers Charts',
+        quote: 'The last surveyor drew half a map and folded it over.',
+        goal: 'At forks, win a repair route and a riskier route.', target: 2, start: 'screen', reward: 'mender' },
+    { id: 'yard', name: 'Shop local', client: 'Rivet Street Union',
+        quote: 'Every second job keeps a second shift on the clock.',
+        goal: 'Buy a second pick at 2 different wrecks.', target: 2, start: 'mender', reward: 'screen' },
+    { id: 'clean', name: 'Fresh paint', client: 'Bluebird Enamel',
+        quote: 'We need a picture for the tin. Try to keep the shine.',
+        goal: 'Win twice with every ship at or above its starting armor.', target: 2, start: 'field', reward: 'plating' },
+    { id: 'reserve', name: 'Rainy day', client: 'Ballast Mutual',
+        quote: 'Carry a little extra. The sea has a long memory.',
+        goal: 'Win 2 fights with at least 4 scrap at launch.', target: 2, start: 'plating', reward: 'field' },
+    { id: 'shelter', name: 'Handle with care', client: 'Porcelain Freight',
+        quote: 'We count the cups before and after every crossing.',
+        goal: 'Win 2 repair routes with every ship at 80% armor or more before docking.', target: 2, start: 'mender', reward: 'screen' },
+    { id: 'courier', name: 'Special collection', client: 'After Hours Mail',
+        quote: 'One box. Wrong side of the channel. Double postage.',
+        goal: 'Take the riskier route at a fork, collect a cache and win.', target: 1, start: 'caliber', reward: 'vector' },
+    { id: 'formation', name: 'Dress rehearsal', client: 'Jubilee Parade Co.',
+        quote: 'Line up for the portrait. Then spread out for the crowd.',
+        goal: 'Win in Line formation, then win in Screen.', target: 2, start: 'screen', reward: 'mender' },
+    { id: 'crew', name: 'Room for one more', client: 'Berth Four Ferries',
+        quote: 'The band needs a fourth ship. The drummer insists.',
+        goal: 'Win 2 fights with at least 4 ships surviving.', target: 2, start: 'vector', reward: 'caliber' },
+    { id: 'carrier', name: 'Flight school', client: 'Skylark Academy',
+        quote: 'Give the cadets somewhere to land. We’ll grade the rest.',
+        goal: 'Win 2 fights with a carrier among the survivors.', target: 2, start: 'deck', reward: 'dynamo' },
+    { id: 'airmail', name: 'Return to sender', client: 'Kestrel Air Post',
+        quote: 'Our pilots lost the mailbag. Please be discreet.',
+        goal: 'Collect a cache and win with a carrier surviving.', target: 1, start: 'dynamo', reward: 'deck' }
+];
+function eligibleContracts(starter) {
+    // A contract must be capable of completing a real pair on the same hull.
+    return exports.contracts.filter(c => (starter.mode === 'admiral' || (c.id !== 'formation' && c.id !== 'crew')) &&
+        starter.fleet.some(b => (0, voyage_fits_1.nextUpgrade)(b, c.start) && (0, voyage_fits_1.nextUpgrade)(b, c.reward)));
+}
+function contractOffers(starter, seed) {
+    const available = eligibleContracts(starter);
+    let salt = seed;
+    for (const ch of starter.id)
+        salt = Math.imul(salt ^ ch.charCodeAt(0), 0x01000193);
+    const rank = (c) => (0, math_1.hash)(salt ^ Math.imul(exports.contracts.indexOf(c) + 1, 0x9e3779b1));
+    available.sort((a, b) => rank(a) - rank(b));
+    // Keep one flight-deck job in a carrier hand. Prefer different pairs,
+    // then fill a shieldless hull's third slot with a different starting part.
+    const flight = available.find(c => c.start === 'deck' || c.reward === 'deck');
+    const hand = flight ? [flight] : [];
+    for (const distinctPairs of [true, false])
+        for (const c of available) {
+            if (hand.some(h => h.start === c.start || distinctPairs && h.reward === c.start))
+                continue;
+            hand.push(c);
+            if (hand.length === 3)
+                return hand;
+        }
+    return hand;
+}
+function contractFleet(fleet, mod) {
+    return fleet.map(b => {
+        const job = (0, voyage_fits_1.nextUpgrade)(b, mod);
+        return job ? (0, voyage_fits_1.fit)('admiral', [b], job)[0] : b;
+    });
+}
+// Evaluate against the state before the order. The caller commits this value
+// only after validating and applying the order, including its price and target.
+function advanceContract(c, r, a) {
+    const n = r.progress ?? 0;
+    if (n >= c.target)
+        return c.target;
+    if (c.id === 'yard') {
+        const fitted = r.last?.fitted;
+        return a.type === 'buy' && r.phase === 'route' && fitted?.length === 1 && !fitted[0].pick.fleetMod ? n + 1 : n;
+    }
+    if (a.type !== 'result' || r.phase !== 'deployed' || a.cause !== 'clear')
+        return n;
+    const fork = r.path[r.depth], ordinary = r.depth % 3 !== 2;
+    const cache = ordinary && !!a.recovery;
+    const carrier = r.fleet.some((b, i) => b.utility === 'carrier' && a.plates[i] > 0);
+    switch (c.id) {
+        case 'salvage': return n + Number(cache);
+        case 'hazard': return n + Number(fork === 1);
+        case 'survey': return ordinary ? new Set(r.path.filter((_, i) => i % 3 !== 2)).size : n;
+        case 'clean': return n + Number(a.plates.every((hp, i) => hp > 0 && hp >= r.armor[i]));
+        case 'reserve': return n + Number(r.scrap >= 4);
+        case 'shelter': return n + Number(ordinary && fork === 0 && a.plates.every(hp => hp >= 80));
+        case 'courier': return n + Number(cache && fork === 1);
+        case 'formation': return n + Number(r.formation === (n ? 'screen' : 'line'));
+        case 'crew': return n + Number(a.plates.filter(Boolean).length >= 4);
+        case 'carrier': return n + Number(carrier);
+        case 'airmail': return n + Number(cache && carrier);
+        default: return n;
+    }
+}
+
+},
 "core/voyage-encounters":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.guardianLineup = guardianLineup;
 exports.encounters = encounters;
 exports.buildEncounter = buildEncounter;
 exports.guardianIntegrity = guardianIntegrity;
+exports.hunterDisabled = hunterDisabled;
 exports.patrolDisabled = patrolDisabled;
 exports.finishEncounter = finishEncounter;
 /** A fixed route seed chooses authored forks. No encounter reads a player's fitting,
@@ -9543,7 +10644,11 @@ const observation_1 = require("./observation");
 const permissions_1 = require("./permissions");
 const ships_1 = require("./ships");
 const simulation_1 = require("./simulation");
+const voyage_atlas_1 = require("./voyage-atlas");
+const voyage_guardians_1 = require("./voyage-guardians");
 const foes = {
+    ...voyage_atlas_1.atlasFoes,
+    ...voyage_guardians_1.guardianShips,
     ember: (0, content_1.blueprint)('crescent', { name: 'Cinder', weapon: 'beam', armor: .7, defense: 'none', engine: 1.35, doctrine: 'balanced' }),
     buoy: (0, content_1.blueprint)('needle', { name: 'Watchfire', weapon: 'plasma', defense: 'pd', doctrine: 'picket' }),
     cantor: (0, content_1.blueprint)('crescent', { name: 'Cantor', weapon: 'beam', utility: 'nanoforge', reactorType: 'fusion', engine: 1.3, armor: .7, doctrine: 'triage' }),
@@ -9576,80 +10681,80 @@ const foes = {
 const routes = [
     [
         { id: 'toll', title: 'The Rust Toll', kind: 'hunt', risk: 1, field: 'cut', pilot: ['rust'], admiral: ['rust', 'nail', 'rake'],
-            story: 'The salvagers want a third of every wreck you tow. Your name is already on their ledger.',
+            story: 'Rustjack • “Toll’s a third of your salvage. No salvage? Well, what are you flying?”',
             hint: 'Keep a clear line down the middle. Rustjack’s plasma eats shields up close.' },
         { id: 'ledger', title: 'Stolen Frequencies', kind: 'control', risk: 2, field: 'gate', seconds: 12, pilot: ['nail'], admiral: ['skiff', 'nail', 'rake'],
-            story: 'A pirate relay is reading the names of missing crews. One name belongs to your navigator.',
+            story: 'Navigator • “That pirate relay’s selling a list of missing crews. My brother’s on it. Get me a copy.”',
             hint: 'Brake inside the ring. Both clocks stop when the other side gets in.' },
         { id: 'claim', title: 'Jump the Claim', kind: 'raid', risk: 2, field: 'wake', pilot: ['skiff', 'rake'], admiral: ['skiff', 'rust', 'rake', 'nail'],
-            story: 'A red skiff marks each drifting ship for salvage, even the ones with warm cabins.',
+            story: 'Tug captain • “Red Skiff’s marked us for scrap. I’m still in here! Get that little thief off my hull.”',
             hint: 'Hit Red Skiff first. Its light frame trades armor for speed.' }
     ],
     [
         { id: 'letter', title: 'Dead Letter', kind: 'convoy', risk: 1, field: 'wake', pilot: ['nail', 'rake'], admiral: ['rust', 'skiff', 'hook'],
-            story: 'The mail boat carries a sealed recording. From inside the vault comes a knock, then two more.',
+            story: 'Courier • “That vault’s full of witness statements. If the yard gets to us first, everyone walks.”',
             hint: 'The courier flies east. Pass above or below it to keep the lane clear.' },
         { id: 'shunt', title: 'Breaker Yard', kind: 'raid', risk: 2, field: 'teeth', pilot: ['hook', 'rake'], admiral: ['hook', 'rust', 'nail', 'skiff'],
-            story: 'Grapnel has been stripping the bells out of wrecks. Its hold rings in perfect time.',
+            story: 'Yard foreman • “Grapnel stole our warning bells. We’ve been yelling ‘duck’ over the radio all week.”',
             hint: 'Grapnel fires slow torpedoes. Move sideways after launch.' },
         { id: 'kindle', title: 'One Warm Light', kind: 'survive', risk: 2, field: 'shoal', seconds: 35, pilot: ['hook', 'nail'], admiral: ['hook', 'rust', 'nail', 'rake'],
-            story: 'A repair boat flickers among the scrap. Its crew needs one last burn to get clear.',
+            story: 'Lastlight • “The jump drive works. Trouble is, the switch is outside. Cover me while I go push it.”',
             hint: 'Cover Lastlight from the east. Intercept the torpedo ship first.' }
     ],
     [{ id: 'iron', title: 'Old Iron', kind: 'guardian', risk: 3, field: 'gate', pilot: ['iron'], admiral: ['iron', 'rust', 'nail', 'rake'],
-            story: 'The breaker chief plays you the recording. Beneath the hammering of the yards, an ocean answers.',
+            story: 'Old Iron • “I sealed this yard after the rescue boats went missing. You want through, you’ll have to move me.”',
             hint: 'No shields. Dodge the mortars, then cross behind the heavy bow. One layer of steel protects the stern.' }],
     [
         { id: 'shoals', title: 'Silver Shoals', kind: 'control', risk: 1, field: 'shoal', seconds: 15, pilot: ['kite'], admiral: ['kite', 'glint', 'foil'],
-            story: 'Every shard reflects a different sky. The relay at their center shows the way home.',
+            story: 'Navigator • “I’ve got three routes home and two of them hit the same rock. Let’s borrow that relay.”',
             hint: 'Get inside the ring before the crescent settles there. Brake near the center.' },
         { id: 'iris', title: 'Through the Eye', kind: 'raid', risk: 2, field: 'spiral', pilot: ['iris', 'foil'], admiral: ['iris', 'foil', 'kite', 'glint'],
             withdrawal: { pilot: 50, admiral: 50 },
-            story: 'The survey calls Iris an empty ring. Something behind its shield keeps blinking.',
+            story: 'Diver • “Iris has my crew pinned behind that shield. Crack it and we can get the skiff out.”',
             hint: 'Iris has an open center. Aim for a rim or get inside its shield.' },
         { id: 'mirrors', title: 'Twin Mirrors', kind: 'hunt', risk: 2, field: 'cut', pilot: ['glint', 'kite'], admiral: ['glint', 'kite', 'split', 'foil'],
-            story: 'Two crescents return your hail in your own voice. They finish the sentence before you do.',
+            story: 'Lookout • “Glint and Shard Kite have the gap covered. Pick one. I’d rather they didn’t take turns.”',
             hint: 'The crescents guard opposite sides of the gap. Approach one flank at a time.' }
     ],
     [
         { id: 'sleeper', title: 'The Glass Diver', kind: 'survive', risk: 1, field: 'teeth', seconds: 40, pilot: ['split', 'foil'], admiral: ['split', 'foil', 'glint', 'kite'],
-            story: 'Lastlight is hauling a diver out of the mirror sea. Her suit is full of stars.',
+            story: 'Lastlight • “We’ve got a diver on the winch. She just asked if we validate parking. I think she’s okay.”',
             hint: 'Keep the shield drain off Lastlight. Run down Foil before the others close.' },
         { id: 'map', title: 'A Map of Sound', kind: 'convoy', risk: 2, field: 'gate', pilot: ['kite', 'glint'], admiral: ['split', 'iris', 'kite', 'foil'],
-            story: 'The courier carries a chart etched in glass. Every line on it bends toward the same dark point.',
+            story: 'Courier • “We found the missing fleet’s last course. Only copy’s in the vault. Keep us in one piece.”',
             hint: 'Clear the eastern gate. The courier needs room to brake at the beacon.' },
         { id: 'prism', title: 'Prism Lock', kind: 'control', risk: 2, field: 'jaw', seconds: 17, pilot: ['glint', 'foil'], admiral: ['iris', 'split', 'glint', 'foil'],
-            story: 'The lock opens to a single sustained note. A second voice cancels the first.',
+            story: 'Lock operator • “Both sides keep keying the mic. Clear the ring and I can open the lock for you.”',
             hint: 'Force the other ships outside the circle. Even a working sensor can contest it.' }
     ],
     [{ id: 'facet', title: 'The Facet', kind: 'guardian', risk: 3, field: 'spiral', pilot: ['prism', 'foil'], admiral: ['facet', 'iris', 'kite', 'glint'],
-            story: 'A fork of crystal unfolds around the dark point. Between its arms you see the sea pouring into a mouth.',
+            story: 'The Facet • “We’ve turned back nine rescue crews. I’d like to keep at least one of you alive.”',
             hint: 'The fork has thin joints. Work one side of the shield and shear off a boom.' }],
     [
         { id: 'molars', title: 'Between Teeth', kind: 'survive', risk: 1, field: 'jaw', seconds: 44, pilot: ['tooth', 'bell'], admiral: ['gnath', 'tooth', 'bell', 'foil'],
-            story: 'The rocks come in pairs. Lastlight’s engineer says the whole passage is chewing.',
+            story: 'Lastlight • “I thought those were rocks until one chipped a tooth on our engine. Buy us a little time.”',
             hint: 'Draw the claws away from Lastlight. Stay out of reach while the core charges.' },
         { id: 'brood', title: 'Nursery Drift', kind: 'hunt', risk: 2, field: 'teeth', pilot: ['tooth', 'echo'], admiral: ['gnath', 'tooth', 'echo', 'bell'],
-            story: 'The small shapes peel off the walls to follow you. They have learned the sound of engines.',
+            story: 'Lookout • “The little ones follow engine noise. I’d suggest coasting, but they’ve already seen us.”',
             hint: 'Keep moving. Finish one body before it mends and grows new claws.' },
         { id: 'borrowed', title: 'Borrowed Mouth', kind: 'raid', risk: 2, field: 'cut', pilot: ['bell', 'tooth'], admiral: ['bell', 'gnath', 'echo', 'glint'],
-            story: 'A glass ship sprouts spore sacs. Its distress call changes to a lullaby when you approach.',
+            story: 'Medic • “Bone Bell keeps replaying our distress call. Shut it down before another rescue tug takes the bait.”',
             hint: 'Break Bone Bell before the claws reach you. The other bodies can be left behind.' }
     ],
     [
         { id: 'pulse', title: 'Second Pulse', kind: 'control', risk: 2, field: 'spiral', seconds: 18, pilot: ['bell', 'echo'], admiral: ['bell', 'echo', 'gnath', 'foil'],
-            story: 'A pulse travels up the throat. Hold the listening post long enough to catch the words inside it.',
+            story: 'Navigator • “There’s a voice under the static. Hold that relay clear and I can get a location.”',
             hint: 'Drive Bone Bell off the post. Keep the ring between you and Echo.' },
         { id: 'names', title: 'The Names We Carry', kind: 'convoy', risk: 3, field: 'wake', pilot: ['gnath', 'bell'], admiral: ['gnath', 'tooth', 'echo', 'bell', 'kite'],
-            story: 'The sealed vault is singing every name on the salvagers’ ledger. Get it beyond the mouth.',
+            story: 'Courier • “Everyone we pulled out is strapped in. One of them’s a pilot. He’s got opinions about my flying.”',
             hint: 'Meet the hunter before it reaches the courier. A severed claw can still drift into its path.' },
         { id: 'refrain', title: 'The Last Refrain', kind: 'raid', risk: 3, field: 'shoal', pilot: ['echo', 'tooth', 'foil'], admiral: ['echo', 'tooth', 'gnath', 'bell', 'foil'],
-            story: 'One creature is keeping time for the others. It skips a beat each time your radio clicks.',
+            story: 'Engineer • “Echo keeps draining our shields. I’d like to fix that by getting rid of Echo.”',
             hint: 'Silence Echo first. Aim for its brain before the tissue closes.' }
     ],
     [{ id: 'voice', title: 'First Voice', kind: 'guardian', risk: 3, field: 'jaw', pilot: ['voice', 'bell'], admiral: ['chorus', 'tooth', 'bell'],
             withdrawal: { pilot: 45, admiral: 80 },
-            story: 'The first voice is small and frightened. It has been calling for help with every throat it could find.',
+            story: 'First Voice • “Please stop shooting. I sent the call. I just wanted someone to come get me.”',
             hint: 'Track the bright ganglion. Hit it from the flank before tissue regrows. The spore volleys can be intercepted.' }]
 ];
 // The pillars of the story and the encounters that guard them stay put.
@@ -9657,74 +10762,100 @@ const routes = [
 const shallows = {
     0: { id: 'cinder', title: 'The False Light', kind: 'hunt', risk: 1, field: 'belfry',
         pilot: ['ember'], admiral: ['ember', 'buoy', 'rust'],
-        story: 'Someone tied a rescue lamp to a rock. A little crescent waits in its shadow with every cabin light out.',
+        story: 'Dispatch • “That rescue lamp is tied to a rock. Cinder got two tugs with that trick yesterday.”',
         hint: 'Cinder has no shield. Fire along its approach before the beam mounts come to bear.' },
     1: { id: 'knocks', title: 'Three Long Knocks', kind: 'control', risk: 1, field: 'gate', seconds: 13,
         pilot: ['buoy'], admiral: ['buoy', 'nail', 'ember'],
-        story: 'The ships here knock on a buoy to ask permission to leave. An answer is due. The sea has gone very still.',
+        story: 'Dockmaster • “Three knocks means the gate’s clear. Watchfire’s sitting on the button. You see the problem.”',
         hint: 'Brake just inside the near edge of the ring. Watchfire has point defense but no shield.' },
     3: { id: 'shadow', title: 'Under the Observatory', kind: 'survive', risk: 1, field: 'fault', seconds: 34,
         pilot: ['mote', 'foil'], admiral: ['mote', 'foil', 'split', 'glint'],
-        story: 'Lastlight is wedged under a ruined telescope. Her engineer is cutting through a cabin with your name on the door.',
+        story: 'Lastlight • “Found the observatory crew. They’ve barricaded the door. Cover us while we talk them out.”',
         hint: 'Follow the missile trails back to Glass Moth. Stopping its volleys buys Lastlight time to jump.' },
     4: { id: 'loft', title: 'The Choir Loft', kind: 'raid', risk: 1, field: 'belfry',
         pilot: ['cantor', 'kite'], admiral: ['cantor', 'kite', 'glint', 'split'],
         withdrawal: { pilot: 60, admiral: 60 },
-        story: 'A chapel hangs upside down in the glass. The little ship sewing its roof back together has begun repairing the guards.',
+        story: 'Lookout • “Cantor’s patching every hull we hit. Any chance we can take the mechanic out first?”',
         hint: 'Cantor is the repair tender. Circle past the guards to get a clear shot at its thin crescent.' },
     6: { id: 'ferryman', title: 'The Bone Ferry', kind: 'convoy', risk: 1, field: 'fault',
         pilot: ['tooth', 'bell'], admiral: ['tooth', 'bell', 'echo', 'foil'],
-        story: 'The ferryman is carrying a single tooth. It is still growing. He wants it off his deck before the next molting.',
+        story: 'Courier • “We’re carrying a tooth to the lab. It grew three inches since breakfast. Please hurry.”',
         hint: 'Get between Milk Tooth and the courier, then draw the hunter off the eastern approach.' },
     7: { id: 'breath', title: 'One Last Breath', kind: 'survive', risk: 2, field: 'jaw', seconds: 48,
         pilot: ['echo', 'mote', 'bell'], admiral: ['gnath', 'echo', 'mote', 'bell', 'tooth'],
-        story: 'Lastlight has a channel open to the thing beyond the reef. The engineer holds down the key. Something inhales.',
+        story: 'Lastlight • “Keep that channel open. I’ve got someone talking and she’s been alone a very long time.”',
         hint: 'Keep the hunters away from the core. Interceptors can catch incoming spores and missiles.' }
 };
-function choices(seed, depth) {
+function choices(seed, depth, expanded, edition, remix = false) {
     if (!Number.isInteger(depth) || !routes[depth])
         throw Error('Invalid voyage depth');
     const row = routes[depth];
-    if (row.length === 1)
-        return row;
+    if (row.length === 1) {
+        if (!remix)
+            return row;
+        const index = Math.floor((0, math_1.hash)(seed ^ Math.imul(depth + 1, 0x9e3779b9)) * 3);
+        return index ? [voyage_guardians_1.alternateGuardians[depth][index - 1]] : row;
+    }
     const alternate = shallows[depth];
     const low = alternate && (0, math_1.hash)((seed ^ Math.imul(depth + 1, 0x9e3779b1)) >>> 0) < .5 ? alternate : row[0];
-    return [low, row[(0, math_1.hash)(seed + depth * 73) < .5 ? 1 : 2]];
+    const classic = [low, row[(0, math_1.hash)(seed + depth * 73) < .5 ? 1 : 2]];
+    if (!expanded)
+        return classic;
+    // A separate draw for each lane leaves battle RNG untouched. Anchor this
+    // chart at the published seed 42 so its walkthrough still works end to end.
+    return classic.map((site, lane) => {
+        // Edition two adds a fifth candidate without renumbering either
+        // earlier deck. Draw independently of the battle and the other lane.
+        if (edition === 2 && (0, math_1.hash)(seed ^ Math.imul(depth * 2 + lane + 1, 0x9e3779b1)) < .2)
+            return voyage_atlas_1.radioSites[depth][lane];
+        const draw = (0, math_1.hash)(Math.imul(seed ^ 42, depth * 4 + lane * 2 + 1));
+        return draw < .5 ? site : voyage_atlas_1.passages[depth][lane * 2 + (draw < .75 ? 0 : 1)];
+    });
 }
-function describe(mode, depth, site, harmony) {
+function guardianLineup(seed) {
+    return [2, 5, 8].map(depth => choices(seed, depth, true, 2, true)[0].title);
+}
+function describe(mode, depth, site, harmony, veteran) {
     const { id, title, kind, risk, hint, story, seconds } = site;
     const enemies = site[mode].map(key => foes[key].name);
     const target = kind === 'raid' || kind === 'guardian' ? enemies[0] : undefined;
     const withdrawal = site.withdrawal?.[mode] ?? (kind === 'guardian' ? 60 : undefined);
     // A patrol of three or more can be routed without chasing its last ship.
     // Single ships and pairs still require a full defeat.
-    const quota = kind === 'hunt' && enemies.length >= 3 ? enemies.length - 1 : undefined;
-    const deadline = kind === 'survive' ? seconds : kind === 'guardian' ? 120 : kind === 'control' ? 75 : 100;
-    const transmitter = harmony && id === 'voice' ? (mode === 'admiral' ? 2 : 1) : undefined;
-    const hintText = transmitter
+    const quota = (kind === 'hunt' && enemies.length >= 3) || id === 'foreman' ? enemies.length - 1 : undefined;
+    const deadline = kind === 'survive' ? seconds : kind === 'convoy' ? 100 : undefined;
+    const transmitter = site.approach === 'bypass' ? 1 : harmony && depth === 8 ? (mode === 'admiral' ? 2 : 1) : undefined;
+    const hintText = transmitter && id === 'voice'
         ? 'The three signals reveal a transmitter east of the guardian. Slip through the gap between its jaws.'
         : id === 'voice' && mode === 'admiral'
             ? 'Hit the exposed stalk as First Voice turns. Keep firing before it can mend.'
             : hint;
+    const hunter = veteran ? voyage_guardians_1.bountyHunters[Math.floor(depth / 3)] : undefined;
     const objective = {
-        hunt: quota ? `Break the patrol. Disable ${quota} of ${enemies.length} ships.` : 'Disable all hostile ships.',
-        raid: withdrawal ? `Break ${target} to ${withdrawal}% integrity or disable it.` : `Disable ${target}. Ignore the escorts.`,
-        guardian: transmitter
+        hunt: quota ? `Break the patrol. Disable ${quota} of ${enemies.length} ships.` + (hunter ? ` ${hunter.ship.name} doesn’t count.` : '') :
+            hunter ? `Disable the patrol. ${hunter.ship.name} is optional.` : 'Disable all hostile ships.',
+        raid: transmitter ? `Disable ${target} or reach the transmitter with one ship.` :
+            withdrawal ? `Break ${target} to ${withdrawal}% integrity or disable it.` : `Disable ${target}. Ignore the escorts.`,
+        guardian: quota ? `Break ${target} to ${withdrawal}% or disable ${quota === 2 ? 'both' : 'all ' + quota} escorts.` : transmitter
             ? `Break ${target} to ${withdrawal}% or ${transmitter === 1 ? 'reach the transmitter' : 'bring two ships to the transmitter together'}.`
             : `Break ${target} to ${withdrawal}% integrity or disable it.`,
-        convoy: 'Escort the vault to the eastern beacon.',
+        convoy: `Escort the vault to the eastern beacon within ${deadline}s.`,
         survive: `Protect Lastlight’s core for ${seconds}s.`,
-        control: `Hold the ring uncontested for ${seconds}s or lead when time runs out.`
+        control: `Hold the ring uncontested for ${seconds}s.`
     }[kind];
+    if (hunter)
+        enemies.push(hunter.ship.name);
+    const advice = hunter ? `${hunter.warning} ${hintText}` : hintText;
     return { id, title, kind, zone: ['Red Wake', 'Glass Sea', 'The Throat'][Math.floor(depth / 3)], objective,
-        hint: hintText, story, risk, enemies, target, quota, withdrawal, transmitter, deadline };
+        hint: advice, story, risk, enemies, target, quota, withdrawal, transmitter, deadline, ...(hunter ? { hunter: hunter.ship.name } : {}) };
 }
-function encounters(mode, seed, depth, harmony = false) {
-    return choices(seed, depth).map(s => describe(mode, depth, s, harmony));
+function encounters(mode, seed, depth, harmony = false, expanded = false, edition, remix = false, veteran = false) {
+    return choices(seed, depth, expanded, edition, remix).map(s => describe(mode, depth, s, harmony, veteran));
 }
-// A clear axial firing lane, with alternate cover above and below. The entire
-// pattern can mirror across the lane. A seed only jitters rocks within safe limits.
+// Mirror the whole pattern across the lane before deterministic rock jitter.
 const fields = {
+    ...voyage_atlas_1.atlasFields,
+    ...voyage_guardians_1.guardianFields,
     cut: [[-245, -420, 113], [120, -540, 72], [300, 370, 128], [-140, 510, 65]],
     gate: [[-40, -515, 145], [40, 515, 145], [310, -750, 58], [-310, 750, 58]],
     teeth: [[-360, -470, 85], [-110, -325, 64], [135, -510, 123], [385, 560, 60], [90, 320, 88], [-205, 480, 95]],
@@ -9756,12 +10887,14 @@ function command(w, s, mission) {
     if (!r.ok)
         throw Error(r.message);
 }
-function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', harmony = false) {
-    const site = choices(seed, depth)[choice];
+function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', harmony = false, expanded = false, edition, remix = false, veteran = false) {
+    const site = choices(seed, depth, expanded, edition, remix)[choice];
     if (!site)
         throw Error('Invalid voyage fork');
-    const e = describe(mode, depth, site, harmony);
+    const e = describe(mode, depth, site, harmony, veteran);
     const blue = fleet.slice(), red = site[mode].map(k => foes[k]);
+    if (e.hunter)
+        red.push(voyage_guardians_1.bountyHunters[Math.floor(depth / 3)].ship);
     if (site.kind === 'convoy')
         blue.push((0, content_1.blueprint)('tender', { name: 'Courier', utility: 'cargo', armor: 1.5, engine: 1.8, weapon: 'beam' }));
     if (site.kind === 'survive')
@@ -9772,14 +10905,32 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     // Short crossings can end before a cold bomber deck completes its first
     // cycle. Both crews ready their opening wave during the jump.
     (0, carriers_1.stageFirstFlight)(world, 4);
-    const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length);
+    const players = world.ships.slice(0, fleet.length), hostiles = world.ships.slice(blue.length, blue.length + site[mode].length);
+    const hunter = e.hunter ? world.ships[blue.length + hostiles.length] : undefined;
     const extra = blue.length > fleet.length ? world.ships[fleet.length] : undefined;
     const manifest = [...blue, ...red];
     world.ships.forEach((s, i) => s.name = s.initial.name = manifest[i].name);
     const mirror = (0, math_1.random)(world) < .5 ? 1 : -1;
+    if (hunter)
+        position(hunter, 0, mirror * 1280);
     const front = site.kind === 'control' ? 510 : site.kind === 'guardian' ? 665 : 560;
     deploy(players, front, formation, mirror);
-    deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), site.kind === 'raid' ? 'screen' : 'spear', -mirror);
+    const screened = site.kind === 'raid' || site.approach === 'broadside' || site.id === 'tailor';
+    deploy(hostiles, front + Math.round((0, math_1.random)(world) * 85), screened ? 'screen' : 'spear', -mirror);
+    // Start on opposite shoulders of the lane. The offset scales with actual
+    // hulls so the second rank clears the first even in a five-ship patrol.
+    if (site.approach === 'pincer' || site.approach === 'stalk') {
+        const spacing = Math.max(275, ...hostiles.map(s => s.radius * 2 + 55));
+        for (const [i, s] of hostiles.entries()) {
+            const side = i % 2 ? 1 : -1;
+            position(s, s.x, mirror * side * (Math.floor(i / 2) + 1) * spacing);
+        }
+    }
+    if ((site.approach === 'wheel' && site.kind !== 'control') || site.approach === 'broadside') {
+        const lead = hostiles[0];
+        position(lead, lead.x, -mirror * 265);
+        lead.vy = mirror * 60;
+    }
     // A marked hull crossing the lane gives the pilot a shot to line up.
     // These targets previously spawned inside the opening bow salvo.
     if (mode === 'pilot' && ['iron', 'loft', 'iris'].includes(site.id)) {
@@ -9798,8 +10949,31 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
         if (hostiles[2])
             position(hostiles[2], 1040, -mirror * 205);
     }
+    if (site.id === 'sounder') {
+        position(hostiles[0], 520, -mirror * 425);
+        hostiles[0].vy = mirror * 65;
+        if (hostiles[1])
+            position(hostiles[1], 490, mirror * 330);
+        if (hostiles[2])
+            position(hostiles[2], 1040, mirror * 70);
+    }
+    if (site.id === 'homebound') {
+        position(hostiles[0], 970, -mirror * 260);
+        position(hostiles[1], 375, mirror * 180);
+        if (hostiles[2])
+            position(hostiles[2], 845, mirror * 260);
+        if (hostiles[3])
+            position(hostiles[3], 410, -mirror * 385);
+    }
     if (extra)
         position(extra, -1120, 0);
+    if (site.approach === 'tail')
+        position(hostiles[0], -1650, -mirror * 290);
+    if (site.approach === 'reserve') {
+        position(hostiles[0], 1020, 0);
+        position(hostiles[1], 465, mirror * 315);
+        position(hostiles[2], 465, -mirror * 315);
+    }
     if (site.kind === 'convoy') {
         // Keep the autopilot's path clear. An escort directly in front forces the
         // tender to choose a side before it can see how the attack will develop.
@@ -9822,6 +10996,8 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     }
     // Drop observations earned during the temporary custom-scenario deployment.
     (0, observation_1.setVisibility)(world, 'open');
+    if (hunter)
+        command(world, hunter, { kind: 'engage', target: players[0].id });
     // The opening toll collector keeps its firing order even if disarmed.
     // Later autonomous opponents may switch to a desperate collision course.
     if (site.id === 'toll' || site.id === 'cinder')
@@ -9830,6 +11006,26 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     // ship track contacts while braking instead of pursuing a retreating
     // target indefinitely. The living hunters still close under their AI.
     const guard = (s, x, y) => command(world, s, { kind: 'hold', point: { x, y: y * mirror } });
+    if (site.id === 'homebound') {
+        // The evacuation deck stays on station. The hunter guards its approach
+        // rather than sprinting into the flagship from the first tick.
+        guard(hostiles[0], 765, -255);
+        command(world, hostiles[1], { kind: 'escort', target: hostiles[0].id });
+    }
+    // Explicit orders cover only the named jobs. Other ships retain their own
+    // doctrine, including autonomous deck operations and living recovery.
+    if (site.approach === 'screen')
+        command(world, hostiles[1], { kind: 'escort', target: hostiles[0].id });
+    if (site.approach === 'bypass')
+        guard(hostiles[1], 875, 315);
+    if (site.approach === 'broadside')
+        command(world, hostiles[0], { kind: 'broadside', side: mirror });
+    if (site.approach === 'wheel' && site.kind !== 'control')
+        command(world, hostiles[0], { kind: 'orbit', side: mirror });
+    if (site.approach === 'pincer' && !extra) {
+        command(world, hostiles[0], { kind: 'flank', side: -mirror });
+        command(world, hostiles[1], { kind: 'flank', side: mirror });
+    }
     if (site.id === 'loft') {
         guard(hostiles[0], 310, 50);
         guard(hostiles[1], 135, 120);
@@ -9855,19 +11051,27 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
     if (e.transmitter) {
         // The call reveals another destination. Nothing about the hostile ships
         // changes. The existing rendezvous counts powered roots, never fighters.
-        world.objective = { ...base, kind: 'rendezvous', point: { x: 1520, y: 0 }, radius: 350, duration: 1,
-            required: e.transmitter, arrived: 0, beacon: 'DISTRESS TRANSMITTER', optionalRendezvous: true };
+        const bypass = site.approach === 'bypass';
+        const y = site.id === 'sounder' ? 560 : site.id === 'homebound' ? -570 : 0;
+        world.objective = { ...base, kind: 'rendezvous', point: bypass ? { x: 1380, y: mirror * 455 } : { x: 1520, y: y ? mirror * y : 0 }, radius: bypass ? 255 : 350,
+            duration: 1, required: e.transmitter, arrived: 0, beacon: bypass ? 'RADIO TRANSMITTER' : 'DISTRESS TRANSMITTER' };
     }
     else if (site.kind === 'control') {
-        world.objective = { ...base, kind: 'control', point: { x: 0, y: 0 }, radius: 300, duration: site.seconds, leadAtDeadline: true };
+        const offset = site.approach === 'offset' ? 250 : 0;
+        world.objective = { ...base, kind: 'control', point: { x: 0, y: offset * mirror }, radius: 300, duration: site.seconds };
         // Preserve each approach lane. A Move would keep the bow pointed at
         // the waypoint and motors prioritized even after the ship had arrived.
         // One attacker occupies the beacon while its wing covers from outside.
-        guard(players[0], -160, players.length > 1 ? 125 : 0);
+        guard(players[0], -160, offset + (players.length > 1 ? 125 : 0));
         if (players[1])
-            guard(players[1], -160, -125);
-        guard(hostiles[0], 190, -65);
-        if (hostiles[1])
+            guard(players[1], -160, offset - 125);
+        if (site.approach === 'redoubt')
+            guard(hostiles[0], 65, -110);
+        else
+            guard(hostiles[0], 190, offset - 65);
+        if (site.approach === 'wheel')
+            command(world, hostiles[1], { kind: 'orbit', side: mirror });
+        else if (hostiles[1] && !offset)
             guard(hostiles[1], 430, 175);
     }
     else if (extra) {
@@ -9875,17 +11079,25 @@ function buildEncounter(mode, seed, depth, choice, fleet, formation = 'spear', h
         const payload = extra.parts.find(p => p.kind === (escort ? 'cargo' : 'reactor'));
         const point = escort ? { x: 1070, y: 0 } : { x: extra.x, y: extra.y };
         world.objective = { ...base, kind: escort ? 'extract' : 'survival', point, radius: escort ? 230 : 145,
-            targetRoot: extra.root, payloadId: payload.id, duration: escort ? 1 : e.deadline };
+            targetRoot: extra.root, payloadId: payload.id, duration: escort ? 1 : site.seconds };
         command(world, extra, escort ? { kind: 'move', point: { ...point } } : { kind: 'hold' });
         // Interception is an ordinary, overridable order on an observed contact.
-        for (const s of hostiles.slice(0, mode === 'admiral' ? 2 : 1))
-            command(world, s, { kind: 'engage', target: extra.id });
+        for (const [i, s] of hostiles.slice(0, mode === 'admiral' ? 2 : 1).entries()) {
+            if (s.initial.utility === 'carrier')
+                continue;
+            if (i === 0 && site.approach === 'deck')
+                command(world, s, { kind: 'orbit', target: extra.id, side: mirror });
+            else if (i === 0 && site.approach === 'strike')
+                command(world, s, { kind: 'strike', target: extra.id, side: mirror });
+            else
+                command(world, s, { kind: 'engage', target: extra.id });
+        }
     }
     // Organic weak points are recognized by the standard fire-control path.
     // This sets an aim preference only. Tissue in the way still takes the shot.
-    if (site.id === 'voice')
+    if (site.id === 'voice' || site.id === 'sounder')
         (0, permissions_1.issue)(world, 'player', { type: 'target', ships: players.map(s => s.id), focus: 'brain', priority: 15, note: 'Trace the ganglion' });
-    (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective} · ${e.deadline}s`, 0);
+    (0, ships_1.event)(world, 'system', `${e.title} · ${e.objective}`, 0);
     return { world, roots: players.map(s => s.root) };
 }
 /** Fraction of the original structure still healthy in a single coherent body.
@@ -9904,12 +11116,20 @@ function guardianIntegrity(w) {
 }
 /** Each original ship counts once. A dangerous fragment keeps that ship in
  * the fight. Sorties and loose, powerless material cannot inflate the score. */
+function hunterDisabled(w, e) {
+    return !!e.hunter && !w.ships.some(s => s.team === 1 && !s.sortie && s.root === 'r' + e.enemies.length && (0, simulation_1.combatPower)(s) > 0);
+}
 function patrolDisabled(w, e) {
     const active = new Set();
-    for (const s of w.ships)
-        if (s.team === 1 && !s.sortie && (0, simulation_1.combatPower)(s) > 0)
+    const escorts = e.kind === 'guardian' && !!e.quota;
+    const hunter = e.hunter ? 'r' + e.enemies.length : undefined;
+    for (const s of w.ships) {
+        if (s.team !== 1 || s.sortie || s.root === hunter || (escorts && s.root === 'r1'))
+            continue;
+        if ((0, simulation_1.combatPower)(s) > 0)
             active.add(s.root);
-    return Math.max(0, e.enemies.length - active.size);
+    }
+    return Math.max(0, e.enemies.length - Number(escorts) - Number(!!hunter) - active.size);
 }
 /** Call at committed simulation boundaries. No damage, healing or ship removal
  * occurs on withdrawal. The native relay, extraction and reactor checks run first. */
@@ -9929,18 +11149,20 @@ function finishEncounter(w, e) {
         if (!body)
             return finish(false, 'Lastlight’s core was destroyed.');
         o.point = { x: body.x, y: body.y };
-        if (w.time >= e.deadline)
+        if (w.time >= o.duration)
             return finish(true, 'Lastlight jumped clear.');
     }
-    if (e.quota && w.tick % 30 === 0 && w.time > 4 && patrolDisabled(w, e) >= e.quota) {
+    const required = e.quota ?? (e.hunter && e.kind === 'hunt' ? e.enemies.length - 1 : undefined);
+    if (required && w.tick % 30 === 0 && w.time > 4 && patrolDisabled(w, e) >= required) {
         const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
-        return finish(alive, alive ? 'The patrol broke formation. The route is clear.' : 'Both commands went silent.');
+        const reason = e.kind === 'guardian' ? 'The escorts broke. The carrier is pulling out.' : 'The patrol broke formation. The route is clear.';
+        return finish(alive, alive ? reason : 'Both commands went silent.');
     }
     if (e.kind === 'raid' || e.kind === 'guardian') {
         const broken = e.withdrawal !== undefined && guardianIntegrity(w) <= e.withdrawal / 100;
         if (broken || !w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0)) {
             const alive = w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0);
-            if (alive && e.id === 'voice') {
+            if (alive && (e.id === 'voice' || e.id === 'homebound' || e.id === 'sounder')) {
                 // Visual coda only. The final pulse does no blast damage, and
                 // disconnected bodies, escorts and their stores are left intact.
                 const voice = w.ships.find(s => s.id === 'r1');
@@ -9951,30 +11173,59 @@ function finishEncounter(w, e) {
                     w.effects.push({ kind: 'ion', x, y, vx, vy, life, maxLife: life, size: span * scale, team: 1 });
                 }
                 w.effects.push({ kind: 'blast', x, y, vx, vy, life: .92, maxLife: .92, size: span * .85, team: 1 });
-                return finish(true, 'First Voice falls silent. Across the throat, the echoes die away.');
+                return finish(true, e.id === 'homebound' ? 'Homebound breaks off. Rescue dispatch is back on the air.' :
+                    e.id === 'sounder' ? 'Sounder turns away. The rescue fleet answers the call.' :
+                        'First Voice falls silent. Across the throat, the echoes die away.');
             }
             return finish(alive, alive ? `${e.target} has fallen silent.` : 'Both commands went silent.');
         }
     }
-    if (w.time >= e.deadline)
-        finish(false, 'The passage closed before the objective was secured.');
 }
 
 },
 "core/voyage-fits":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.modName = exports.fleetPackages = exports.enhancements = exports.upgrades = exports.starters = void 0;
+exports.modName = exports.fleetPackages = exports.enhancements = exports.upgrades = exports.starters = exports.wingRatio = exports.hasBothWings = void 0;
+exports.setWingRatio = setWingRatio;
+exports.wingChoices = wingChoices;
+exports.wingManifest = wingManifest;
 exports.nextUpgrade = nextUpgrade;
 exports.canFit = canFit;
 exports.fit = fit;
+exports.fitDetail = fitDetail;
 exports.previewFit = previewFit;
 exports.fitHint = fitHint;
 /** Voyage rewards author standard shipyard recipes. Only the built hardware acts in battle. */
 const content_1 = require("./content");
 const hull_mods_1 = require("./hull-mods");
 const abilities_1 = require("./abilities");
+const ships_1 = require("./ships");
 const validation_1 = require("./validation");
+// An explicit endpoint remembers both designs. Removing a deck leaves that
+// knowledge on the hull, but cannot enable a wing order on a ship without bays.
+const hasBothWings = (b) => b.utility === 'carrier' && b.wingMix !== undefined;
+exports.hasBothWings = hasBothWings;
+const wingRatio = (b) => b.wingMix ?? (b.wing === 'bomber' ? 4 : 0);
+exports.wingRatio = wingRatio;
+const ratios = [0, 1, 2, 3, 4];
+function setWingRatio(b, ratio) {
+    if (!(0, exports.hasBothWings)(b) || !ratios.includes(ratio))
+        throw Error('Unavailable wing mix.');
+    return (0, validation_1.validateBlueprint)({ ...b, wingMix: ratio });
+}
+function wingChoices(b) {
+    if (!(0, exports.hasBothWings)(b))
+        return [];
+    return ratios.map(ratio => {
+        const { interceptors, bombers } = (0, content_1.deckLoadout)(setWingRatio(b, ratio));
+        return { ratio, interceptors, bombers };
+    });
+}
+function wingManifest(b) {
+    const n = (0, content_1.carrierBayCount)(b), { interceptors, bombers } = (0, content_1.deckLoadout)(b);
+    return [interceptors ? n * interceptors + ' fighters' : '', bombers ? n * bombers + ' bombers' : ''].filter(Boolean).join(' + ');
+}
 function ship(hull, name, changes) {
     return (0, validation_1.validateBlueprint)((0, content_1.blueprint)(hull, { name, ...changes }));
 }
@@ -10023,7 +11274,34 @@ exports.starters = [
         fleet: [ship('leviathan', 'Dusk', { utility: 'carrier', wing: 'bomber', weapon: 'plasma', reactorType: 'fusion',
                 armor: .7, engine: 1.15, defense: 'pd', doctrine: 'carrier' }),
             ship('needle', 'Ash', { weapon: 'shard', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' }),
-            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] }
+            ship('needle', 'Snow', { weapon: 'beam', reactorType: 'fusion', engine: 1.8, defense: 'pd', doctrine: 'picket' })] },
+    { id: 'arc', mode: 'pilot', name: 'Arc', role: 'Plasma breaker',
+        description: 'Strip shields with six plasma guns. Flak can stop rockets. With no shield of your own, dodge rail fire.',
+        fleet: [ship('bulwark', 'Arc', { weapon: 'plasma', defense: 'flak', utility: 'sentinel', reactorType: 'fusion', reactor: 1.4,
+                engine: 1.6, armorLayout: 'prow', armorMaterial: 'ablative' })] },
+    { id: 'shrike', mode: 'pilot', name: 'Shrike', role: 'Scatter racer',
+        description: 'Burst across a flank and fire four shard fans at close range. Tight shields cover a fragile truss ring.',
+        fleet: [ship('chime', 'Shrike', { weapon: 'shard', batteryLayout: 'axial', defense: 'shield', shieldRadius: 1.02, utility: 'resonator',
+                armor: .75, tileStyle: 'truss', engine: 1.95, doctrine: 'interceptor' })] },
+    { id: 'pall', mode: 'pilot', name: 'Pall', role: 'Bomber carrier',
+        description: 'Launch up to three of eight bombers at a time. Suppress shields with ion fire. The guns alone barely scratch armor.',
+        fleet: [ship('tender', 'Pall', { weapon: 'ion', utility: 'carrier', wing: 'bomber', doctrine: 'carrier',
+                reactorType: 'fusion', engine: 1.55, armor: .9 })] },
+    { id: 'latch', mode: 'admiral', name: 'Latchkey', role: 'Shield hunters',
+        description: 'Pin one target. Key and Ward suppress its shields while Bolt lines up a piercing shot. Guard Bolt during the long reload.',
+        fleet: [ship('lancer', 'Bolt', { weapon: 'sabot', reactorType: 'fusion', engine: 1.5, utility: 'ballast', doctrine: 'siege' }),
+            ship('petrel', 'Key', { weapon: 'siphon', doctrine: 'interceptor' }),
+            ship('needle', 'Ward', { weapon: 'ion', reactorType: 'fusion', engine: 1.7, doctrine: 'crossfire' })] },
+    { id: 'loom', mode: 'admiral', name: 'Twin Loom', role: 'Fighter screens',
+        description: 'Warp and Weft each carry twelve fighters. Keep their launch lanes clear and Spindle between the slow decks and incoming fire.',
+        fleet: [ship('cormorant', 'Warp', { weapon: 'railgun', utility: 'carrier', wing: 'interceptor', reactorType: 'fusion', engine: 1.6 }),
+            ship('lancer', 'Weft', { weapon: 'plasma', utility: 'carrier', wing: 'interceptor', reactorType: 'fusion', engine: 1.6, defense: 'pd' }),
+            ship('needle', 'Spindle', { weapon: 'shard', defense: 'flak', utility: 'sentinel', reactorType: 'fusion', engine: 1.8, doctrine: 'picket' })] },
+    { id: 'anchor', mode: 'admiral', name: 'Anchor Song', role: 'Repair convoy',
+        description: 'Turn Fathom side-on to fire three rails. Keep Hem close for repairs and Reef on guard. Lost guns stay lost.',
+        fleet: [ship('crescent', 'Hem', { weapon: 'beam', utility: 'nanoforge', reactorType: 'fusion', engine: 1.7, doctrine: 'triage' }),
+            ship('cormorant', 'Fathom', { batteryLayout: 'broadside', doctrine: 'broadside', armorLayers: 2, reactorType: 'fusion', engine: 1.55 }),
+            ship('needle', 'Reef', { weapon: 'plasma', defense: 'pd', reactorType: 'fusion', engine: 1.8, doctrine: 'picket' })] }
 ];
 function refit(group, id, name, summary, detail, patch, rare = false, admiralOnly = false) {
     return { group, id, name, summary, detail, patch, rare, admiralOnly };
@@ -10061,14 +11339,14 @@ exports.upgrades = [
     refit('tech', 'glass', 'Glass house', 'Tight shields and resonance vanes', 'Wrap shields at 1.02× hull radius. Powered vanes raise local capacity and regeneration but use the utility bay.', { defense: 'shield', shieldRadius: 1.02, utility: 'resonator' }),
     refit('tech', 'halo', 'Wide halo', 'Expand shields to 1.55× hull radius', 'Catch fire farther out at over twice the standard emitter demand. Enemies can slip under the field.', { defense: 'shield', shieldRadius: 1.55 }),
     refit('tech', 'scope', 'Split second', 'Fire control computers', 'Powered computers turn turrets faster on the same electrical island. Short-range weapons benefit most on a flyby.', { utility: 'firecontrol' }),
-    refit('wing', 'motes', 'Moth nest', '12 interceptors per deck', 'First launch after 4 s of work, then 12 s each. Up to 4 out per deck. Extra mass and two side beams cost speed and bow guns.', { utility: 'carrier', wing: 'interceptor' }),
-    refit('wing', 'bombers', 'Widow maker', '8 bombers per deck', 'First launch after 4 s of work, then 17 s each. Up to 3 out per deck. Heavy reserves and side beams replace bow guns.', { utility: 'carrier', wing: 'bomber' }, true),
+    refit('wing', 'motes', 'Moth nest', 'Mote fighters', 'Fast beam fighters screen the ship. A full deck carries 12. A new deck replaces the utility bay and some main guns.', { utility: 'carrier', wing: 'interceptor' }),
+    refit('wing', 'bombers', 'Widow maker', 'Wraith bombers', 'Bombers dive under shields to drop charges. A full deck carries 8. A new deck replaces the utility bay and some main guns.', { utility: 'carrier', wing: 'bomber' }, true),
     recruit('sable', ship('lancer', 'Sable', { weapon: 'torpedo', engine: 1.5, reactorType: 'fusion', doctrine: 'artillery' }), 'Recruit a torpedo boat', 'Sable kites at range with 4 slow launchers. Draw the screen away before the volley.'),
     recruit('opal', ship('fulmar', 'Opal', {}), 'Recruit a shield cutter', 'Opal rushes in with 2 static fans. Follow the shield disruption with penetrating fire.'),
     recruit('gull', ship('crescent', 'Gull', { weapon: 'beam', utility: 'nanoforge', engine: 1.65, reactorType: 'fusion', doctrine: 'triage' }), 'Recruit a repair tender', 'Two nanoforges mend nearby allies through clear lanes. Guard the thin crescent and its finite stock.'),
     recruit('yew', ship('crescent', 'Yew', { weapon: 'beam', defense: 'pd', utility: 'sentinel', engine: 1.7, reactorType: 'fusion', doctrine: 'picket' }), 'Recruit an interception picket', 'Yew brings 4 cooled defense posts and a pair of beams. No shield covers the wings.'),
     recruit('wisp', ship('needle', 'Wisp', { weapon: 'bomb', engine: 1.95, armor: .75, reactorType: 'fusion', doctrine: 'bomber' }), 'Recruit a breach bomber', 'Wisp dives under shields to drop charges. The light hull has to survive an 18 s reload.'),
-    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Thorn hunts at contact range with 4 claws. Tissue can regrow until biomass runs out. Protect the brain.', true)
+    recruit('gnath', ship('gnath', 'Thorn', {}), 'Recruit a living Gnath', 'Pilot Thorn to leap into bite range or sidestep with Q / E + 1. Four claws, no shields. Protect the brain.', true)
 ];
 // Keep the original refit table and its order stable. Released saves rebuild
 // their hands from its indices, including the refits left behind at a wreck.
@@ -10138,10 +11416,12 @@ function canFit(mode, fleet, pick, history) {
         return false;
     if (patch.utility === 'carrier' && lead.batteryLayout === 'broadside')
         return false;
+    if (patch.utility === 'carrier' && (0, exports.hasBothWings)(lead))
+        return false;
     // A different armor-layer count can be meaningful even if the layout is unchanged.
     return Object.keys(patch).some(key => lead[key] !== patch[key]);
 }
-function fit(mode, fleet, pick) {
+function fit(mode, fleet, pick, mixed = true) {
     if (!canFit(mode, fleet, pick, []))
         throw Error('Incompatible voyage fitting.');
     const next = fleet.map(bp => ({ ...bp }));
@@ -10153,6 +11433,10 @@ function fit(mode, fleet, pick) {
         const lead = next[0];
         const wasCarrier = lead.utility === 'carrier';
         Object.assign(lead, pick.patch);
+        // A second design shares the existing deck. Old journals record a
+        // replacement instead. A returning deck keeps any prior unlocked mix.
+        if (mixed && wasCarrier && pick.patch?.utility === 'carrier')
+            lead.wingMix = 2;
         if (lead.utility === 'carrier')
             lead.doctrine = 'carrier';
         else if (wasCarrier) {
@@ -10171,20 +11455,34 @@ const power = { stable: 'Fission plant', fusion: 'Fusion plant', pulse: 'Pulse p
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function equipment(b) {
     const id = b.utility ?? 'standard';
-    if (id === 'standard')
+    if (id === 'standard' || id === 'carrier')
         return [];
-    if (id === 'carrier') {
-        const wing = content_1.WINGS[b.wing ?? 'interceptor'];
-        return [(0, content_1.carrierBayCount)(b) * wing.stock + ' ' + wing.label.toLowerCase() + 's'];
-    }
     if ((0, content_1.isModulePackage)(id))
         return content_1.MODULE_PACKAGES[id].modules.map(k => k === 'capacitor' ? 'Extra capacitor' : content_1.UTILITIES[k].label);
     return [content_1.UTILITIES[id].label];
 }
+/** Use the actual post-refit complement, including ships with several decks. */
+function fitDetail(before, after, pick) {
+    if (pick.recruit || !pick.patch?.utility)
+        return pick.detail;
+    if (after.utility === 'carrier') {
+        const manifest = wingManifest(after);
+        if (before.utility === 'carrier')
+            return (0, exports.hasBothWings)(after) ?
+                'Split deck space evenly for ' + manifest + '. Adjust the mix in ship plans, including all fighters or all bombers.' :
+                'Replace ' + wingManifest(before) + ' with ' + manifest + '.';
+        const old = equipment(before).map(x => x.toLowerCase()).join(' and ');
+        return 'Carry ' + manifest + '. Two deck beams replace some main guns.' + (old ? ' Remove ' + old + '.' : '') +
+            ((0, exports.hasBothWings)(after) ? ' Your previous wing mix returns.' : '');
+    }
+    if (before.utility === 'carrier')
+        return 'Remove the flight ' + ((0, content_1.carrierBayCount)(before) === 1 ? 'deck' : 'decks') + ' and ' + wingManifest(before) + '. Restore the main battery. ' + pick.detail;
+    return pick.detail;
+}
 /** Fitting changes, separate from performance. A shared module in two
  * different utility suites is retained, and an empty bay costs no equipment. */
-function previewFit(mode, fleet, pick) {
-    const old = fleet[0], next = fit(mode, fleet, pick), ship = next[pick.recruit ? next.length - 1 : 0];
+function previewFit(mode, fleet, pick, mixed = true) {
+    const old = fleet[0], next = fit(mode, fleet, pick, mixed), ship = next[pick.recruit ? next.length - 1 : 0];
     const removed = [], added = [];
     if (pick.recruit)
         return { ship, removed, added: [ship.name + ' · berth ' + next.length + ' of 6'] };
@@ -10204,7 +11502,7 @@ function previewFit(mode, fleet, pick) {
     swap(plating(old), plating(ship));
     swap(cap(old.armorMaterial ?? 'steel') + ' plates', cap(ship.armorMaterial ?? 'steel') + ' plates');
     swap(cap(old.tileStyle ?? 'plates') + ' frame', cap(ship.tileStyle ?? 'plates') + ' frame');
-    const bank = (b) => b.batteryLayout === 'broadside' ? 'Flank banks' : 'Bow mounts';
+    const bank = (b) => b.batteryLayout === 'broadside' ? 'Flank banks' : b.batteryLayout === 'recessed' ? 'Recessed mounts' : 'Bow mounts';
     swap(bank(old), bank(ship));
     swap('Drive ' + old.engine, 'Drive ' + ship.engine);
     if (old.defense !== ship.defense) {
@@ -10223,9 +11521,35 @@ function previewFit(mode, fleet, pick) {
     const a = equipment(old), b = equipment(ship);
     removed.push(...a.filter(x => !b.includes(x)));
     added.push(...b.filter(x => !a.includes(x)));
+    if (old.utility === 'carrier' || ship.utility === 'carrier') {
+        const prior = (0, content_1.deckLoadout)(old), nextWing = (0, content_1.deckLoadout)(ship);
+        for (const kind of ['interceptors', 'bombers']) {
+            const delta = (0, content_1.carrierBayCount)(ship) * nextWing[kind] - (0, content_1.carrierBayCount)(old) * prior[kind];
+            if (delta)
+                (delta > 0 ? added : removed).push(Math.abs(delta) + (kind === 'interceptors' ? ' fighters' : ' bombers'));
+        }
+        if (!(0, exports.hasBothWings)(old) && (0, exports.hasBothWings)(ship))
+            added.push('Adjustable wing mix');
+    }
+    if (old.utility !== ship.utility && (old.utility === 'carrier' || ship.utility === 'carrier' || a.some(x => b.includes(x)))) {
+        // A suite may keep one module but reduce its count on a larger hull.
+        // Count the same built sockets used by the live battery and repair grid.
+        const previous = (0, ships_1.makeShip)(old, 'before', 0, 0, 0), current = (0, ships_1.makeShip)(ship, 'after', 0, 0, 0);
+        const countChange = (delta, label) => {
+            if (delta)
+                (delta > 0 ? added : removed).push(Math.abs(delta) + ' ' + label + (Math.abs(delta) === 1 ? '' : 's'));
+        };
+        for (const [kind, label] of [['repair', 'repair fabricator'], ['firecontrol', 'fire-control computer']]) {
+            if (a.includes(content_1.UTILITIES[kind].label) && b.includes(content_1.UTILITIES[kind].label)) {
+                countChange(current.parts.filter(p => p.kind === kind).length - previous.parts.filter(p => p.kind === kind).length, label);
+            }
+        }
+        countChange(current.parts.filter(p => (0, hull_mods_1.fittedMount)(ship, p)).length - previous.parts.filter(p => (0, hull_mods_1.fittedMount)(old, p)).length, 'main gun');
+        countChange((0, content_1.carrierBayCount)(ship) - (0, content_1.carrierBayCount)(old), 'flight deck');
+        countChange(current.parts.filter(p => p.supportMount === 'deck').length - previous.parts.filter(p => p.supportMount === 'deck').length, 'deck beam');
+    }
     if ((old.utility === 'carrier') !== (ship.utility === 'carrier')) {
         const carrier = ship.utility === 'carrier';
-        swap(carrier ? 'Full main bank' : 'Deck beams', carrier ? 'Deck beams' : 'Full main bank');
         if ((0, hull_mods_1.rankOf)(old, 'deck')) {
             const gear = (0, hull_mods_1.rankOf)(old, 'dynamo') ? 'Flight control and launch rails' : 'Flight control';
             if (carrier)
@@ -10240,19 +11564,590 @@ function previewFit(mode, fleet, pick) {
         swap(before[i].name, after[i].name);
     return { ship, removed, added };
 }
-function fitHint(mode, fleet, pick) {
+function fitHint(mode, fleet, pick, mixed = true) {
     if (!canFit(mode, fleet, pick, []))
         return 'Unavailable for this fleet.';
-    const { removed, added } = previewFit(mode, fleet, pick);
+    const { removed, added } = previewFit(mode, fleet, pick, mixed);
     return [removed.length ? 'Removes ' + removed.join(' · ') : 'No removals', added.length ? 'Adds ' + added.join(' · ') : ''].filter(Boolean).join(' / ');
+}
+
+},
+"core/voyage-guardians":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.bountyHunters = exports.alternateGuardians = exports.guardianFields = exports.guardianShips = void 0;
+/** The first ship is the marked root. Shipyard fittings, formation, starting
+ * positions and ordinary orders account for the differences between captains. */
+const content_1 = require("./content");
+exports.guardianShips = {
+    foreman: (0, content_1.blueprint)('tender', { name: 'The Foreman', utility: 'carrier', wing: 'interceptor', defense: 'pd',
+        reactorType: 'fusion', weapon: 'ion', armor: 1.15, armorLayout: 'prow', doctrine: 'carrier' }),
+    sidewinder: (0, content_1.blueprint)('bastion', { name: 'Sidewinder', weapon: 'flechette', batteryLayout: 'broadside',
+        defense: 'none', armorLayout: 'prow', armorLayers: 2, engine: 1.5, reactorType: 'fusion', doctrine: 'broadside' }),
+    turnstile: (0, content_1.blueprint)('chime', { name: 'Turnstile', weapon: 'lance', defense: 'shield', shieldRadius: 1.4,
+        batteryLayout: 'axial', utility: 'firecontrol', armor: .9, doctrine: 'siege' }),
+    tailor: (0, content_1.blueprint)('sundog', { name: 'The Tailor', weapon: 'choir', engine: 1.8, defense: 'shield',
+        shieldRadius: 1.15, batteryLayout: 'recessed', utility: 'resonator', armor: .75 }),
+    sounder: (0, content_1.blueprint)('veilfin', { name: 'Sounder', armor: .7, engine: 1.4, utility: 'standard' }),
+    homebound: (0, content_1.blueprint)('leviathan', { name: 'Homebound', utility: 'carrier', wingMix: 2, weapon: 'ion', defense: 'none',
+        armor: .8, tileStyle: 'truss', reactorType: 'fusion', engine: 1.25, doctrine: 'carrier' })
+};
+// Keep the rendezvous beyond the last rock. The same layout applies whether
+// the signals are aboard or not, including the side left open for a flank.
+exports.guardianFields = {
+    cranes: [[-355, -545, 108], [-60, -305, 64], [310, -715, 118], [690, -760, 88],
+        [-220, 725, 101], [165, 405, 109], [515, 645, 90]],
+    customs: [[-460, -730, 106], [-120, -490, 133], [245, -605, 81], [585, -850, 128],
+        [-135, 420, 90], [180, 625, 116], [640, 900, 77]],
+    spindle: [[-235, -645, 120], [55, -335, 85], [290, -570, 112], [590, -790, 95],
+        [-120, 90, 103], [-230, 575, 115], [225, 670, 135], [475, 470, 67]],
+    shelf: [[-525, -710, 96], [-155, -530, 119], [235, -665, 80], [710, -835, 135],
+        [-320, 670, 115], [30, 430, 89], [475, 750, 92], [815, 620, 108]],
+    harbor: [[-540, -740, 98], [-150, -440, 74], [205, -590, 118], [675, -835, 95],
+        [-350, 805, 95], [-15, 465, 104], [315, 650, 127], [735, 890, 84]]
+};
+exports.alternateGuardians = {
+    2: [
+        { id: 'foreman', title: 'The Foreman', kind: 'guardian', risk: 3, field: 'cranes', approach: 'reserve',
+            pilot: ['foreman', 'rivet', 'ember'], admiral: ['foreman', 'rivet', 'ember', 'nail'], withdrawal: { pilot: 65, admiral: 55 },
+            story: 'The Foreman • “The union says I need an escort out here. Nobody said they had to like me.”',
+            hint: 'Break the carrier or knock out its escorts. The little fighters it launches don’t count.' },
+        { id: 'sidewinder', title: 'Sidewinder', kind: 'guardian', risk: 3, field: 'fan', approach: 'broadside',
+            pilot: ['sidewinder'], admiral: ['sidewinder', 'hook', 'skiff', 'rake'], withdrawal: { pilot: 62, admiral: 52 },
+            story: 'Yard pilot • “I served on Sidewinder. Half the guns point left. Guess where the other half point.”',
+            hint: 'Stay off the gunship’s flanks. Cross its stern as it turns. The bow has heavier armor.' }
+    ],
+    5: [
+        { id: 'turnstile', title: 'Turnstile', kind: 'guardian', risk: 3, field: 'customs', approach: 'bypass',
+            pilot: ['turnstile', 'foil'], admiral: ['turnstile', 'foil', 'mote', 'kite'], withdrawal: { pilot: 55, admiral: 50 },
+            story: 'Gate clerk • “The manual override is behind that gun ring. Take my badge. It still works on weekends.”',
+            hint: 'Sidestep the charging lances. Hit the rim, or send one powered hull past Foil to the gate transmitter.' },
+        { id: 'tailor', title: 'The Tailor', kind: 'guardian', risk: 3, field: 'spindle', approach: 'wheel',
+            pilot: ['tailor', 'cantor'], admiral: ['tailor', 'cantor', 'glint', 'vane'], withdrawal: { pilot: 62, admiral: 55 },
+            story: 'Cantor • “Can you hold still for one second? I’ve fixed that same wing three times today.”',
+            hint: 'Draw the rocket ship away from Cantor’s repairs. Chase it between volleys and cut off a launch boom.' }
+    ],
+    8: [
+        { id: 'sounder', title: 'Sounder', kind: 'guardian', risk: 3, field: 'shelf',
+            pilot: ['sounder'], admiral: ['sounder', 'tooth', 'bell'], withdrawal: { pilot: 90, admiral: 80 },
+            story: 'Inez • “Sounder’s been keeping the wrecks warm all these years. She thinks you’re here to scrap them.”',
+            hint: 'The ray drains shields but can’t regrow lost parts. Turn into its pass and focus fire just behind the wings.' },
+        { id: 'homebound', title: 'Homebound', kind: 'guardian', risk: 3, field: 'harbor',
+            pilot: ['homebound', 'tooth'], admiral: ['homebound', 'tooth', 'husk', 'foil'], withdrawal: { pilot: 85, admiral: 70 },
+            story: 'Inez • “That’s our rescue ship. Her flight computer still thinks we’re under attack. I’m starting to see its point.”',
+            hint: 'Go around Milk Tooth and close on the carrier. Its two decks launch fighters and bombers from the stern.' }
+    ]
+};
+// Veteran contracts add one independent pursuer. This last root is never a
+// patrol credit or a required target, even if it breaks up or loses power.
+exports.bountyHunters = [
+    { ship: (0, content_1.blueprint)('needle', { name: 'Repo', weapon: 'beam', engine: 1.8, armor: .8, defense: 'pd', doctrine: 'interceptor' }),
+        warning: 'Repo is on your flank with beams.' },
+    { ship: (0, content_1.blueprint)('crescent', { name: 'Cutglass', weapon: 'siphon', engine: 1.7, armor: .75, reactorType: 'fusion', doctrine: 'crossfire' }),
+        warning: 'Cutglass is after your shields.' },
+    { ship: (0, content_1.blueprint)('petrel', { name: 'Sawbuck', weapon: 'choir', engine: 1.65, armor: .8, doctrine: 'artillery' }),
+        warning: 'Sawbuck is firing rockets from the flank.' }
+];
+
+},
+"core/voyage-routes":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.itinerary = itinerary;
+exports.routeChoices = routeChoices;
+exports.freshRoute = freshRoute;
+/** Route recommendations only. A copied numerical seed always describes
+ * the same encounters, regardless of what the player has already seen. */
+const voyage_arcs_1 = require("./voyage-arcs");
+const voyage_encounters_1 = require("./voyage-encounters");
+function itinerary(seed) {
+    return { seed, arc: (0, voyage_arcs_1.idForSeed)(seed), guardians: (0, voyage_encounters_1.guardianLineup)(seed) };
+}
+// Try a different boss in every sector. The search is bounded and uses no
+// world draws. Seeds 1, 2 and 3 cover the three stories as a fallback.
+function alternate(anchor, arc, avoid) {
+    let best, most = -1;
+    for (let i = 0; i < 256; i++) {
+        const seed = (anchor + Math.imul(i, 0x9e3779b9)) >>> 0;
+        if ((0, voyage_arcs_1.idForSeed)(seed) !== arc)
+            continue;
+        const route = itinerary(seed);
+        const score = route.guardians.filter((name, j) => avoid.every(r => r.guardians[j] !== name)).length;
+        if (score === 3)
+            return route;
+        if (score > most) {
+            most = score;
+            best = route;
+        }
+    }
+    return best ?? itinerary(1 + voyage_arcs_1.arcIds.indexOf(arc));
+}
+function routeChoices(seed) {
+    const first = itinerary(seed), list = [first];
+    for (const id of voyage_arcs_1.arcIds)
+        if (id !== first.arc)
+            list.push(alternate(seed, id, list));
+    return list;
+}
+/** Used for the New route button. Prefer the least-explored other story.
+ * The hangar's typed seed and Try this route again both bypass this. */
+function freshRoute(seed, last, heard) {
+    const prior = itinerary(last);
+    const count = (id) => heard.filter(x => (0, voyage_arcs_1.idForSeed)(x.seed) === id).length;
+    const next = voyage_arcs_1.arcIds.filter(id => id !== prior.arc);
+    if (seed % 2)
+        next.reverse();
+    next.sort((a, b) => count(a) - count(b));
+    return alternate(seed, next[0], [prior]).seed;
+}
+
+},
+"core/voyage-salvage":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.cacheAt = cacheAt;
+exports.updateRecovery = updateRecovery;
+/** A chart marker outside the physics world. Only the first pickup changes it. */
+const components_1 = require("./components");
+const material_1 = require("./material");
+const math_1 = require("./math");
+/** Choose a flank without consuming a combat draw. Try a clear outbound lane
+ * from the outer ship first so an escort can peel away from the main fight. */
+function cacheAt(w, roots, seed, depth, fork) {
+    if (depth % 3 === 2)
+        return;
+    const friends = w.ships.filter(s => s.team === 0);
+    const fleet = friends.filter(s => roots.includes(s.id));
+    if (!fleet.length)
+        return;
+    const contacts = [...w.contacts[0].values()];
+    const preferred = (0, math_1.hash)(seed + Math.imul(depth + 1, 0x9e3779b1) + fork) < .5 ? 1 : -1;
+    const radius = 120;
+    for (const side of [preferred, -preferred]) {
+        const wing = fleet.reduce((a, b) => side * b.y > side * a.y ? b : a);
+        const y = side * Math.max(480, side * wing.y + wing.radius + 540);
+        for (const dx of [240, 0, -240, -480, 480, -720]) {
+            const pod = { x: wing.x + dx, y, radius };
+            if (w.bounds?.stormRadius && (0, math_1.dist)(pod, w.bounds.center) + radius >= w.bounds.stormRadius)
+                continue;
+            if (w.objective && (0, math_1.dist)(pod, w.objective.point) < radius + w.objective.radius)
+                continue;
+            if (friends.some(s => (0, math_1.dist)(s, pod) < s.radius + radius))
+                continue;
+            if (contacts.some(c => (0, math_1.dist)(c, pod) < c.radius + radius))
+                continue;
+            if (w.terrain.some(t => t.kind === 'asteroid' && (t.hp ?? 1) > 0 &&
+                ((0, math_1.dist)(t, pod) < t.radius + radius + 40 || (0, math_1.pointSegment)(t, wing, pod) < t.radius + wing.radius + 40)))
+                continue;
+            return pod;
+        }
+    }
+}
+/** Check at committed ticks, including the last one. A hollow hull's empty
+ * center cannot reach the pod. A surviving powered section can. */
+function updateRecovery(w, roots, recovery) {
+    if (!recovery || recovery.tick !== undefined)
+        return;
+    for (const s of w.ships) {
+        if (s.team !== 0 || s.neutral || s.sortie || !roots.includes(s.root) || !s.parts.length)
+            continue;
+        if (!(s.cap.generation > 0 || s.cap.stored > 0) || (s.morphology && !s.cap.brains) || !(0, components_1.canAct)(s))
+            continue;
+        if ((0, math_1.dist)(s, recovery) > s.radius + recovery.radius)
+            continue;
+        const point = (0, material_1.nearestMaterialPoint)(s, recovery, recovery.radius);
+        if (!point || (0, math_1.dist)(point, recovery) > recovery.radius)
+            continue;
+        recovery.collectedBy = s.initial.name;
+        recovery.tick = w.tick;
+        return;
+    }
+}
+
+},
+"core/voyage-stories":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.hasStory = void 0;
+exports.storyAt = storyAt;
+exports.storyChoices = storyChoices;
+exports.storyOpportunity = storyOpportunity;
+/** Post-battle encounters. The chart can show the stakes before launch, but
+ * only surviving ships qualify for the extra choices after a crossing. */
+const content_1 = require("./content");
+const math_1 = require("./math");
+const voyage_fits_1 = require("./voyage-fits");
+const equipment = {
+    'an escort': (_, i) => i > 0,
+    'a flight deck': (b) => b.utility === 'carrier',
+    'fighters': (b) => b.utility === 'carrier' && (0, content_1.deckLoadout)(b).interceptors > 0,
+    'bombers': (b) => b.utility === 'carrier' && (0, content_1.deckLoadout)(b).bombers > 0,
+    'a plasma or ion battery': (b) => b.weapon === 'plasma' || b.weapon === 'ion',
+    'a pulse plant': (b) => b.reactorType === 'pulse',
+    'shields': (b) => b.defense === 'shield',
+    'a beam or lance battery': (b) => b.weapon === 'beam' || b.weapon === 'lance',
+    'a repair bay': (b) => !content_1.HULLS[b.hull].anatomy && (b.utility === 'repair' || b.utility === 'ballast' || b.utility === 'nanoforge' || !!b.mods?.includes('mender')),
+    'point defense': (b) => b.defense === 'pd' || b.defense === 'flak' || !!b.mods?.includes('screen'),
+    'a tuned radio': (b) => b.utility === 'relay' || b.utility === 'lookout' || !!b.mods?.includes('relay'),
+    'fast drives': (b) => b.engine >= 1.8 || !!b.mods?.includes('vector'),
+    'extra plating': (b) => (b.armorLayers ?? 1) >= 2 || !!b.mods?.includes('plating')
+};
+const option = (id, label, outcome, deal) => ({ id, label, outcome, deal });
+// Positions and option IDs form part of the voyage journal. Keep the order stable.
+const wake = [
+    { id: 'chain', name: 'A tug in trouble', teaser: 'Risk armor for a bigger payout',
+        story: '“Cut me loose!” A wreck is dragging Jo’s tug into the red dust. “Take the chain. Mind the end that’s biting.”',
+        options: [
+            option('loose', 'Collect the loose links', 'Jo slips free. There are tooth marks in solid steel.', { scrap: 1 }),
+            option('tow', 'Pull the whole chain aboard', 'The anchor tears up your bow. Jo whistles. “That’ll fetch a price.”', { wear: 18, scrap: 3 }),
+            option('cut', 'Cut the chain with your battery', '“Nice cut.” Jo splits the haul and shows you her private stock.', { needs: 'a beam or lance battery', scrap: 2, redraw: true })
+        ] },
+    { id: 'ferry', name: 'Last ferry home', teaser: 'Take scrap or cut fitting costs',
+        story: '“My ferry’s dead and these welders want to get home.” Sal shows you a packed waiting room. “Their kids are stuck across the bay.”',
+        options: [
+            option('fare', 'Take the welders home for a fare', 'They scrape together the fare. One leaves you a still-warm lunch.', { scrap: 1 }),
+            option('hire', 'Trade the ride for a fitting', 'Sal calls the yard. “Give them my rate. The real one, Vic.”', { discount: true }),
+            option('picket', 'Send an escort for the kids', 'Families reunited, the welders stay late to patch your ships and sort parts.', { needs: 'an escort', all: 20, redraw: true })
+        ] },
+    { id: 'sun', name: 'A reactor for sale', teaser: 'Buy a reactor plan or sell the mold',
+        story: '“I’m closing up,” says Inez at the last working foundry. “That reactor mold is worth money. The design is worth more.”',
+        options: [
+            option('sell', 'Sell the mold to a rival', '“He’s wanted that for years. Wait till he sees the power bill.”', { scrap: 1 }),
+            option('study', 'Buy Inez’s reactor plans', 'She circles a tiny part. “That one took me six years. Enjoy.”', { scrap: -1, learn: 'furnace' }),
+            option('shield', 'Shield her crew for one last pour', 'The crew patches your worst dents and lets you check the back shelves.', { needs: 'shields', mend: 45, redraw: true })
+        ] },
+    { id: 'knots', name: 'Nine years of mail', teaser: 'Free redraw or armor repairs',
+        story: '“Help!” Mail clerk Kit is buried in parcels. “Nine years of lost mail just turned up. I can pay in parts or get you a deal at the yard.”',
+        options: [
+            option('sort', 'Sort parcels for a yard discount', 'Kit gets you a fresh pick of parts and a cheap second job. “I owe you one.”', { redraw: true, discount: true }),
+            option('return', 'Return the mail for repairs', 'Kit’s mechanics patch your worst dents. The spare metal is yours.', { mend: 40, scrap: 1 }),
+            option('fly', 'Fly deliveries with your wing', 'The outposts pay in scrap and patch your ships. One letter is signed by you.', { needs: 'a flight deck', scrap: 2, all: 12 })
+        ] },
+    { id: 'tide', name: 'Cargo spill', teaser: 'Risk armor for scrap or get repairs',
+        story: '“Ten tons of bolts just spilled out of my barge,” says Mel. “They’re headed for the dock. Anyone who helps gets paid.”',
+        options: [
+            option('brace', 'Block the bolts with your bow', 'Mel hands over scrap and a yard pass. “Sorry about the dimples.”', { wear: 12, scrap: 2, discount: true }),
+            option('call', 'Warn the dock and call for help', 'The dock clears in time. A repair crew brings plates and spare parts.', { mend: 25, redraw: true }),
+            option('screen', 'Clear the bolts with point defense', '“Every bolt accounted for,” Mel reports. “In much smaller pieces.”', { needs: 'point defense', scrap: 2 })
+        ] },
+    { id: 'rent', name: 'The last hotel', teaser: 'Buy repairs or sell the sign',
+        story: '“Can you get this sign down?” asks the hotel owner. “It keeps flashing VACANCY. The last guest checked out nine years ago.”',
+        options: [
+            option('strip', 'Take down the sign and sell it', 'A collector buys the sign. On the way out it flashes WELCOME BACK.', { scrap: 1 }),
+            option('rest', 'Rent the hotel’s repair dock', '“Breakfast is extra.” Her crew throws in a discount on your second job.', { scrap: -1, all: 38, discount: true }),
+            option('fix', 'Fix the sign for yard credit', 'The owner calls her brother at the yard. He saves you a spot on both shifts.', { needs: 'a repair bay', redraw: true, discount: true })
+        ] },
+    { id: 'freight', name: 'Runaway freight', teaser: 'Siege blueprint or cheaper fitting',
+        story: '“A runaway car’s headed for my yard.” Vic pulls up its cargo list. “Save the load and I’ll pay. Or take a copy of those siege plans.”',
+        options: [
+            option('trace', 'Download the siege plans', 'Vic sends the plans. A note in the margin reads TESTED TOMORROW.', { learn: 'sabot' }),
+            option('yard', 'Tow the car back for a reward', '“One car, no dents.” Vic pays in scrap and gives you the staff rate.', { discount: true, scrap: 1 }),
+            option('chase', 'Race ahead and switch the track', 'The car rolls safely into storage. Vic opens the bonus locker.', { needs: 'fast drives', scrap: 2, redraw: true })
+        ] },
+    { id: 'census', name: 'Missing crews', teaser: 'Pay for repairs or claim a bounty',
+        story: '“Can you help me check this missing-ship list?” Dispatcher Noor sounds tired. “Three just called in. I was at all three funerals.”',
+        options: [
+            option('claim', 'Check the names for a fee', 'Only one name is missing from the list now. Yours.', { scrap: 1 }),
+            option('fund', 'Hire Noor’s repair tender', 'The crew patches your worst damage and points out a second parts bin.', { scrap: -1, mend: 60, redraw: true }),
+            option('relay', 'Radio the missing ships', 'All three answer. Noor pays double and books you a cheap fitting.', { needs: 'a tuned radio', scrap: 2, discount: true })
+        ] }
+];
+const glass = [
+    { id: 'twin', name: 'Your ship, twice', teaser: 'Risk armor for a cheaper fitting',
+        story: 'A copy of your ship drifts alongside. “My engines quit,” says a voice that sounds just like yours. “Can we swap tools or dock?”',
+        options: [
+            option('tools', 'Swap tools through the airlock', 'Both crews patch up. Your spare keys work on both ships.', { redraw: true, mend: 20 }),
+            option('hatch', 'Cut a docking hatch in your hull', 'Your double pays for the trouble. Both captains sign the same work order.', { wear: 10, discount: true, scrap: 2 }),
+            option('bridge', 'Use an escort as a bridge', 'Both crews share repairs and spare metal. Your double waves a second early.', { needs: 'an escort', all: 28, scrap: 1 })
+        ] },
+    { id: 'comet', name: 'Pilot on ice', teaser: 'Bomber plan or fleet repairs',
+        story: '“You found me!” A pilot in a frozen bomber blinks at the date. “I’ve got flight plans and a load of repair foam. Get me off this comet.”',
+        options: [
+            option('melt', 'Free the pilot for bomber plans', 'She sends the plans. “Tell my squadron I’m only nine years late.”', { learn: 'bombers' }),
+            option('mine', 'Tow her out for repair foam', 'The foam seals your dents. You sell the empty tanks.', { all: 25, scrap: 1 }),
+            option('nest', 'Land her bomber on your deck', 'The pilot steps out and hands over her cargo. “Where’s the coffee?”', { needs: 'a flight deck', scrap: 3 })
+        ] },
+    { id: 'orchard', name: 'The glass greenhouse', teaser: 'Buy repairs or take a free redraw',
+        story: '“The heaters died. We’ll lose the crop by morning.” Farmer Rui points to an old glass dome. “Help us move, or buy enough repairs to pay for power.”',
+        options: [
+            option('spring', 'Move the crop for a yard favor', 'Rui calls the yard. “Give them a good deal. They saved the tomatoes.”', { discount: true, redraw: true }),
+            option('summer', 'Pay the farmers to repair every ship', 'The heaters kick on. A vine taps a thank-you against the glass.', { scrap: -1, all: 50 }),
+            option('winter', 'Break the dome for quick salvage', 'Glass slashes your bow. The farmers get the crop out and give you the frame.', { wear: 20, scrap: 3 })
+        ] },
+    { id: 'paper', name: 'Double payment', teaser: 'Take scrap or a yard discount',
+        story: '“You’ve been paid twice,” says a bank clerk. “Once today, once next week. Cash out now or take credit while I sort this out.”',
+        options: [
+            option('cash', 'Take today’s pay in scrap', 'The clerk stamps your slip. Next week’s copy already has your thumbprint.', { scrap: 1 }),
+            option('credit', 'Take shipyard credit', '“Good choice. Their accounts only run a day ahead.”', { discount: true, redraw: true }),
+            option('back', 'Verify both payments by radio', 'Your future self confirms the bonus. “Spend it while you can.”', { needs: 'a tuned radio', scrap: 3 })
+        ] },
+    { id: 'wells', name: 'A flooded scrapyard', teaser: 'Risk armor for scrap or get repairs',
+        story: '“My crane’s stuck,” says diver Paz. “There’s a pile of scrap below the ice. You can dive for it or take the repair kit up here.”',
+        options: [
+            option('bucket', 'Take the repair kit and spare parts', 'Paz shows you what fits. There’s still a wet glove inside the kit.', { mend: 50, redraw: true }),
+            option('dive', 'Dive through the ice for scrap', 'You scrape the hull coming up. Paz weighs your haul. “Worth it?”', { wear: 22, scrap: 3 }),
+            option('rig', 'Fix the crane for a share', '“First lift’s yours.” Paz throws in a discount at the yard.', { needs: 'a repair bay', scrap: 2, discount: true })
+        ] },
+    { id: 'atlas', name: 'Who sank the fleet?', teaser: 'Siege plans or fleet repairs',
+        story: '“I need a second opinion.” An inspector shows you a wreck full of holes. “The shots came from inside. Can you help document this?”',
+        options: [
+            option('pierce', 'Study the hits for siege plans', 'She shares her files and parts list. The firing ship had your call sign.', { learn: 'sabot', redraw: true }),
+            option('press', 'Trade scans for armor repairs', 'Your scans confirm it. The inspector sends a repair crew and spare metal.', { all: 32, scrap: 1 }),
+            option('etch', 'Cut out a sample for the lab', 'The lab pays and offers a cheap fitting. The sample is still warm.', { needs: 'a beam or lance battery', scrap: 2, discount: true })
+        ] },
+    { id: 'rain', name: 'Glass storm', teaser: 'Risk armor for valuable glass',
+        story: 'A glassblower calls from a cracked dome. “My whole batch just blew into space. I’ll pay for anything you catch. Watch the sharp bits.”',
+        options: [
+            option('release', 'Guide the crew to safety for credit', 'The crew gets out. The foreman gives you his pick of jobs at the yard.', { discount: true, redraw: true }),
+            option('catch', 'Catch the glass against your hull', 'Your plates take a beating. “Beautiful catch,” she says, counting out scrap.', { wear: 15, scrap: 3 }),
+            option('wrap', 'Catch the glass in your shield', 'She buys the intact pieces and fills your dents with the leftovers.', { needs: 'shields', scrap: 2, mend: 15 })
+        ] },
+    { id: 'skater', name: 'Race across the ice', teaser: 'Collect scrap or buy full repairs',
+        story: '“Beat my time and the purse is yours.” Champion Jo grins from a battered racer. “Or work the finish line. Our judge just bet on me.”',
+        options: [
+            option('judge', 'Judge the race for a fee', 'You call a photo finish. Both racers have the same face.', { scrap: 1, redraw: true }),
+            option('buy', 'Buy a full repair for one ship', 'Jo’s mechanic fixes the worst hull and books you a cheap second fitting.', { scrap: -1, mend: 60, discount: true }),
+            option('race', 'Race Jo for the prize', 'You win by a nose. “Best two out of three?” Jo asks, already turning.', { needs: 'fast drives', scrap: 3 })
+        ] }
+];
+const throat = [
+    { id: 'lung', name: 'Something on the hull', teaser: 'Repair a ship or sell the skin',
+        story: '“Hold still,” says dock medic Ren. “That thing on your hull is alive. It seals leaks. The ferry captain wants to buy it.”',
+        options: [
+            option('patch', 'Let it seal the worst hull', 'The leaks close. Ren offers more supplies. “Call me if it starts talking.”', { mend: 60, redraw: true }),
+            option('sell', 'Sell it to the ferry captain', 'He pays up. “It likes music,” he says. “I’ve had one before.”', { scrap: 2 }),
+            option('listen', 'Listen for its radio signal', 'A rescue crew answers from inside the skin. They remember your ship.', { needs: 'a tuned radio', discount: true, all: 25 })
+        ] },
+    { id: 'nest', name: 'Empty hangar', teaser: 'Take a bomber plan or fund repairs',
+        story: '“No pilots, no planes, and the landing lights keep coming on.” Deck chief Osa needs someone to check an abandoned hangar.',
+        options: [
+            option('pattern', 'Search the office for bomber plans', 'Osa lets you keep the plans and the contents of the petty cash tin.', { learn: 'bombers', scrap: 1 }),
+            option('mend', 'Pay Osa to restart the repair line', 'The machines patch your ships. One asks after a pilot dead for nine years.', { scrap: -1, all: 45, discount: true }),
+            option('land', 'Send a wing to test the landing lights', 'A hidden freight lift opens. Osa pays you from the recovered cargo.', { needs: 'a flight deck', scrap: 3 })
+        ] },
+    { id: 'ivory', name: 'A dock with teeth', teaser: 'Risk armor for scrap and a discount',
+        story: '“The dock’s growing teeth,” says the foreman. “We can wait for it to open, or I’ll pay you to hold it while the crew gets out.”',
+        options: [
+            option('wait', 'Wait and help the crew unload', 'Everyone gets out. The crew shares scrap and gives you first pick of parts.', { redraw: true, scrap: 1 }),
+            option('wedge', 'Wedge the door open with your bow', 'The teeth leave deep grooves. The foreman pays up and cuts your yard bill.', { wear: 20, discount: true, scrap: 2 }),
+            option('lean', 'Brace the teeth with extra plating', 'The crew slips past, patches your worst dents and books a cheap fitting.', { needs: 'extra plating', mend: 45, discount: true })
+        ] },
+    { id: 'choirbank', name: 'One minute of silence', teaser: 'Take scrap or a cheaper fitting',
+        story: '“Kill your engines for one minute,” asks sound tech Ada. “We hear people calling from inside the rock. I need a clean recording.”',
+        options: [
+            option('quiet', 'Record the voices for cash', 'Ada pays and plays it back. You hear yourself asking her to stop.', { scrap: 2 }),
+            option('hands', 'Trade a recording for yard credit', 'Ada sends a work order. “My brother runs the yard. Tell him I’m still here.”', { discount: true, redraw: true }),
+            option('split', 'Post an escort while Ada listens', 'The voices give coordinates for a repair dock. Ada splits the find with you.', { needs: 'an escort', all: 34, scrap: 1 })
+        ] },
+    { id: 'drummer', name: 'A second heartbeat', teaser: 'Reactor blueprint or scrap',
+        story: '“Your engine has two heartbeats,” says engineer Len. “One’s coming from that thing curled around it. Want a scan, or should I peel it off?”',
+        options: [
+            option('trace', 'Scan it for a reactor design', 'Len patches the access panel. The scan matches a lost reactor prototype.', { learn: 'furnace', mend: 30 }),
+            option('harvest', 'Sell the metal shell', 'The shell comes off clean. Inside, someone has written your launch date.', { scrap: 2 }),
+            option('sync', 'Use the repair bay to separate it', 'Len saves the creature. His grateful crew patches your ships at the yard.', { needs: 'a repair bay', all: 40, discount: true })
+        ] },
+    { id: 'pollen', name: 'Lost repair drones', teaser: 'Take scrap or guide repair drones',
+        story: '“Those dots are my repair drones,” says mechanic Sol. “They’ve spent nine years trying to fix a ship that isn’t there. Can you bring them back?”',
+        options: [
+            option('guide', 'Guide the drones to your ships', 'They patch your ships and bring parts. One keeps trying to fix empty space.', { all: 24, redraw: true }),
+            option('sweep', 'Collect the broken drones for scrap', 'Sol buys the dead units. Each one recorded a different last message.', { scrap: 2 }),
+            option('escort', 'Send your wing to lead them home', 'The drones follow in formation. Sol pays a recovery fee and calls the yard.', { needs: 'a flight deck', discount: true, scrap: 2 })
+        ] },
+    { id: 'string', name: 'Cable across the channel', teaser: 'Risk armor for a fitting discount',
+        story: '“Stop! There’s a cable across your path.” A rigger waves from a skiff. “We’re hauling a wreck up. Something down there keeps hauling back.”',
+        options: [
+            option('pluck', 'Push through and tow the wreck', 'The cable scores your bow. The rigger pays in scrap and yard credit.', { wear: 15, scrap: 2, discount: true }),
+            option('slack', 'Help reel in the cable safely', 'The rigger patches your worst damage. The far end of the cable is chewed.', { mend: 45, scrap: 1 }),
+            option('plucklight', 'Cut the cable with your battery', 'The skiff springs free. The rigger pays the rescue bonus with shaking hands.', { needs: 'a beam or lance battery', scrap: 3 })
+        ] },
+    { id: 'shore', name: 'The last dry dock', teaser: 'Buy fleet repairs or take scrap',
+        story: '“Last stop before the big one,” says a dockhand. “You can buy repairs or help us salvage. Keep an eye on those rocks falling off the ceiling.”',
+        options: [
+            option('raid', 'Salvage the abandoned berths', 'You find spare metal and six fresh cups of tea. No crew.', { scrap: 2 }),
+            option('open', 'Buy a full overhaul for every ship', '“That should get you home.” He looks away. “If home’s still there.”', { scrap: -1, all: 60, redraw: true }),
+            option('catch', 'Intercept the falling rocks', 'You save the dock. The crew chips in for scrap and a deal on parts.', { needs: 'point defense', discount: true, redraw: true, scrap: 1 })
+        ] }
+];
+// Additional jobs for the second edition. Each sector has a different problem.
+const rescues = [
+    { id: 'lifeboat', name: 'Lifeboat race', teaser: 'Risk armor or tow the boats to safety',
+        story: '“They’re racing again!” A flight instructor tracks two lifeboats heading for a wreck. “I said practice docking. At walking speed.”',
+        options: [
+            option('tow', 'Tow them back for a fee', 'Both cadets ask who won. The instructor puts them on cleaning duty.', { scrap: 1 }),
+            option('stop', 'Catch both boats against your bow', 'The boats bounce off. The school covers the damage and offers a yard deal.', { wear: 14, scrap: 2, discount: true }),
+            option('chase', 'Send fighters to guide them in', 'Your pilots lead a perfect landing. The school pays a bonus in parts.', { needs: 'fighters', scrap: 2, redraw: true })
+        ] },
+    { id: 'coldstore', name: 'Save the ice cream', teaser: 'Haul cargo or buy fleet repairs',
+        story: '“A rescue ship took our generator.” Grocer Mae shows you a freezer full of ice cream. “Half this station’s wages are in there.”',
+        options: [
+            option('haul', 'Move the stock for a yard pass', 'Mae sends you to the head of the repair queue. The crew votes for mint.', { discount: true, redraw: true }),
+            option('rent', 'Pay for repairs to fund a generator', 'Mae buys a generator. Her brothers patch your ships and pack you a pint.', { scrap: -1, all: 42 }),
+            option('power', 'Run the freezer off your pulse plant', 'Mae pays for every crate you save. One tub is labeled FOR YOUR RETURN.', { needs: 'a pulse plant', scrap: 3 })
+        ] },
+    { id: 'cargo', name: 'The stolen ambulance', teaser: 'Keep the bounty or claim repairs',
+        story: '“My ambulance is on that scrap barge.” Dr. Lin holds up the keys. “I’ve got patients waiting. The thief even took the little siren.”',
+        options: [
+            option('report', 'Report the barge for a bounty', 'The patrol finds the ambulance. The thief is asleep on the stretcher.', { scrap: 2 }),
+            option('swap', 'Trade your towing fee for repairs', 'The doctor gets her ambulance. Her driver repairs your worst hull.', { mend: 55, redraw: true }),
+            option('block', 'Send an escort to block the exit', 'The thief gives up. “Fine. Can I at least keep the siren?”', { needs: 'an escort', scrap: 1, all: 18, discount: true })
+        ] },
+    { id: 'freelunch', name: 'Lunch break lockdown', teaser: 'Get parts or break in for a bonus',
+        story: '“The lock thinks we’re all dead,” says a miner trapped in the canteen. “We’ve been eating soup for six days. Please hurry.”',
+        options: [
+            option('codes', 'Call the yard for an override', 'The door opens. A grateful miner gives you parts and a look at the stockroom.', { scrap: 1, redraw: true }),
+            option('ram', 'Force the service door with your bow', 'The door buckles. “I’ll pay double if you take the soup too.”', { wear: 16, scrap: 3 }),
+            option('disable', 'Drain the lock’s shield', 'The miners escape through the service door and share their repair supplies.', { needs: 'a plasma or ion battery', all: 25, scrap: 1 })
+        ] }
+];
+const experiments = [
+    { id: 'shadow', name: 'A shadow on the scanner', teaser: 'Sell a scan or risk armor for plans',
+        story: '“That’s my missing survey plane.” Researcher Bo points at a blank screen. “It only shows up when something flies through it.”',
+        options: [
+            option('data', 'Sell Bo your flight data', 'He spots a tiny shadow in your scan. “There you are, you little pest.”', { scrap: 1, redraw: true }),
+            option('probe', 'Fly through for a copy of the plans', 'The hidden plane clips your bow. Bo shares the plans and covers a yard job.', { wear: 10, learn: 'bombers', discount: true }),
+            option('spot', 'Send fighters to map its position', 'The pilots find the plane upside down. Bo pays a finder’s fee.', { needs: 'fighters', scrap: 3 })
+        ] },
+    { id: 'twins', name: 'Which sister called?', teaser: 'Take scrap or buy a full overhaul',
+        story: '“My sister’s trapped in the lab,” says June. A second call comes in. Same face. “I’m her sister. Don’t let her back in.”',
+        options: [
+            option('wait', 'Take both calls to station security', 'The guard pays you for the recordings. “We only hired one of them.”', { scrap: 2 }),
+            option('lock', 'Hire a repair crew to open both labs', 'You get a full overhaul while the crew works. Both labs are empty.', { scrap: -2, all: 60, discount: true }),
+            option('trace', 'Trace both calls on your radio', 'One came from inside your radio. Security sends parts and books a fitting.', { needs: 'a tuned radio', scrap: 1, redraw: true, discount: true })
+        ] },
+    { id: 'clock', name: 'Time trial', teaser: 'Test a drive for scrap or get a refit deal',
+        story: '“This engine gets you there a minute early,” says an inventor. His assistant shakes her head. “Last time we arrived in pieces.”',
+        options: [
+            option('bench', 'Run a bench test for yard credit', 'The engine passes. The assistant sends you a discount and a new parts list.', { discount: true, redraw: true }),
+            option('run', 'Test it on your own hull', 'You return with fewer plates and a hefty test fee. Both clocks say noon.', { wear: 24, scrap: 3, redraw: true }),
+            option('pace', 'Pace the test ship with fast drives', 'You catch the loose engine before it hits the dock. The assistant tips well.', { needs: 'fast drives', scrap: 2, mend: 28 })
+        ] },
+    { id: 'core', name: 'The power bill', teaser: 'Buy a reactor plan or recover scrap',
+        story: '“Someone’s stealing our power.” A technician points to a glowing cable. “It goes straight through the glass to a lab we closed years ago.”',
+        options: [
+            option('salvage', 'Recover the abandoned cable', 'The technician pays for the copper. The far end is plugged into a kettle.', { scrap: 2 }),
+            option('download', 'Pay to recover the lab’s research', 'You get reactor plans and the last lab report. “It noticed us.”', { scrap: -1, learn: 'furnace', mend: 35 }),
+            option('isolate', 'Shield the crew while they disconnect it', 'The crew shares the scrap and patches your ships. The kettle keeps boiling.', { needs: 'shields', all: 16, scrap: 1, redraw: true })
+        ] }
+];
+const homeCalls = [
+    { id: 'blackout', name: 'Blackout at Gate Nine', teaser: 'Risk armor to earn emergency pay',
+        story: '“The lights went out and the exit moved.” A convoy guide sounds close to tears. “I can pay you to lead us out. Just pick a door.”',
+        options: [
+            option('songs', 'Guide them by radio for a fee', 'Everyone gets out. One more ship calls to say thanks than went in.', { scrap: 1, discount: true }),
+            option('front', 'Lead from the front through debris', 'You take the dents. The guide passes a hat and finds you a second parts bin.', { wear: 18, scrap: 3, redraw: true }),
+            option('clear', 'Clear debris with point defense', 'The convoy passes safely. Two repair crews stay behind to help you.', { needs: 'point defense', all: 35, discount: true })
+        ] },
+    { id: 'letter', name: 'One last delivery', teaser: 'Choose a bounty or a siege blueprint',
+        story: '“My dad disappeared here nine years ago,” says a courier. “He just ordered a birthday cake. I need someone to make the delivery.”',
+        options: [
+            option('cake', 'Deliver the cake for a fee', 'A man in an old pressure suit pays you. “Tell her I made a wish.”', { scrap: 2 }),
+            option('file', 'Take his engineering files as payment', 'He gives you siege plans. The cake has nine more candles than he expected.', { learn: 'sabot', discount: true }),
+            option('two', 'Send an escort to bring them together', 'The courier hugs him before he can speak. His crew repairs your ships.', { needs: 'an escort', all: 40, scrap: 1 })
+        ] },
+    { id: 'hatch', name: 'The rescue hatch', teaser: 'Pay for repairs or rescue a trapped crew',
+        story: '“Five people behind that hatch,” says the rescue chief. “The rock grew back over it. We need a drill or somebody with a bomber.”',
+        options: [
+            option('haul', 'Tow in a drill for a fee', 'The drill breaks through. Six people walk out. The chief counts again.', { scrap: 2 }),
+            option('fund', 'Hire the drill crew and get repairs', 'The trapped crew gets out. Their mechanics overhaul your worst hull.', { scrap: -1, mend: 60, discount: true, redraw: true }),
+            option('wing', 'Send bombers to clear the rock', 'Your pilots clear the entrance. The crew gives you the rescue fund.', { needs: 'bombers', scrap: 3, discount: true })
+        ] },
+    { id: 'weather', name: 'Tomorrow’s distress call', teaser: 'Take scrap or prepare for hull damage',
+        story: '“I’ve got a distress call from you. It’s dated tomorrow.” Operator Nia plays it back. “That’s your voice. Want to hear what hit you?”',
+        options: [
+            option('sell', 'Sell the recording to the station', 'Nia pays for the tape. In the background you hear her own voice calling back.', { scrap: 2 }),
+            option('brace', 'Trade the recording for armor work', 'The crew reinforces your damaged plates. Nia saves a space in the yard.', { all: 30, discount: true }),
+            option('decode', 'Use a tuned radio to recover the rest', 'You hear the rescue coordinates. Nia shares the cache hidden there.', { needs: 'a tuned radio', scrap: 2, mend: 35, redraw: true })
+        ] }
+];
+// Use disjoint positions in each seeded sector shuffle. Taking the other
+// fork changes the offer without shifting later events or the salvage deck.
+const hasStory = (depth) => [1, 3, 5, 6, 8].includes(depth);
+exports.hasStory = hasStory;
+function draw(mode, seed, depth, fork, edition) {
+    if (!(0, exports.hasStory)(depth) || (fork !== 0 && fork !== 1))
+        throw Error('No story at this crossing.');
+    const sector = Math.floor((depth - 1) / 3);
+    // One base-three digit per sector selects its extra four jobs one third
+    // of the time. Older tickets always draw from the original eight.
+    const extra = edition === 2 && Math.floor((0, math_1.hash)(seed) * 3 ** (sector + 1)) % 3 === 0;
+    const deck = extra ? [rescues, experiments, homeCalls][sector] : [wake, glass, throat][sector];
+    const salt = seed ^ Math.imul(sector + 1, 0x37ba219b) ^ (mode === 'pilot' ? 0x54f23761 : 0x780a56cb);
+    const ranked = deck.map((card, i) => ({ card, rank: (0, math_1.hash)(salt ^ Math.imul(i + 1, 0x9e3779b1)) })).sort((a, b) => a.rank - b.rank);
+    return ranked[(depth === 3 || depth === 6 ? 2 : 0) + fork].card;
+}
+function storyAt(mode, seed, depth, fork, edition) {
+    const { id, name, teaser, story } = draw(mode, seed, depth, fork, edition);
+    return { id, name, teaser, story };
+}
+function storyChoices(r) {
+    if (!(0, exports.hasStory)(r.depth) || !r.fleet.length)
+        return [];
+    const card = draw(r.mode, r.seed, r.depth, r.path[r.depth - 1], r.edition);
+    const worst = r.armor.indexOf(Math.min(...r.armor));
+    return card.options.map(({ id, label, outcome, deal }) => {
+        const { needs, scrap = 0, wear = 0, mend = 0, all = 0 } = deal;
+        const impact = [];
+        let disabled;
+        if (needs) {
+            const ship = r.fleet.find(equipment[needs]);
+            if (ship)
+                impact.push(ship.name + ' · ' + needs);
+            else
+                disabled = 'Requires ' + needs;
+        }
+        if (scrap)
+            impact.push((scrap > 0 ? '+' : '') + scrap + ' scrap');
+        if (r.scrap + scrap < 0)
+            disabled = 'Need ' + (-scrap) + ' scrap';
+        if (r.armor[0] - wear < 40)
+            disabled = r.fleet[0].name + ' needs at least ' + (40 + wear) + '% armor';
+        const armor = r.armor.map((before, i) => {
+            const after = Math.min(100, before + all + (i === worst ? mend : 0) - (i === 0 ? wear : 0));
+            if (after < 40)
+                impact.push(r.fleet[i].name + ' −' + wear + ' armor points');
+            else if (before !== after)
+                impact.push(r.fleet[i].name + ' armor ' + before + '% → ' + after + '%');
+            return Math.max(40, after);
+        });
+        if ((mend || all) && r.armor[worst] === 100)
+            impact.push('Armor already full');
+        // A duplicate is useful even when a route reward just taught the same
+        // pattern. No ship is fitted until the player chooses in the yard.
+        const duplicate = deal.learn && r.known.includes(deal.learn);
+        const learn = duplicate ? undefined : deal.learn;
+        if (deal.learn)
+            impact.push((duplicate ? 'Already known · ' : 'Unlock ') + voyage_fits_1.upgrades.find(u => u.id === deal.learn).name);
+        const redraw = duplicate || deal.redraw, discount = duplicate || deal.discount;
+        if (redraw)
+            impact.push('First redraw free');
+        if (discount)
+            impact.push('Second fitting costs 1 scrap');
+        return { id: card.id + '-' + id, label, impact: impact.join(' · '), outcome, disabled, scrap, armor, learn, redraw, discount };
+    });
+}
+// A route preview is a possibility, not a promised reward. Recheck the
+// surviving fleet when the crew arrives and resolve costs only on selection.
+function storyOpportunity(r, fork) {
+    if (!r.edition || !(0, exports.hasStory)(r.depth + 1))
+        return;
+    const card = draw(r.mode, r.seed, r.depth + 1, fork, r.edition);
+    const offer = card.options.find(c => c.deal.needs);
+    const requirement = offer?.deal.needs;
+    if (!requirement || !offer)
+        return;
+    const ship = r.fleet.find(equipment[requirement]);
+    return { ship: ship?.name, requirement, label: offer.label };
 }
 
 },
 "core/voyage":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.hasSecondPick = exports.endingAvailable = exports.crewCost = exports.spareCost = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.endings = exports.signals = exports.kindName = exports.formations = exports.tracks = exports.sectors = void 0;
+exports.hasSecondPick = exports.endingAvailable = exports.secondBasePrice = exports.crewCost = exports.spareCost = exports.dockRepair = exports.salvage = exports.encounter = exports.chartSites = exports.finished = exports.freshProfile = exports.reason = exports.title = exports.patternName = exports.patterns = exports.kindName = exports.formations = exports.tracks = exports.sectors = exports.endings = exports.signals = void 0;
 exports.secondPrice = secondPrice;
+exports.honors = honors;
+exports.contractOf = contractOf;
+exports.completedJob = completedJob;
 exports.startRun = startRun;
 exports.offers = offers;
 exports.forShip = forShip;
@@ -10273,6 +12168,14 @@ exports.receipt = receipt;
 /** The chart is a short, replayable log of decisions. Only the adapter below reads a World.
  * Nothing in a save can introduce a hull recipe, evaluate code or replace simulation rules. */
 const voyage_encounters_1 = require("./voyage-encounters");
+const voyage_stories_1 = require("./voyage-stories");
+const voyage_arcs_1 = require("./voyage-arcs");
+var voyage_arcs_2 = require("./voyage-arcs");
+Object.defineProperty(exports, "signals", { enumerable: true, get: function () { return voyage_arcs_2.signals; } });
+Object.defineProperty(exports, "endings", { enumerable: true, get: function () { return voyage_arcs_2.endings; } });
+const voyage_contracts_1 = require("./voyage-contracts");
+const voyage_salvage_1 = require("./voyage-salvage");
+const voyage_conditions_1 = require("./voyage-conditions");
 const voyage_fits_1 = require("./voyage-fits");
 const hull_mods_1 = require("./hull-mods");
 const flight_recorder_1 = require("./flight-recorder");
@@ -10290,26 +12193,15 @@ exports.formations = {
 exports.kindName = {
     hunt: 'Hunt', control: 'Capture', raid: 'Strike', survive: 'Hold out', convoy: 'Escort', guardian: 'Guardian'
 };
-exports.signals = {
-    2: { name: 'A little black box', story: 'It came out of the wreck still warm. Nine holes along the spine. A child on the other end counts them, slowly, in your voice.',
-        take: 'Put it to your ear', leave: 'Strip it for wire', pattern: 'choir' },
-    4: { name: 'The drowned observatory', story: 'A lens miles wide. No stars behind it, only the floor of a hospital ward. Someone has drawn your ship in the dust.',
-        take: 'Look through the glass', leave: 'Salvage the silver', pattern: 'lance' },
-    7: { name: 'The hollow diver', story: 'The suit swims to your airlock. There is no one inside. Its throat is a tiny copy of the sea you just crossed.',
-        take: 'Let it sing', leave: 'Cut the tether', pattern: 'spore' }
-};
-exports.endings = {
-    warn: { name: 'Nine years early', choice: 'Send the warning', story: 'You wire the distress call into the oldest bone in the room. Nine years away, your younger hands reach for the receiver. This time you include a map.' },
-    sever: { name: 'A quiet sky', choice: 'Sever the line', story: 'The singing stops. Past the last reef something enormous rolls over in its sleep. At home, an empty frequency is given your name.' },
-    open: { name: 'The tenth voice', choice: 'Answer in harmony', story: 'The three notes make a door. Behind it are all the ships that never answered. For the first time in nine years the rescue channel is full of ordinary voices.' }
-};
 exports.patterns = {
-    kite: 'Win your first fight as Pilot.', flint: 'Break the Facet as Pilot.',
-    procession: 'Win your first fight as Admiral.', shoal: 'Break the Facet as Admiral.',
+    kite: 'Win your first fight as Pilot.', flint: 'Clear jump 6 as Pilot.',
+    procession: 'Win your first fight as Admiral.', shoal: 'Clear jump 6 as Admiral.',
+    arc: 'Clear jump 2 as Pilot.', shrike: 'Clear jump 4 as Pilot.', pall: 'Clear jump 7 as Pilot.',
+    latch: 'Clear jump 2 as Admiral.', loom: 'Clear jump 4 as Admiral.', anchor: 'Clear jump 7 as Admiral.',
     votive: 'Finish a Pilot voyage.', vigil: 'Finish an Admiral voyage.',
-    furnace: 'Take the more dangerous fork and win.', choir: 'Listen to the black box.',
-    lance: 'Look through the drowned lens.', sabot: 'Capture a relay.',
-    bell: 'Defeat Old Iron.', spore: 'Hear the hollow diver sing.', bombers: 'Bring a courier through.', gnath: 'Reach the Throat as Admiral.'
+    furnace: 'Win a high-risk fork or find a reactor cache.', choir: 'Keep the signal at jump 2.',
+    lance: 'Keep the signal at jump 4.', sabot: 'Capture a relay or find its plans in transit.',
+    bell: 'Clear jump 3.', spore: 'Keep the signal at jump 7.', bombers: 'Win a fight with a carrier, escort a courier or recover flight plans.', gnath: 'Reach the Throat as Admiral.'
 };
 const patternName = (id) => voyage_fits_1.starters.find(s => s.id === id)?.name ?? voyage_fits_1.upgrades.find(u => u.id === id)?.name ?? voyage_fits_1.enhancements.find(u => u.id === id)?.name ?? voyage_fits_1.fleetPackages.find(u => u.id === id)?.name ?? id;
 exports.patternName = patternName;
@@ -10324,19 +12216,30 @@ const freshProfile = () => ({ version: 1, patterns: [], endings: [], runs: {}, r
 exports.freshProfile = freshProfile;
 const finished = (r) => r.phase === 'won' || r.phase === 'lost';
 exports.finished = finished;
-const chartSites = (r, depth = r.depth) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, depth, (0, exports.endingAvailable)(r, 'open'));
+// Each sector has one bounty pilot. Record the jump where they fell, so
+// backtracking over the route log still shows who was there for the fight.
+const pursued = (r, depth) => !!r.veteran && !r.hunterWins?.some(i => i < depth && Math.floor(i / 3) === Math.floor(depth / 3));
+const chartSites = (r, depth = r.depth) => (0, voyage_encounters_1.encounters)(r.mode, r.seed, depth, (0, exports.endingAvailable)(r, 'open'), r.expanded, r.edition, r.remix, pursued(r, depth));
 exports.chartSites = chartSites;
 const encounter = (r) => (0, exports.chartSites)(r)[r.path[r.depth]];
 exports.encounter = encounter;
 const salvage = (e) => e.risk === 1 ? 1 : e.risk === 2 ? 2 : 3;
 exports.salvage = salvage;
+// The sheltered fork pays less cash. Its yard patches every surviving
+// ship after the fight. Independent of the event, which may cost armor.
+const dockRepair = (r, fork, depth = r.depth) => r.expanded && fork === 0 && depth % 3 !== 2 ? 20 : 0;
+exports.dockRepair = dockRepair;
 exports.spareCost = 3;
 // A rescued crew can help the flagship's engineers with a single upgrade.
 // Both orders cost the same. Ordinary refit pairs keep their original price.
 exports.crewCost = 1;
+const secondBasePrice = (r, pick) => r.edition === 2 && pick.mod ? 2 : exports.spareCost;
+exports.secondBasePrice = secondBasePrice;
 function secondPrice(r, pick) {
+    if (r.last?.storyChoice?.discount)
+        return 1;
     const first = r.last?.fitted?.[0]?.pick;
-    return first && (first.mod && pick.recruit || first.recruit && pick.mod) ? exports.crewCost : exports.spareCost;
+    return first && (first.mod && pick.recruit || first.recruit && pick.mod) ? exports.crewCost : (0, exports.secondBasePrice)(r, pick);
 }
 const endingAvailable = (r, id) => id !== 'open' || r.signals.filter(Boolean).length === 3;
 exports.endingAvailable = endingAvailable;
@@ -10345,15 +12248,39 @@ const check = (ok) => { if (!ok)
 const int = (v, high, low = 0) => Number.isInteger(v) && v >= low && v <= high;
 const has = (set, v) => typeof v === 'string' && Object.prototype.hasOwnProperty.call(set, v);
 const prefix = (xs, max, all) => Array.isArray(xs) && xs.length <= max && new Set(xs).size === xs.length && xs.every(x => typeof x === 'string' && all(x));
-function startRun(p, id, seed) {
+// An absent edition is the original journal format. Never reinterpret an
+// existing fork, insert a decision into a saved run or reroll its offers.
+function honors(p) {
+    return p.honors ?? { legacy: p.endings.slice(), wins: [...new Set(p.records.filter(x => x.ending).map(x => x.starter))], veterans: [], jobs: [], broadcasts: [] };
+}
+function contractOf(r) { return r.contract ? voyage_contracts_1.contracts.find(c => c.id === r.contract) : undefined; }
+function completedJob(r) {
+    const job = contractOf(r);
+    return !!job && r.progress === job.target;
+}
+function validDeparture(p, s, n, edition, opt) {
+    if (opt.remix === undefined)
+        return opt.veteran === undefined && opt.contract === undefined;
+    if (opt.remix !== true || edition !== 2 || opt.veteran !== undefined && opt.veteran !== true)
+        return false;
+    const id = opt.contract;
+    if (id === undefined)
+        return true;
+    return typeof id === 'string' && ((0, voyage_contracts_1.contractOffers)(s, n).some(c => c.id === id) ||
+        honors(p).jobs.includes(id) && (0, voyage_contracts_1.eligibleContracts)(s).some(c => c.id === id));
+}
+function startRun(p, id, seed, expanded = false, edition, opt = {}) {
+    check(edition === undefined || edition === 2 && expanded);
     const starter = voyage_fits_1.starters.find(s => s.id === id);
     if (!starter || !int(seed, 0xffffffff) || (has(exports.patterns, id) && !p.patterns.includes(id)))
         throw Error('Unavailable departure.');
+    check(validDeparture(p, starter, seed, edition, opt));
     const mode = starter.mode;
     const prev = readRun(p, mode);
     if (prev && !(0, exports.finished)(prev))
         throw Error('Voyage already underway.');
-    return { ...p, last: mode, runs: { ...p.runs, [mode]: { starter: id, seed, known: [...p.patterns], orders: [] } } };
+    return { ...p, last: mode, runs: { ...p.runs, [mode]: { starter: id, seed, ...(opt.remix ? { remix: true } : {}),
+                ...(opt.contract ? { contract: opt.contract } : {}), ...(opt.veteran ? { veteran: true } : {}), ...(edition ? { edition } : {}), ...(expanded ? { expanded: true } : {}), known: [...p.patterns], orders: [] } } };
 }
 function learn(r, id) {
     if (!r.known.includes(id)) {
@@ -10380,7 +12307,11 @@ function offers(r) {
             if (at !== -1)
                 hand.push(...pool.splice(at, 1));
         };
-        if (!cycle && r.last?.gains.length)
+        // Give carrier captains an early chance to mix their air group. This
+        // uses a regular refit card, never an extra or unearned upgrade.
+        if (r.edition === 2 && !cycle && r.depth === 1 && r.fleet[0].utility === 'carrier')
+            take(x => x.group === 'wing');
+        if (!cycle && !hand.length && r.last?.gains.length)
             take(x => r.last.gains.includes(x.id));
         if (r.mode === 'admiral' && (r.fleet.length < 3 || (r.depth + cycle) % 2 === 1) && !hand.some(x => x.recruit))
             take(x => !!x.recruit);
@@ -10423,8 +12354,7 @@ function fleetOffers(r) {
     const recruit = offers(r).find(u => u.recruit) ?? crew[0];
     return [jobs[0], recruit, jobs[1] ?? crew.find(u => u !== recruit)].filter(Boolean);
 }
-// Upgrades use their own seeded deck so even mid-draft 1.0 saves keep their
-// refits. Salvaging a workshop job consumes that wreck's only upgrade.
+// Preserve the free draft and the original journals' one-upgrade limit.
 function workshop(r) { return workshopCards(r, false); }
 function workshopCards(r, preview) {
     const b = r.fleet[0];
@@ -10440,7 +12370,7 @@ function workshopCards(r, preview) {
     const deck = hull_mods_1.modKinds.filter(m => m !== 'relay' && (!preview || m !== 'deck')).sort((a, b) => rank(a) - rank(b));
     // The first win teaches the trade between the current battery, defenses
     // and a third system. Redraws cycle past the previous three options.
-    if (r.depth === 1) {
+    if (r.depth === 1 && !r.contract) {
         const opening = !preview && b.utility === 'carrier' ? ['deck', 'caliber'] : ['caliber', 'field'];
         deck.sort((a, b) => Number(opening[0] === b) - Number(opening[0] === a) || Number(opening[1] === b) - Number(opening[1] === a));
     }
@@ -10451,6 +12381,16 @@ function workshopCards(r, preview) {
     // After the first pair of upgrades, make room to buy back power headroom.
     if (!preview && (b.mods?.length ?? 0) >= 2 && !b.mods?.includes('dynamo'))
         deck.sort((a, b) => Number(b === 'dynamo') - Number(a === 'dynamo'));
+    if (r.remix && r.depth > 1) {
+        const aim = (0, hull_mods_1.nextPairMod)(b, deck.filter(m => !!(0, voyage_fits_1.nextUpgrade)(b, m)));
+        if (aim)
+            deck.sort((a, b) => Number(b === aim) - Number(a === aim));
+    }
+    // A client already offers a particular part as payment. Leave space
+    // in a signed crew’s first draw for an independent second combination.
+    const promised = contractOf(r)?.reward;
+    if (r.depth === 1 && promised && !completedJob(r))
+        deck.sort((a, b) => Number(a === promised) - Number(b === promised));
     const cards = forHull(deck);
     const start = cards.length > 3 ? (3 * r.rerolls) % cards.length : 0;
     return [...cards.slice(start), ...cards.slice(0, start)].slice(0, 3);
@@ -10467,19 +12407,50 @@ function redraw(r) {
     const next = { ...r, rerolls: r.rerolls + 1 }, jobs = workshop(r);
     const upgradesChange = workshop(next).some(u => !jobs.includes(u));
     const refits = offers(next);
-    return { allowed: r.phase === 'draft' && r.rerolls < 2 && r.scrap >= 1 && (refits.length >= 2 || upgradesChange),
+    const cost = r.last?.storyChoice?.redraw && !r.rerolls ? 0 : 1;
+    return { cost, allowed: r.phase === 'draft' && r.rerolls < 2 && r.scrap >= cost && (refits.length >= 2 || upgradesChange),
         label: upgradesChange ? (refits.length || offers(r).length ? 'Redraw both' : 'Redraw upgrades') : 'Redraw refits' };
+}
+// Roll the paid hand separately from salvage. Ship identity follows a promotion,
+// and neither opening the yard nor paying for repairs can reroll the cards.
+function yardHand(r, lead) {
+    const b = r.fleet[0], { pick: first, ship } = r.last.fitted[0];
+    let salt = r.seed ^ Math.imul(r.depth, 0x4f1bbcdc) ^ Math.imul(r.path[r.depth - 1] + 1, 0x632be5ab) ^ r.rerolls;
+    for (const c of b.name)
+        salt = Math.imul(salt ^ c.charCodeAt(0), 0x01000193);
+    const rank = (u) => {
+        let n = salt;
+        for (const c of u.id)
+            n = Math.imul(n ^ c.charCodeAt(0), 0x01000193);
+        return (0, math_1.hash)(n);
+    };
+    const roll = (a, b) => rank(a) - rank(b);
+    const jobs = hull_mods_1.modKinds.flatMap(m => (0, voyage_fits_1.nextUpgrade)(b, m) ?? []).sort(roll);
+    const pair = jobs.find(u => !b.mods?.includes(u.mod) && hull_mods_1.pairs.some(p => (0, hull_mods_1.supportsPair)(b, p) &&
+        (p.a === u.mod && b.mods?.includes(p.b) || p.b === u.mod && b.mods?.includes(p.a))));
+    const refits = voyage_fits_1.upgrades.filter(u => (!u.recruit || lead) && (!u.rare || r.known.includes(u.id)) &&
+        (0, voyage_fits_1.canFit)(r.mode, r.fleet, u, r.picks)).sort(roll);
+    // Avoid immediately undoing the free fitting when another change fits.
+    const installed = ship.name === b.name ? Object.keys(first.patch ?? {}) : [];
+    const change = refits.find(u => u.patch && !installed.some(k => k in u.patch) &&
+        (!b.mods?.includes('deck') || !u.patch?.utility || u.patch.utility === 'carrier') &&
+        (!b.mods?.includes('field') || !u.patch?.defense || u.patch.defense === 'shield')) ?? refits.find(u => !u.recruit);
+    const crew = first.mod && refits.find(u => u.recruit);
+    const pursuit = r.remix && (0, hull_mods_1.nextPairMod)(b, jobs.map(u => u.mod));
+    const hand = [(pursuit && jobs.find(u => u.mod === pursuit)) || pair || jobs[0], change, crew, ...jobs, ...refits].filter((u) => !!u);
+    return [...new Set(hand)].slice(0, 3);
 }
 function secondChoices(r, index) {
     if (r.phase !== 'route' || !r.last?.fitted?.length)
         return [];
     const view = forShip(r, index);
+    if (r.edition === 2)
+        return r.last.fitted.length === 1 && !r.last.fitted[0].pick.fleetMod ? yardHand(view, !index) : [];
     return [...spares(view), ...workshop(view), ...tuning(view)].filter(u => !index || !u.recruit);
 }
 const hasSecondPick = (r) => r.fleet.some((_, i) => secondChoices(r, i).length > 0);
 exports.hasSecondPick = hasSecondPick;
-// The second fitting comes from the same wreck. A change of flagship can
-// make an item fit, but cannot conjure another card or restore a sold berth.
+// Original journals draw second fittings from the free hand's leftovers.
 function spares(r) {
     if (r.phase !== 'route')
         return [];
@@ -10492,11 +12463,11 @@ function install(r, pick, index) {
     var _a;
     const before = r.fleet[index];
     if (pick.recruit) {
-        r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick);
+        r.fleet = (0, voyage_fits_1.fit)(r.mode, r.fleet, pick, r.edition === 2);
         r.armor.push(100);
     }
     else
-        r.fleet[index] = (0, voyage_fits_1.fit)(r.mode, [before], pick)[0];
+        r.fleet[index] = (0, voyage_fits_1.fit)(r.mode, [before], pick, r.edition === 2)[0];
     r.picks.push(pick.id);
     // Rebuilt from the order journal. No recipe or derived rating enters the save.
     ((_a = r.last).fitted ?? (_a.fitted = [])).push({ before, ship: r.fleet[pick.recruit ? r.fleet.length - 1 : index], pick });
@@ -10504,10 +12475,18 @@ function install(r, pick, index) {
 function update(r, a, savedJob) {
     check(a && typeof a === 'object' && !(0, exports.finished)(r));
     const chart = r.phase === 'route', draft = r.phase === 'draft';
+    // Only successful journal orders can commit progress. Replaying rederives
+    // the payment from the one transition across the target.
+    const job = contractOf(r), progress = job && (0, voyage_contracts_1.advanceContract)(job, r, a);
     switch (a.type) {
+        case 'wing': {
+            check(chart && r.edition === 2 && int(a.index, r.fleet.length - 1) && int(a.ratio, 4));
+            r.fleet[a.index] = (0, voyage_fits_1.setWingRatio)(r.fleet[a.index], a.ratio);
+            break;
+        }
         case 'launch': {
             check(chart && has(exports.formations, a.formation) && (r.mode === 'admiral' || a.formation === 'spear'));
-            check(int(a.fork, (0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length - 1));
+            check(int(a.fork, (0, exports.chartSites)(r).length - 1));
             r.spares = [];
             r.workshop = [];
             r.path.push(a.fork);
@@ -10524,8 +12503,14 @@ function update(r, a, savedJob) {
         case 'result': {
             check(r.phase === 'deployed');
             const target = (0, exports.encounter)(r);
-            check(int(a.ticks, target.deadline * 30 + 1, 1) && has(exports.reason, a.cause) && a.cause !== 'scuttled');
+            // Older journals can still carry a clock loss on a now untimed fight.
+            const limit = target.deadline === undefined ? Number.MAX_SAFE_INTEGER : target.deadline * 30 + 1;
+            check(int(a.ticks, limit, 1) && Number.isSafeInteger(r.ticks + a.ticks) && has(exports.reason, a.cause) && a.cause !== 'scuttled');
             check(Array.isArray(a.plates) && a.plates.length === r.fleet.length && a.plates.every(hp => hp === 0 || int(hp, 100, 40)));
+            if (a.recovery !== undefined)
+                check(r.remix && r.depth % 3 !== 2 && a.cause === 'clear' && r.fleet.some(b => b.name === a.recovery));
+            if (a.hunterDown !== undefined)
+                check(a.hunterDown === true && !!target.hunter && a.cause === 'clear');
             const lost = r.fleet.filter((_, i) => !a.plates[i]).map(s => s.name);
             r.last = { encounter: target, ticks: a.ticks, gains: [], lost, bounty: a.cause === 'clear' ? (0, exports.salvage)(target) : 0 };
             if (a.log !== undefined) {
@@ -10550,6 +12535,20 @@ function update(r, a, savedJob) {
                 break;
             }
             check(r.fleet.length > 0);
+            if (a.recovery) {
+                r.last.recovery = a.recovery;
+                r.last.bounty++;
+                r.scrap++;
+                r.recovered = (r.recovered ?? 0) + 1;
+            }
+            if (a.hunterDown)
+                (r.hunterWins ?? (r.hunterWins = [])).push(r.depth);
+            const repair = (0, exports.dockRepair)(r, r.path[r.depth]);
+            if (repair) {
+                const before = r.armor;
+                r.armor = before.map(value => Math.min(100, value + repair));
+                r.last.repairPoints = r.armor.reduce((sum, value, i) => sum + value - before[i], 0);
+            }
             r.depth++;
             r.scrap += (0, exports.salvage)(target);
             r.rerolls = 0;
@@ -10557,7 +12556,7 @@ function update(r, a, savedJob) {
                 learn(r, r.mode === 'pilot' ? 'kite' : 'procession');
             if (target.kind === 'control')
                 learn(r, 'sabot');
-            if (target.kind === 'convoy')
+            if (target.kind === 'convoy' || r.edition === 2 && r.fleet.some(b => b.utility === 'carrier'))
                 learn(r, 'bombers');
             if (r.path[r.depth - 1] === 1)
                 learn(r, 'furnace');
@@ -10568,7 +12567,12 @@ function update(r, a, savedJob) {
                 if (r.mode === 'admiral')
                     learn(r, 'gnath');
             }
-            r.phase = r.depth === 9 ? 'choice' : exports.signals[r.depth] ? 'signal' : 'draft';
+            if (r.expanded) {
+                const milestone = r.depth === 2 ? 0 : r.depth === 4 ? 1 : r.depth === 7 ? 2 : -1;
+                if (milestone >= 0)
+                    learn(r, (r.mode === 'pilot' ? ['arc', 'shrike', 'pall'] : ['latch', 'loom', 'anchor'])[milestone]);
+            }
+            r.phase = r.depth === 9 ? 'choice' : voyage_arcs_1.signals[r.depth] ? 'signal' : r.expanded && (0, voyage_stories_1.hasStory)(r.depth) ? 'story' : 'draft';
             break;
         }
         case 'repair':
@@ -10582,11 +12586,24 @@ function update(r, a, savedJob) {
             r.armor.unshift(r.armor.splice(a.index, 1)[0]);
             break;
         }
+        case 'story': {
+            check(r.phase === 'story' && r.expanded);
+            const choice = (0, voyage_stories_1.storyChoices)(r).find(c => c.id === a.id && !c.disabled);
+            if (!choice)
+                throw Error('Unavailable encounter response.');
+            r.scrap += choice.scrap;
+            r.armor = choice.armor.slice();
+            if (choice.learn)
+                learn(r, choice.learn);
+            r.last.storyChoice = choice;
+            r.phase = 'draft';
+            break;
+        }
         case 'signal': {
             check(r.phase === 'signal' && typeof a.listen === 'boolean');
             r.signals.push(a.listen);
             if (a.listen)
-                learn(r, exports.signals[r.depth].pattern);
+                learn(r, voyage_arcs_1.signals[r.depth].pattern);
             else {
                 r.scrap += 2;
                 // Journal replay recreates the receipt even after repairs or a change of command.
@@ -10598,8 +12615,8 @@ function update(r, a, savedJob) {
         }
         case 'reroll':
             check(redraw(r).allowed);
+            r.scrap -= redraw(r).cost;
             r.rerolls++;
-            r.scrap--;
             break;
         case 'draft': {
             check(draft);
@@ -10653,12 +12670,23 @@ function update(r, a, savedJob) {
             break;
         }
         case 'ending':
-            check(r.phase === 'choice' && has(exports.endings, a.id) && (0, exports.endingAvailable)(r, a.id));
+            check(r.phase === 'choice' && has(voyage_arcs_1.endings, a.id) && (0, exports.endingAvailable)(r, a.id));
             learn(r, r.mode === 'pilot' ? 'votive' : 'vigil');
             r.ending = a.id;
             r.phase = 'won';
             break;
         default: throw Error('Unknown voyage order.');
+    }
+    if (job && progress !== undefined) {
+        if (progress === job.target && !completedJob(r)) {
+            check(!!r.last && r.phase !== 'lost');
+            const prior = r.fleet;
+            r.fleet = (0, voyage_contracts_1.contractFleet)(prior, job.reward);
+            const ships = r.fleet.filter((b, i) => (b.mods?.length ?? 0) > (prior[i].mods?.length ?? 0)).map(b => b.name);
+            r.last.paidJob = { ships, mod: job.reward };
+            r.scrap += 2;
+        }
+        r.progress = progress;
     }
 }
 function readRun(p, mode) {
@@ -10666,16 +12694,21 @@ function readRun(p, mode) {
     if (t === undefined)
         return;
     const s = voyage_fits_1.starters.find(s => s.mode === mode && s.id === t.starter);
-    if (!s || !int(t.seed, 0xffffffff) || !prefix(t.known, Object.keys(exports.patterns).length, id => p.patterns.includes(id)) ||
+    if ((t.edition !== undefined && (t.edition !== 2 || !t.expanded)) || (t.expanded !== undefined && t.expanded !== true) || !s || !int(t.seed, 0xffffffff) || !prefix(t.known, Object.keys(exports.patterns).length, id => p.patterns.includes(id)) ||
         (has(exports.patterns, s.id) && !t.known.includes(s.id)) || !Array.isArray(t.orders) || t.orders.length > 384)
         throw Error('Unknown voyage.');
-    const r = { starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
+    check(validDeparture(p, s, t.seed, t.edition, t));
+    const r = { ...(t.remix ? { remix: true, recovered: 0 } : {}), ...(t.veteran ? { veteran: true } : {}),
+        ...(t.contract ? { contract: t.contract, progress: 0 } : {}), expanded: t.expanded, edition: t.edition, starter: s, mode, seed: t.seed, fleet: s.fleet.map(b => ({ ...b })), armor: s.fleet.map(() => 100), formation: 'spear',
         phase: 'route', depth: 0, scrap: 1, rerolls: 0, picks: [], spares: [], workshop: [], signals: [], unlocks: [], known: [...t.known], path: [], lost: [], ticks: 0, cause: 'clear' };
+    const job = contractOf(r);
+    if (job)
+        r.fleet = (0, voyage_contracts_1.contractFleet)(r.fleet, job.start);
     // A paid job comes from the hand at the original draft, even after a
     // promotion. Restore that hand before replaying intervening orders.
     for (const [i, a] of t.orders.entries()) {
         let savedJob;
-        if (a?.type === 'draft' && a.index === undefined) {
+        if (!t.edition && a?.type === 'draft' && a.index === undefined) {
             let pick = a;
             if (!voyage_fits_1.enhancements.some(u => u.id === a.id))
                 pick = t.orders.slice(i + 1).find(o => o?.type === 'buy' || o?.type === 'launch');
@@ -10695,7 +12728,22 @@ function command(p, mode, a) {
     // A change of flagship is a selection, not a new roll. Store only the
     // net permutations actually needed for that particular pause.
     let orders = t.orders.concat(a);
-    if (a.type === 'lead') {
+    if (a.type === 'wing') {
+        // A slider is one decision. Keep the last choice per deck until
+        // the next non-wing order, regardless of how often it was adjusted.
+        update(r, a);
+        let base = t.orders.length;
+        while (base && t.orders[base - 1].type === 'wing')
+            base--;
+        orders = t.orders.slice(0, base);
+        const prior = readRun({ ...p, runs: { [mode]: { ...t, orders } } }, mode);
+        r.fleet.forEach((ship, index) => {
+            const ratio = (0, voyage_fits_1.wingRatio)(ship);
+            if (ratio !== (0, voyage_fits_1.wingRatio)(prior.fleet[index]))
+                orders.push({ type: 'wing', index, ratio });
+        });
+    }
+    else if (a.type === 'lead') {
         let base = t.orders.length;
         while (base && t.orders[base - 1].type === 'lead')
             base--;
@@ -10722,6 +12770,26 @@ function command(p, mode, a) {
         patterns: [...new Set([...p.patterns, ...r.unlocks])] };
     if (a.type === 'result' && a.cause === 'clear')
         next.cleared++;
+    if (completedJob(r) || r.ending) {
+        const h = honors(p);
+        const add = (xs, id) => xs.includes(id) ? xs : xs.concat(id);
+        const prizes = { ...h };
+        if (completedJob(r))
+            prizes.jobs = add(h.jobs, r.contract);
+        if (r.ending) {
+            prizes.wins = add(h.wins, r.starter.id);
+            if (r.veteran)
+                prizes.veterans = add(h.veterans, r.starter.id);
+            if (r.remix) {
+                const ending = r.ending;
+                prizes.broadcasts = [{ seed: r.seed, signals: r.signals.slice(), ending },
+                    ...h.broadcasts.filter(q => q.ending !== ending || (0, voyage_arcs_1.idForSeed)(q.seed) !== (0, voyage_arcs_1.idForSeed)(r.seed))];
+            }
+            else
+                prizes.legacy = add(h.legacy, r.ending);
+        }
+        next.honors = prizes;
+    }
     if ((0, exports.finished)(r)) {
         if (r.ending) {
             next.victories++;
@@ -10729,7 +12797,9 @@ function command(p, mode, a) {
         }
         else
             next.defeats++;
-        const entry = { starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ...(r.ending ? { ending: r.ending } : {}), cause: r.cause, build: r.picks, losses: r.lost };
+        const entry = { ...(r.remix ? { remix: true, signals: r.signals.slice(), recovered: r.recovered } : {}),
+            ...(r.contract ? { contract: r.contract } : {}), ...(completedJob(r) ? { contracted: true } : {}),
+            ...(r.veteran ? { veteran: true } : {}), starter: r.starter.id, seed: r.seed, cleared: r.depth, ticks: r.ticks, ...(r.ending ? { ending: r.ending } : {}), cause: r.cause, build: r.picks, losses: r.lost };
         next.records = [entry, ...p.records].slice(0, 12);
     }
     return next;
@@ -10738,13 +12808,30 @@ function parseProfile(raw) {
     check(typeof raw === 'string' && raw.length > 0 && raw.length <= 160000);
     const p = JSON.parse(raw);
     check(p && p.version === 1 && p.runs && typeof p.runs === 'object' && !Array.isArray(p.runs) && Object.keys(p.runs).every(k => exports.tracks.includes(k)));
-    check(prefix(p.patterns, Object.keys(exports.patterns).length, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(exports.endings, id)));
+    check(prefix(p.patterns, Object.keys(exports.patterns).length, id => has(exports.patterns, id)) && prefix(p.endings, 3, id => has(voyage_arcs_1.endings, id)));
     check([p.victories, p.defeats, p.cleared].every(i => int(i, 99999999)) && (p.last === undefined || (exports.tracks.includes(p.last) && p.runs[p.last])));
     check(Array.isArray(p.records) && p.records.length <= 12);
+    const signalLog = (v) => Array.isArray(v) && v.length <= 3 && v.every(x => typeof x === 'boolean');
+    if (p.honors !== undefined) {
+        const h = p.honors;
+        check(h && prefix(h.legacy, 3, id => p.endings.includes(id)) && prefix(h.wins, voyage_fits_1.starters.length, id => voyage_fits_1.starters.some(s => s.id === id)) &&
+            prefix(h.veterans, voyage_fits_1.starters.length, id => h.wins.includes(id)) &&
+            prefix(h.jobs, voyage_contracts_1.contracts.length, id => voyage_contracts_1.contracts.some(c => c.id === id)));
+        check(Array.isArray(h.broadcasts) && h.broadcasts.length <= 9 && h.broadcasts.every(q => q && int(q.seed, 0xffffffff) &&
+            has(voyage_arcs_1.endings, q.ending) && p.endings.includes(q.ending) && signalLog(q.signals) && q.signals.length === 3 &&
+            (q.ending !== 'open' || q.signals.every(Boolean))));
+        check(new Set(h.broadcasts.map(q => (0, voyage_arcs_1.idForSeed)(q.seed) + q.ending)).size === h.broadcasts.length);
+    }
     const names = voyage_fits_1.starters.flatMap(s => s.fleet.map(b => b.name)).concat(voyage_fits_1.upgrades.filter(u => u.recruit).map(u => u.recruit.name));
     for (const e of p.records) {
-        check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, 9 * 120 * 30 + 9) && has(exports.reason, e.cause));
-        check(e.ending !== undefined ? has(exports.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
+        check(voyage_fits_1.starters.some(s => s.id === e.starter) && int(e.seed, 0xffffffff) && int(e.cleared, 9) && int(e.ticks, Number.MAX_SAFE_INTEGER) && has(exports.reason, e.cause));
+        check(validDeparture(p, voyage_fits_1.starters.find(s => s.id === e.starter), e.seed, e.remix ? 2 : undefined, e));
+        if (e.remix)
+            check(signalLog(e.signals) && e.signals.length <= [2, 4, 7].filter(d => d <= e.cleared).length &&
+                int(e.recovered, 6) && e.recovered <= e.cleared && (!e.ending || e.signals.length === 3) &&
+                (e.ending !== 'open' || e.signals.every(Boolean)));
+        check(e.contracted === undefined || e.contracted === true && !!e.contract && !!p.honors?.jobs.includes(e.contract));
+        check(e.ending !== undefined ? has(voyage_arcs_1.endings, e.ending) && e.cleared === 9 && e.cause === 'clear' : e.cause !== 'clear');
         // Ranks can repeat across ships. Only a fleet package consumes both picks at a wreck.
         check(Array.isArray(e.build) && e.build.length <= 16 && prefix(e.losses, 9, id => names.includes(id)));
         const packages = e.build.filter(id => voyage_fits_1.fleetPackages.some(u => u.id === id));
@@ -10765,7 +12852,7 @@ function parseProfile(raw) {
 function sail(r) {
     if (r.phase !== 'deployed')
         throw Error('No deployment.');
-    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation, (0, exports.endingAvailable)(r, 'open'));
+    const { world, roots } = (0, voyage_encounters_1.buildEncounter)(r.mode, r.seed, r.depth, r.path[r.depth], r.fleet, r.formation, (0, exports.endingAvailable)(r, 'open'), r.expanded, r.edition, r.remix, pursued(r, r.depth));
     const plates = roots.map((id, i) => {
         const ship = world.ships.find(s => s.id === id);
         const armor = ship.parts.filter(p => p.kind === 'armor');
@@ -10778,9 +12865,12 @@ function sail(r) {
         }
         return armor.reduce((n, p) => n + p.maxHp, 0);
     });
+    if (r.expanded)
+        (0, voyage_conditions_1.applyCondition)(world, (0, exports.encounter)(r), r.seed, r.depth, r.path[r.depth]);
     (0, observation_1.refreshSensors)(world);
     (0, flight_recorder_1.startRecorder)(world, roots);
-    return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode };
+    const recovery = r.remix ? (0, voyage_salvage_1.cacheAt)(world, roots, r.seed, r.depth, r.path[r.depth]) : undefined;
+    return { world, roots, plates, site: (0, exports.encounter)(r), mode: r.mode, recovery };
 }
 // A ship can split along the bus with the reactor in the smaller section.
 // Keep one command and one repair bill per original ship. Stay aboard the
@@ -10803,6 +12893,7 @@ function commandSection(world, root) {
 }
 function endTick(d) {
     const w = d.world;
+    (0, voyage_salvage_1.updateRecovery)(w, d.roots, d.recovery);
     (0, voyage_encounters_1.finishEncounter)(w, d.site);
     // Auxiliary craft, courier and Lastlight are never replacement flagships.
     let command;
@@ -10841,9 +12932,14 @@ function receipt(d) {
                         hp += Math.max(0, p.hp);
         return Math.min(100, Math.max(40, Math.round(100 * hp / d.plates[i])));
     });
+    // A vault destroyed on the last tick still counts as a cargo loss.
+    const o = w.objective;
+    const missedBeacon = o?.kind === 'extract' && o.deadline !== undefined && w.time >= o.deadline &&
+        w.ships.some(s => s.root === o.targetRoot && s.parts.some(p => p.id === o.payloadId && p.hp > 0));
     const cause = w.winner === 0 && plates.some(Boolean) ? 'clear' : !plates.some(Boolean) ? d.mode === 'pilot' ? 'adrift' : 'lost' :
-        w.time >= d.site.deadline ? 'clock' : d.site.kind === 'convoy' ? 'cargo' : d.site.kind === 'control' ? 'relay' : d.site.kind === 'survive' ? 'tender' :
-            !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
+        d.site.kind === 'survive' ? 'tender' : d.site.kind === 'control' ? 'relay' :
+            d.site.kind === 'convoy' ? (missedBeacon ? 'clock' : 'cargo') :
+                !w.ships.some(s => s.team === 0 && (0, simulation_1.combatPower)(s) > 0) ? 'disarmed' : d.mode === 'pilot' ? 'adrift' : 'lost';
     let log;
     if (cause !== 'clear')
         for (const [index, root] of d.roots.entries()) {
@@ -10853,7 +12949,9 @@ function receipt(d) {
             if (rows.length && (!log || rows[rows.length - 1].tick > log.rows[log.rows.length - 1].tick))
                 log = { index, rows };
         }
-    return { type: 'result', ticks: w.tick, plates, cause, ...(log ? { log } : {}) };
+    return { type: 'result', ticks: w.tick, plates, cause,
+        ...(cause === 'clear' && (0, voyage_encounters_1.hunterDisabled)(w, d.site) ? { hunterDown: true } : {}),
+        ...(cause === 'clear' && d.recovery?.collectedBy ? { recovery: d.recovery.collectedBy } : {}), ...(log ? { log } : {}) };
 }
 
 },
@@ -10944,7 +13042,7 @@ function voyageResult(w, site) {
     const o = w.objective, won = w.winner === 0;
     if (o?.kind === 'control') {
         const [ours, rival] = o.progress.map(t => t.toFixed(1));
-        const tie = ours === rival && w.time >= o.deadline;
+        const tie = o.deadline !== undefined && ours === rival && w.time >= o.deadline;
         return (tie ? 'Relay tied' : 'Relay') + ' · You ' + ours + ' s · Rival ' + rival + ' s';
     }
     if (o?.kind === 'extract') {
@@ -10963,13 +13061,16 @@ function voyageResult(w, site) {
         return '';
     if (site.kind === 'hunt') {
         const n = (0, voyage_encounters_1.patrolDisabled)(w, site);
-        if (site.enemies.length === 1)
+        const count = site.enemies.length - Number(!!site.hunter);
+        if (count === 1)
             return site.enemies[0] + (n ? ' disabled' : ' still fighting');
-        return n + ' of ' + site.enemies.length + ' hostiles disabled';
+        return n + ' of ' + count + ' hostiles disabled';
     }
     if (site.target) {
         if (!w.ships.some(s => s.root === 'r1' && (0, simulation_1.combatPower)(s) > 0))
             return site.target + ' disabled';
+        if (won && site.kind === 'guardian' && site.quota && (0, voyage_encounters_1.patrolDisabled)(w, site) >= site.quota)
+            return 'Escorts routed · ' + site.target + ' withdrew';
         if (site.withdrawal) {
             const left = Math.ceil((0, voyage_encounters_1.guardianIntegrity)(w) * 100);
             return won ? site.target + ' withdrew at ' + left + '% hull' : site.target + ' at ' + left + '% · Goal ' + site.withdrawal + '%';
@@ -11058,6 +13159,90 @@ class Aftermath {
     }
 }
 exports.Aftermath = Aftermath;
+
+},
+"web/bank-readout":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.bankReadout = bankReadout;
+exports.jawReadout = jawReadout;
+const components_1 = require("../core/components");
+const asteroids_1 = require("../core/asteroids");
+const fire_control_1 = require("../core/fire-control");
+const hull_mods_1 = require("../core/hull-mods");
+const math_1 = require("../core/math");
+const voyage_shields_1 = require("./voyage-shields");
+// Compare the two banks even mid-turn. The arc describes the reported center,
+// not an intercept, a clear line through cover or a promise of automatic fire.
+function bankReadout(s, track) {
+    const faces = (0, voyage_shields_1.shieldReadout)(s, (0, voyage_shields_1.fittedFaces)(s)).faces;
+    const port = { loaded: 0, live: 0, arc: false, reach: false }, starboard = { ...port };
+    for (const p of s.staticParts?.modules ?? s.parts) {
+        if (!(0, hull_mods_1.fittedMount)(s.initial, p) || !(0, components_1.systemEnabled)(p) || !p.connected || p.supplied < .03 || p.defenseCooling)
+            continue;
+        const side = Math.sin(p.mountHeading ?? 0);
+        if (Math.abs(side) < .5)
+            continue;
+        const bank = side < 0 ? port : starboard;
+        bank.live++;
+        if (p.cooldown <= 0)
+            bank.loaded++;
+        if (!track)
+            continue;
+        const offset = (0, math_1.rotate)(p.x, p.y, s.angle);
+        const dx = track.x - s.x - offset.x, dy = track.y - s.y - offset.y;
+        if (!(0, fire_control_1.inMountArc)(s, p, Math.atan2(dy, dx)))
+            continue;
+        bank.arc = true;
+        if (Math.hypot(dx, dy) <= (0, fire_control_1.mountStats)(p).range)
+            bank.reach = true;
+    }
+    const label = (bank, index) => {
+        const face = faces[index];
+        return (bank.reach ? '▶ ' : '') + face.name + ' ' + (bank.live ? bank.loaded + ' loaded' : 'offline') +
+            (face.state === 'none' ? '' : ' · ' + face.label + ' shield');
+    };
+    const bearing = !track || !port.live && !starboard.live ? undefined :
+        port.reach ? 'Port in arc' : starboard.reach ? 'Starboard in arc' :
+            port.arc || starboard.arc ? 'Out of range' : 'Turn side-on';
+    return { line: label(port, 3) + '  /  ' + label(starboard, 1), bearing };
+}
+// The figure is the extra distance to close from a working claw, not
+// center-to-center range. Cooldown stays separate from physical reach.
+function jawReadout(w, s, report) {
+    if (w.time - report.seen > .5 || !report.snapshot?.tiles.length)
+        return;
+    const c = (0, fire_control_1.predictedContact)(report, w.time);
+    let gap = Infinity, live = false, aimed = false, covered = false;
+    for (const p of s.staticParts?.modules ?? s.parts) {
+        if (p.kind !== 'claw' || !(0, components_1.systemEnabled)(p) || !p.connected || p.supplied < .03)
+            continue;
+        live = true;
+        const offset = (0, math_1.rotate)(p.x, p.y, s.angle), pos = { x: s.x + offset.x, y: s.y + offset.y };
+        const face = (0, fire_control_1.contactSurface)(pos, c);
+        if (!(0, fire_control_1.inMountArc)(s, p, Math.atan2(face.y - pos.y, face.x - pos.x)))
+            continue;
+        aimed = true;
+        const extra = Math.hypot(face.x - pos.x, face.y - pos.y) - (0, fire_control_1.mountStats)(p).range;
+        if (extra > 0) {
+            gap = Math.min(gap, extra);
+            continue;
+        }
+        if (!(0, fire_control_1.mountHasLine)(s, p, face) || (0, asteroids_1.firstRockHit)(w, pos, face)) {
+            covered = true;
+            continue;
+        }
+        return 'Bite range';
+    }
+    if (!live)
+        return;
+    if (!aimed)
+        return 'Turn toward prey';
+    if (covered)
+        return 'Bite blocked';
+    if (Number.isFinite(gap))
+        return 'Close ' + Math.ceil(gap / 5) * 5 + ' m';
+}
 
 },
 "web/bridge":function(module,exports,require){
@@ -11632,6 +13817,7 @@ class CommandTour {
             (0, simulation_1.step)(a.world);
             if (a.voyage) {
                 const ship = (0, voyage_1.endTick)(a.voyage);
+                this.app.voyage.log.step(a.voyage, this.app.view.selected);
                 if (ship && !a.world.ended && a.voyage.mode === 'pilot' && this.app.view.hero && this.app.view.hero !== ship.id)
                     this.app.pilot.transfer(ship);
             }
@@ -12071,6 +14257,7 @@ const content_1 = require("../core/content");
 const hull_mods_1 = require("../core/hull-mods");
 const voyage_fits_1 = require("../core/voyage-fits");
 const voyage_diagrams_1 = require("./voyage-diagrams");
+const voyage_shields_1 = require("./voyage-shields");
 const dom_1 = require("./dom");
 const burst = (x, y, size = 1) => `<g transform="translate(${x} ${y}) scale(${size})">
     <g class="ic-impact"><circle r="11" fill="#ec884a" opacity=".17"/>
@@ -12104,7 +14291,7 @@ function volley(b) {
  * illustrated arcs and timing communicate roles, not a predicted hit. */
 function trial(b, u, scale = false) {
     const s = (0, voyage_diagrams_1.systems)(b), m = u.mod;
-    const pair = (0, hull_mods_1.activePairs)(b).find(p => p.a === m || p.b === m);
+    const linked = (0, hull_mods_1.activePairs)(b).filter(p => p.a === m || p.b === m);
     const defense = m === 'field' || m === 'screen' || (!m && u.patch?.defense !== undefined);
     const plate = u.group === 'armor', engine = m === 'vector' || (!m && u.group === 'drive' && u.patch?.engine !== undefined);
     const launch = b.utility === 'carrier' && (u.group === 'wing' || u.recruit);
@@ -12114,9 +14301,18 @@ function trial(b, u, scale = false) {
     let under = '', over = '';
     if (s.shields > 0) {
         const emph = defense && m !== 'screen';
-        under += `<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53, r * .64)}"
-          fill="#42c7e6" fill-opacity="${emph ? '.13' : '.04'}" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.37'}"
-          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * 1.2 : 1}" stroke-dasharray="${emph ? 'none' : '4 5'}"/>`;
+        // Draw just the fitted sectors. A bow/stern pair leaves the flanks open.
+        const h = Math.min(53, r * .64);
+        const edge = (a) => Math.round(left + r * Math.cos(a)) + ' ' + Math.round(56 + h * Math.sin(a));
+        under += `<g data-field="shield" fill="none" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.5'}"
+          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * 1.2 : 1.2}">`;
+        for (const [i, name] of voyage_shields_1.shieldNames.entries()) {
+            if (!s.shieldFaces.some(f => f.toLowerCase() === name.toLowerCase()))
+                continue;
+            const mid = i * Math.PI / 2;
+            under += `<path data-face="${i}" d="M${edge(mid - .73)}A${r} ${h} 0 0 1 ${edge(mid + .73)}"/>`;
+        }
+        under += '</g>';
         if ((0, hull_mods_1.activePairs)(b).some(p => p.part === 'shield'))
             over += `<path d="M${left + r - 11} 27Q${left + r + 18} 56 ${left + r - 11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
@@ -12128,11 +14324,14 @@ function trial(b, u, scale = false) {
             <text y="6" text-anchor="middle" fill="#eff7f5" stroke="none" font-size="18">${s.special} s</text></g>`;
     }
     else if (launch) {
+        const deck = (0, content_1.deckLoadout)(b);
         for (let i = 0; i < Math.min(12, s.active); i++) {
+            const slot = i % deck.active;
+            const bomber = !deck.interceptors || deck.bombers > 0 && (slot >= deck.interceptors * 2 || slot % 2 === 1 && slot < deck.bombers * 2);
             const col = Math.floor(i / 6), rows = Math.min(6, s.active - 6 * col), t = i % 6 - (rows - 1) / 2;
             over += `<g transform="translate(${250 + col * 58 - Math.abs(t) * 18} ${56 + t * 16})">
               <g class="ic-wing"><path d="M-32 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
-              <path d="M-10 -6L12 0L-10 6L-5 0Z" fill="${b.wing === 'bomber' ? '#ffb671' : '#74e0df'}" stroke="#fff1ca"/></g></g>`;
+              <path data-craft="${bomber ? 'bomber' : 'fighter'}" d="${bomber ? 'M-11 -6L3 -6L11 0L3 6L-11 6L-8 0Z' : 'M-10 -6L12 0L-10 6L-5 0Z'}" fill="${bomber ? '#ffb671' : '#74e0df'}" stroke="#fff1ca"/></g></g>`;
         }
     }
     else if (defense) {
@@ -12172,7 +14371,8 @@ function trial(b, u, scale = false) {
         over += '<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
     else
         over += volley(b);
-    if (pair) {
+    let badge = 0;
+    for (const pair of linked) {
         // The gold trace belongs to the extra hardware. It appears only
         // in the preview for one of its two host upgrades.
         let trace = '';
@@ -12187,6 +14387,17 @@ function trial(b, u, scale = false) {
         else if (pair.part === 'catapult')
             for (const y of [34, 78])
                 trace += beam(`M${bow - 42} ${y}h96`, '#ffca70', 3);
+        else if ('aRank' in pair) {
+            const symbol = {
+                firecontrol: 'M-8 0H8M0 -8V8M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0',
+                heatsink: 'M-7 -6H6Q9 -3 6 0H-6Q-9 3 -6 6H7',
+                thruster: 'M7 -6L-7 0L7 6M7 0H1',
+                repair: 'M-7 0H7M0 -7V7',
+                capacitor: 'M-8 0H-3M-3 -7V7M3 -7V7M3 0H8'
+            }[pair.part];
+            trace = `<g transform="translate(${309 - badge++ * 29} 21)" stroke="#ffca70" stroke-width="2">
+                <circle r="12" fill="#0a202c"/><path d="${symbol}"/></g>`;
+        }
         if (trace)
             over += `<g data-pair="${pair.part}">${trace}</g>`;
     }
@@ -12197,11 +14408,15 @@ function trial(b, u, scale = false) {
 const metrics = {
     special: ['Skill 2 cooldown', ' s', 1, true], damage: ['Damage per hit', ''], cycle: ['Base reload', ' s', 2, true], range: ['Reach', ' m'], shots: ['Shots per volley', ''], guns: ['Main mounts', ''],
     armor: ['Armor', ' HP'], shields: ['Shields', ' MJ'], regen: ['Recharge', ' MJ/s', 1], mass: ['Mass', ' t', 1, true],
-    tracking: ['Fire control', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
+    tracking: ['Fire control', '×', 2], cooling: ['Defense cooling', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
     turn: ['Turn', '°/s', 1], reserve: ['Reserve craft', ''], intercepts: ['Defense guns', ''], repair: ['Repair', ' HP/s', 1],
     stock: ['Repair stock', ''], kinetic: ['Kinetic taken', '×', 2, true], energy: ['Energy taken', '×', 2, true],
     stored: ['Storage', ' MJ'], penetration: ['Pierce', ''], splash: ['Blast', ' m'], shieldHit: ['Shield hit', ''],
     active: ['In flight', ''], launchCycle: ['Deck cycle', ' s', 1, true]
+};
+const pairMetric = {
+    main: 'guns', shield: 'shields', flak: 'intercepts', catapult: 'launchCycle',
+    firecontrol: 'tracking', heatsink: 'cooling', thruster: 'turn', repair: 'stock', capacitor: 'stored'
 };
 const priorities = {
     caliber: ['damage', 'range', 'cycle', 'draw'], field: ['shields', 'draw', 'regen'], screen: ['intercepts', 'draw', 'speed'],
@@ -12229,7 +14444,7 @@ function differences(old, b, u) {
     if (u?.mod) {
         for (const pair of (0, hull_mods_1.activePairs)(b))
             if (!(0, hull_mods_1.activePairs)(old).includes(pair))
-                keys.unshift(pair.part === 'main' ? 'guns' : pair.part === 'shield' ? 'shields' : pair.part === 'catapult' ? 'launchCycle' : 'intercepts');
+                keys.unshift(pairMetric[pair.part]);
         keys.push('draw', 'speed', 'armor');
     }
     const changed = [...new Set(keys)].filter(k => u?.recruit || format(k, now[k]) !== format(k, before[k]));
@@ -12268,22 +14483,59 @@ function combination(b, u) {
     const m = u.mod;
     if (!m)
         return '';
-    const pair = hull_mods_1.pairs.find(p => p.a === m || p.b === m);
+    const unlocks = (0, hull_mods_1.pairUnlocks)(b, m);
+    if (unlocks.length)
+        return unlocks.map(p => `<span class="ic-linkage paired"><b>+ ${(0, dom_1.esc)(p.label)}</b> · ${(0, dom_1.esc)(p.benefit)}</span>`).join('');
+    const candidates = hull_mods_1.allPairs.filter(p => (p.a === m || p.b === m) && (0, hull_mods_1.supportsPair)(b, p));
+    const online = (0, hull_mods_1.activePairs)(b), otherMod = (p) => p.a === m ? p.b : p.a;
+    // Point toward the closest available combination, including an unfinished rank II.
+    const missing = (p, id) => Math.max(0, (0, hull_mods_1.pairRank)(p, id) - (0, hull_mods_1.rankOf)(b, id) - (m === id ? 1 : 0));
+    const pending = candidates.filter(p => !online.includes(p) && (!missing(p, otherMod(p)) || (0, voyage_fits_1.nextUpgrade)(b, otherMod(p))));
+    const steps = (p) => missing(p, m) + missing(p, otherMod(p));
+    const pair = pending.sort((a, b) => steps(a) - steps(b))[0] ?? candidates.find(p => online.includes(p));
     if (!pair)
         return '';
-    const other = pair.a === m ? pair.b : pair.a;
-    const both = (0, hull_mods_1.activePairs)(b).includes(pair);
-    if (both)
+    const other = otherMod(pair);
+    if (online.includes(pair))
         return `<span class="ic-linkage paired">${(0, dom_1.esc)(pair.label)} online · ${(0, dom_1.esc)(pair.benefit)}</span>`;
-    if (!(0, hull_mods_1.supportsPair)(b, pair))
-        return '';
-    if ((0, hull_mods_1.rankOf)(b, other))
-        return `<span class="ic-linkage paired"><b>+ ${(0, dom_1.esc)(pair.label)}</b> · ${(0, dom_1.esc)(pair.benefit)}</span>`;
-    if (!(0, voyage_fits_1.nextUpgrade)(b, other))
-        return '';
+    if ('aRank' in pair) {
+        return `<span class="ic-linkage"><b>${(0, voyage_fits_1.modName)(pair.a)} II + ${(0, voyage_fits_1.modName)(pair.b)} I</b> for ${(0, dom_1.esc)(pair.label)}</span>`;
+    }
     const article = pair.part === 'main' ? 'an ' : pair.part === 'catapult' ? '' : 'a ';
     return `<span class="ic-linkage">Pair with <b>${(0, voyage_fits_1.modName)(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;
 }
+
+},
+"web/flight-folder":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.FlightFolder = exports.flightStamp = void 0;
+const picker = () => typeof window === 'undefined' ? undefined : window.showDirectoryPicker;
+const flightStamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+exports.flightStamp = flightStamp;
+class FlightFolder {
+    get supported() { return !!picker(); }
+    get name() { return this.folder?.name; }
+    disconnect() { this.folder = undefined; }
+    async choose() {
+        const pick = picker();
+        if (!pick)
+            return;
+        this.folder = await pick.call(window, { mode: 'readwrite' });
+    }
+    async save(log) {
+        const folder = this.folder;
+        if (!folder)
+            return;
+        // Avoid stale names and collisions between simultaneously open games.
+        const name = 'iron-choir-flight-' + (0, exports.flightStamp)() + '-' + crypto.randomUUID() + '.json';
+        const file = await folder.getFileHandle(name, { create: true });
+        const stream = await file.createWritable();
+        await stream.write(log);
+        await stream.close();
+    }
+}
+exports.FlightFolder = FlightFolder;
 
 },
 "web/foundry":function(module,exports,require){
@@ -12442,7 +14694,9 @@ function renderComparison(ship, rival, pinned, selected) {
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const voyage_recovery_1 = require("./voyage-recovery");
 const voyage_1 = require("./voyage");
+const voyage_shields_1 = require("./voyage-shields");
 const score_1 = require("./score");
 const command_deck_1 = require("./command-deck");
 const trials_1 = require("./trials");
@@ -12592,6 +14846,7 @@ class GameApp {
         this.loadWorld(w, play);
     }
     loadWorld(w, play) {
+        this.voyage.log.stop();
         this.voyage.hud.end();
         this.renderer.voyageScene(undefined);
         this.score.scene('battle');
@@ -12901,8 +15156,10 @@ class GameApp {
                 this.commandText();
         });
         window.addEventListener('resize', () => this.renderer.resize());
+        window.addEventListener('pagehide', () => this.voyage.log.flush());
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
+                this.voyage.log.flush();
                 this.world.paused = true;
                 this.keys.clear();
                 this.renderUI();
@@ -12920,10 +15177,17 @@ class GameApp {
                     this.panels.close();
                 return;
             }
+            if (this.view.hero && this.tour.active?.voyage && e.key.startsWith('Arrow'))
+                e.preventDefault();
             this.keys.add(e.key.toLowerCase());
             if (e.repeat)
                 return;
             if (this.view.hero && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                if (this.tour.active?.voyage && e.key.toLowerCase() === 'v') {
+                    e.preventDefault();
+                    this.pilot.toggleCamera();
+                    return;
+                }
                 if (e.key === '1' || e.key === '2') {
                     e.preventDefault();
                     this.pilot.activate(e.key);
@@ -13055,13 +15319,20 @@ class GameApp {
                 touches.set(e.pointerId, p);
             if (pinch && touches.size === 2) {
                 const [a, b] = Array.from(touches.values());
+                if (this.view.hero && this.tour.active?.voyage)
+                    this.pilot.pan();
                 this.view.zoom = (0, math_1.clamp)(pinch.zoom * (0, math_1.dist)(a, b) / Math.max(1, pinch.d), .004, 8);
                 this.view.x = pinch.x - ((a.x + b.x) / 2 - pinch.center.x) / this.view.zoom;
                 this.view.y = pinch.y - ((a.y + b.y) / 2 - pinch.center.y) / this.view.zoom;
                 return;
             }
             if (start && (0, math_1.dist)(start, p) > 7) {
-                if (start.button === 1 || start.button === 2 || e.altKey) {
+                const look = this.view.hero && this.tour.active?.voyage && !this.view.pending;
+                if (look || start.button === 1 || start.button === 2 || e.altKey) {
+                    if (look) {
+                        this.pilot.pan();
+                        start.panned = true;
+                    }
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
@@ -13085,7 +15356,7 @@ class GameApp {
                 return;
             const s = start;
             start = null;
-            if ((0, math_1.dist)(s, p) > 8) {
+            if (s.panned || (0, math_1.dist)(s, p) > 8) {
                 if (this.view.drag) {
                     const a = this.renderer.toWorld(s.x, s.y), b = this.renderer.toWorld(p.x, p.y);
                     const selected = this.world.ships.filter(x => x.team === 0 && !x.neutral && x.parts.length > 0 && x.x >= Math.min(a.x, b.x) && x.x <= Math.max(a.x, b.x) && x.y >= Math.min(a.y, b.y) && x.y <= Math.max(a.y, b.y)).map(s => s.id);
@@ -13185,13 +15456,16 @@ class GameApp {
         });
         canvas.addEventListener('pointercancel', () => { start = null; pinch = null; pinched = false; touches.clear(); this.view.drag = undefined; });
         canvas.addEventListener('dblclick', e => {
+            if (this.view.hero && this.tour.active?.voyage)
+                return;
             const r = canvas.getBoundingClientRect(), s = this.pick(e.clientX - r.left, e.clientY - r.top);
             if (s?.team === 0 && !s.neutral) {
                 this.select([s.id]);
                 this.focus();
             }
         });
-        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
+        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { if (this.view.hero && this.tour.active?.voyage)
+            this.pilot.pan(); const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
     }
     pick(x, y) {
         const p = this.renderer.toWorld(x, y);
@@ -13475,7 +15749,9 @@ class GameApp {
         if (this.panels.current === 'voyage')
             return;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
-        if (!this.view.hero && !this.modalOpen) {
+        if ((!this.view.hero || this.tour.active?.voyage) && !this.modalOpen) {
+            if (this.view.hero && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].some(k => this.keys.has(k)))
+                this.pilot.pan();
             const pan = 650 * dt / this.view.zoom;
             if (this.keys.has('arrowleft'))
                 this.view.x -= pan;
@@ -13522,10 +15798,14 @@ class GameApp {
         else if (this.tour.active?.voyage)
             this.voyage.hud.track(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
+        if (!this.world.ended)
+            (0, voyage_recovery_1.drawRecovery)(this.renderer, this.tour.active?.voyage);
         if (t - this.lastUI > 350) {
             this.renderUI();
             this.lastUI = t;
             this.renderer.minimap((0, dom_1.$)('minimap'), this.world);
+            if (!this.world.ended)
+                (0, voyage_recovery_1.pinRecovery)((0, dom_1.$)('minimap'), this.tour.active?.voyage);
             if (this.tutorialActive)
                 this.renderTutorial();
         }
@@ -13556,7 +15836,8 @@ class GameApp {
         (0, dom_1.$)('battle-subtitle').textContent = meta.description;
         const objective = w.objective;
         (0, dom_1.$)('operation-tip').textContent = meta.tactic;
-        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s remaining` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
+        const timeLeft = objective?.deadline === undefined ? '' : ' · ' + Math.max(0, Math.ceil(objective.deadline - w.time)) + 's remaining';
+        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left${timeLeft}` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}%${timeLeft}` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
         (0, dom_1.$)('objective-status').classList.toggle('objective-done', !!objective?.outcome);
         (0, dom_1.$)('operation').textContent = meta.number;
         (0, dom_1.$)('clock').textContent = (0, dom_1.clock)(w.time);
@@ -13630,8 +15911,11 @@ class GameApp {
                 });
         }
         this.updateInspector();
-        if (force && this.renderer.width > 0)
+        if (force && this.renderer.width > 0) {
             this.renderer.minimap((0, dom_1.$)('minimap'), w);
+            if (!w.ended)
+                (0, voyage_recovery_1.pinRecovery)((0, dom_1.$)('minimap'), this.tour.active?.voyage);
+        }
         const compact = this.selected()[0];
         (0, dom_1.$)('selection-strip').classList.toggle('hidden', !compact);
         if (compact) {
@@ -13714,7 +15998,9 @@ class GameApp {
         document.querySelectorAll('[data-energy]').forEach(b => b.classList.toggle('active', (s.power.mode || 'normal') === b.dataset.energy));
         (0, dom_1.$)('stat-accel').textContent = avg(s => s.cap.acceleration).toFixed(1) + ' m/s²';
         const organic = s.cap.brains !== undefined;
-        (0, dom_1.$)('defense-label').textContent = organic ? 'NEURAL CONTROL' : 'SHIELD CHARGE';
+        const fields = !organic && ships.length === 1 && s.initial.defense === 'shield' ? (0, voyage_shields_1.shieldReadout)(s, (0, voyage_shields_1.fittedFaces)(s)) : undefined;
+        (0, dom_1.$)('defense-label').textContent = organic ? 'NEURAL CONTROL' : fields?.weak ? fields.weak.name.toUpperCase() + ' ' + fields.weak.label.toUpperCase() : 'TOTAL SHIELD';
+        (0, dom_1.$)('stat-shield').title = fields?.faces.map(f => f.name + ' ' + f.label).join(' · ') ?? '';
         (0, dom_1.$)('stat-shield').textContent = organic ? `${Math.round((s.cap.controlledFraction || 0) * 100)}% / ${s.cap.brains} brain` : Math.round(total(s => s.shields.reduce((v, x) => v + x, 0))) + ' MJ';
         (0, dom_1.$)('regen-section').classList.toggle('hidden', !organic);
         if (organic) {
@@ -14307,6 +16593,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.Panels = exports.SCENARIOS = void 0;
 const reporting_1 = require("../core/reporting");
 const foundry_1 = require("./foundry");
+const voyage_shields_1 = require("./voyage-shields");
 const math_1 = require("../core/math");
 const tiles_1 = require("../core/tiles");
 const content_1 = require("../core/content");
@@ -14419,7 +16706,9 @@ class Panels {
             (0, dom_1.$)('battery-description').textContent = content_1.BATTERY_LAYOUTS[bp.batteryLayout || 'axial'].description;
             (0, dom_1.$)('plant-description').textContent = content_1.REACTORS[bp.reactorType || 'stable'].description;
             (0, dom_1.$)('armor-description').textContent = (content_1.HULLS[bp.hull].shape && bp.armorLayout === 'spaced' ? 'Native voids remain empty. Between armor belts, thin support ribs are retained so the open frame stays connected.' : content_1.ARMOR_LAYOUTS[bp.armorLayout || 'uniform']) + ' ' + content_1.TILE_STYLES[bp.tileStyle || 'plates'];
-            (0, dom_1.$)('shield-description').textContent = `${(bp.shieldRadius || 1.08).toFixed(2)}× hull radius. Larger fields cost more power and leave more interior space. Outboard emitters couple better; resonance vanes help only their powered island. Exposed rim modules and gaps remain vulnerabilities.`;
+            const fields = voyage_shields_1.shieldNames.map((name, i) => name + ' ' + (preview.cap.shieldMax[i] ? Math.round(preview.cap.shieldMax[i]) + ' MJ' : 'open'));
+            (0, dom_1.$)('shield-description').textContent = (bp.defense === 'shield' ? fields.join(' · ') + '. ' : '') +
+                `${(bp.shieldRadius || 1.08).toFixed(2)}× hull radius. Larger fields cost more power. Outboard emitters couple better. Resonance vanes help only their powered island.`;
             (0, dom_1.$)('hull-description').textContent = content_1.HULLS[bp.hull].description ? 'Stock hull · ' + content_1.HULLS[bp.hull].description : 'Compact industrial construction. Armor, mass and bus placement determine behavior.';
             const organic = !!content_1.HULLS[bp.hull].anatomy;
             (0, dom_1.$)('design-defense').value = bp.defense;
@@ -14717,6 +17006,172 @@ class Panels {
 exports.Panels = Panels;
 
 },
+"web/part-map":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.partGroups = partGroups;
+exports.partMap = partMap;
+exports.bindPartMaps = bindPartMaps;
+const content_1 = require("../core/content");
+const carriers_1 = require("../core/carriers");
+const fire_control_1 = require("../core/fire-control");
+const ships_1 = require("../core/ships");
+const dom_1 = require("./dom");
+const voyage_diagrams_1 = require("./voyage-diagrams");
+const voyage_shields_1 = require("./voyage-shields");
+const socket = (p) => p.gx + ',' + p.gy;
+const role = (p) => p.kind + ':' + (p.supportMount ?? (p.closeDefense ? 'auxiliary' : p.primary ? 'main' : ''));
+const hull = (p) => p.kind === 'armor' || p.kind === 'structure' || p.kind === 'bus';
+const title = (p) => p.organ ?? (p.supportMount === 'deck' ? 'Deck ' : p.supportMount === 'defense' ? 'Defensive ' :
+    p.closeDefense && (0, content_1.isWeapon)(p.kind) ? 'Auxiliary ' : '') + content_1.PARTS[p.kind].label;
+// Compare installed hardware, never transient charge, damage or per-build IDs.
+function sameFitting(p, q) {
+    return p.maxHp === q.maxHp && p.maxCharge === q.maxCharge && p.material === q.material && p.shape === q.shape &&
+        p.spanX === q.spanX && p.spanY === q.spanY && p.output === q.output && p.demand === q.demand &&
+        p.weaponScale === q.weaponScale && p.mountHeading === q.mountHeading && p.mountArc === q.mountArc &&
+        (p.kind !== 'shield' || p.sector === q.sector) && p.deck?.wing === q.deck?.wing &&
+        p.deck?.stock === q.deck?.stock && p.deck?.bombers === q.deck?.bombers && p.deck?.capacity === q.deck?.capacity &&
+        p.deck?.activeLimit === q.deck?.activeLimit && p.deck?.cycle === q.deck?.cycle;
+}
+function partGroups(ship, other, before = false) {
+    const live = ship.parts.filter(p => p.hp > 0);
+    const peers = new Map(other?.parts.filter(p => p.hp > 0).map(p => [socket(p), p]));
+    const matched = new Map();
+    // Claim identical sockets first. Extra guns must not borrow the identity of
+    // a gun which still exists elsewhere in the same bank.
+    if (other?.hull === ship.hull)
+        for (const p of live) {
+            const q = peers.get(socket(p));
+            if (q && role(q) === role(p)) {
+                matched.set(p, q);
+                peers.delete(socket(p));
+            }
+        }
+    const spare = new Map();
+    if (other?.hull === ship.hull)
+        for (const q of peers.values()) {
+            if (hull(q))
+                continue;
+            const key = role(q);
+            if (!spare.has(key))
+                spare.set(key, []);
+            spare.get(key).push(q);
+        }
+    const groups = new Map();
+    for (const p of live) {
+        const peer = matched.get(p);
+        const change = !other ? 'Installed' : peer ? sameFitting(p, peer) ? 'Shared' : 'Changed' :
+            spare.get(role(p))?.shift() ? 'Moved' : before ? 'Removed' : 'Added';
+        const key = change + ':' + role(p);
+        if (!groups.has(key))
+            groups.set(key, { change, name: title(p), parts: [] });
+        groups.get(key).parts.push(p);
+    }
+    const rank = ({ parts: [p], change }) => (change === 'Shared' ? 8 : 0) + (hull(p) ? 16 : 0) +
+        (change === 'Moved' ? 4 : 0) + (p.primary && !p.supportMount ? 0 : 1);
+    return [...groups.values()].sort((a, b) => rank(a) - rank(b));
+}
+function detail(p) {
+    const hp = Math.ceil(p.hp) + ' HP';
+    if (p.deck) {
+        const { interceptors, bombers } = (0, carriers_1.deckReserve)(p.deck);
+        return interceptors + ' fighter' + (interceptors === 1 ? '' : 's') + ' · ' + bombers + ' bomber' + (bombers === 1 ? '' : 's') + ' · ' + hp;
+    }
+    const trait = (0, content_1.isWeapon)(p.kind) ? Math.round((0, fire_control_1.mountStats)(p).range) + ' m reach' :
+        p.kind === 'shield' ? voyage_shields_1.shieldNames[p.sector] + ' arc' :
+            p.kind === 'reactor' ? Math.round(p.output) + ' MW output' :
+                p.kind === 'capacitor' ? Math.round(p.charge) + ' MJ stored' :
+                    p.kind === 'armor' ? p.material ?? 'steel' : p.demand ? Math.round(p.demand) + ' MW draw' : '';
+    return trait ? trait + ' · ' + hp : hp;
+}
+// Same ten units per cell and triangular cut as the underlying plan. A packed
+// truss has one selectable outline, while an empty cell has no pointer target.
+function outline(p) {
+    const x = p.gx * 10, y = p.gy * 10, w = 10 * (p.spanX ?? 1), h = 10 * (p.spanY ?? 1);
+    return 'M' + x + ' ' + y + (p.shape === 'wedge' ? (p.wedgeSide === -1 ? 'l10 10h-10Z' : 'h10l-10 10Z') :
+        'h' + w + 'v' + h + 'h-' + w + 'Z');
+}
+function layer(ship, other, before = false) {
+    const groups = partGroups(ship, other, before);
+    const { svg, viewBox } = (0, voyage_diagrams_1.sectionDiagram)(ship);
+    const options = groups.map(({ change, name, parts }, i) => `<option value="${i}">${other ? change + ' · ' : ''}${parts.length} × ${(0, dom_1.esc)(name)}</option>`).join('');
+    const targets = groups.map(({ change, name, parts }, i) => `<g data-group="${i}" data-change="${change}" data-name="${(0, dom_1.esc)(name)}">${parts.map(p => `<path data-part="${p.id}" data-info="${(0, dom_1.esc)(detail(p))}" d="${outline(p)}"/>`).join('')}</g>`).join('');
+    return `<div class="ic-part-layer" data-side="${before ? 'before' : 'after'}"${before ? ' hidden' : ''}>
+        <div class="ic-scheme">${svg}<svg aria-hidden="true" class="ic-part-targets" viewBox="${viewBox}">${targets}</svg></div>
+        ${groups.length ? `<div class="ic-part-tools">
+            <select class="ic-part-picker" aria-label="Inspect equipment">${options}</select>
+            <button type="button" data-step="-1" aria-label="Previous location">‹</button>
+            <span class="ic-part-index" aria-live="polite"></span>
+            <button type="button" data-step="1" aria-label="Next location">›</button>
+        </div><div class="ic-part-detail"></div>` : '<small>No surviving parts</small>'}
+    </div>`;
+}
+function build(input) {
+    return 'parts' in input ? input : (0, ships_1.makeShip)(input, 'plan', 0, 0, 0);
+}
+function partMap(input, previous) {
+    const ship = build(input), old = previous && build(previous);
+    return `<section class="ic-part-map" aria-label="Inspect ship parts">
+        <div class="ic-part-head"><span>Hover or select a part</span>${old ? `
+          <button type="button" data-plan="before" aria-pressed="false">Before</button>
+          <button type="button" data-plan="after" aria-pressed="true">After</button>` : ''}</div>
+        ${layer(ship, old)}${old ? layer(old, ship, true) : ''}</section>`;
+}
+function bindLayer(layer) {
+    const picker = layer.querySelector('.ic-part-picker');
+    if (!picker)
+        return;
+    const groups = layer.querySelectorAll('[data-group]');
+    const overlay = layer.querySelector('.ic-part-targets');
+    const index = layer.querySelector('.ic-part-index');
+    const description = layer.querySelector('.ic-part-detail');
+    const arrows = layer.querySelectorAll('[data-step]');
+    let pinned = groups[0].firstElementChild, shown;
+    function show(part) {
+        if (shown === part)
+            return;
+        shown?.classList.remove('picked');
+        shown?.parentElement?.classList.remove('linked');
+        shown = part;
+        const group = part.parentElement, n = Array.prototype.indexOf.call(group.children, part);
+        group.classList.add('linked');
+        part.classList.add('picked');
+        layer.dataset.change = group.dataset.change;
+        picker.value = group.dataset.group;
+        index.textContent = (n + 1) + ' / ' + group.childElementCount;
+        description.textContent = group.dataset.name + ' · ' + part.getAttribute('data-info');
+        for (const arrow of Array.from(arrows))
+            arrow.disabled = group.childElementCount === 1;
+    }
+    function pin(part) { pinned = part; show(part); }
+    picker.onchange = () => pin(groups[picker.selectedIndex].firstElementChild);
+    for (const arrow of Array.from(arrows))
+        arrow.onclick = () => pin(arrow.dataset.step === '1' ?
+            pinned.nextElementSibling ?? pinned.parentElement.firstElementChild :
+            pinned.previousElementSibling ?? pinned.parentElement.lastElementChild);
+    overlay.onpointerover = e => { if (e.target instanceof SVGPathElement)
+        show(e.target); };
+    overlay.onpointerleave = () => show(pinned);
+    overlay.onclick = e => { if (e.target instanceof SVGPathElement)
+        pin(e.target); };
+    show(pinned);
+}
+function bindPartMaps(root) {
+    for (const map of Array.from(root.querySelectorAll('.ic-part-map'))) {
+        if (map.dataset.bound)
+            continue;
+        map.dataset.bound = 'true';
+        const layers = map.querySelectorAll('.ic-part-layer');
+        const tabs = map.querySelectorAll('[data-plan]');
+        layers.forEach(bindLayer);
+        tabs.forEach(tab => tab.onclick = () => {
+            layers.forEach(layer => layer.hidden = layer.dataset.side !== tab.dataset.plan);
+            tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
+        });
+    }
+}
+
+},
 "web/passage":function(module,exports,require){
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
@@ -14890,8 +17345,12 @@ exports.pilotZoom = pilotZoom;
 exports.driveReadout = driveReadout;
 exports.releaseHelm = releaseHelm;
 exports.skillState = skillState;
+exports.pilotSkillLine = pilotSkillLine;
 exports.volleyLine = volleyLine;
 const fire_control_1 = require("../core/fire-control");
+const living_helm_1 = require("../core/living-helm");
+const bank_readout_1 = require("./bank-readout");
+const carriers_1 = require("../core/carriers");
 const abilities_1 = require("../core/abilities");
 const flight_recorder_1 = require("../core/flight-recorder");
 const math_1 = require("../core/math");
@@ -14943,6 +17402,11 @@ const bearing = (r) => String((Math.round(r * 180 / Math.PI) + 450) % 360).padSt
 const skillIcons = {
     reverse: 'M6 6L16 14L26 6M6 14L16 22L26 14M6 28H26',
     boost: 'M6 25L16 16L26 25M6 17L16 8L26 17M11 27L16 23L21 27',
+    pounce: 'M3 24Q8 5 16 13Q24 5 29 24L20 18L16 27L12 18ZM11 9L16 4L21 9',
+    breach: 'M3 9H9M23 9H29M16 2L24 18L16 14L8 18ZM16 14V30M10 22V26M22 22V26',
+    slide: 'M3 16H29M9 10L3 16L9 22M23 10L29 16L23 22M12 10L16 3L20 10M12 27H20M15 22H17',
+    brake: 'M5 13H27M5 19H27M10 3L16 9L22 3M10 29L16 23L22 29',
+    pivot: 'M7 27V14A9 9 0 0 1 25 14V24M19 18L25 25L31 18M3 27H11',
     salvo: 'M8 24V8M24 24V8M12 18V9L16 3L20 9V18ZM16 21V30M12 22V26M20 22V26',
     barrage: 'M12 26V7L16 2L20 7V26L16 30ZM3 9H9M3 16H9M3 23H9M23 9H29M23 16H29M23 23H29',
     scramble: 'M16 4L19 13L29 18V22L19 20L18 25L22 28H10L14 25L13 20L3 22V18L13 13ZM3 10L9 7M29 10L23 7'
@@ -14959,6 +17423,42 @@ const specialArt = {
 function skillState(skill) {
     const seconds = (Math.ceil(skill.remaining * 10) / 10).toFixed(1) + ' s';
     return skill.active ? 'Active' : skill.remaining > 0 ? seconds : skill.blocked || 'Ready';
+}
+const directional = (id) => id === 'pounce' || id === 'boost' || id === 'slide' || id === 'pivot';
+function pilotSkillLine(skill, s, tick) {
+    if (skill.active) {
+        if (skill.id === 'barrage') {
+            if (s.initial.weapon !== 'claw')
+                return '3× reload';
+            const time = Math.ceil(((s.barrageUntil ?? tick) - tick) * math_1.DT * 10) / 10;
+            return '3× bite · ' + time.toFixed(1) + ' s';
+        }
+        if (skill.id === 'boost' && s.boostSide)
+            return 'Dodge · ' + s.boostSide;
+        const burn = s.driveBurn;
+        if (burn && skill.id === burn.id) {
+            const left = burn.until - tick;
+            if (burn.id === 'pounce') {
+                const moving = left > living_helm_1.POUNCE_BRAKE;
+                const phase = moving ? (s.boostSide === 'port' ? 'Slip left' : s.boostSide ? 'Slip right' : burn.returning ? 'Spring back' : 'Leap') : 'Brake';
+                return phase + ' · ' + (Math.ceil((moving ? left - living_helm_1.POUNCE_BRAKE : left) * math_1.DT * 10) / 10).toFixed(1) + 's';
+            }
+            const rush = burn.id === 'breach' && left > abilities_1.BREACH_BRAKE_TICKS;
+            const phase = rush ? 'Rush' : burn.id === 'breach' || burn.id === 'brake' ? 'Brake' :
+                s.boostSide === 'port' ? 'Port' : 'Starboard';
+            const ticks = rush ? left - abilities_1.BREACH_BRAKE_TICKS : left;
+            return phase + ' · ' + (Math.ceil(ticks * math_1.DT * 10) / 10).toFixed(1) + 's';
+        }
+    }
+    if (!skill.remaining && !skill.blocked) {
+        if (skill.id === 'pounce')
+            return 'Dash forward';
+        if (directional(skill.id))
+            return 'Ready · Q/E + 1';
+        if (skill.mounts)
+            return 'Ready · ' + skill.mounts + (skill.mounts === 1 ? ' mount' : ' mounts');
+    }
+    return skillState(skill);
 }
 function volleyLine(hit) {
     const amount = (n) => n < 1 ? '<1' : Math.round(n).toLocaleString('en-US');
@@ -14977,12 +17477,17 @@ class Pilot {
         this.style = 'inertial';
         this.heading = 0;
         this.lead = { x: 0, y: 0 };
+        this.wingZoom = false;
+        this.camera = 'ship';
     }
     enter(s, style) {
         const { view, renderer, keys } = this.app;
         this.app.deck.hide();
         this.chart = { x: view.x, y: view.y, zoom: view.zoom };
         this.lead = { x: 0, y: 0 };
+        this.camera = 'ship';
+        this.shipZoom = undefined;
+        this.springNotice = undefined;
         this.lastVolley = (0, flight_recorder_1.volleyResult)(this.app.world, s.root)?.id;
         this.zoomGoal = undefined;
         view.hero = s.id;
@@ -15027,6 +17532,8 @@ class Pilot {
         const ship = this.ship();
         if (ship)
             releaseHelm(ship);
+        this.camera = 'ship';
+        this.shipZoom = undefined;
         view.hero = undefined;
         if (restore && this.chart)
             Object.assign(view, this.chart);
@@ -15049,6 +17556,8 @@ class Pilot {
             releaseHelm(previous);
         // Retain held keys, steering style, wheel zoom and the surviving
         // hardware's cooldowns. Do not send new orders to the abandoned body.
+        if (this.camera !== 'ship')
+            this.returnToShip(s);
         view.hero = s.id;
         view.selected = new Set([s.id]);
         view.x = s.x;
@@ -15095,6 +17604,7 @@ class Pilot {
         for (const key of ['1', '2']) {
             const b = document.createElement('button');
             b.id = 'helm-skill-' + key;
+            b.setAttribute('aria-keyshortcuts', key);
             b.innerHTML = `<kbd>${key}</kbd><svg viewBox="0 0 32 32" aria-hidden="true"><path/></svg>
                 <div><b></b><small></small></div><i></i>`;
             b.onclick = () => this.activate(key);
@@ -15103,7 +17613,7 @@ class Pilot {
         const reticle = document.createElement('div');
         reticle.id = 'helm-reticle';
         reticle.setAttribute('aria-hidden', 'true');
-        reticle.innerHTML = `<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><i id="helm-lead" hidden></i>
+        reticle.innerHTML = `<div id="helm-sight"><i></i><span></span><span></span></div><div id="helm-drift"></div><div id="helm-leap" hidden></div><i id="helm-lead" hidden></i>
             <div id="helm-danger" hidden><svg viewBox="-50 -50 100 100" fill="none">
                 <path d="M36 -27A45 45 0 0 1 44 -9 M44 9A45 45 0 0 1 36 27" stroke="currentColor" vector-effect="non-scaling-stroke"/>
                 <path d="M48 -6L40 0L48 6Z" fill="currentColor"/>
@@ -15133,7 +17643,7 @@ class Pilot {
         if (!skill)
             return;
         const blocked = skill.remaining > 0 ? skill.name + ' · ' + skillState(skill) : skill.blocked;
-        const side = skill.id === 'boost' ? burstSide(this.app.keys) : undefined;
+        const side = directional(skill.id) ? burstSide(this.app.keys) : undefined;
         const result = blocked ? undefined : (0, permissions_1.issue)(w, 'player', { type: 'ability', ships: [s.id], ability: skill.id, ...(side ? { boostSide: side } : {}) });
         const ok = result?.ok;
         if (ok)
@@ -15141,10 +17651,16 @@ class Pilot {
         this.feedback(blocked || (!ok ? result?.message :
             skill.id === 'reverse' ? skill.name + ' · backing away' :
                 skill.id === 'boost' ? (side ? 'Dodge · ' + side : skill.name + ' · forward thrust') :
-                    skill.id === 'salvo' ? skill.name + ' · fired' : skill.id === 'barrage' ? skill.name + ' · 3× reload for 4 s' :
-                        skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
+                    skill.id === 'pounce' ? (side ? 'Pounce · slip ' + side : s.driveBurn?.returning ? 'Springing back' : 'Pounce · forward') :
+                        skill.id === 'breach' ? 'Breach drive · rush then brake' :
+                            skill.id === 'slide' ? 'Drift slide · ' + s.boostSide :
+                                skill.id === 'pivot' ? 'Snap turn · ' + s.boostSide :
+                                    skill.id === 'brake' ? 'Full stop · turn to aim' :
+                                        skill.id === 'barrage' && s.initial.weapon === 'claw' ? '3× bite rate · Auto braking for 4 s' :
+                                            skill.id === 'salvo' ? skill.name + ' · fired' : skill.id === 'barrage' ? skill.name + ' · 3× reload for 4 s' :
+                                                skill.name + ' · rapid launch and 4× wing reload') || 'Unavailable', !ok);
         if (ok && !this.app.view.reducedMotion) {
-            const color = skill.key === '1' ? '#72f4ff' : skill.id === 'scramble' ? '#b9a6ff' : '#ffbe72';
+            const color = getComputedStyle((0, dom_1.$)('helm-skill-' + key)).getPropertyValue('--ink').trim();
             (0, dom_1.$)('helm-skill-' + key).animate([{ boxShadow: 'inset 0 0 26px ' + color + '99, 0 0 16px ' + color + '66' },
                 { boxShadow: 'none' }], { duration: 530 });
             (0, dom_1.$)('helm-reticle').animate([{ outline: '2px solid ' + color, outlineOffset: '0px', opacity: 1 },
@@ -15154,24 +17670,55 @@ class Pilot {
     }
     instruments(s, speed, course, skills, track) {
         const { renderer, view } = this.app;
+        const banks = skills[0].id === 'pivot' && skills[1].id === 'barrage' && s.initial.batteryLayout === 'broadside'
+            ? (0, bank_readout_1.bankReadout)(s, track) : undefined;
+        const drive = skills[0], w = this.app.world;
+        const spring = drive.id === 'pounce' && (s.springUntil ?? 0) > w.tick && !drive.blocked;
+        const side = burstSide(this.app.keys);
+        const guide = drive.id === 'pounce' && !drive.blocked && !drive.remaining ? (0, living_helm_1.pounceGuide)(w, s, side, spring) : undefined;
+        const path = (0, dom_1.$)('helm-leap');
+        path.hidden = !guide || guide.travel * view.zoom < 8;
+        if (guide && !path.hidden) {
+            path.style.cssText = 'transform:rotate(' + guide.axis + 'rad) translateX(' + guide.nose * view.zoom + 'px);width:' + guide.travel * view.zoom + 'px';
+            path.classList.toggle('return', spring);
+        }
+        if (spring && this.springNotice !== s.springUntil) {
+            this.springNotice = s.springUntil;
+            this.feedback('Bite landed · 1 to spring back');
+            this.app.score.cue('connect');
+        }
+        if (banks || drive.id === 'pounce') {
+            const help = (0, dom_1.$)('helm-help');
+            const line = banks?.line ?? (spring ? '1 spring back · Q / E + 1 dodge sideways' :
+                s.initial.weapon === 'claw' ? '1 leap · Bite to unlock retreat · Q / E + 1 dodge' : '1 leap · Q / E + 1 dodge · Shift brake');
+            if (help.textContent !== line)
+                help.textContent = line;
+        }
         for (const skill of skills) {
             const b = (0, dom_1.$)('helm-skill-' + skill.key);
             if (b.dataset.skill !== skill.id || b.querySelector('b').textContent !== skill.name) {
                 b.dataset.skill = skill.id;
-                b.querySelector('path').setAttribute('d', specialArt[skill.name] ?? skillIcons[skill.id]);
+                b.querySelector('path').setAttribute('d', spring && skill === drive ? skillIcons.reverse : specialArt[skill.name] ?? skillIcons[skill.id]);
                 b.querySelector('b').textContent = skill.name;
             }
             const cooling = skill.remaining > 0;
-            const status = skill.active && skill.id === 'barrage' ? '3× reload' :
-                skill.active && skill.id === 'boost' && s.boostSide ? 'Dodge · ' + s.boostSide :
-                    skillState(skill) + (!cooling && !skill.blocked && skill.mounts ? ' · ' + skill.mounts + (skill.mounts === 1 ? ' mount' : ' mounts') : '');
+            const bearing = skill.id === 'barrage' && !skill.blocked && !cooling && !skill.active ?
+                banks?.bearing ?? (track && s.initial.weapon === 'claw' ? (0, bank_readout_1.jawReadout)(this.app.world, s, track) : undefined) : undefined;
+            const retreat = skill === drive && spring;
+            const windowLeft = retreat ? s.springUntil - w.tick : 0;
+            const direction = side === 'port' ? 'Left' : side ? 'Right' : spring ? 'Back' : 'Forward';
+            const status = retreat ? direction + ' · ' + (Math.ceil(windowLeft * math_1.DT * 10) / 10).toFixed(1) + ' s' :
+                guide && skill === drive ? direction + ' · ' + (guide.travel < 5 ? '~0 m' : '~' + Math.round(guide.travel) + ' m') :
+                    bearing ?? pilotSkillLine(skill, s, w.tick);
+            b.classList.toggle('spring', retreat);
+            b.classList.toggle('in-reach', bearing === 'Bite range' || !!bearing?.endsWith('in arc'));
             const label = b.querySelector('small');
             if (label.textContent !== status)
                 label.textContent = status;
             b.title = skill.detail;
             b.dataset.state = skill.active ? 'active' : cooling ? 'cooling' : skill.blocked ? 'blocked' : 'ready';
             b.setAttribute('aria-disabled', String(cooling || !!skill.blocked));
-            b.style.setProperty('--charge', String((0, math_1.clamp)(1 - skill.remaining / skill.cooldown, 0, 1)));
+            b.style.setProperty('--charge', String(retreat ? windowLeft / living_helm_1.SPRING_TICKS : (0, math_1.clamp)(1 - skill.remaining / skill.cooldown, 0, 1)));
         }
         // This axis describes the bow. Rocks, intervening hulls and target motion
         // can all invalidate a shot, so it never promises a hit.
@@ -15205,7 +17752,63 @@ class Pilot {
             pip.style.top = r + dy * view.zoom + 'px';
         }
     }
+    // Camera changes never change the pilot, selection or manual lease.
+    pan() {
+        if (this.camera === 'free')
+            return;
+        if (this.camera === 'ship')
+            this.shipZoom = this.zoomGoal ?? this.app.view.zoom;
+        this.camera = 'free';
+        this.zoomGoal = this.opening = undefined;
+    }
+    returnToShip(s) {
+        const v = this.app.view;
+        v.x = s.x;
+        v.y = s.y;
+        v.zoom = this.shipZoom ?? v.zoom;
+        this.camera = 'ship';
+        this.shipZoom = this.zoomGoal = undefined;
+        this.lead = { x: 0, y: 0 };
+    }
+    toggleCamera() {
+        const s = this.ship();
+        if (!s)
+            return;
+        if (this.camera !== 'ship') {
+            this.returnToShip(s);
+            return;
+        }
+        this.pan();
+        if (s.flight?.active) {
+            this.camera = 'wing';
+            this.wingZoom = false;
+            this.trackWing(s, 1);
+        }
+    }
+    trackWing(s, mix) {
+        const { world, renderer, view } = this.app;
+        const wing = (0, carriers_1.wingRepresentatives)(world.ships.filter(c => c.team === s.team && c.sortie?.carrierRoot === s.root));
+        if (!wing.length) {
+            this.returnToShip(s);
+            return;
+        }
+        let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+        for (const c of wing) {
+            l = Math.min(l, c.x - c.radius);
+            r = Math.max(r, c.x + c.radius);
+            t = Math.min(t, c.y - c.radius);
+            b = Math.max(b, c.y + c.radius);
+        }
+        view.x = (l + r) / 2;
+        view.y = (t + b) / 2;
+        if (!this.wingZoom) {
+            const fit = (0, math_1.clamp)(Math.min(renderer.width * .59 / Math.max(1, r - l), renderer.height * .49 / Math.max(1, b - t)), .002, 1.4);
+            view.zoom += (fit - view.zoom) * (view.reducedMotion || fit < view.zoom ? 1 : mix);
+        }
+    }
     zoom(factor) {
+        if (this.camera === 'wing')
+            this.wingZoom = true;
         this.opening = undefined;
         this.zoomGoal = (0, math_1.clamp)((this.zoomGoal ?? this.app.view.zoom) * factor, .002, 8);
     }
@@ -15214,13 +17817,30 @@ class Pilot {
         const { world, keys } = this.app, s = this.ship();
         if (!s?.parts.length)
             return;
-        const manual = helm(this.style, keys, this.style === 'inertial' ? s.angle : this.heading);
+        // When the pilot releases WASD, hold the new heading after a powered turn.
+        const pivot = s.driveBurn?.id === 'pivot' && s.driveBurn.until > world.tick;
+        const manual = helm(this.style, keys, this.style === 'inertial' || pivot ? s.angle : this.heading);
         this.heading = manual.heading;
         const receipt = (0, permissions_1.issue)(world, 'player', { type: 'manual', ships: [s.id], manual });
         if (!receipt.ok) {
             this.exit();
             (0, dom_1.toast)(receipt.message);
         }
+    }
+    updateCamera(s, speed, dt) {
+        const { view, renderer } = this.app;
+        if (this.camera === 'free')
+            return;
+        const mix = 1 - Math.exp(-dt * 4);
+        if (this.camera === 'wing') {
+            this.trackWing(s, mix);
+            return;
+        }
+        const horizon = Math.min(.65, Math.min(renderer.width, renderer.height) * .115 / (view.zoom * Math.max(1, speed)));
+        this.lead.x += (s.vx * horizon * view.zoom - this.lead.x) * mix;
+        this.lead.y += (s.vy * horizon * view.zoom - this.lead.y) * mix;
+        view.x = s.x + (view.reducedMotion ? 0 : this.lead.x / view.zoom);
+        view.y = s.y + (view.reducedMotion ? 0 : this.lead.y / view.zoom);
     }
     update(dt) {
         const { view, renderer, world: w, keys } = this.app, s = this.ship();
@@ -15247,20 +17867,14 @@ class Pilot {
                 this.zoomGoal = undefined;
             }
         }
-        // Smooth only the look-ahead offset. A fast hull always stays in frame.
         const speed = Math.hypot(s.vx, s.vy);
-        const horizon = Math.min(.65, Math.min(renderer.width, renderer.height) * .115 / (view.zoom * Math.max(1, speed)));
-        const mix = 1 - Math.exp(-dt * 4);
-        this.lead.x += (s.vx * horizon * view.zoom - this.lead.x) * mix;
-        this.lead.y += (s.vy * horizon * view.zoom - this.lead.y) * mix;
-        view.x = s.x + (view.reducedMotion ? 0 : this.lead.x / view.zoom);
-        view.y = s.y + (view.reducedMotion ? 0 : this.lead.y / view.zoom);
+        this.updateCamera(s, speed, dt);
         const course = Math.atan2(s.vy, s.vx);
         const set = (id, value) => { const node = (0, dom_1.$)('helm-' + id); if (node.textContent !== value)
             node.textContent = value; };
         const thrust = keys.has('w') !== keys.has('s'), lateral = keys.has('q') !== keys.has('e');
         const skills = (0, abilities_1.pilotSkills)(w, s);
-        const state = w.paused ? 'Space ▶ Resume' : skills[0].active ? skills[0].name : keys.has('shift') ? 'Braking' :
+        const state = w.paused ? 'Space ▶ Resume' : s.navigation.phase === 'Matching bite range' ? 'Matching bite range' : skills[0].active ? skills[0].name : keys.has('shift') ? 'Braking' :
             this.style !== 'inertial' ? 'Screen steering' : thrust ? (keys.has('w') ? 'Thrust ahead' : 'Reverse') :
                 lateral ? (keys.has('q') ? 'Strafe left' : 'Strafe right') : speed > .1 ? 'Coasting' : 'Idle';
         set('state', state);
@@ -15303,6 +17917,7 @@ exports.Pilot = Pilot;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Renderer = void 0;
 const firmament_1 = require("./firmament");
+const voyage_shields_1 = require("./voyage-shields");
 const outskirts_1 = require("./outskirts");
 const order_preview_1 = require("./order-preview");
 const organic_renderer_1 = require("./organic-renderer");
@@ -15967,7 +18582,7 @@ class Renderer {
         for (const s of w.ships) {
             if (!s.parts.length || (s.team !== 0 || s.neutral) && !(0, observation_2.fullView)(w) || s.x + s.radius < left || s.x - s.radius > right || s.y + s.radius < top || s.y - s.radius > bottom)
                 continue;
-            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time, (s.boostUntil ?? 0) > w.tick, (s.reverseUntil ?? 0) > w.tick);
+            this.drawVessel(c, s, z, this.view.internals && (s.team === 0 || (0, observation_2.fullView)(w)), this.view.selected.has(s.id), time, w.tick);
             // A small pair of gold chevrons follows only the craft actually
             // receiving Scramble. The carrier can lose its link mid-burn.
             if (this.firmament && s.team === 0 && s.sortie && (0, carriers_1.wingReload)(w, s) > 1) {
@@ -16377,7 +18992,7 @@ class Renderer {
     }
     ghost(c, t, time, z) { c.save(); c.globalAlpha = (0, math_1.clamp)(1 - (time - t.seen) / 12, 0, .5); c.strokeStyle = RED; c.setLineDash([2 / z, 4 / z]); c.lineWidth = 1 / z; c.beginPath(); c.arc(t.x, t.y, (t.radius + 20 + (time - t.seen) * 8), 0, math_1.TAU); c.stroke(); c.setLineDash([]); c.font = `${8 / z}px ui-monospace,monospace`; c.fillStyle = RED; c.textAlign = 'center'; c.fillText('LAST CONTACT', t.x, t.y); c.restore(); }
     contactIcon(c, t, z) { c.strokeStyle = t.neutral ? '#a2afb8' : RED; c.lineWidth = 1 / z; c.beginPath(); c.moveTo(t.x, t.y - 7 / z); c.lineTo(t.x + 6 / z, t.y); c.lineTo(t.x, t.y + 7 / z); c.lineTo(t.x - 6 / z, t.y); c.closePath(); c.stroke(); }
-    drawVessel(c, s, z, internals, selected, time, boosting = false, reversing = false) {
+    drawVessel(c, s, z, internals, selected, time, tick = Infinity) {
         this.drawnShips++;
         const color = s.neutral ? '#a2afb8' : s.team === 0 ? BLUE : RED;
         c.save();
@@ -16385,9 +19000,13 @@ class Renderer {
         c.rotate(s.angle);
         const organic = (0, organic_renderer_1.living)(s);
         const marked = !internals && s.id === this.firmament?.markedId;
-        const dodging = boosting && !!s.boostSide;
-        if (dodging)
-            boosting = false;
+        const burst = (s.boostUntil ?? 0) > tick, burn = s.driveBurn && s.driveBurn.until > tick ? s.driveBurn.id : undefined;
+        // Burn timers select the accent. Actual local thrust determines which jets fire.
+        const braking = burn === 'pounce' || burn === 'brake' || burn === 'breach';
+        const dodging = burst && !!s.boostSide || burn === 'slide' || burn === 'brake';
+        const boosting = (burst && !s.boostSide || braking) && (s.controlForce?.x ?? 0) > .08;
+        const reversing = (s.reverseUntil ?? 0) > tick || braking;
+        const hot = boosting && burn === 'breach';
         const trails = this.firmament && !this.view.reducedMotion && boosting && s.team === 0;
         const jets = (0, hull_mods_1.rankOf)(s.initial, 'vector'), field = (0, hull_mods_1.rankOf)(s.initial, 'field');
         let plumes = 0;
@@ -16398,8 +19017,8 @@ class Renderer {
                 const len = (2 + (boosting ? 115 : 28) * p.supplied * (boosting ? 1 : s.throttle) * (1 + .33 * jets)) * Math.sqrt((s.cellSize || math_1.CELL) / math_1.CELL) * (1 + .14 * Math.sin(time * 36 + p.id));
                 const g = c.createLinearGradient(p.x, p.y, p.x - len, p.y);
                 g.addColorStop(0, boosting ? '#ffffff' : organic ? '#c4e5b3' : s.team === 0 ? '#bdfff0' : '#ffd7a8');
-                g.addColorStop(.25, organic ? '#a7c39699' : s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
-                g.addColorStop(1, organic ? '#a7c39600' : s.team === 0 ? '#378cba00' : '#d3432400');
+                g.addColorStop(.25, hot ? '#ffab75ed' : organic ? '#a7c39699' : s.team === 0 ? '#5bc9e9cc' : '#eb874dcc');
+                g.addColorStop(1, hot ? '#ff702600' : organic ? '#a7c39600' : s.team === 0 ? '#378cba00' : '#d3432400');
                 c.fillStyle = g;
                 c.beginPath();
                 c.moveTo(p.x + 1, p.y - (0, tiles_1.tileHeight)(p) * .35);
@@ -16408,7 +19027,7 @@ class Renderer {
                 c.fill();
                 if (trails && p.connected && len * z > 7 && plumes++ < 8) {
                     const jet = Math.min(112 / z, len * 1.5), half = (0, tiles_1.tileHeight)(p) * .18;
-                    c.strokeStyle = '#a2f5ff9c';
+                    c.strokeStyle = hot ? '#ffbd899c' : '#a2f5ff9c';
                     c.lineWidth = .85 / z;
                     c.beginPath();
                     c.moveTo(p.x, p.y);
@@ -16418,6 +19037,25 @@ class Renderer {
                     c.closePath();
                     c.stroke();
                 }
+            }
+        }
+        // A lateral stroke fans out from the flexing edge. Anchor each
+        // filament to surviving outer tissue and follow the actual thrust.
+        if (organic && s.controlForce && Math.abs(s.controlForce.y) > .08 && s.radius * z > 8) {
+            const side = -Math.sign(s.controlForce.y);
+            const length = (0, math_1.clamp)(s.radius * z * (burn === 'pounce' ? .65 : .23), 6, 74) / z * Math.abs(s.controlForce.y);
+            const rays = s.collisionHull.filter(p => p.y * side > 0);
+            c.lineWidth = 1.4 / z;
+            for (const edge of rays) {
+                const x = edge.x, y = edge.y, tail = y + length * side;
+                const g = c.createLinearGradient(x, y, x, tail);
+                g.addColorStop(0, '#dcffc9cd');
+                g.addColorStop(1, '#6ac29e00');
+                c.strokeStyle = g;
+                c.beginPath();
+                c.moveTo(x, y);
+                c.quadraticCurveTo(x + length * .2, y + side * length * .5, x - length * .25, tail);
+                c.stroke();
             }
         }
         // Pair the retro plumes with surviving bow material, including split spars.
@@ -16435,7 +19073,7 @@ class Renderer {
                 const len = (0, math_1.clamp)(s.radius * z * .85, 26, 93) / z, half = (0, math_1.clamp)((0, tiles_1.tileHeight)(lip) * z * .58, 2, 7) / z;
                 const plume = c.createLinearGradient(x, y, x + len, y);
                 plume.addColorStop(0, '#f4ffff');
-                plume.addColorStop(.22, '#73efff');
+                plume.addColorStop(.22, organic ? '#c4e5b3' : braking ? '#a2d1ff' : '#73efff');
                 plume.addColorStop(1, '#3398ff00');
                 c.fillStyle = plume;
                 c.beginPath();
@@ -16446,7 +19084,7 @@ class Renderer {
                 c.fill();
             }
         }
-        if (!organic && s.team === 0 && s.controlForce && z > .35) {
+        if (!organic && s.team === 0 && s.controlForce && s.cap.acceleration > 0 && (z > .35 || dodging && s.radius * z >= 9)) {
             const force = s.controlForce;
             c.fillStyle = '#9dedf0b0';
             const jet = (x, y, dx, dy, f) => {
@@ -16470,7 +19108,7 @@ class Renderer {
                     const len = (0, math_1.clamp)(s.radius * z * .84, 29, 74) / z;
                     const nozzle = c.createLinearGradient(edge.x, edge.y, edge.x, edge.y - sign * len);
                     nozzle.addColorStop(0, '#f4ffff');
-                    nozzle.addColorStop(.25, '#70f2ff');
+                    nozzle.addColorStop(.25, burn === 'slide' ? '#76f3da' : burn === 'brake' ? '#a2d1ff' : '#70f2ff');
                     nozzle.addColorStop(1, '#3398ff00');
                     c.fillStyle = nozzle;
                     c.beginPath();
@@ -16540,19 +19178,74 @@ class Renderer {
             }
             c.lineCap = 'butt';
         }
-        for (let i = 0; i < 4; i++) {
-            if (s.shields[i] < 1)
-                continue;
-            const ratio = s.shields[i] / Math.max(1, s.cap.shieldMax[i]);
-            c.strokeStyle = s.flash[i] > .01 ? (s.team === 0 ? `rgba(154,237,255,${.5 + s.flash[i] * .5})` : `rgba(255,191,140,${.5 + s.flash[i] * .5})`) : (s.team === 0 ? `rgba(95,177,226,${.07 + ratio * .14})` : `rgba(218,146,112,${.07 + ratio * .12})`);
-            c.lineWidth = (s.flash[i] > .01 ? 3 : 1) / z;
+        const focus = s.team === 0 && !s.neutral && (selected || this.view.hero === s.id) && s.radius * z >= 9;
+        const shieldRadius = s.cap.shieldRadius || s.radius * 1.08;
+        if (focus && burn === 'pivot' && s.cap.turn > 0 && Math.abs(s.omega) > .05) {
+            // A short arc follows measured yaw even if the ship started counter-rotating.
+            const sign = Math.sign(s.omega), r = Math.max(s.radius, shieldRadius) + 9 / z;
+            c.save();
+            c.scale(1, sign);
+            c.rotate(-.23);
+            c.strokeStyle = c.fillStyle = '#c8b1ff';
+            c.lineWidth = 2 / z;
             c.beginPath();
-            c.arc(0, 0, (s.cap.shieldRadius || s.radius * 1.08), i * Math.PI / 2 - Math.PI / 4 + .03, i * Math.PI / 2 + Math.PI / 4 - .03);
+            c.arc(0, 0, r, -1.05, 0);
             c.stroke();
+            c.beginPath();
+            c.moveTo(r, 5 / z);
+            c.lineTo(r - 4 / z, -3 / z);
+            c.lineTo(r + 4 / z, -3 / z);
+            c.fill();
+            c.restore();
+        }
+        for (let i = 0; i < 4; i++) {
+            const max = s.cap.shieldMax[i];
+            if (!max)
+                continue;
+            const state = (0, voyage_shields_1.shieldFaceState)(s.shields[i], max);
+            const angle = i * Math.PI / 2, half = Math.PI / 4 - .035;
+            if (state === 'down') {
+                if (!focus)
+                    continue;
+                // Dashed shoulders leave a visible hole even without color.
+                c.strokeStyle = '#ff917d';
+                c.lineWidth = 2 / z;
+                c.setLineDash([4 / z, 3 / z]);
+                for (const side of [-1, 1]) {
+                    c.beginPath();
+                    c.arc(0, 0, shieldRadius, angle + side * .50 - .23, angle + side * .50 + .23);
+                    c.stroke();
+                }
+                c.setLineDash([]);
+                continue;
+            }
+            const ratio = s.shields[i] / max;
+            const warning = focus && state === 'low';
+            const flash = !this.view.reducedMotion && s.flash[i] > .01;
+            c.strokeStyle = warning ? '#ffc067' : flash ? (s.team === 0 ? `rgba(154,237,255,${.5 + s.flash[i] * .5})` : `rgba(255,191,140,${.5 + s.flash[i] * .5})`) : (s.team === 0 ? `rgba(95,177,226,${(focus ? .22 : .07) + ratio * .14})` : `rgba(218,146,112,${.07 + ratio * .12})`);
+            c.lineWidth = (flash ? 3 : warning ? 2 : 1) / z;
+            c.beginPath();
+            c.arc(0, 0, shieldRadius, angle - half, angle + half);
+            c.stroke();
+            if (warning) {
+                // The pointer rotates with the weakened face, outside the impact surface.
+                c.save();
+                c.rotate(angle);
+                c.translate(shieldRadius, 0);
+                c.scale(1 / z, 1 / z);
+                c.beginPath();
+                c.moveTo(4, 0);
+                c.lineTo(10, -4);
+                c.lineTo(10, 4);
+                c.closePath();
+                c.fillStyle = '#ffc067';
+                c.fill();
+                c.restore();
+            }
             if (field && s.radius * z > 14) {
                 c.lineWidth = 1 / z;
                 c.strokeStyle = `rgba(131,236,255,${.15 + ratio * .24 + s.flash[i] * .39})`;
-                const angle = i * Math.PI / 2, span = ratio * .64;
+                const span = ratio * .64;
                 for (let j = 1; j <= field; j++) {
                     c.beginPath();
                     c.arc(0, 0, Math.max(1, (s.cap.shieldRadius || s.radius * 1.08) - j * 3 / z), angle - span, angle + span);
@@ -16889,7 +19582,8 @@ const TIDE = [
 const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
 const REST = {
     hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
-    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, barrage: .48, danger: 4, hit: .19, fire: .145, fracture: .6,
+    burst: .4, pounce: .4, reverse: .4, breach: .4, slide: .4, brake: .4, pivot: .4,
+    connect: .28, salvo: .48, scramble: .42, barrage: .48, danger: 4, hit: .19, fire: .145, fracture: .6,
 };
 class Score {
     constructor() {
@@ -17126,6 +19820,27 @@ class Score {
                 this.breath(at, 1180, 170, .65, .118);
                 glide(85, 203, .43, .077);
                 break;
+            case 'pounce':
+                glide(99, 331, .19, .066);
+                glide(277, 82, .34, .057, .14);
+                this.breath(at, 670, 128, .45, .085);
+                break;
+            case 'breach':
+                glide(64, 252, .43, .078);
+                this.breath(at, 185, 1240, .46, .082, .09);
+                break;
+            case 'slide':
+                this.breath(at, 1620, 440, .38, .09);
+                glide(275, 390, .21, .04);
+                break;
+            case 'brake':
+                glide(370, 55, .31, .065);
+                this.breath(at, 920, 90, .28, .074);
+                break;
+            case 'pivot':
+                glide(147, 294, .2, .058);
+                glide(294, 147, .24, .058, .16);
+                break;
             case 'reverse':
                 glide(203, 56, .26, .096);
                 this.breath(at, 320, 1820, .58, .096, .13);
@@ -17231,7 +19946,7 @@ function drawCampaignStatus(app) {
     if (!active || !o || w.ended)
         return;
     const rendezvous = o.kind === 'rendezvous';
-    (0, dom_1.$)('bw-clock').textContent = `${rendezvous ? '02 · ESCORT' : o.contested ? '01 · CONTESTED' : '01 · RELAY'}  /  ${(0, dom_1.clock)(Math.max(0, Math.ceil(o.deadline - w.time)))}`;
+    (0, dom_1.$)('bw-clock').textContent = `${rendezvous ? '02 · ESCORT' : o.contested ? '01 · CONTESTED' : '01 · RELAY'}  /  ${(0, dom_1.clock)(o.deadline === undefined ? w.time : Math.max(0, Math.ceil(o.deadline - w.time)))}`;
     (0, dom_1.$)('bw-lead').textContent = (0, blackwake_1.flagshipOperational)(w) ? 'Resolute ready' : 'Resolute disabled';
     const go = (0, dom_1.$)('bw-contest');
     go.textContent = rendezvous ? 'Join convoy ↗' : 'Move to relay ↗';
@@ -17577,11 +20292,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.diagram = diagram;
 exports.stats = stats;
 exports.systems = systems;
+exports.sectionDiagram = sectionDiagram;
 const content_1 = require("../core/content");
 const abilities_1 = require("../core/abilities");
 const fire_control_1 = require("../core/fire-control");
 const hull_mods_1 = require("../core/hull-mods");
 const ships_1 = require("../core/ships");
+const voyage_shields_1 = require("./voyage-shields");
 // Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
 const plans = new Map();
 function plan(b) {
@@ -17601,6 +20318,15 @@ function diagram(b, showScale = false) {
 }
 function stats(b) { return { ...plan(b).ratings }; }
 function systems(b) { return plan(b).systems; }
+/** A live section can be missing material. Never put that changing picture in
+ * the blueprint cache. The picker shares the scale drawing's exact viewport. */
+function sectionDiagram(ship) {
+    const parts = ship.parts.filter(p => p.hp > 0);
+    if (!parts.length)
+        return { svg: '', viewBox: '0 0 1 1' };
+    const { scale, viewBox } = draw(ship, parts);
+    return { svg: scale, viewBox };
+}
 // Nominal per-shot values for the fitted main bank. Side guns and
 // interception weapons must not inflate the comparison for a new battery.
 function survey(s) {
@@ -17613,10 +20339,12 @@ function survey(s) {
     return Object.freeze({
         special: (0, abilities_1.specialCooldown)(b), speed: c.maxSpeed, turn: Math.min(1.35, Math.sqrt(.8 * c.turn)) * 180 / Math.PI, armor,
         shields: total(c.shieldMax), regen: total(c.shieldRegen), intercepts: s.parts.filter(p => p.kind === 'pd' || p.kind === 'flak').length,
+        shieldFaces: Object.freeze(voyage_shields_1.shieldNames.filter((_, i) => c.shieldMax[i] > 0)
+            .map((name, i) => i ? name.toLowerCase() : String(name))),
         reserve: c.reserveCraft ?? 0, repair: c.repairRate, stock: c.repairStock,
         active: total(decks.map(d => d.activeLimit)), launchCycle: decks[0]?.cycle ?? 0,
         draw: total(s.parts.map(p => p.demand)), power: c.generation, stored: c.stored, mass: c.mass,
-        tracking: c.fireControl ?? 1, kinetic: plate.kinetic, energy: plate.energy,
+        tracking: c.fireControl ?? 1, cooling: c.cooling ?? 1, kinetic: plate.kinetic, energy: plate.energy,
         guns: mounts.length, shots: mounts.length * (primary?.pattern?.count ?? 1), damage: primary?.damage ?? 0,
         range: primary?.range ?? 0, cycle: primary?.cooldown ?? 0,
         penetration: primary?.penetration ?? 0, splash: primary?.splash ?? 0,
@@ -17641,13 +20369,13 @@ function ratings(s) {
 const ink = '#0a202c', navy = '#163847', teal = '#296171', pale = '#f9efce', gold = '#ffb551', cyan = '#7dfaff';
 const round = (v) => Math.round(v * 10) / 10;
 // One path per ink rather than one DOM node per part. No shared SVG definition IDs.
-function draw(s) {
+function draw(s, parts = s.parts) {
     const rows = new Map();
     let wedges = '';
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
     // Work in tenths of a cell. Expand packed tiles back to their physical footprints
     // before painting runs so a longer truss cannot hide a slot or fill a hollow hull.
-    for (const p of s.parts)
+    for (const p of parts)
         for (let j = 0; j < (p.spanY ?? 1); j++) {
             const y = p.gy + j;
             let row = rows.get(y);
@@ -17717,7 +20445,7 @@ function draw(s) {
         if (row.size)
             run();
     }
-    for (const p of s.parts) {
+    for (const p of parts) {
         const x = p.gx * 10 + 5, y = p.gy * 10 + 5;
         const port = 'M' + (x - 5) + ' ' + (y - 4) + 'h9v8h-9Z';
         if (p.kind === 'engine') {
@@ -17773,8 +20501,12 @@ function draw(s) {
         line(hatches, pale, 1) + path(rings, ink, '#66c8cd', 1.25) + line(sensors, cyan, 2) + line(lights, cyan, 1.8) +
         path(turrets, ink, gold, 1.3) + line(barrels, ink, 4) + line(barrels, pale, 1.7) + path(tips, gold) +
         line(beams, ink, 4) + line(beams, cyan, 1.8) + line(racks, gold, 1.4) + path(claws, pale, ink, 1);
-    const svg = (scale) => {
+    const viewBox = (scale) => {
         const margin = scale ? 19 : 11, back = s.cap.engines ? 26 : 11;
+        return [left - back, top - margin, width + back + Math.max(13, margin), height + margin * 2].join(' ');
+    };
+    const svg = (scale) => {
+        const back = s.cap.engines ? 26 : 11;
         let guides = '';
         if (scale) {
             let ticks = 'M' + left + ' ' + (bottom + 10) + 'H' + right + 'M' + (right + 12) + ' ' + top + 'V' + bottom;
@@ -17787,10 +20519,10 @@ function draw(s) {
                 '" fill="none" stroke="#9cd4dc" stroke-width=".7" stroke-dasharray="5 4" opacity=".45"/>';
         }
         return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" ' +
-            'preserveAspectRatio="xMidYMid meet" viewBox="' + [left - back, top - margin, width + back + Math.max(13, margin), height + margin * 2].join(' ') +
+            'preserveAspectRatio="xMidYMid meet" viewBox="' + viewBox(scale) +
             '" stroke-linejoin="round">' + guides + art + '</svg>';
     };
-    return { ratings: ratings(s), systems: survey(s), plain: svg(false), scale: svg(true) };
+    return { ratings: ratings(s), systems: survey(s), plain: svg(false), scale: svg(true), viewBox: viewBox(true) };
 }
 
 },
@@ -17878,9 +20610,20 @@ function evasiveCue(pilot, bearing, drive, assisted) {
         if (!drive.blocked && !drive.remaining)
             return '1 · Crash reverse';
     }
-    if (drive.id === 'boost' && ahead > .62 && !drive.blocked && !drive.remaining && !drive.active)
-        return 'Q or E + 1 · Dodge';
+    const ready = !drive.blocked && !drive.remaining && !drive.active;
+    if (drive.id === 'pounce' && ready && (pilot.springUntil ?? 0) > 0 && ahead > .62)
+        return '1 · Spring back';
+    if (drive.id === 'pounce')
+        return drive.active ? 'Shift · Brake now' : ready ? 'Q or E + 1 · Sidestep' : 'Shift · Brake';
+    if (ready && ahead > .62 && (drive.id === 'boost' || drive.id === 'slide'))
+        return drive.id === 'slide' ? 'Q or E + 1 · Slide' : 'Q or E + 1 · Dodge';
     const toward = pilot.vx * Math.cos(bearing) + pilot.vy * Math.sin(bearing);
+    if (drive.active && (drive.id === 'brake' || drive.id === 'breach' && (pilot.controlForce?.x ?? 0) < -.08))
+        return 'Braking';
+    if (drive.id === 'brake' && ready && toward > 8)
+        return '1 · Full stop';
+    if (drive.active && (drive.id === 'breach' || drive.id === 'pivot' || drive.id === 'slide'))
+        return 'Shift · Cut burn';
     if (toward > 8)
         return 'Shift · Brake';
     if (assisted)
@@ -17919,6 +20662,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.VoyageHud = void 0;
 const voyage_1 = require("../core/voyage");
 const abilities_1 = require("../core/abilities");
+const carriers_1 = require("../core/carriers");
 const content_1 = require("../core/content");
 const voyage_hazards_1 = require("./voyage-hazards");
 const math_1 = require("../core/math");
@@ -17927,6 +20671,7 @@ const observation_1 = require("../core/observation");
 const dom_1 = require("./dom");
 const pilot_1 = require("./pilot");
 const voyage_battery_1 = require("./voyage-battery");
+const voyage_shields_1 = require("./voyage-shields");
 function write(node, value) {
     if (node.textContent !== value)
         node.textContent = value;
@@ -17938,6 +20683,28 @@ function level(node, value) {
 }
 const distance = (meters) => meters < 1000 ? Math.round(meters) + ' m' : (meters / 1000).toFixed(1) + ' km';
 const sum = (values) => values.reduce((n, v) => n + v, 0);
+const faceStrip = voyage_shields_1.shieldNames.map((name, i) => `<span data-sector="${i}"><span>${name}</span><i><em></em></i><span></span></span>`).join('');
+function paintFaces(strip, alert, ship, fitted) {
+    strip.hidden = !ship || !fitted;
+    if (!ship || !fitted) {
+        alert.hidden = true;
+        return;
+    }
+    const { faces, weak } = (0, voyage_shields_1.shieldReadout)(ship, fitted);
+    for (const [i, f] of faces.entries()) {
+        const node = strip.children[i];
+        if (node.dataset.state !== f.state)
+            node.dataset.state = f.state;
+        write(node.lastElementChild, f.label);
+        level(node.querySelector('em'), f.fraction);
+    }
+    alert.hidden = !weak;
+    if (weak) {
+        if (alert.dataset.state !== weak.state)
+            alert.dataset.state = weak.state;
+        write(alert, weak.name + ' ' + weak.state);
+    }
+}
 function capability(s) {
     if (s.cap.brains === 0)
         return 'Neural link lost';
@@ -17960,7 +20727,18 @@ function flightLine(s) {
     const state = !reserve ? 'Empty' : f && !f.available ? 'No power' :
         f?.mode === 'hold' || f?.mode === 'recall' ? 'Held' : progress >= 1 ? 'Ready' : 'Deck ' + Math.floor(progress * 100) + '%';
     const limit = (s.staticParts?.modules ?? s.parts).reduce((sum, p) => sum + (p.hp > 0 && p.deck ? p.deck.activeLimit : 0), 0);
-    return state + ' · ' + (f?.active ?? 0) + '/' + limit + ' out · ' + reserve + ' left';
+    const line = state + ' · ' + (f?.active ?? 0) + '/' + limit + ' out';
+    if (s.initial.wingMix !== undefined) {
+        let fighters = 0, bombers = 0;
+        for (const p of s.staticParts?.modules ?? s.parts)
+            if (p.hp > 0 && p.deck) {
+                const stock = (0, carriers_1.deckReserve)(p.deck);
+                fighters += stock.interceptors;
+                bombers += stock.bombers;
+            }
+        return line + ' · Reserve ' + fighters + ' fighters / ' + bombers + ' bombers';
+    }
+    return line + ' · ' + reserve + ' left';
 }
 // Bind controls once per encounter. The tactical tray, pause previews, pilot instruments
 // and skills keep their existing owners and input paths throughout the battle.
@@ -17970,6 +20748,7 @@ class VoyageHud {
         this.onMenu = onMenu;
         this.expanded = false;
         this.rows = new Map();
+        this.faces = new Map();
         this.sampled = -1;
     }
     begin(data) {
@@ -17994,6 +20773,7 @@ class VoyageHud {
             <div id="voyage-progress"></div>
             <div class="v-gauge" id="voyage-meter"><i id="voyage-fill"></i><i id="voyage-rival"></i></div>
             <button id="voyage-waypoint" hidden></button>
+            <button id="voyage-rival-track" hidden></button>
             <div id="voyage-bearing" hidden><svg viewBox="-14 -14 28 28" width="30" height="30" aria-hidden="true">
               <circle r="12" fill="none" stroke="currentColor" stroke-dasharray="1 2.15"/>
               <path d="M10 0 -6 -6 -3 0 -6 6Z" fill="currentColor"/></svg><span></span></div>
@@ -18027,9 +20807,15 @@ class VoyageHud {
             <div id="voyage-vitals">
               <div><span>Hull</span><b id="voyage-hull"></b></div>
               <div class="v-gauge"><i id="voyage-integrity"></i></div>
-              <div><span id="voyage-defense">Shields</span><b id="voyage-charge"></b></div>
-              <div class="v-gauge"><i id="voyage-shield"></i></div>
+              <div><span id="voyage-defense">Shields</span><span id="voyage-shield-alert" class="v-shield-alert" hidden></span><b id="voyage-charge"></b></div>
+              <div class="v-gauge" id="voyage-neural" hidden><i id="voyage-shield"></i></div>
+              <section id="voyage-faces" class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</section>
               <small id="voyage-capability"></small>
+              <small id="voyage-stranded" hidden></small>
+              <div id="voyage-camera">
+                <button id="voyage-look"><span></span> <kbd>V</kbd></button>
+                <small id="voyage-pan"></small>
+              </div>
               <small id="voyage-power" hidden></small>
               <section id="voyage-banks" aria-label="Automatic batteries"></section>
               <section id="voyage-new" hidden></section>
@@ -18039,6 +20825,7 @@ class VoyageHud {
         (0, dom_1.$)('battlefield').append(hud);
         (0, dom_1.$)('voyage-menu').onclick = () => this.onMenu();
         (0, dom_1.$)('voyage-toggle').onclick = () => this.app.togglePause();
+        (0, dom_1.$)('voyage-look').onclick = () => this.app.pilot.toggleCamera();
         (0, dom_1.$)('voyage-map').onclick = () => {
             if (this.following)
                 this.following = undefined;
@@ -18048,10 +20835,29 @@ class VoyageHud {
         };
         (0, dom_1.$)('voyage-all').onclick = () => this.app.select(this.fleet().map(s => s.id));
         (0, dom_1.$)('voyage-waypoint').onclick = () => this.waypoint();
+        (0, dom_1.$)('voyage-rival-track').onclick = () => {
+            const a = this.app, w = a.world;
+            if (w.ended || !data.hunter)
+                return;
+            const hero = w.ships.find(s => s.id === a.view.hero);
+            const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : w.contacts[0].values();
+            const rival = (0, observation_1.trackForRoot)(tracks, 'r' + data.enemies.length, w.time);
+            if (!rival || rival.neutral || rival.team !== 1 || w.time - rival.seen > .5)
+                return;
+            if (hero)
+                a.pilot.target(rival.id);
+            else if (a.selected().length)
+                a.issueMission('engage', rival.id);
+        };
         for (const root of data.roots) {
+            const ship = (0, voyage_1.commandSection)(this.app.world, root);
+            if (ship)
+                this.faces.set(root, (0, voyage_shields_1.fittedFaces)(ship));
             const row = document.createElement('button');
             row.dataset.voyageRoot = root;
-            row.innerHTML = '<span><b></b><strong></strong></span><span class="v-gauge"><i></i></span><small></small>';
+            row.innerHTML = `<span><b></b><span class="v-shield-alert" hidden></span><strong></strong></span>
+                <span class="v-gauge"><i></i></span><small></small>
+                <span class="v-faces" aria-label="Shield charge by face" hidden>${faceStrip}</span>`;
             row.onclick = e => {
                 const s = this.fleet().find(s => s.root === root);
                 if (!s)
@@ -18078,6 +20884,7 @@ class VoyageHud {
         this.following = this.aim = undefined;
         this.sampled = -1;
         this.rows.clear();
+        this.faces.clear();
         document.getElementById('voyage-hud')?.remove();
         document.body.classList.remove('voyage-battle', 'voyage-pilot');
         if (this.expanded)
@@ -18098,12 +20905,26 @@ class VoyageHud {
             points.push({ ...w.objective.point, r: w.objective.radius });
         if (!points.length || !renderer.width || !renderer.height)
             return;
-        const x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
-        const y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
+        let x0 = Math.min(...points.map(p => p.x - p.r)), x1 = Math.max(...points.map(p => p.x + p.r));
+        let y0 = Math.min(...points.map(p => p.y - p.r)), y1 = Math.max(...points.map(p => p.y + p.r));
         const ww = renderer.width, hh = renderer.height;
         const l = Math.max(50, ww * .064), r = ww - Math.min(295, ww * .275);
         const top = Math.min(211, hh * .31), bottom = hh - Math.min(146, hh * .22);
-        const zoom = (0, math_1.clamp)(Math.min((r - l) / Math.max(650, x1 - x0), (bottom - top) / Math.max(420, y1 - y0)), .004, 1.4);
+        const fit = (width, height) => Math.min((r - l) / Math.max(650, width), (bottom - top) / Math.max(420, height));
+        // A distant side objective has its own edge marker. Keep the fleet
+        // legible and hand the camera back to the battle once the clock runs.
+        const pod = d.recovery;
+        if (d.mode === 'admiral' && !w.tick && pod && !pod.collectedBy) {
+            const left = Math.min(x0, pod.x - pod.radius), right = Math.max(x1, pod.x + pod.radius);
+            const up = Math.min(y0, pod.y - pod.radius), down = Math.max(y1, pod.y + pod.radius);
+            if (fit(right - left, down - up) >= .8 * fit(x1 - x0, y1 - y0)) {
+                x0 = left;
+                x1 = right;
+                y0 = up;
+                y1 = down;
+            }
+        }
+        const zoom = (0, math_1.clamp)(fit(x1 - x0, y1 - y0), .004, 1.4);
         return { zoom, x: (x0 + x1) / 2 + (ww - l - r) / 2 / zoom, y: (y0 + y1) / 2 + (hh - top - bottom) / 2 / zoom };
     }
     frame(d) {
@@ -18199,10 +21020,13 @@ class VoyageHud {
         (0, dom_1.$)('voyage-hud').hidden = w.ended || a.modalOpen;
         if (w.ended || a.modalOpen)
             return;
-        const remaining = Math.max(0, Math.ceil(b.deadline - w.time));
+        const remaining = b.deadline === undefined ? undefined : Math.max(0, Math.ceil(b.deadline - w.time));
         const timer = (0, dom_1.$)('voyage-clock');
-        write(timer, (0, dom_1.clock)(remaining));
-        timer.classList.toggle('v-urgent', remaining <= 15);
+        write(timer, (0, dom_1.clock)(remaining ?? w.time));
+        const label = remaining === undefined ? 'Elapsed time' : 'Time remaining';
+        timer.setAttribute('aria-label', label);
+        timer.title = remaining === undefined ? 'Elapsed · No time limit' : label;
+        timer.classList.toggle('v-urgent', remaining !== undefined && remaining <= 15);
         write((0, dom_1.$)('voyage-toggle').querySelector('span'), w.paused ? w.tick ? 'Resume' : 'Start' : 'Pause');
         (0, dom_1.$)('voyage-toggle').classList.toggle('v-paused', w.paused);
         (0, dom_1.$)('voyage-hint').hidden = !w.paused || !b.hint;
@@ -18222,6 +21046,15 @@ class VoyageHud {
         }
         const ally = this.payload();
         const tracks = hero ? (0, pilot_1.pilotTracks)(w, hero) : [...w.contacts[0].values()].filter(c => !c.neutral && c.team === 1 && w.time - c.seen <= .5);
+        const hunt = (0, dom_1.$)('voyage-rival-track');
+        hunt.hidden = !b.hunter;
+        if (b.hunter) {
+            const contact = (0, observation_1.trackForRoot)(tracks, 'r' + b.enemies.length, w.time);
+            const live = contact && w.time - contact.seen <= .5;
+            hunt.disabled = !live || !hero && !a.selected().length;
+            write(hunt, !live ? b.hunter + ' · Off radar' : (hero ? 'Target ' : 'Engage ') + b.hunter + ' ↗');
+            hunt.title = b.guardian ? 'Optional hunter. Complete the main objective to leave.' : 'Disable this hunter to lose it for the rest of the sector.';
+        }
         const marked = b.guardian || b.kind === 'raid';
         const target = (0, observation_1.trackForRoot)(tracks, 'r1', w.time);
         let progress = '', action = '', fill, rival = 0;
@@ -18237,7 +21070,7 @@ class VoyageHud {
             action = 'Escort cargo';
         }
         else if (o?.kind === 'survival') {
-            fill = w.time / b.deadline;
+            fill = w.time / o.duration;
             progress = ally ? 'Core intact · ' + (0, dom_1.clock)(w.time) + ' held' : 'Core lost';
             action = 'Protect core';
         }
@@ -18248,8 +21081,14 @@ class VoyageHud {
         }
         else if (b.quota && w.visibility === 'open') {
             const broken = (0, voyage_encounters_1.patrolDisabled)(w, b);
-            progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - broken) + ' fighting';
-            fill = broken / b.quota;
+            if (b.guardian) {
+                fill = (0, voyage_encounters_1.guardianIntegrity)(w);
+                progress = 'Boss ' + Math.ceil(fill * 100) + '% → ' + b.withdrawal + '% · Escorts ' + broken + '/' + b.quota + ' down';
+            }
+            else {
+                progress = broken + ' / ' + b.quota + ' disabled · ' + (b.enemies.length - Number(!!b.hunter) - broken) + ' fighting';
+                fill = broken / b.quota;
+            }
         }
         else if (b.withdrawal && target && w.visibility === 'open') {
             fill = (0, voyage_encounters_1.guardianIntegrity)(w);
@@ -18286,19 +21125,33 @@ class VoyageHud {
         node.querySelector('path').setAttribute('transform', 'rotate(' + angle.toFixed(1) + ')');
         write(node.querySelector('span'), label + ' · ' + distance((0, math_1.dist)(hero, point)));
     }
-    instruments(ship) {
-        const cap = ship.cap, max = sum(cap.shieldMax), charge = sum(ship.shields);
+    shields(ship) {
+        const { cap } = ship;
         const organic = cap.brains !== undefined;
+        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
+        const fitted = this.faces.get(ship.root) ?? (0, voyage_shields_1.fittedFaces)(ship);
+        const alert = (0, dom_1.$)('voyage-shield-alert');
+        paintFaces((0, dom_1.$)('voyage-faces'), alert, ship, organic ? 0 : fitted);
+        (0, dom_1.$)('voyage-charge').hidden = !alert.hidden;
+        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : fitted ? Math.round(sum(ship.shields)) + ' MJ' : 'None fitted');
+        (0, dom_1.$)('voyage-neural').hidden = !organic;
+        if (organic)
+            level((0, dom_1.$)('voyage-shield'), cap.controlledFraction || 0);
+    }
+    instruments(ship) {
+        const { cap } = ship;
         write((0, dom_1.$)('voyage-hull'), Math.round(cap.integrity * 100) + '%');
         level((0, dom_1.$)('voyage-integrity'), cap.integrity);
         (0, dom_1.$)('voyage-integrity').classList.toggle('v-danger', cap.integrity < .35);
-        write((0, dom_1.$)('voyage-defense'), organic ? 'Neural link' : 'Shields');
-        write((0, dom_1.$)('voyage-charge'), organic ? Math.round((cap.controlledFraction || 0) * 100) + '%' : max ? Math.round(charge) + ' MJ' : ship.initial.defense === 'shield' ? 'Offline' : 'None fitted');
-        level((0, dom_1.$)('voyage-shield'), organic ? cap.controlledFraction || 0 : max ? charge / max : 0);
+        this.shields(ship);
         const status = (0, dom_1.$)('voyage-capability');
         const wing = flightLine(ship), surging = (ship.scrambleUntil ?? 0) > this.app.world.tick;
         write(status, wing ? wing + (surging ? ' · 4× reload' : '') : capability(ship) + (cap.armed ? ' · Auto fire' : ''));
         status.title = ship.flight?.reason ?? '';
+        const stranded = ship.flight?.stranded ?? 0;
+        (0, dom_1.$)('voyage-stranded').hidden = !stranded;
+        if (stranded)
+            write((0, dom_1.$)('voyage-stranded'), stranded + ' adrift · ' + (stranded === 1 ? 'slot freed' : 'slots freed'));
         const power = (0, voyage_hazards_1.limitedPower)(ship);
         (0, dom_1.$)('voyage-power').hidden = !power;
         write((0, dom_1.$)('voyage-power'), power);
@@ -18310,14 +21163,29 @@ class VoyageHud {
         const w = this.app.world;
         if (!this.brief || this.app.modalOpen || w.ended)
             return;
-        const { tick, time, paused } = w, { salvo, reverse } = ship.abilityReady ?? {}, style = this.app.pilot.style;
+        const { view, pilot } = this.app, away = pilot.camera !== 'ship';
+        const look = (0, dom_1.$)('voyage-look');
+        write(look.querySelector('span'), away ? 'Back to ship' : ship.flight?.active ? 'Wing view' : 'Free view');
+        if (look.dataset.mode !== pilot.camera) {
+            look.dataset.mode = pilot.camera;
+            look.title = 'Drag or use arrow keys to look around. Scroll to zoom. V returns to your ship.';
+        }
+        const position = (0, math_1.dist)(view, ship), bearing = Math.atan2(ship.y - view.y, ship.x - view.x);
+        const arrow = '→↘↓↙←↖↑↗'[(Math.round(bearing * 4 / Math.PI) + 8) % 8];
+        write((0, dom_1.$)('voyage-pan'), !away ? 'Drag to look' : position < ship.radius ?
+            pilot.camera === 'wing' ? 'Tracking wing' : 'Free view' : arrow + ' ' + distance(position));
+        const { tick, time, paused } = w, style = this.app.pilot.style;
+        const fitted = skills ?? (0, abilities_1.pilotSkills)(w, ship), drive = fitted[0].remaining, special = fitted[1].remaining;
         const old = this.guns;
-        if (old?.ship === ship && old.tick === tick && old.salvo === salvo && old.reverse === reverse &&
+        if (old?.ship === ship && old.tick === tick && old.special === special && old.drive === drive &&
             old.paused === paused && old.style === style)
             return;
         if (old?.ship !== ship)
             this.hazardTone = this.hazardId = this.impact = undefined;
-        this.guns = { ship, tick, salvo, reverse, style, paused };
+        this.guns = { ship, tick, special, drive, style, paused };
+        // A face can drop and start recharging between ordinary roster updates.
+        if (reports)
+            this.shields(ship);
         (0, voyage_battery_1.paintBatteries)((0, dom_1.$)('voyage-banks'), (0, voyage_battery_1.readBatteries)(ship, time));
         const help = (0, dom_1.$)('voyage-skills');
         help.hidden = !!tick || !paused;
@@ -18329,15 +21197,20 @@ class VoyageHud {
             gear.hidden = !change;
             if (change)
                 gear.innerHTML = `<b>New this jump</b>${(0, dom_1.esc)(change.items)}${change.pair ? `<strong>+ ${(0, dom_1.esc)(change.pair)}</strong>` : ''}`;
-            help.innerHTML = (skills ?? (0, abilities_1.pilotSkills)(w, ship)).map(skill => {
+            help.innerHTML = fitted.map(skill => {
                 const hint = skill.id === 'reverse' ? 'Brake, then back away. Shift cuts the burn.' :
                     skill.id === 'boost' ? 'Burst forward, or hold Q or E + 1 to dodge.' :
-                        skill.id === 'scramble' ? 'Rapid launch and 4× wing reload for 5 s.' :
-                            skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Stay close. 3× bite rate for 4 s.' : 'Turn side-on. 3× reload for 4 s.') :
-                                (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
-                                    skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
-                                        skill.spread ? 'Catch them up close in the spread.' :
-                                            'Aim your bow at the lead circle, then fire.';
+                        skill.id === 'pounce' ? (ship.initial.weapon === 'claw' ? 'Leap forward. Land a bite, then press 1 again to spring back.' : 'Dash forward. Q or E + 1 dodges sideways. Shift brakes.') :
+                            skill.id === 'breach' ? 'Rush straight for 1.4 s, then brake. Shift cuts the burn.' :
+                                skill.id === 'slide' ? 'Slide right and drift. Hold Q + 1 for left, E + 1 for right.' :
+                                    skill.id === 'pivot' ? 'Swing the bow around. Q + 1 left, E + 1 right.' :
+                                        skill.id === 'brake' ? 'Brake in all directions for 1.5 s. Turn freely to aim.' :
+                                            skill.id === 'scramble' ? 'Click a target to focus the wing. Launch and reload faster for 5 s.' :
+                                                skill.id === 'barrage' ? (skill.name === 'Feeding frenzy' ? 'Bite 3× faster for 4 s. Aim at prey to brake automatically.' : 'Turn side-on. 3× reload for 4 s.') :
+                                                    (0, content_1.isGuided)(ship.initial.weapon) ? 'Press T to mark a target before launch.' :
+                                                        skill.name === 'Snap lance' ? 'Aim straight at the hull. No charge time.' :
+                                                            skill.spread ? 'Catch them up close in the spread.' :
+                                                                'Aim your bow at the lead circle, then fire.';
                 return `<div><kbd>${skill.key}</kbd><div><b>${(0, dom_1.esc)(skill.name)}</b><span>${hint}</span></div></div>`;
             }).join('');
         }
@@ -18362,7 +21235,7 @@ class VoyageHud {
             warning.querySelector('path').setAttribute('transform', 'rotate(' + degrees + ')');
             write((0, dom_1.$)('voyage-closure'), Math.round(risk.closure) + ' m/s closing');
             write((0, dom_1.$)('voyage-obstacle'), '≈ ' + risk.seconds.toFixed(1) + ' s · ' + risk.name);
-            write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, (skills ?? (0, abilities_1.pilotSkills)(w, ship))[0], style === 'assisted'));
+            write((0, dom_1.$)('voyage-evade'), (0, voyage_hazards_1.evasiveCue)(ship, risk.bearing, fitted[0], style === 'assisted'));
         }
         // Keep one receipt for the hardest recent contact. Small follow-on
         // scrapes must not overwrite it, and tactical pause freezes its clock.
@@ -18386,17 +21259,471 @@ class VoyageHud {
             if (ship)
                 write(row.querySelector('b'), ship.name);
             const integrity = ship?.cap.integrity || 0;
-            write(row.querySelector('strong'), ship ? Math.round(integrity * 100) + '%' : 'Lost');
+            write(row.querySelector('strong'), ship ? 'Hull ' + Math.round(integrity * 100) + '%' : 'Lost');
             const meter = row.querySelector('i');
             level(meter, integrity);
             meter.classList.toggle('v-danger', integrity < .35);
-            const max = ship && sum(ship.cap.shieldMax);
-            write(row.querySelector('small'), ship ? flightLine(ship) ?? (capability(ship) + (max ? ' · ' + Math.round(sum(ship.shields) / max * 100) + '% shield' : '')) : '');
+            const fitted = this.faces.get(root) ?? 0;
+            const alert = row.querySelector('.v-shield-alert');
+            paintFaces(row.querySelector('.v-faces'), alert, ship, fitted);
+            if (ship && !fitted) {
+                alert.hidden = false;
+                alert.dataset.state = 'none';
+                write(alert, 'No shields');
+            }
+            write(row.querySelector('small'), ship ? flightLine(ship) ?? capability(ship) : '');
             row.title = ship?.flight?.reason ?? '';
         }
     }
 }
 exports.VoyageHud = VoyageHud;
+
+},
+"web/voyage-jobs":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.jobBoard = jobBoard;
+exports.jobProgress = jobProgress;
+exports.voyageNews = voyageNews;
+exports.honorsPage = honorsPage;
+exports.broadcastShelf = broadcastShelf;
+/** A job is an offer before cast-off and an earned fitting after a real objective.
+ * Only the journal grants parts, scrap and returning clients. */
+const voyage_1 = require("../core/voyage");
+const voyage_contracts_1 = require("../core/voyage-contracts");
+const voyage_arcs_1 = require("../core/voyage-arcs");
+const voyage_fits_1 = require("../core/voyage-fits");
+const hull_mods_1 = require("../core/hull-mods");
+const dom_1 = require("./dom");
+const voyage_art_1 = require("./voyage-art");
+const voyage_diagrams_1 = require("./voyage-diagrams");
+const groups = { salvage: 'scrap', hazard: 'hunt', survey: 'control', yard: 'sandbox', clean: 'armor', reserve: 'tech',
+    shelter: 'survive', courier: 'convoy', formation: 'admiral', crew: 'admiral', carrier: 'wing', airmail: 'wing' };
+const tick = (on) => on ? (0, voyage_art_1.icon)('check') : '';
+const jobTitle = (c) => (0, dom_1.esc)(c.name);
+const glyph = (c) => groups[c.id] ?? 'mark';
+function card(s, c, selected, done) {
+    const ships = s.fleet.filter(b => (0, voyage_fits_1.nextUpgrade)(b, c.start));
+    const pair = hull_mods_1.pairs.find(p => p.a === c.start && p.b === c.reward || p.b === c.start && p.a === c.reward);
+    const info = voyage_fits_1.enhancements.find(u => u.mod === c.start);
+    const scope = ships.length === s.fleet.length ? (s.mode === 'admiral' ? 'All ' + ships.length + ' ships' : 'Your ship') : ships.map(b => b.name).join(' · ');
+    return `<button class="ic-contract-btn" data-action="contract:${c.id}" aria-pressed="${selected}">
+        <span class="ic-client"><span class="ic-job-mark">${(0, voyage_art_1.icon)(glyph(c))}</span><span class="ic-label">${(0, dom_1.esc)(c.client)}</span>
+          ${selected ? (0, voyage_art_1.icon)('check') : done ? '<small>Done</small>' : ''}</span>
+        <span class="ic-job-name">${jobTitle(c)}</span>
+        <span class="ic-quip">“${(0, dom_1.esc)(c.quote)}”</span>
+        <span class="ic-kit"><small>On departure · ${(0, dom_1.esc)(scope)}</small><b>${(0, voyage_fits_1.modName)(c.start)} I</b><small>${(0, dom_1.esc)(info.summary)}</small></span>
+        <span class="ic-goal-job">${(0, dom_1.esc)(c.goal)}</span>
+        <span class="ic-pay-job"><b>${(0, voyage_art_1.icon)('scrap')} 2 scrap + ${(0, voyage_fits_1.modName)(c.reward)}</b>
+        <small>${pair ? 'Together they add ' + (0, dom_1.esc)(pair.label.toLowerCase()) : 'Fitted on delivery'}</small></span>
+    </button>`;
+}
+const leads = {
+    bus: 'A school bus went missing nine years ago. The driver just called.',
+    payroll: 'Bex stole a payroll vault. It talks to her in her dead father’s voice.',
+    hold: 'The rescue station picked up every missing ship. Nobody got off.'
+};
+function jobBoard(p, s, seed, routes, id, veteran) {
+    const hand = (0, voyage_contracts_1.contractOffers)(s, seed), h = (0, voyage_1.honors)(p), signed = voyage_contracts_1.contracts.find(c => c.id === id);
+    const clients = (0, voyage_contracts_1.eligibleContracts)(s).filter(c => h.jobs.includes(c.id) && !hand.includes(c));
+    if (signed && !hand.includes(signed))
+        hand[hand.length - 1] = signed;
+    return `<div class="ic-wrap ic-job-board">
+        <div class="ic-spread ic-board-heading">
+          <div class="ic-heading">
+           <div class="ic-label">Route ${seed} &nbsp; / &nbsp; ${(0, dom_1.esc)((0, voyage_arcs_1.arcTitle)((0, voyage_arcs_1.idForSeed)(seed)))}</div>
+           <h2>Choose your voyage</h2>
+           <p>${leads[(0, voyage_arcs_1.idForSeed)(seed)]}</p>
+          </div>
+          <div class="ic-ship-stamp">${(0, voyage_diagrams_1.diagram)(s.fleet[0])}<small>${(0, dom_1.esc)(s.name)} · ${(0, voyage_1.title)(s.mode)}</small></div>
+        </div>
+        <div class="ic-route-radio" role="group" aria-label="Choose a story, its guardians and job offers">
+          ${routes.map(q => {
+        const heard = h.broadcasts.filter(b => (0, voyage_arcs_1.idForSeed)(b.seed) === q.arc).length;
+        return `<button data-action="itinerary:${q.arc}" aria-pressed="${q.seed === seed}" title="Guardians · ${(0, dom_1.esc)(q.guardians.join(' → '))}">
+                <span>${(0, voyage_art_1.icon)('signal')}<b>${(0, dom_1.esc)((0, voyage_arcs_1.arcTitle)(q.arc))}</b><small>${heard} / 3 endings</small></span>
+                <small>${(0, dom_1.esc)(q.guardians.join(' → '))}</small>
+              </button>`;
+    }).join('')}
+        </div>
+        <div class="ic-job-intro"><b>Optional contract</b> &nbsp; Take the gear now. Finish the job for a bonus.</div>
+        <div class="ic-contracts" aria-label="Available jobs">${hand.map(c => card(s, c, c.id === id, h.jobs.includes(c.id))).join('')}</div>
+        <div class="ic-job-foot">
+          <div class="ic-clients">
+           <button class="ic-free" aria-pressed="${!id}" data-action="contract:free">${tick(!id)} Fly independent</button>
+           ${clients.length ? `<select id="ic-repeat-job" aria-label="Repeat a completed contract">
+                 <option value="">Returning clients · ${clients.length}</option>${clients.map(c => `<option value="${c.id}" ${c === signed ? 'selected' : ''}>${jobTitle(c)}</option>`).join('')}</select>` : ''}
+          </div>
+          <button class="ic-hunted" data-action="veteran" aria-pressed="${veteran}">
+            <span class="ic-toggle-mark">${tick(veteran)}</span><span><b>Veteran hunt</b><small>Stop each hunter or face it with the boss.</small></span>
+          </button>
+          <button class="ic-btn ic-main" data-action="cast-off"><span>${signed ? 'Take the job' : 'Set out'}<small>${signed ? jobTitle(signed) : 'Original fitting'}${veteran ? ' · Veteran' : ''}</small></span>${(0, voyage_art_1.icon)('arrow')}</button>
+        </div>
+        <small class="ic-job-info">Each eligible ship gets the gear, up to rank II. Finish a job to call that client again on future voyages.</small>
+    </div>`;
+}
+function jobProgress(r) {
+    const c = (0, voyage_1.contractOf)(r);
+    if (!c)
+        return '';
+    const done = (0, voyage_1.completedJob)(r);
+    return `<div class="ic-job-progress${done ? ' is-done' : ''}">${(0, voyage_art_1.icon)(done ? 'check' : glyph(c))}
+      <div><b>${jobTitle(c)} · ${done ? 'Complete' : r.progress + ' / ' + c.target}</b>
+       <small>${done ? 'Returning client unlocked' : (0, dom_1.esc)(c.goal) + ' Earn 2 scrap + ' + (0, voyage_fits_1.modName)(c.reward) + '.'}</small></div></div>`;
+}
+function voyageNews(r) {
+    const last = r.last, job = (0, voyage_1.contractOf)(r);
+    if (!last || !r.remix)
+        return '';
+    const messages = [];
+    const rival = last.encounter.hunter;
+    if (rival && r.hunterWins?.includes(r.depth - 1))
+        messages.push((0, dom_1.esc)(rival) + ' disabled · Bounty cleared');
+    else if (rival && r.depth % 3)
+        messages.push((0, dom_1.esc)(rival) + ' escaped · Expect pursuit next jump');
+    if (last.recovery)
+        messages.push(`Recovered by ${(0, dom_1.esc)(last.recovery)} · +1 scrap`);
+    if (last.paidJob && job) {
+        const { ships, mod } = last.paidJob;
+        const gear = ships.length ? (0, voyage_fits_1.modName)(mod) + ' on ' + ships.map(dom_1.esc).join(', ') : 'No compatible slots left for ' + (0, voyage_fits_1.modName)(mod);
+        messages.push(`${jobTitle(job)} complete · +2 scrap · ${gear}`);
+    }
+    return messages.length ? `<div class="ic-voyage-news" role="status">${(0, voyage_art_1.icon)('check')}<span>${messages.join('<br>')}</span></div>` : '';
+}
+function honorsPage(p) {
+    const h = (0, voyage_1.honors)(p);
+    return `<div class="ic-trophies">
+      <div class="ic-spread"><h3>Crossings</h3><b>${h.wins.length} / ${voyage_fits_1.starters.length} cleared &nbsp; · &nbsp; ${h.veterans.length} Veteran</b></div>
+      <div class="ic-honor-group">${voyage_fits_1.starters.map(s => {
+        const won = h.wins.includes(s.id), veteran = h.veterans.includes(s.id);
+        return `<div data-starter="${s.id}" data-clear="${won}" class="ic-honor-row">
+          ${(0, voyage_art_1.icon)(s.mode)} <span>${(0, dom_1.esc)(s.name)}</span><small>${veteran ? 'Cleared · Veteran' : won ? 'Cleared' : 'Open'}</small></div>`;
+    }).join('')}</div>
+      <div class="ic-spread"><h3>Returning clients</h3><b>${h.jobs.length} / ${voyage_contracts_1.contracts.length} jobs</b></div>
+      <p>Complete a contract once to request it again with any compatible crew.</p>
+      <div class="ic-honor-group ic-customers">${voyage_contracts_1.contracts.map(c => `<div class="ic-honor-row" data-clear="${h.jobs.includes(c.id)}">
+        ${(0, voyage_art_1.icon)(glyph(c))}<span>${jobTitle(c)}<small>${(0, dom_1.esc)(c.goal)}</small></span>${tick(h.jobs.includes(c.id))}</div>`).join('')}</div>
+    </div>`;
+}
+function broadcastShelf(p) {
+    const h = (0, voyage_1.honors)(p);
+    return `<div class="ic-broadcasts">${voyage_arcs_1.arcIds.map(id => {
+        const found = h.broadcasts.filter(b => (0, voyage_arcs_1.idForSeed)(b.seed) === id);
+        return `<article>${(0, voyage_art_1.icon)('signal')}<h3>${(0, dom_1.esc)((0, voyage_arcs_1.arcTitle)(id))}</h3><small>${found.length} / 3 endings</small>
+          ${found.map(b => {
+            const f = (0, voyage_arcs_1.archiveArc)(id, b.signals, b.ending);
+            return `<details><summary>${(0, dom_1.esc)(f.name)}</summary><p>${(0, dom_1.esc)(f.story)}</p></details>`;
+        }).join('')}
+          ${!found.length ? '<p>Look for this call on the contract board.</p>' : ''}</article>`;
+    }).join('')}</div>`;
+}
+
+},
+"web/voyage-log":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.VoyageLog = void 0;
+/** Local, sampled voyage diagnostics. Never consumed by the simulation or profile reader. */
+const voyage_1 = require("../core/voyage");
+const flight_recorder_1 = require("../core/flight-recorder");
+const permissions_1 = require("../core/permissions");
+const shields_1 = require("../core/shields");
+const prefix = 'iron-choir.voyage-log.v1.', slots = 6, maxChars = 220000, tickRate = 30;
+const meta = (key) => typeof document === 'undefined' ? 'development' :
+    document.querySelector('meta[name="iron-choir-' + key + '"]')?.getAttribute('content') || 'development';
+const round = (n) => Math.round(n * 100) / 100;
+const total = (arcs) => round(arcs.reduce((n, q) => n + q, 0));
+// Imported profile objects may contain extra properties. Only retain the inputs
+// needed to rebuild this deployment. Earlier, cleared fights have no loss log.
+function journal(t) {
+    const orders = t.orders.map((a) => {
+        switch (a.type) {
+            case 'launch': return { type: a.type, fork: a.fork, formation: a.formation };
+            case 'result': return { type: a.type, ticks: a.ticks, plates: a.plates.slice(), cause: a.cause, recovery: a.recovery, hunterDown: a.hunterDown };
+            case 'buy':
+            case 'draft': return { type: a.type, id: a.id, index: a.index };
+            case 'wing': return { type: a.type, index: a.index, ratio: a.ratio };
+            case 'repair':
+            case 'lead': return { type: a.type, index: a.index };
+            case 'story': return { type: a.type, id: a.id };
+            case 'ending': return { type: a.type, id: a.id };
+            case 'signal': return { type: a.type, listen: a.listen };
+            case 'reroll':
+            case 'abandon': return { type: a.type };
+        }
+    });
+    return { starter: t.starter, seed: t.seed, known: t.known.slice(), expanded: t.expanded, edition: t.edition,
+        remix: t.remix, contract: t.contract, veteran: t.veteran, orders };
+}
+function snapshot(w, s, selected) {
+    let rock;
+    for (const t of w.terrain) {
+        if (t.kind !== 'asteroid' || (t.hp ?? 1) <= 0)
+            continue;
+        const distance = Math.hypot(t.x - s.x, t.y - s.y), clearance = distance - s.radius - t.radius;
+        if (!rock || clearance < rock.clearance)
+            rock = { id: t.id, distance: round(distance), clearance: round(clearance), x: round(t.x), y: round(t.y) };
+    }
+    const b = w.bounds, helm = (0, permissions_1.winningIntent)(w, s, 'movement'), owner = s.activeBy.movement;
+    const v = helm?.manual ? undefined : s.desiredVelocity;
+    return { root: s.root, id: s.id, x: round(s.x), y: round(s.y), vx: round(s.vx), vy: round(s.vy), angle: Math.round(s.angle * 10000) / 10000,
+        shields: s.shields.map(round), shieldMax: s.cap.shieldMax.map(round),
+        selected: !!selected?.has(s.id), integrity: Math.round(s.cap.integrity * 1000) / 1000, engines: s.cap.engines, armed: s.cap.armed,
+        mission: { ...s.currentMission, point: s.currentMission.point && { ...s.currentMission.point } },
+        requested: helm?.manual ? 'manual' : helm?.mission?.kind, requestedAt: helm?.issued,
+        owner: owner === 'player' || owner === 'captain' ? owner : 'delegated', role: s.tactical?.role, phase: s.navigation.phase,
+        burn: s.driveBurn && s.driveBurn.until > w.tick ? s.driveBurn.id : (s.boostUntil ?? 0) > w.tick ? 'boost' : (s.reverseUntil ?? 0) > w.tick ? 'reverse' : undefined,
+        target: s.aim, desiredVelocity: v && { x: round(v.x), y: round(v.y) }, rock,
+        stormClearance: b?.stormRadius === undefined ? undefined : round(b.stormRadius - Math.hypot(s.x - b.center.x, s.y - b.center.y) - s.radius) };
+}
+// The fixed-size slots are independent of the save. Serialize one slot per
+// checkpoint. Preserve deployment and final approach even on open-ended fights.
+function encode(b) {
+    let raw = JSON.stringify(b);
+    while (raw.length > maxChars) {
+        const rows = [b.samples, b.commands, b.incidents].filter(r => r.length >= 3)
+            .map(r => ({ rows: r, size: JSON.stringify(r).length })).sort((a, c) => c.size - a.size)[0]?.rows;
+        if (!rows)
+            break;
+        rows.splice(rows === b.samples ? 1 : 0, Math.ceil(rows.length / 5));
+        b.truncated = true;
+        raw = JSON.stringify(b);
+    }
+    return raw;
+}
+function envelope(battles) {
+    return JSON.stringify({ kind: 'iron-choir-voyage-log', version: 1, tickRate,
+        description: 'Sampled diagnostics. Exact replay is unavailable. Distances in metres, angles in radians. Clearances use outer radii. Damage bursts span firstTick to tick. Contact describes only the first damaging collision in a burst, with pre-impulse ship speed and normal closure in m/s. Commands are player requests with at least one accepted subject. Shield samples are MJ clockwise from bow, starboard, stern, port. Shield events compare committed ticks. A hit marks a shield flash that tick.',
+        battles });
+}
+class VoyageLog {
+    constructor(storage) {
+        this.storage = storage;
+        this.recording = true;
+        this.memoryOnly = false;
+        this.history = [];
+        this.lastDamage = new Map();
+        this.faces = new Map();
+        this.lastTick = -1;
+        try {
+            this.recording = this.port.getItem(prefix + 'enabled') !== '0';
+            for (let slot = 0; slot < slots; slot++) {
+                const raw = this.port.getItem(prefix + slot);
+                if (raw === null)
+                    continue;
+                if (raw.length > maxChars)
+                    throw Error();
+                const b = JSON.parse(raw);
+                if (typeof b?.startedAt !== 'string' || !b.ticket || !Array.isArray(b.samples) || !Array.isArray(b.commands) || !Array.isArray(b.incidents))
+                    throw Error();
+                this.history.push({ slot, raw, b });
+            }
+            this.history.sort((a, b) => a.b.startedAt.localeCompare(b.b.startedAt));
+        }
+        catch {
+            this.memoryOnly = true;
+        }
+    }
+    get port() { return this.storage ?? localStorage; }
+    get enabled() { return this.recording; }
+    get count() { return this.history.length; }
+    get temporary() { return this.memoryOnly; }
+    setEnabled(value) {
+        this.recording = value;
+        if (!value) {
+            this.stop();
+            this.completed = undefined;
+        }
+        try {
+            this.port.setItem(prefix + 'enabled', value ? '1' : '0');
+        }
+        catch {
+            this.memoryOnly = true;
+        }
+    }
+    export() {
+        if (this.active)
+            this.capture();
+        return envelope(this.history.map(h => h.b));
+    }
+    latest() { return this.completed && envelope([this.completed]); }
+    get current() { return this.history[this.history.length - 1]; }
+    capture() {
+        // Orders can be accepted while paused, with no subsequent tick.
+        if (this.active)
+            this.commands(this.active.world, this.current.b);
+        return encode(this.current.b);
+    }
+    checkpoint() {
+        const h = this.current, raw = this.capture();
+        if (this.memoryOnly)
+            return;
+        try {
+            const key = prefix + h.slot;
+            if (raw.length > maxChars || this.port.getItem(key) !== h.raw) {
+                this.memoryOnly = true;
+                return;
+            }
+            this.port.setItem(key, raw);
+            h.raw = raw;
+        }
+        catch {
+            this.memoryOnly = true;
+        }
+    }
+    // Leaving the battle for the chart or menu is not an encounter result.
+    flush() { if (this.active)
+        this.checkpoint(); }
+    stop() {
+        if (!this.active)
+            return;
+        this.checkpoint();
+        this.active = undefined;
+    }
+    start(d, ticket, selected) {
+        this.stop();
+        this.completed = undefined;
+        if (!this.enabled)
+            return;
+        const w = d.world;
+        const fleet = d.roots.map(root => {
+            const { hull, weapon, mods, defense } = w.ships.find(s => s.id === root).initial;
+            return { root, hull, weapon, defense, mods: mods?.slice() };
+        });
+        const b = { startedAt: new Date().toISOString(), build: { version: meta('version'), sourceHash: meta('source') },
+            ticket: journal(ticket), mode: d.mode, site: d.site.id, worldSeed: w.seed, roots: d.roots.slice(), fleet, samples: [], commands: [], incidents: [], shieldEvents: [] };
+        const old = this.history.length === slots ? this.history.shift() : undefined;
+        let slot = 0;
+        while (this.history.some(h => h.slot === slot))
+            slot++;
+        this.history.push({ b, slot, raw: old?.raw ?? null });
+        this.active = d;
+        this.helm = undefined;
+        this.lastDamage.clear();
+        this.faces.clear();
+        this.lastTick = -1;
+        // Exclude authored opening orders, even where they use the player actor.
+        this.cursor = w.commandLog[w.commandLog.length - 1];
+        this.step(d, selected);
+        this.checkpoint();
+    }
+    commands(w, b) {
+        // Cursor by identity also works when the core's full command ring shifts.
+        const log = w.commandLog;
+        let first = log.length;
+        while (first && log[first - 1] !== this.cursor)
+            first--;
+        this.cursor = log[log.length - 1];
+        for (let i = first; i < log.length; i++) {
+            const { actor, tick, order } = log[i];
+            if (actor !== 'player')
+                continue;
+            // Partially accepted requests can contain arbitrary rejected IDs.
+            const ships = order.ships.filter(id => b.roots.includes(id) || w.ships.some(s => s.id === id && s.team === 0));
+            if (!ships.length)
+                continue;
+            const { note, manual, ...rest } = order;
+            const input = manual && { ...manual, heading: manual.turn === undefined ? manual.heading : undefined };
+            const prev = this.helm;
+            if (input && prev && (prev.throughTick ?? prev.tick) + 1 === tick &&
+                JSON.stringify(input) === JSON.stringify(prev.order.manual) && ships.join() === prev.order.ships.join()) {
+                prev.throughTick = tick;
+                continue;
+            }
+            const entry = { tick, order: { ...rest, ships, manual: input } };
+            if (input)
+                this.helm = entry;
+            b.commands.push(entry);
+        }
+    }
+    // Resolve changes against the same physical section only. The first
+    // observation includes route wear and never implies a hit during launch.
+    shields(w, b, root, section) {
+        const prev = this.faces.get(root);
+        if (!section)
+            this.faces.delete(root);
+        else if (prev?.id !== section.id)
+            this.faces.set(root, { id: section.id, charge: section.shields.slice(), max: section.cap.shieldMax.slice() });
+        if (!prev)
+            return;
+        // The original section can go dark on the same tick as the hit.
+        // Measure its last state once, then follow the new command section.
+        const s = section?.id === prev.id ? section : w.ships.find(ship => ship.id === prev.id);
+        if (!s)
+            return;
+        for (let sector = 0; sector < 4; sector++) {
+            const before = prev.charge[sector], charge = s.shields[sector], maxBefore = prev.max[sector], max = s.cap.shieldMax[sector];
+            if (!maxBefore)
+                continue;
+            const kind = !max ? 'offline' :
+                before > shields_1.SHIELD_DOWN_MJ && charge <= shields_1.SHIELD_DOWN_MJ ? 'break' :
+                    before <= shields_1.SHIELD_DOWN_MJ && charge > shields_1.SHIELD_DOWN_MJ ? 'restored' :
+                        before > maxBefore * shields_1.SHIELD_LOW_FRACTION && charge <= max * shields_1.SHIELD_LOW_FRACTION ? 'low' : undefined;
+            if (!kind)
+                continue;
+            // Rapid recharge and repeated hits may cross the threshold every
+            // tick. Bound these independently so they cannot evict the flight.
+            if (b.shieldEvents.length === 256) {
+                b.shieldEvents.splice(0, 64);
+                b.truncated = true;
+            }
+            b.shieldEvents.push({ root, id: s.id, tick: w.tick, sector, kind, before: round(before), charge: round(charge),
+                maxBefore: round(maxBefore), max: round(max), totalBefore: total(prev.charge), totalMaxBefore: total(prev.max),
+                total: total(s.shields), totalMax: total(s.cap.shieldMax), hit: s.flash[sector] === 1 });
+        }
+        for (let i = 0; i < 4; i++) {
+            prev.charge[i] = s.shields[i];
+            prev.max[i] = s.cap.shieldMax[i];
+        }
+    }
+    step(d, selected) {
+        if (this.active !== d)
+            return;
+        const w = d.world, b = this.current.b;
+        this.commands(w, b);
+        if (this.lastTick === w.tick)
+            return;
+        this.lastTick = w.tick;
+        const sample = w.tick % tickRate === 0 || w.ended, ships = [];
+        for (const root of d.roots) {
+            const s = (0, voyage_1.commandSection)(w, root);
+            this.shields(w, b, root, s);
+            if (sample && s)
+                ships.push(snapshot(w, s, selected));
+            const rows = (0, flight_recorder_1.finalIncidents)(w, root, true);
+            for (const row of rows) {
+                if (row.tick !== w.tick)
+                    continue;
+                const prev = this.lastDamage.get(root);
+                // The recorder updates the same burst for half a second from
+                // its first hit. Changing causes starts a new row immediately.
+                if (prev && row.tick - prev.firstTick <= 15 && prev.kind === row.kind) {
+                    Object.assign(prev, row);
+                }
+                else {
+                    const item = { root, firstTick: row.tick, ...row };
+                    this.lastDamage.set(root, item);
+                    b.incidents.push(item);
+                }
+            }
+        }
+        if (sample)
+            b.samples.push({ tick: w.tick, ships });
+        if (w.tick > 0 && w.tick % (10 * tickRate) === 0 && !w.ended)
+            this.checkpoint();
+    }
+    finish(d, result, selected) {
+        if (this.active !== d)
+            return;
+        this.step(d, selected);
+        const b = this.current.b;
+        b.finishedAt = new Date().toISOString();
+        b.result = result;
+        this.stop();
+        this.completed = b;
+    }
+}
+exports.VoyageLog = VoyageLog;
 
 },
 "web/voyage-pages":function(module,exports,require){
@@ -18417,10 +21744,15 @@ exports.scene = scene;
 exports.endPage = endPage;
 exports.archive = archive;
 const content_1 = require("../core/content");
+const voyage_stories_1 = require("../core/voyage-stories");
+const voyage_conditions_1 = require("../core/voyage-conditions");
 const voyage_fits_1 = require("../core/voyage-fits");
 const abilities_1 = require("../core/abilities");
 const hull_mods_1 = require("../core/hull-mods");
+const voyage_jobs_1 = require("./voyage-jobs");
+const voyage_arcs_1 = require("../core/voyage-arcs");
 const voyage_1 = require("../core/voyage");
+const part_map_1 = require("./part-map");
 const voyage_diagrams_1 = require("./voyage-diagrams");
 const fitting_preview_1 = require("./fitting-preview");
 const voyage_art_1 = require("./voyage-art");
@@ -18456,7 +21788,7 @@ function cover(p, sound) {
            ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'How to play', 'ic-link')}
          </div>
         </div>
-        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${(0, exports.act)('credits', 'Credits', 'ic-plain')}<span>V1.2 · PLAYTEST</span></div></div>
+        <div class="ic-bottom">${actions(sound)}<div class="ic-release">${(0, exports.act)('credits', 'Credits', 'ic-plain')}<span>V1.2 · PLAYTEST 4</span></div></div>
         </div>`;
 }
 function top(label, back, sound) {
@@ -18496,7 +21828,7 @@ function ratings(b, compare) {
     }).join('')}</div>`;
 }
 function hangar(p, s, seed) {
-    const single = s.mode === 'pilot', lead = s.fleet[0];
+    const single = s.mode === 'pilot', lead = s.fleet[0], achieved = (0, voyage_1.honors)(p);
     return `<div class="ic-wrap ic-hangar">
        <div class="ic-heading"><h2>Choose your ${single ? 'ship' : 'fleet'}</h2><p>${single ? 'Your gunners fire automatically. You fly the ship and trigger its skills.' : 'Your captains fight on their own. Give an order whenever you want to take charge.'}</p></div>
        <div class="ic-hangar-grid">
@@ -18504,11 +21836,11 @@ function hangar(p, s, seed) {
         const locked = voyage_1.patterns[b.id] && !p.patterns.includes(b.id);
         return `<button class="ic-berth" data-action="berth:${b.id}" ${active(b === s)} ${locked ? 'disabled' : ''}>
                    <span class="ic-mini">${(0, voyage_diagrams_1.diagram)(b.fleet[0])}</span>
-                   <span><strong>${(0, dom_1.esc)(b.name)}</strong>${muted(locked ? voyage_1.patterns[b.id] : b.role)}</span>${locked ? (0, voyage_art_1.icon)('lock') : b === s ? (0, voyage_art_1.icon)('check') : ''}</button>`;
+                   <span><strong>${(0, dom_1.esc)(b.name)}</strong>${achieved.wins.includes(b.id) ? '<span class="ic-badge">' + (achieved.veterans.includes(b.id) ? '★ Veteran' : '✓ Clear') + '</span>' : ''}${muted(locked ? voyage_1.patterns[b.id] : b.role)}</span>${locked ? (0, voyage_art_1.icon)('lock') : b === s ? (0, voyage_art_1.icon)('check') : ''}</button>`;
     }).join('')}</div>
           <div class="ic-blueprint">
             <div class="ic-plan"><div>${note(s.role)}<h3>${(0, dom_1.esc)(s.name)}</h3></div><span>${(0, dom_1.esc)(content_1.HULLS[lead.hull].name)} &nbsp; / &nbsp; ${(0, dom_1.esc)(weapon(lead))}</span></div>
-            <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(lead, true)}</div>
+            ${(0, part_map_1.partMap)(lead)}
             ${!single ? `<div class="ic-wingmen">${s.fleet.slice(1).map(b => `<div><i>${(0, voyage_diagrams_1.diagram)(b)}</i>${(0, dom_1.esc)(b.name)}<small>${(0, dom_1.esc)(weapon(b))}</small></div>`).join('')}</div>` : ''}
             ${ratings(lead)}
             ${single ? skillList(lead) : ''}
@@ -18518,25 +21850,41 @@ function hangar(p, s, seed) {
        <div class="ic-foot"><div class="ic-seed"><label for="ic-seed">Route seed</label>
          <input id="ic-seed" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="${seed}" aria-describedby="ic-seed-error">
          ${(0, exports.act)('random', (0, voyage_art_1.icon)('refresh'), 'ic-plain', 'aria-label="Random seed"')}<span id="ic-seed-error" role="status"></span></div>
-         ${go('start', 'Begin voyage')}</div></div>`;
+         ${go('start', 'View contracts')}</div></div>`;
 }
 function loadout(b) {
     return links([weapon(b), b.defense === 'pd' ? 'Point defense' : b.defense === 'shield' ? 'Shields' : b.defense === 'none' ? 'No shields' : b.defense,
-        b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : b.reactorType || 'fission']);
+        b.utility === 'carrier' ? (0, voyage_fits_1.wingManifest)(b) : b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : b.reactorType || 'fission']);
+}
+function shieldCoverage(b) {
+    const faces = (0, voyage_diagrams_1.systems)(b).shieldFaces;
+    return !faces.length ? 'No coverage' : faces.length === 4 ? 'All arcs' : faces.join(' + ') + ' only';
+}
+function airGroup(b) {
+    if (b.utility !== 'carrier')
+        return '';
+    const choices = (0, voyage_fits_1.wingChoices)(b), bays = (0, content_1.carrierBayCount)(b);
+    if (!choices.length)
+        return muted('Fit ' + (b.wing === 'bomber' ? 'Moth nest' : 'Widow maker') + ' to mix fighters and bombers on this ship.');
+    const limit = (0, content_1.deckLoadout)(b).active * bays;
+    return `<section class="ic-manifest" aria-label="Flight deck loadout">
+       <div class="ic-spread"><strong>Air group · ${(0, voyage_fits_1.wingManifest)(b)}</strong><small>${limit} in flight at once</small></div>
+       <div role="group" aria-label="Choose your air group">${choices.map(c => (0, exports.act)('mix:' + c.ratio, `<span>${c.interceptors * bays} fighters</span><span>${c.bombers * bays} bombers</span>`, 'ic-pack', active(c.ratio === (0, voyage_fits_1.wingRatio)(b)))).join('')}</div>
+       <small>Change freely before launch. Fighters fly cover. Bombers hit harder but launch more slowly. Mixed decks alternate, fighters first.</small>
+    </section>`;
 }
 function machinery(b) {
     const organic = !!content_1.HULLS[b.hull].anatomy;
     const power = { stable: 'Fission', fusion: 'Fusion', volatile: 'Antimatter', pulse: 'Pulse banks' };
     const defense = { shield: 'Shields', pd: 'Point defense', flak: 'Flak screen', jammer: 'Jammer', none: 'Unshielded' };
     const plates = b.armorLayers ?? 1;
-    const wing = content_1.WINGS[b.wing ?? 'interceptor'];
     return [
         ['Battery', weapon(b) + ' · ' + (organic ? 'living' : b.batteryLayout ?? 'axial')],
         ['Plating', organic ? 'Living tissue' : plates + ' × ' + (b.armorMaterial ?? 'steel') + ' · ' + (b.armorLayout ?? 'uniform')],
         ['Power', organic ? 'Neural network' : power[b.reactorType ?? 'stable'] + ' · drive ' + b.engine],
-        ['Defense', defense[b.defense] + (b.defense === 'shield' ? ' · ' + b.shieldRadius + '× radius' : '')],
+        ['Defense', defense[b.defense] + (b.defense === 'shield' ? ' · ' + shieldCoverage(b) : '')],
         [b.utility === 'carrier' ? 'Flight deck' : 'Systems', organic ? 'Regrowth' : b.utility === 'carrier' ?
-                (0, content_1.carrierBayCount)(b) * wing.stock + ' ' + wing.label + 's' : b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : 'Standard'],
+                (0, voyage_fits_1.wingManifest)(b) : b.utility && b.utility !== 'standard' ? content_1.UTILITIES[b.utility].label : 'Standard'],
         ['Captain', content_1.DOCTRINES[b.doctrine].name]
     ];
 }
@@ -18546,11 +21894,11 @@ function originalFit(r, b) {
 }
 // Resolve previews against the same filtered hand and validated blueprint as
 // the actual purchase. Browsing a plan never changes the fleet or its journal.
-function plans(roster, index, yard, lane = 'refit', target = 0) {
+function plans(roster, index, yard, lane = yard && roster.edition === 2 ? 'mixed' : 'refit', target = 0) {
     const r = target ? (0, voyage_1.forShip)(roster, target) : roster;
     const compare = yard || r.phase === 'draft', base = r.fleet[0];
-    const cards = rewardDeck(r, lane, target).visible;
-    const items = compare ? [base, ...cards.map(u => u.fleetMod ? (0, voyage_1.fleetChanges)(r, u)[0].ship : u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])] : r.fleet;
+    const cards = rewardDeck(roster, lane, target).visible;
+    const items = compare ? [base, ...cards.map(u => u.fleetMod ? (0, voyage_1.fleetChanges)(r, u)[0].ship : u.recruit ?? (0, voyage_fits_1.fit)(r.mode, r.fleet, u, r.edition === 2)[0])] : r.fleet;
     const b = items[index], u = compare && index ? cards[index - 1] : undefined;
     const original = !compare ? originalFit(r, b) : undefined;
     const gains = original && items.length === 1 ? (0, fitting_preview_1.voyageGains)(original, b) : '';
@@ -18582,7 +21930,8 @@ function plans(roster, index, yard, lane = 'refit', target = 0) {
               <h3>${(0, dom_1.esc)(u?.fleetMod ? (0, voyage_fits_1.modName)(u.fleetMod) : u?.name ?? b.name)}</h3></div>
               <span>${u?.fleetMod ? (0, voyage_1.fleetChanges)(r, u).length + ' ships · No second pick' : (0, dom_1.esc)(b.name) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(content_1.HULLS[b.hull].name) + ' &nbsp; / &nbsp; ' + condition + '% armor'}</span></div>
             ${u?.fleetMod ? fleetPlan(r, u) : u ? comparison(r, u) : `
-            <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(b, true)}</div>
+            ${!compare && r.edition === 2 ? airGroup(b) : ''}
+            ${(0, part_map_1.partMap)(b)}
             ${ratings(b, items.length > 1 ? original : undefined)}
             <div class="ic-machinery">${machinery(b).map(([key, value]) => `<div>${muted(key)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
             ${equipmentList(b)}
@@ -18604,27 +21953,52 @@ function berth(r) {
             <span class="ic-thumb">${(0, voyage_diagrams_1.diagram)(b)}</span>
             <span><strong>${(0, dom_1.esc)(b.name)}</strong><em>${i ? 'Promote' : r.mode === 'admiral' ? 'Flagship' : ''}</em>
             ${muted(loadout(b))}${equipmentList(b)}</span></button>
+           ${r.phase === 'route' && (0, voyage_fits_1.hasBothWings)(b) ? (0, exports.act)('deck:' + i, 'Edit wing', 'ic-edit-wing') : ''}
            <div class="ic-plate"><span>${r.armor[i]}% armor</span><i><b style="width:${r.armor[i]}%"></b></i></div>
            ${r.armor[i] < 100 ? (0, exports.act)('repair:' + i, 'Repair · 2', 'ic-repair', r.scrap < 2 ? 'disabled title="Requires 2 scrap"' : 'title="Restore all armor for 2 scrap"') : ''}
         </div>`).join('')}
     </div>`;
 }
-function dockReport(r) {
-    const fits = r.last?.fitted;
-    if (!fits?.length)
+// Show the actual cheapest eligible fitting across the fleet, including a deal
+// that only an escort can use. Opening the yard never commits this purchase.
+function secondOffer(r) {
+    const stock = r.fleet.flatMap((_, i) => (0, voyage_1.secondChoices)(r, i));
+    if (!stock.length)
         return '';
-    const { before, ship, pick } = fits[fits.length - 1];
+    const prices = stock.map(u => (0, voyage_1.secondPrice)(r, u)), cost = Math.min(...prices);
+    const affordable = r.scrap >= cost, range = prices.some(price => price > cost);
+    const savings = stock.map((u, i) => (0, voyage_1.secondBasePrice)(r, u) - prices[i]), saving = Math.max(...savings);
+    const deal = !saving ? 'standard' : r.last?.storyChoice?.discount ? 'story' : 'crew';
+    const benefit = deal === 'crew' ? 'Save ' + saving + ' on ' + (r.last?.fitted?.[0].pick.mod ? 'recruits' : 'upgrades') :
+        saving ? 'Save ' + (Math.min(...savings) < saving ? 'up to ' : '') + saving + ' scrap' :
+            r.edition === 2 && stock.some(u => u.mod) ? 'Keep your gear' : '';
+    const balance = affordable ? 'You have ' + r.scrap : 'You have ' + r.scrap + ' · Need ' + (cost - r.scrap) + ' more';
+    const detail = [benefit, balance, 'Expires on jump'].filter(Boolean).join(' · ');
+    const label = (affordable ? 'Preview second pick' : 'Second pick') + ' · ' + (range ? 'from ' : '') + cost + ' scrap';
+    return (0, exports.act)('yard', `<span><strong>${label}</strong>${muted(detail)}</span>` + (affordable ? exports.arrow : (0, voyage_art_1.icon)('lock')), 'ic-yard', `data-cost="${cost}" data-deal="${deal}" ${spareLock(r, cost)}`);
+}
+function dockReport(r) {
+    if (!r.last)
+        return '';
+    const fits = r.last.fitted;
+    if (!fits?.length)
+        return `<div class="ic-fitted" role="status">${(0, voyage_art_1.icon)('scrap')}<b>+2 scrap instead of equipment</b>
+        <span class="ic-pick-note">Yard closed · No second pick</span></div>`;
+    const { before, ship: installed, pick } = fits[fits.length - 1];
+    const ship = r.fleet.find(b => b.name === installed.name) ?? installed;
     if (pick.fleetMod)
         return `<div class="ic-fitted" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)((0, voyage_fits_1.modName)(pick.fleetMod))} · ${fits.length} ships upgraded</b>
         <span>${links(fits.map(f => f.ship.name + ' ' + ((0, hull_mods_1.rankOf)(f.ship, pick.fleetMod) === 2 ? 'II' : 'I')))}</span>
-        <span>Wreck cleared</span></div>`;
+        <span class="ic-pick-note">Fleet upgrade used both picks</span></div>`;
     const pair = (0, hull_mods_1.newPair)(before, ship);
     const title = pick.recruit ? ship.name + ' joined the fleet' : ship.name + ' · ' + pick.name + ' installed';
     const gear = pick.mod ? (0, fitting_preview_1.combination)(before, pick) : '';
-    return `<div class="ic-fitted${pair ? ' ic-combo' : ''}" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
+    const offer = secondOffer(r), cost = (0, voyage_1.secondPrice)(r, pick), saved = (0, voyage_1.secondBasePrice)(r, pick) - cost;
+    const closed = fits.length > 1 ? `Second pick used · ${cost} scrap spent${saved ? ' · Saved ' + saved : ''}` : 'No compatible second pick';
+    return `<div class="ic-wreck"><div class="ic-fitted${pair ? ' ic-combo' : ''}" role="status">${(0, voyage_art_1.icon)('check')}<b>${(0, dom_1.esc)(title)}</b>
         <span>${(0, dom_1.esc)((0, fitting_preview_1.bestChange)(before, ship, pick))}</span>${helmChange(before, ship, pick)}
         ${pair ? `<strong>+ ${(0, dom_1.esc)(pair.label)} online</strong>` : gear}
-        ${(0, fitting_preview_1.gridLine)(ship)}</div>`;
+        ${(0, fitting_preview_1.gridLine)(ship)}${offer ? '' : `<span class="ic-pick-note">${closed}</span>`}</div>${offer}</div>`;
 }
 // Match by hull and captain so promoting an escort after shopping cannot
 // put the previous flagship’s equipment on the new helm display.
@@ -18640,33 +22014,42 @@ function launchChanges(r) {
 }
 function route(r, fork, shape) {
     const sites = (0, voyage_1.chartSites)(r), site = sites[fork], sector = Math.floor(r.depth / 3);
-    const prices = r.fleet.flatMap((_, i) => (0, voyage_1.secondChoices)(r, i)).map(u => (0, voyage_1.secondPrice)(r, u));
-    const price = Math.min(...prices, voyage_1.spareCost);
+    const field = (i) => r.expanded ? (0, voyage_conditions_1.conditionAt)(r.seed, r.depth, i) : undefined;
+    const stop = field(fork), opportunity = (0, voyage_stories_1.storyOpportunity)(r, fork);
+    const event = r.expanded && (0, voyage_stories_1.hasStory)(r.depth + 1) ? (0, voyage_stories_1.storyAt)(r.mode, r.seed, r.depth + 1, fork, r.edition) : undefined;
     return `<div class="ic-wrap ic-route">
       <div class="ic-spread"><div class="ic-heading">
         ${note(`Sector &nbsp; 0${sector + 1} / 03 &nbsp; · &nbsp; Jump ${pad(r.depth + 1)} / 09`)}
         <h2>${(0, dom_1.esc)(voyage_1.sectors[sector])}</h2>
-      </div>${resources(r)}</div>
+      </div>${(0, voyage_jobs_1.jobProgress)(r)}${resources(r)}</div>
+      ${r.last?.paidJob && r.last.fitted?.length === 2 ? (0, voyage_jobs_1.voyageNews)(r) : ''}
       ${dockReport(r)}
       <div class="ic-map">
         <div class="ic-navigator">
           ${(0, voyage_art_1.chart)(r, fork)}
           <div class="ic-forks">${sites.map((s, i) => `<button class="ic-fork" data-fork="${i}" ${active(i === fork)}>
-             ${(0, voyage_art_1.icon)(s.kind)}<span>${(0, dom_1.esc)(s.title)}${muted(`${voyage_1.kindName[s.kind]} · ${s.enemies.length} hostile${s.enemies.length === 1 ? '' : 's'} · +${(0, voyage_1.salvage)(s)} scrap`)}</span></button>`).join('')}</div>
+             ${(0, voyage_art_1.icon)(s.kind)}<span>${(0, dom_1.esc)(s.title)}${muted([voyage_1.kindName[s.kind], field(i)?.name].filter(Boolean).join(' · '))}
+               <strong class="ic-route-pay">+${(0, voyage_1.salvage)(s)} scrap${(0, voyage_1.dockRepair)(r, i) ? ' · up to 20 armor points each' : ''}</strong></span></button>`).join('')}</div>
         </div>
         <article class="ic-brief">
             ${note(voyage_1.kindName[site.kind] + ' &nbsp; / &nbsp; ' + ['Low', 'High', 'Severe'][site.risk - 1] + ' risk')}
             <h3>${(0, dom_1.esc)(site.title)}</h3><p class="ic-flavor">${(0, dom_1.esc)(site.story)}</p>
             <div class="ic-goal"><strong>${(0, dom_1.esc)(site.objective)}</strong>
-            ${muted(site.deadline + 's &nbsp; · &nbsp; ' + links(site.enemies))}</div>
+            ${muted((site.deadline === undefined ? 'Untimed' : 'Timed') + ' · ' + links(site.enemies))}</div>
+            ${stop ? `<div class="ic-weather"><b>${(0, dom_1.esc)(stop.name)}</b> · ${(0, dom_1.esc)(stop.description)}</div>` : ''}
             <p>${(0, dom_1.esc)(site.hint)}</p>
+            ${r.remix && site.kind !== 'guardian' ? `<div class="ic-chart-extra"><b>+1 scrap</b> · Cross the gold ring and win.</div>` : ''}
+            ${r.veteran ? `<div class="ic-rival-brief">${site.hunter ?
+        '<b>' + (0, dom_1.esc)(site.hunter) + '</b> ' + (site.kind === 'guardian' ? 'caught up. The guardian is still your objective.' : 'is hunting you. Disable it before the guardian fight to face one less ship.') :
+        'Hunter disabled · No pursuit this sector'}</div>` : ''}
+            ${event ? `<div class="ic-next-stop"><b>After the fight</b> · ${(0, dom_1.esc)(event.teaser)}
+              ${opportunity ? `<small class="ic-opportunity" data-equipped="${!!opportunity.ship}">${opportunity.ship ? 'Keep ' + (0, dom_1.esc)(opportunity.ship) + ' alive to unlock this option' : 'Requires ' + (0, dom_1.esc)(opportunity.requirement)} · ${(0, dom_1.esc)(opportunity.label)}</small>` : ''}</div>` : ''}
             ${go('launch', 'Jump to battle')}
         </article>
       </div>
       <div class="ic-ready">
         <div class="ic-mast">${note(r.mode === 'pilot' ? 'Your ship' : 'Your fleet')}
          ${r.mode === 'admiral' ? `<div class="ic-formation">${Object.keys(voyage_1.formations).map(f => (0, exports.act)('formation:' + f, f, 'ic-chip', active(f === shape) + ` title="${voyage_1.formations[f]}"`)).join('')}</div>` : ''}
-         ${(0, voyage_1.hasSecondPick)(r) ? (0, exports.act)('yard', (0, voyage_art_1.icon)('scrap') + 'Second pick · ' + (prices.some(p => p > price) ? 'from ' : '') + price + ' scrap', 'ic-chip ic-yard', spareLock(r, price) || 'title="Pick another item before leaving this wreck."') : ''}
          ${(0, exports.act)('plans', r.mode === 'pilot' ? 'Ship plans' : 'Fleet plans', 'ic-plain')}
          ${(0, exports.act)('guide', (0, voyage_art_1.icon)('help') + 'Controls', 'ic-plain')}</div>
          ${berth(r)}
@@ -18674,18 +22057,32 @@ function route(r, fork, shape) {
         <span>Seed ${r.seed} &nbsp; · &nbsp; ${(0, exports.act)('abandon:' + r.mode, 'End voyage', 'ic-plain')}</span></div>
       </div></div>`;
 }
-function rewardDeck(r, prefer, target = 0) {
+function rewardDeck(roster, prefer, target = 0) {
+    if (roster.edition === 2 && roster.phase === 'route') {
+        const mixed = (0, voyage_1.secondChoices)(roster, target).sort((a, b) => (0, voyage_1.secondPrice)(roster, a) - (0, voyage_1.secondPrice)(roster, b));
+        const jobs = mixed.filter(u => u.mod), refits = mixed.filter(u => !u.mod), canMix = !!(jobs.length && refits.length);
+        const lane = prefer === 'upgrade' && jobs.length ? 'upgrade' : prefer === 'refit' && refits.length ? 'refit' :
+            canMix ? 'mixed' : jobs.length ? 'upgrade' : 'refit';
+        return { refits, jobs, mixed, canMix, lane, visible: lane === 'mixed' ? mixed : lane === 'upgrade' ? jobs : refits };
+    }
+    const r = target ? (0, voyage_1.forShip)(roster, target) : roster;
     const fleet = target ? [] : (0, voyage_1.fleetOffers)(r);
     const refits = (r.phase === 'draft' ? (0, voyage_1.offers)(r) : (0, voyage_1.spares)(r)).filter(u => !target || !u.recruit), jobs = (0, voyage_1.workshop)(r), radio = (0, voyage_1.tuning)(r);
     // Keep the journal's exact cards and order in their respective tabs.
     // Lead with a completed pairing, then a change of tactics and a skill.
     const b = r.fleet[0];
-    const pair = jobs.find(u => (0, hull_mods_1.newPair)(b, (0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0]));
+    const pair = jobs.find(u => (0, hull_mods_1.newPair)(b, (0, voyage_fits_1.fit)(r.mode, r.fleet, u, r.edition === 2)[0]));
     const special = (0, abilities_1.pilotLoadout)(b)[1].name;
-    const change = refits.find(u => !u.recruit && (0, abilities_1.pilotLoadout)((0, voyage_fits_1.fit)(r.mode, r.fleet, u)[0])[1].name !== special)
+    const wing = r.edition === 2 && b.utility === 'carrier' ? refits.find(u => u.group === 'wing') : undefined;
+    const change = wing ?? refits.find(u => !u.recruit && (0, abilities_1.pilotLoadout)((0, voyage_fits_1.fit)(r.mode, r.fleet, u, r.edition === 2)[0])[1].name !== special)
         ?? refits.find(u => u.group === 'battery') ?? refits.find(u => u.group === 'wing') ?? refits[0];
-    const mixed = [...new Set([pair ?? jobs[0], change, ...radio, ...jobs, ...refits].filter((u) => !!u))].slice(0, 3);
-    const canMix = !!radio.length || !!(jobs.length && refits.length);
+    const choices = [...new Set([pair ?? jobs[0], change, ...radio, ...jobs, ...refits].filter((u) => !!u))];
+    // Highlights may reorder the hand, but the dedicated tabs retain the saved order.
+    if (r.phase === 'route')
+        choices.sort((a, b) => (0, voyage_1.secondPrice)(r, a) - (0, voyage_1.secondPrice)(r, b));
+    const mixed = choices.slice(0, 3);
+    const canMix = !!radio.length || !!(jobs.length && refits.length) ||
+        (r.phase === 'route' && choices.some(u => (0, voyage_1.secondPrice)(r, u) !== (0, voyage_1.secondPrice)(r, choices[0])));
     const lane = prefer === 'fleet' && fleet.length ? 'fleet' : (prefer === 'mixed' || prefer === 'fleet') && canMix ? 'mixed' : jobs.length && (prefer === 'upgrade' || !refits.length) ? 'upgrade' :
         refits.length ? 'refit' : canMix ? 'mixed' : 'upgrade';
     return { refits, jobs, mixed, canMix, lane, visible: lane === 'fleet' ? fleet : lane === 'mixed' ? mixed : lane === 'upgrade' ? jobs : refits };
@@ -18700,6 +22097,8 @@ function equipmentList(b) {
         ${paired.length ? `<span>+ ${links(paired.map(p => p.label))}</span>` : ''}</span>`;
 }
 function summary(b, u) {
+    if (u.patch?.utility === 'carrier')
+        return (0, voyage_fits_1.wingManifest)(b);
     if (u.mod === 'relay')
         return (0, abilities_1.pilotLoadout)(b)[1].name + ' recharges faster';
     if (u.mod === 'caliber')
@@ -18722,14 +22121,14 @@ function helmChange(old, ship, u) {
 function currentRatings(b, armor) {
     const s = (0, voyage_diagrams_1.systems)(b), num = (n) => Math.round(n).toLocaleString('en-US');
     const values = [
-        ['Armor', armor + '% of ' + num(s.armor) + ' HP'], ['Shields', num(s.shields) + ' MJ'],
+        ['Armor', armor + '% of ' + num(s.armor) + ' HP'], [s.shields && s.shieldFaces.length < 4 ? 'Shields · ' + shieldCoverage(b) : 'Shields', num(s.shields) + ' MJ'],
         ['Main guns', s.guns + ' × ' + num(s.damage) + ' dmg'], ['Reach', num(s.range) + ' m'],
         ['Speed', num(s.speed) + ' m/s'], ['Skill 2', (0, abilities_1.pilotLoadout)(b)[1].name + ' · ' + s.special + ' s']
     ];
     return `<dl class="ic-baseline" aria-label="Current ship ratings">${values.map(([label, value]) => `<div><dt>${label}</dt><dd>${(0, dom_1.esc)(value)}</dd></div>`).join('')}</dl>`;
 }
 function comparison(r, u) {
-    const old = r.fleet[0], { ship, removed, added } = (0, voyage_fits_1.previewFit)(r.mode, r.fleet, u), job = !!u.mod;
+    const old = r.fleet[0], { ship, removed, added } = (0, voyage_fits_1.previewFit)(r.mode, r.fleet, u, r.edition === 2), job = !!u.mod;
     const side = (b, proposed, caption, parts) => `<div class="ic-side ${proposed ? 'ic-proposal' : job || !parts.length ? '' : 'ic-removal'}">
         <span class="ic-label">${caption}</span>
         <strong>${parts.length ? links(parts) : 'Nothing removed'}</strong>
@@ -18740,15 +22139,15 @@ function comparison(r, u) {
         ${u.recruit ? '' : side(old, false, job ? 'On board' : removed.length ? '− Removes' : 'Current', job ? [old.name + ' · ' + modCount(old)] : removed)}
         ${side(ship, true, u.recruit ? '+ Joins the fleet' : job ? '+ Keeps all gear' : '+ Installs', job ? [u.summary] : added)}
       </div>
+      ${(0, part_map_1.partMap)(ship, u.recruit ? undefined : old)}
       <div class="ic-summary-diff">
         ${(0, fitting_preview_1.performanceRows)(old, ship, u, 5)}
-        <div class="ic-impact-note">${helmChange(old, ship, u)}<p>${(0, dom_1.esc)(u.detail)}</p>${kept}
+        <div class="ic-impact-note">${helmChange(old, ship, u)}<p>${(0, dom_1.esc)((0, voyage_fits_1.fitDetail)(old, ship, u))}</p>${kept}
           ${skillList(ship, r.mode === 'admiral')}
           ${gridWarning(ship) ? `<small class="ic-minus">${gridWarning(ship)}</small>` : ''}
         </div>
       </div>
       <details class="ic-particulars"><summary>Full ship plan and equipment</summary>
-        <div class="ic-scheme">${(0, voyage_diagrams_1.diagram)(ship, true)}</div>
         ${ratings(ship, u.recruit ? undefined : old)}
         <div class="ic-machinery">${machinery(ship).map(([key, value]) => `<div>${muted(key)}<b>${(0, dom_1.esc)(value)}</b></div>`).join('')}</div>
         ${equipmentList(ship)}
@@ -18787,15 +22186,18 @@ function rewardCards(r, visible, buy) {
     return `<div class="ic-cards">${visible.map((u, i) => {
         if (u.fleetMod)
             return fleetCard(r, u, i);
-        const { ship, removed, added } = (0, voyage_fits_1.previewFit)(r.mode, r.fleet, u);
+        const { ship, removed, added } = (0, voyage_fits_1.previewFit)(r.mode, r.fleet, u, r.edition === 2);
         const cost = (0, voyage_1.secondPrice)(r, u);
         const label = buy ? (u.recruit ? 'Recruit' : u.mod ? 'Install' : 'Buy') + ' · ' + cost + ' scrap' : u.mod ? 'Install upgrade' : u.recruit ? 'Recruit ship' : 'Apply refit';
-        const change = removed.length ? `<span class="ic-loss"><b>− Removes</b> ${links(removed)}</span>` :
+        // Skill rows below already name both the old and new action. Keep
+        // the red strip about the hardware the player is giving up.
+        const helm = helmChange(b, ship, u);
+        const gear = helm ? removed.filter(name => !(0, abilities_1.pilotLoadout)(b).some(skill => skill.name === name)) : removed;
+        const change = gear.length ? `<span class="ic-loss"><b>− Removes</b> ${links(gear)}</span>` :
             `<span class="ic-keeps"><b>+ ${u.recruit ? 'Joins' : u.mod ? 'Keeps all gear' : 'Adds'}</b> ${u.mod ? '' : links(added)}</span>`;
         const benefit = (0, fitting_preview_1.combination)(b, u);
         const combo = !u.recruit && (0, hull_mods_1.newPair)(b, ship);
         const group = combo ? 'Pair ready' : u.mod === 'relay' ? 'Skill 2' : u.mod === 'caliber' ? 'Weapon' : (u.rare ? 'Alien · ' : '') + u.group;
-        const helm = helmChange(b, ship, u);
         return `<article class="ic-offer ${u.rare ? 'ic-rare' : u.mod ? 'ic-mod' : ''}${combo ? ' ic-combo' : ''}" data-pick="${u.id}">
           <button class="ic-inspect" data-action="inspect:${i + 1}" type="button">
            <span class="ic-offer-heading"><span class="ic-card-cap">${(0, voyage_art_1.icon)(u.group)}
@@ -18807,64 +22209,80 @@ function rewardCards(r, visible, buy) {
            ${change}
            ${helm}
            ${(0, fitting_preview_1.performanceRows)(b, ship, u, helm ? 2 : 3)}
-           ${u.mod ? benefit || `<span class="ic-linkage">${(0, dom_1.esc)(u.detail)}</span>` : `<span class="ic-card-text">${(0, dom_1.esc)(u.detail)}</span>`}
+           ${u.mod ? benefit || `<span class="ic-linkage">${(0, dom_1.esc)(u.detail)}</span>` : `<span class="ic-card-text">${(0, dom_1.esc)((0, voyage_fits_1.fitDetail)(b, ship, u))}</span>`}
            ${(0, voyage_diagrams_1.systems)(ship).draw > (0, voyage_diagrams_1.systems)(ship).power ? (0, fitting_preview_1.gridLine)(ship) : ''}
           </button>
-          ${(0, exports.act)((buy ? 'buy:' : 'take:') + u.id, label + exports.arrow, 'ic-card', `aria-label="${(0, dom_1.esc)(label + ' · ' + u.name)}" ${buy ? spareLock(r, cost) : ''}`)}
+          ${(0, exports.act)((buy ? 'buy:' : 'take:') + u.id, label + exports.arrow, buy && cost < (0, voyage_1.secondBasePrice)(r, u) ? 'ic-card ic-deal' : 'ic-card', `aria-label="${(0, dom_1.esc)(label + ' · ' + u.name)}" ${buy ? 'data-cost="' + cost + '" ' + spareLock(r, cost) : ''}`)}
         </article>`;
-    }).join('') || (buy ? '<p>No spare fits this ship. Promote another flagship or return to the chart.</p>' : '<p>No new equipment fits this hull. Take the scrap or promote another ship.</p>')}</div>`;
+    }).join('') || (buy ? '<p>No spare fits this ship. Choose another ship or return to the chart.</p>' : '<p>No new equipment fits this hull. Take the scrap or promote another ship.</p>')}</div>`;
 }
 function rewards(original, buy, prefer, target) {
     const r = target ? (0, voyage_1.forShip)(original, target) : original, fleet = (0, voyage_1.fleetOffers)(original);
-    const last = r.last, { refits, jobs, mixed, canMix, lane, visible } = rewardDeck(r, prefer, target), lead = r.fleet[0];
+    const last = r.last, { refits, jobs, mixed, canMix, lane, visible } = rewardDeck(original, prefer, target), lead = r.fleet[0];
     const other = refits.some(u => u.recruit) ? 'Refits & crew' : 'Refits';
     const tab = (key, label, count, on) => (0, exports.act)('lane:' + key, label + ' <span>' + count + '</span>', 'ic-choice', active(on) + (count ? '' : ' disabled'));
-    const crewDeal = buy ? [...refits, ...jobs].some(u => (0, voyage_1.secondPrice)(r, u) === voyage_1.crewCost) : jobs.length && refits.some(u => u.recruit);
-    const explanation = lane === 'fleet' ? (fleet.some(u => u.recruit) ? 'Recruit + one ship upgrade · 1 scrap total.' : 'Choose one fleet upgrade or fit a single ship.') : crewDeal ? `${buy ? 'Second pick' : 'One free pick'}. Pair a recruit with an upgrade for ${voyage_1.crewCost} scrap total.` :
-        buy ? `Pick one more for ${voyage_1.spareCost} scrap before jumping.` : lane === 'mixed' ? 'One free pick. Preview any card before installing.' : lane === 'upgrade' ? 'One free pick. Keep your equipment.' : 'One free pick. Check what leaves your ship.';
-    const reroll = (0, voyage_1.redraw)(original);
+    const reroll = (0, voyage_1.redraw)(original), story = last.storyChoice;
+    const crewDeal = jobs.length && (lane === 'fleet' ? fleet : refits).some(u => u.recruit);
+    const discount = story?.discount;
+    const special = buy && visible.find(u => (0, voyage_1.secondPrice)(r, u) < (0, voyage_1.secondBasePrice)(r, u));
+    const saving = special ? (0, voyage_1.secondBasePrice)(r, special) - (0, voyage_1.secondPrice)(r, special) : 0;
+    const explanation = buy ?
+        (special ? discount ? `Any second pick · ${(0, voyage_1.secondPrice)(r, special)} scrap.` :
+            `${special.recruit ? 'Recruit' : 'Upgrade'} for ${(0, voyage_1.secondPrice)(r, special)} scrap. Save ${saving}.` :
+            r.edition === 2 ? 'Choose one. Upgrades keep your gear.' :
+                `One more pick · ${voyage_1.spareCost} scrap.`) :
+        discount && lane === 'fleet' ? 'Fleet upgrades use both picks. Fit one ship to keep the deal.' :
+            discount ? 'One free pick. Use your discount before jumping.' :
+                crewDeal ? `Recruit + one ship upgrade · ${voyage_1.crewCost} scrap total.` :
+                    lane === 'fleet' ? 'Fleet upgrades use both picks.' : 'One free pick. Preview a card before installing.';
+    const redrawLabel = lane === 'fleet' && reroll.label !== 'Redraw upgrades' ? 'Redraw salvage' : reroll.label;
+    const redrawText = original.rerolls >= 2 ? 'Redraws used' : !reroll.allowed && r.scrap >= reroll.cost ? 'No new cards' :
+        redrawLabel + (reroll.cost ? ' · ' + reroll.cost + ' scrap' : ' · Free');
+    const impact = story?.impact.replace('First redraw free', r.rerolls ? 'Free redraw used' :
+        reroll.allowed ? 'Free redraw available' : 'No redraw available');
     const current = `<span><strong>${(0, dom_1.esc)(lead.name)}${lead.mods?.length ? ' · ' + modCount(lead) : ''}</strong> &nbsp; · &nbsp; ${loadout(lead)}</span>
        ${(0, fitting_preview_1.gridLine)(lead)}
        ${!buy && last.lost.length ? `<b class="ic-danger">Lost &nbsp; ${links(last.lost)}</b>` : ''}
        ${!buy && last.gains.length && !voyage_1.signals[r.depth] ? `<b>Unlocked &nbsp; ${links(last.gains.map(voyage_1.patternName))}</b>` : ''}`;
     return `<div class="ic-wrap ic-rewards${buy ? ' ic-spares' : ''}">
       <div class="ic-spread"><div class="ic-heading">
-        ${note((0, dom_1.esc)(last.encounter.title) + (buy ? ' &nbsp; / &nbsp; Last chance' : ` clear &nbsp; · &nbsp; ${(0, dom_1.clock)(last.ticks / 30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
+        ${note((0, dom_1.esc)(last.encounter.title) + (buy ? ' &nbsp; / &nbsp; Expires on jump' : ` clear &nbsp; · &nbsp; ${(0, dom_1.clock)(last.ticks / 30)} &nbsp; · &nbsp; +${last.bounty} scrap`))}
         <h2>${buy ? 'Second pick' : lane === 'fleet' ? 'Strengthen your fleet' : 'Choose your salvage'}</h2>
       </div>${resources(r)}</div>
       ${r.mode === 'admiral' && r.fleet.length > 1 ? `<details class="ic-draft-crew">
         <summary class="ic-summary">${current}<span class="ic-manage">Change flagship &amp; repair ${exports.arrow}</span></summary>
         ${berth(original)}</details>` : `<div class="ic-summary">${current}</div>`}
       ${r.mode === 'admiral' && r.fleet.length > 1 ? `<div class="ic-targets" role="group" aria-label="Fit a ship without changing command">
-        <span>Fit ship</span>${original.fleet.map((b, i) => (0, exports.act)('fitship:' + i, (0, dom_1.esc)(b.name) + ' · ' + original.armor[i] + '%', 'ic-choice', active(lane !== 'fleet' && target === i) + (buy && !(0, voyage_1.secondChoices)(original, i).length ? ' disabled' : ''))).join('')}</div>` : ''}
+        <span>${buy && r.edition === 2 ? 'Offers by ship' : 'Fit ship'}</span>${original.fleet.map((b, i) => (0, exports.act)('fitship:' + i, (0, dom_1.esc)(b.name) + ' · ' + original.armor[i] + '%', 'ic-choice', active(lane !== 'fleet' && target === i) + (buy && !(0, voyage_1.secondChoices)(original, i).length ? ' disabled' : ''))).join('')}</div>` : ''}
       ${lane === 'fleet' ? '' : currentRatings(lead, r.armor[0])}
       ${signalReceipt(original)}
+      ${!buy && story ? `<div class="ic-story-receipt" role="status"><strong>${(0, dom_1.esc)(story.label)}</strong> · ${(0, dom_1.esc)(impact)}
+        <span>${(0, dom_1.esc)(story.outcome)}</span></div>` : ''}
       <div class="ic-selector"><div class="ic-lanes" role="group" aria-label="Salvage type">
         ${fleet.length ? tab('fleet', 'Fleet', fleet.length, lane === 'fleet') : ''}
         ${canMix ? tab('mixed', 'Highlights', mixed.length, lane === 'mixed') : ''}
         ${tab('upgrade', 'Upgrades', jobs.length, lane === 'upgrade')}
         ${tab('refit', other, refits.length, lane === 'refit')}
-      </div><span>${buy && !jobs.length && lead.mods?.length ? 'One upgrade per wreck. ' : ''}${explanation}</span></div>
+      </div><span>${buy && r.edition !== 2 && last.fitted?.[0].pick.mod ? 'Upgrade used. ' : ''}${explanation}</span></div>
       ${rewardCards(r, visible, buy)}
       <div class="ic-foot">
         ${buy ? (0, exports.act)('back', (0, voyage_art_1.icon)('back') + 'Return to chart') :
-        (0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + (lane === 'fleet' && reroll.label !== 'Redraw upgrades' ? 'Redraw salvage' : reroll.label) + ' · 1 scrap', '', reroll.allowed ? '' : 'disabled')}
+        (0, exports.act)('reroll', (0, voyage_art_1.icon)('refresh') + redrawText, '', `data-free="${reroll.allowed && !reroll.cost}" ${reroll.allowed ? '' : 'disabled'}`)}
         ${visible.length ? (0, exports.act)('plans', lane === 'fleet' ? 'Compare fleet options' : lane === 'mixed' ? 'Compare salvage' : lane === 'upgrade' ? 'Compare upgrades' : 'Compare fittings') : ''}
-        ${buy ? '' : (0, exports.act)('take:scrap', 'Take 2 scrap instead ' + exports.arrow, 'ic-skip')}
+        ${buy ? '' : (0, exports.act)('take:scrap', 'Take 2 scrap · Close yard ' + exports.arrow, 'ic-skip')}
       </div>
     </div>`;
 }
 const draft = (r, lane = r.mode === 'admiral' ? 'fleet' : 'mixed', target = 0) => rewards(r, false, lane, target);
 exports.draft = draft;
-const yard = (r, lane = 'refit', target = 0) => rewards(r, true, lane, target);
+const yard = (r, lane = r.edition === 2 ? 'mixed' : 'refit', target = 0) => rewards(r, true, lane, target);
 exports.yard = yard;
-const signalList = Object.values(voyage_1.signals);
 function signalProgress(r) {
     const count = r.signals.filter(Boolean).length;
     return `${count} / 3 signals kept`;
 }
 function signalReceipt(r) {
-    const s = voyage_1.signals[r.depth];
+    const s = (0, voyage_arcs_1.signalFor)(r, r.depth);
     if (!s || r.phase !== 'draft')
         return '';
     const last = r.last, kept = r.signals[r.signals.length - 1];
@@ -18877,6 +22295,18 @@ function signalReceipt(r) {
     return `<div class="ic-signal-receipt" role="status"><strong>${kept ? 'Signal kept' : 'Signal salvaged'}</strong> · ${effect} · ${status}</div>`;
 }
 function mystery(r) {
+    if (r.phase === 'story') {
+        const card = (0, voyage_stories_1.storyAt)(r.mode, r.seed, r.depth, r.path[r.depth - 1], r.edition);
+        const last = r.last;
+        const armor = r.fleet.map((s, i) => (0, dom_1.esc)(s.name) + ' ' + r.armor[i] + '%').join(' · ');
+        const dock = last.repairPoints === undefined ? '' : last.repairPoints ? ' · Yard restored ' + last.repairPoints + ' armor' : ' · Armor already full';
+        return scene((0, exports.artAt)(r.depth - 1), (0, dom_1.esc)(last.encounter.title) + ' clear · +' + (last.bounty - Number(!!last.recovery)) + ' scrap', card.name, card.story, `${(0, voyage_jobs_1.voyageNews)(r)}<div class="ic-responses ic-transmission ic-crossing">
+              <p><b>${r.scrap} scrap</b> · ${armor}${dock}</p>
+              ${(0, voyage_stories_1.storyChoices)(r).map(c => (0, exports.act)('story:' + c.id, `<span>${(0, dom_1.esc)(c.label)}${muted((0, dom_1.esc)(c.impact))}${c.disabled ? muted((0, dom_1.esc)(c.disabled)) : ''}</span>` +
+            (c.disabled ? (0, voyage_art_1.icon)('lock') : exports.arrow), '', c.disabled ? 'disabled' : '')).join('')}
+              ${muted('Choose one, then pick your salvage.')}
+            </div>`);
+    }
     if (r.phase === 'choice') {
         const starter = r.mode === 'pilot' ? 'votive' : 'vigil';
         const effects = {
@@ -18885,13 +22315,13 @@ function mystery(r) {
             open: (0, voyage_1.endingAvailable)(r, 'open') ? 'Your three signals can bring the missing crews back on air.' :
                 signalProgress(r) + ' · Keep all three in one voyage to answer together.'
         };
-        return scene('ending', 'First Voice clear &nbsp; / &nbsp; 9 of 9 jumps', 'The call is yours', 'The brass is warm where your hand will rest. The distress call that brought you here is still waiting to be sent.', `<div class="ic-responses ic-transmission">
+        return scene('ending', (0, dom_1.esc)(r.last.encounter.title) + ' clear &nbsp; / &nbsp; 9 of 9 jumps', 'The call is yours', (0, voyage_arcs_1.finalePrompt)(r), `${(0, voyage_jobs_1.voyageNews)(r)}<div class="ic-responses ic-transmission">
               <p>Choose how this voyage ends. Every answer counts as a victory.</p>
               ${Object.keys(voyage_1.endings).map(id => (0, exports.act)('ending:' + id, `<span>${voyage_1.endings[id].choice}${muted(effects[id])}</span>` + ((0, voyage_1.endingAvailable)(r, id) ? exports.arrow : (0, voyage_art_1.icon)('lock')), '', (0, voyage_1.endingAvailable)(r, id) ? '' : 'disabled')).join('')}
               ${muted(`Your answer goes to the Archive. ${(0, dom_1.esc)((0, voyage_1.patternName)(starter))} ${r.known.includes(starter) ? 'is already available' : 'unlocks'} in the ${(0, voyage_1.title)(r.mode)} hangar.`)}
             </div>`);
     }
-    const s = voyage_1.signals[r.depth], index = r.signals.length;
+    const s = (0, voyage_arcs_1.signalFor)(r, r.depth), index = r.signals.length;
     const pattern = voyage_fits_1.upgrades.find(u => u.id === s.pattern);
     const closed = r.signals.includes(false);
     const destination = r.mode === 'pilot' ? 'reach the transmitter' : 'bring two ships to the transmitter together';
@@ -18899,7 +22329,7 @@ function mystery(r) {
         `Keep all three to unlock “Answer in harmony” and a second way to win jump 9 — ${destination}.`;
     const repairs = r.armor.map((hp, i) => `${(0, dom_1.esc)(r.fleet[i].name)} ${hp}% → ${Math.min(100, hp + 20)}%`);
     const repair = r.armor.every(hp => hp === 100) ? 'Armor already full. No repair.' : 'Repair up to 20 points each · ' + repairs.join(' · ');
-    return scene(['box', 'lens', 'diver'][index], `Signal ${pad(index + 1)} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `<div class="ic-responses ic-transmission">
+    return scene(['box', 'lens', 'diver'][index], `${(0, dom_1.esc)((0, voyage_arcs_1.arcName)(r))} &nbsp; / &nbsp; Signal ${pad(index + 1)} / 03 &nbsp; · &nbsp; ${(0, dom_1.esc)(r.last.encounter.title)} clear`, s.name, s.story, `${(0, voyage_jobs_1.voyageNews)(r)}<div class="ic-responses ic-transmission">
         <p><b>${signalProgress(r)}</b> · ${benefit}</p>
         ${(0, exports.act)('listen', `<span>${(0, dom_1.esc)(s.take)}${muted(`Keep the signal · ${r.known.includes(s.pattern) ? 'Already known' : 'Unlock for refits'} — ${(0, dom_1.esc)(pattern.name)}`)}
             ${muted((0, dom_1.esc)(pattern.summary) + ' · Must be fitted separately.')}</span>` + (0, voyage_art_1.icon)('signal'))}
@@ -18948,16 +22378,16 @@ function finalFitting(r) {
         ${gains ? `<div class="ic-growth">${note('Rated change since launch')}${gains}</div>` : ''}
         ${log ? incidentLines(b, log.rows) : ''}</div>`;
 }
-function endPage(r) {
-    const ending = r.ending && voyage_1.endings[r.ending];
+function endPage(r, logCount = 0) {
+    const ending = r.ending && (0, voyage_arcs_1.endingFor)(r, r.ending);
     const label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (ending ? 'Victory · All 9 jumps clear' : 'Voyage lost');
     const starter = r.mode === 'pilot' ? 'votive' : 'vigil';
     const prize = voyage_fits_1.starters.find(s => s.id === starter);
-    const answer = ending && (r.ending === 'open' ? 'The box, the lens and the diver formed the chord that brought the missing crews back.' :
+    const answer = ending && (r.remix ? (0, voyage_arcs_1.arcName)(r) + ' · ' + (r.recovered ?? 0) + ' caches recovered.' : r.ending === 'open' ? 'The box, the lens and the diver formed the chord that brought the missing crews back.' :
         r.ending === 'warn' ? 'You sent the very warning that set your voyage in motion.' : 'You broke the loop. Your younger self will never receive the call.');
     const route = r.path.slice(0, r.depth).map((fork, i) => {
-        const signal = voyage_1.signals[i + 1];
-        const kept = signal && r.signals[signalList.indexOf(signal)];
+        const signal = (0, voyage_arcs_1.signalFor)(r, i + 1);
+        const kept = signal && r.signals[[2, 4, 7].indexOf(i + 1)];
         return `<li>${(0, dom_1.esc)((0, voyage_1.chartSites)(r, i)[fork].title)}${kept === undefined ? '' : muted((0, dom_1.esc)(signal.name) + ' · ' + (kept ? 'Signal kept' : 'Salvaged for 2 scrap'))}</li>`;
     });
     const site = r.last?.encounter;
@@ -18967,7 +22397,7 @@ function endPage(r) {
     const tip = collision || hits.includes('nearby-reactor') || hits.includes('nearby-capacitor') ?
         r.mode === 'pilot' ? (0, abilities_1.pilotLoadout)(log.ship)[0].id === 'reverse' ?
             'Press 1 for Crash reverse to brake and back away. Keep your bow on target. Even a shattered hull can still hit you.' :
-            'Hold Q or E and tap 1 to dodge sideways. Shift brakes. A drifting wreck can still hit you.' :
+            'Hold Shift to brake before impact. ' + (0, abilities_1.pilotLoadout)(log.ship)[0].name + ' · ' + (0, abilities_1.pilotLoadout)(log.ship)[0].detail :
             'Pull the flagship out before contact. A wreck can still drift into your formation.' :
         hits.includes('own-reactor') ? 'A reactor on your ship ruptured. Keep a fresh belt of armor between the core and incoming fire.' :
             hits.includes('storm') ? 'The outer storm ate into your hull. Turn back inside the ring before you lose propulsion.' : '';
@@ -18975,7 +22405,7 @@ function endPage(r) {
         tip && (r.cause === 'adrift' || r.cause === 'lost') ? tip :
             r.cause === 'disarmed' ? 'Your last battery went silent. Turn the damaged side away to protect the guns that can still fire.' :
                 r.cause === 'cargo' ? 'Fly ahead of the courier to draw fire. Keep its path to the beacon open.' :
-                    site?.kind === 'control' ? 'Hold the ring alone to run up your clock. If time runs out you need a lead. A tie closes the passage.' :
+                    site?.kind === 'control' ? 'Keep a powered ship inside the ring. Drive the enemy out to advance your capture.' :
                         r.cause === 'clock' && site?.kind === 'convoy' ? 'The vault missed the beacon. Clear the eastern lane and keep your own ships off its course.' :
                             r.cause === 'clock' && site?.kind === 'hunt' ? 'Concentrate fire on a damaged ship. A powered fragment with a working gun can still fight.' :
                                 r.cause === 'clock' && site?.kind === 'raid' ? 'Slip past the escorts and focus on ' + site.target + '. The guards can be left behind.' :
@@ -18983,8 +22413,11 @@ function endPage(r) {
     return scene(ending ? 'ending' : (0, exports.artAt)(r.depth), label, ending ? ending.name : log && r.cause === 'adrift' ? log.ship.name + ' went dark' : voyage_1.reason[r.cause], ending ? ending.story : advice, `<div class="ic-run-stats">
             ${ending ? `<div class="ic-answer"><b>${(0, dom_1.esc)(ending.choice)} · ${signalProgress(r)}</b>
                 ${muted((0, dom_1.esc)(answer) + ' Archive → Transmissions keeps this ending.')}</div>` : ''}
-            <strong>${(0, dom_1.esc)(r.starter.name)} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
+            <strong>${(0, dom_1.esc)(r.starter.name)}${r.veteran ? ' · Veteran' : ''} · ${r.depth} / 9 clear · ${(0, dom_1.clock)(r.ticks / 30)} in battle</strong>
             ${muted(`Route ${r.seed}${r.last ? ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.last.encounter.title) : ''}`)}
+            ${(0, voyage_jobs_1.jobProgress)(r)}
+            ${r.veteran ? muted('Hunters disabled · ' + (r.hunterWins?.length ?? 0) + ' / 3') : ''}
+            ${logCount ? (0, exports.act)('flight-export', 'Export flight log · ' + logCount + ' recent ' + (logCount === 1 ? 'battle' : 'battles'), 'ic-plain ic-export-log') : ''}
             ${route.length ? `<details class="ic-journey"><summary>Route &amp; signals · ${ending ? '9 jumps' : signalProgress(r)}</summary><ol>${route.join('')}</ol></details>` : ''}
             ${r.picks.length ? `<details><summary>Salvage history · ${r.picks.length} ${r.picks.length === 1 ? 'pick' : 'picks'}</summary>
                 ${muted(links(r.picks.map(voyage_1.patternName)))}</details>` : ''}
@@ -18993,31 +22426,279 @@ function endPage(r) {
             ${r.unlocks.some(id => id !== starter) ? muted('New blueprints · ' + links(r.unlocks.filter(id => id !== starter).map(voyage_1.patternName))) : ''}
         </div>
         <div class="ic-responses">${go('retry', ending ? 'New route' : 'Fly again')}
-          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}</div>`, finalFitting(r));
+          ${(0, exports.act)('hangar:' + r.mode, 'Change ' + (r.mode === 'pilot' ? 'ship' : 'fleet'))}
+          ${r.remix ? (0, exports.act)('repeat', 'Try this route again · ' + r.seed, 'ic-plain ic-repeat-link') : ''}</div>`, finalFitting(r));
 }
 function archive(p, tab) {
-    const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions']];
+    const menu = [['patterns', 'Blueprints'], ['log', 'Voyages'], ['echoes', 'Transmissions'], ['honors', 'Honors']];
     const index = Object.keys(voyage_1.patterns);
-    const rows = tab === 'patterns' ? `<div class="ic-patterns">${index.map(id => {
+    const rows = tab === 'honors' ? (0, voyage_jobs_1.honorsPage)(p) : tab === 'patterns' ? `<div class="ic-patterns">${index.map(id => {
         const on = p.patterns.includes(id), b = voyage_fits_1.starters.find(s => s.id === id), u = voyage_fits_1.upgrades.find(u => u.id === id);
         return `<article class="${on ? 'found' : ''}"><div class="ic-pattern-mark">${b ? (0, voyage_diagrams_1.diagram)(b.fleet[0]) : (0, voyage_art_1.icon)(u.group)}</div>
         <div>${note(b ? (0, voyage_1.title)(b.mode) + ' · ' + b.role : u.group + (u.admiralOnly ? ' · Admiral' : ''))}
             <strong>${(0, dom_1.esc)((0, voyage_1.patternName)(id))}</strong><p>${(0, dom_1.esc)(on ? (b ? b.description : u.detail) : voyage_1.patterns[id])}</p></div>${(0, voyage_art_1.icon)(on ? 'check' : 'lock')}</article>`;
     }).join('')}</div>` : tab === 'log' ? `<div class="ic-records">${p.records.map(e => {
         const starter = voyage_fits_1.starters.find(s => s.id === e.starter);
-        return `<article>${(0, voyage_art_1.icon)(starter.mode)}<div><strong>${(0, dom_1.esc)(starter.name)} &nbsp; · &nbsp; ${e.ending ? voyage_1.endings[e.ending].name : voyage_1.reason[e.cause]}</strong>
+        const ending = e.ending && (e.remix ? (0, voyage_arcs_1.archiveArc)((0, voyage_arcs_1.idForSeed)(e.seed), e.signals, e.ending) : voyage_1.endings[e.ending]);
+        return `<article>${(0, voyage_art_1.icon)(starter.mode)}<div><strong>${(0, dom_1.esc)(starter.name)}${e.veteran ? ' · Veteran' : ''} &nbsp; · &nbsp; ${ending ? (0, dom_1.esc)(ending.name) : voyage_1.reason[e.cause]}</strong>
             ${muted(links(e.build.map(voyage_1.patternName)) || 'Original fitting')}</div>
             ${muted('Seed ' + e.seed)}<b>${e.cleared} / 9</b><span>${(0, dom_1.clock)(e.ticks / 30)}</span></article>`;
     }).join('') || '<p>The log keeps your last twelve journeys. No ship has yet made the crossing.</p>'}</div>` :
-        `<div class="ic-echoes">${Object.keys(voyage_1.endings).map(id => {
-            const on = p.endings.includes(id);
+        `${(0, voyage_jobs_1.broadcastShelf)(p)}${(0, voyage_1.honors)(p).legacy.length ? `<div class="ic-echoes">${Object.keys(voyage_1.endings).map(id => {
+            const on = (0, voyage_1.honors)(p).legacy.includes(id);
             return `<article>${(0, voyage_art_1.icon)(on ? 'signal' : 'lock')}<h3>${on ? voyage_1.endings[id].name : 'Unheard'}</h3>
         <p>${on ? voyage_1.endings[id].story : id === 'open' ? 'Carry all three signals to First Voice.' : 'Decide what becomes of the distress call.'}</p></article>`;
-        }).join('')}</div>`;
+        }).join('')}</div>` : ''}`;
     return `<div class="ic-wrap ic-archive"><div class="ic-heading"><h2>Archive</h2>
       <p>${p.patterns.length} / ${index.length} discoveries &nbsp; · &nbsp; ${p.cleared} jumps &nbsp; · &nbsp; ${p.victories} crossings &nbsp; · &nbsp; ${p.defeats} losses</p></div>
       <div class="ic-tabs">${menu.map(([k, s]) => (0, exports.act)('tab:' + k, s, 'ic-chip', active(tab === k))).join('')}</div>${rows}
       <p>New blueprints widen your choices. Each loss leaves the archive intact.</p></div>`;
+}
+
+},
+"web/voyage-recovery":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.drawRecovery = drawRecovery;
+exports.pinRecovery = pinRecovery;
+/** Charted salvage is an optional destination. All pickup decisions stay in the simulation. */
+const math_1 = require("../core/math");
+const outskirts_1 = require("./outskirts");
+const brass = '#ffcf79', light = '#fff0b9', ink = '#101822';
+function plate(c, w, h, cut) {
+    c.beginPath();
+    c.moveTo(-w + cut, -h);
+    c.lineTo(w - cut, -h);
+    c.lineTo(w, -h + cut);
+    c.lineTo(w, h - cut);
+    c.lineTo(w - cut, h);
+    c.lineTo(-w + cut, h);
+    c.lineTo(-w, h - cut);
+    c.lineTo(-w, -h + cut);
+    c.closePath();
+}
+function cache(c, r, pulse) {
+    const glow = c.createRadialGradient(0, 0, 3, 0, 0, 36 + pulse * 4);
+    glow.addColorStop(0, '#ffdf8e8c');
+    glow.addColorStop(.45, '#ffad3433');
+    glow.addColorStop(1, '#f69b2700');
+    c.fillStyle = glow;
+    c.fillRect(-41, -41, 82, 82);
+    // The dashed line, unlike the icon, always has the physical pickup radius.
+    c.beginPath();
+    c.arc(0, 0, r, 0, math_1.TAU);
+    c.fillStyle = '#ffc6660d';
+    c.fill();
+    c.setLineDash([5, 5]);
+    c.lineWidth = 1.35;
+    c.strokeStyle = '#ffdb91d9';
+    c.stroke();
+    c.setLineDash([]);
+    c.save();
+    const scale = (0, math_1.clamp)(r / 19, .67, 1.14);
+    c.scale(scale, scale);
+    // Battered brass capsule with the same folded-plate stencil as the yard.
+    plate(c, 13, 10, 4);
+    c.fillStyle = ink;
+    c.fill();
+    c.strokeStyle = brass;
+    c.lineWidth = 1.5;
+    c.stroke();
+    for (const side of [-1, 1]) {
+        c.fillStyle = '#ab6a32';
+        c.fillRect(side * 10 - 1, -6, 2, 12);
+        c.fillStyle = light;
+        c.fillRect(side * 10 - 1, -6, 2, 3);
+        c.fillStyle = brass;
+        c.fillRect(side * 14 - 1, -3, 2, 6);
+    }
+    c.strokeStyle = light;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(-4, -3);
+    c.lineTo(-1, -6);
+    c.lineTo(6, -6);
+    c.lineTo(6, 1);
+    c.lineTo(3, 4);
+    c.lineTo(-4, 4);
+    c.closePath();
+    c.moveTo(-2, -1);
+    c.lineTo(2, -1);
+    c.lineTo(2, 2);
+    c.moveTo(2, -1);
+    c.lineTo(6, -6);
+    c.moveTo(-6, 0);
+    c.lineTo(-6, 6);
+    c.lineTo(1, 6);
+    c.stroke();
+    c.restore();
+}
+function tag(c, x, y, text, hint, bearing) {
+    c.save();
+    c.translate(Math.round(x), Math.round(y));
+    c.font = '600 12px -apple-system, system-ui, sans-serif';
+    const arrow = bearing !== undefined, half = Math.ceil(c.measureText(text).width / 2) + 10 + (arrow ? 10 : 0);
+    plate(c, half, hint ? 20 : 12, 4);
+    c.fillStyle = '#09131fee';
+    c.fill();
+    c.lineWidth = 1;
+    c.strokeStyle = '#f7c56e8a';
+    c.stroke();
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = light;
+    c.fillText(text, arrow ? 10 : 0, hint ? -7 : 0);
+    if (hint) {
+        c.font = '11px -apple-system, system-ui, sans-serif';
+        c.fillStyle = '#dfc394';
+        c.fillText(hint, 0, 8);
+    }
+    if (arrow) {
+        c.translate(14 - half, 0);
+        c.rotate(bearing);
+        c.fillStyle = brass;
+        c.beginPath();
+        c.moveTo(7, 0);
+        c.lineTo(-5, -5);
+        c.lineTo(-2, 0);
+        c.lineTo(-5, 5);
+        c.closePath();
+        c.fill();
+    }
+    c.restore();
+}
+function drawRecovery(renderer, d) {
+    if (!d?.recovery || d.world.ended || renderer.status !== 'ready')
+        return;
+    const { world: w, recovery: p } = d, { ctx: c, view: v, width, height } = renderer;
+    const age = p.tick === undefined ? -1 : w.tick - p.tick;
+    if (age >= 75)
+        return;
+    const at = renderer.toScreen(p.x, p.y), r = p.radius * v.zoom, cx = width / 2, cy = height / 2;
+    const dx = at.x - cx, dy = at.y - cy;
+    const visible = at.x >= 12 && at.x <= width - 12 && at.y >= 12 && at.y <= height - 12;
+    // Reserve the roster and lower control deck. A bearing stays in the
+    // clear part of the chart, even when the camera has panned off the fleet.
+    const left = Math.min(width * .37, 476), right = Math.max(width * .65, width - 352);
+    // The helm sits above the playfield. A capsule can be inside the
+    // canvas but obscured by the instruments or by the two skill buttons.
+    const top = Math.min(height * .34, v.hero ? 192 : 128), bottom = Math.max(height * .57, height - (v.hero ? 240 : 120));
+    c.save();
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.setLineDash([]);
+    if (age >= 0) {
+        const still = v.reducedMotion;
+        if (visible && !still && age < 28) {
+            c.globalAlpha = 1 - age / 28;
+            c.strokeStyle = light;
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(at.x, at.y, 12 + (1 - (1 - age / 28) ** 2) * 48, 0, math_1.TAU);
+            c.stroke();
+        }
+        c.globalAlpha = still ? 1 : Math.min(1, (75 - age) / 15);
+        tag(c, visible ? (0, math_1.clamp)(at.x, left, right) : cx, visible ? (0, math_1.clamp)(at.y - 46 - (still ? 0 : age * .22), top, bottom) : top, (p.collectedBy ?? 'Salvage') + ' · +1 scrap');
+    }
+    else if (visible) {
+        c.save();
+        c.translate(at.x, at.y);
+        cache(c, r, v.reducedMotion ? 0 : Math.sin(w.time * 3));
+        c.restore();
+        const hint = w.paused ? (v.hero ? 'Fly through the ring' : 'Right-click the ring') : undefined;
+        const gap = (0, math_1.clamp)(r + (hint ? 26 : 17), hint ? 40 : 32, 76);
+        const x = (0, math_1.clamp)(at.x, 82, right);
+        const brief = x < Math.min(width * .32, 410) + 72;
+        const floor = brief ? Math.min(height * .51, v.hero ? 400 : 280) : top;
+        const y = (0, math_1.clamp)(at.y + gap > bottom ? at.y - gap : at.y + gap, floor, bottom);
+        // Lead back to the actual pickup when the briefing or roster would
+        // otherwise cover its label. Never move the physical ring.
+        const length = Math.hypot(x - at.x, y - at.y);
+        if (length > gap + 10) {
+            c.strokeStyle = '#ffcf7999';
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(at.x + (x - at.x) * 14 / length, at.y + (y - at.y) * 14 / length);
+            c.lineTo(x, y);
+            c.stroke();
+        }
+        const obscured = v.hero && Math.abs(dx) < 250 && (at.y < top - 26 || at.y > bottom + 26);
+        tag(c, x, y, 'Salvage · +1 scrap', hint, obscured ? Math.atan2(at.y - y, at.x - x) : undefined);
+    }
+    else {
+        const scale = Math.min((dx > 0 ? right - cx : cx - left) / Math.abs(dx), (dy > 0 ? bottom - cy : cy - top) / Math.abs(dy));
+        const pilot = w.ships.find(s => s.team === 0 && (v.hero ? s.id === v.hero : v.selected.has(s.id)));
+        const metres = (0, math_1.dist)(pilot ?? v, p);
+        const distance = metres < 1000 ? Math.round(metres) + ' m' : (metres / 1000).toFixed(1) + ' km';
+        tag(c, cx + dx * scale, cy + dy * scale, 'Salvage · ' + distance, undefined, Math.atan2(dy, dx));
+    }
+    c.restore();
+}
+function pinRecovery(canvas, d) {
+    if (!d?.recovery || d.world.ended || d.recovery.tick !== undefined && d.world.tick >= d.recovery.tick)
+        return;
+    const c = canvas.getContext('2d'), scale = (0, outskirts_1.overviewScale)(d.world, canvas.width, canvas.height);
+    c.save();
+    c.translate(canvas.width / 2 + d.recovery.x * scale, canvas.height / 2 + d.recovery.y * scale);
+    plate(c, 4.5, 3.5, 1.5);
+    c.fillStyle = ink;
+    c.fill();
+    c.strokeStyle = brass;
+    c.lineWidth = 1.5;
+    c.stroke();
+    c.fillStyle = light;
+    c.fillRect(-1, -1, 2, 2);
+    c.restore();
+}
+
+},
+"web/voyage-shields":function(module,exports,require){
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.shieldNames = void 0;
+exports.shieldFaceState = shieldFaceState;
+exports.fittedFaces = fittedFaces;
+exports.shieldReadout = shieldReadout;
+const shields_1 = require("../core/shields");
+// Clockwise from the bow, matching the four physical interception arcs.
+exports.shieldNames = ['Bow', 'Starboard', 'Stern', 'Port'];
+function shieldFaceState(charge, max) {
+    if (max <= 0)
+        return 'offline';
+    if (charge <= shields_1.SHIELD_DOWN_MJ)
+        return 'down';
+    return charge <= max * shields_1.SHIELD_LOW_FRACTION ? 'low' : 'ready';
+}
+// Remember which faces were fitted at launch. A two-emitter escort never had
+// side coverage. A severed emitter on a four-face ship is a real outage.
+function fittedFaces(ship) {
+    let mask = 0;
+    for (const p of ship.staticParts?.modules ?? ship.parts)
+        if (p.kind === 'shield')
+            mask |= 1 << p.sector;
+    return mask;
+}
+function shieldReadout(ship, fitted) {
+    const faces = exports.shieldNames.map((name, i) => {
+        const charge = ship.shields[i], max = ship.cap.shieldMax[i];
+        const state = max > 0 || fitted & (1 << i) ? shieldFaceState(charge, max) : 'none';
+        const fraction = max > 0 ? charge / max : 0;
+        const label = state === 'none' ? 'None' : state === 'offline' ? 'Off' : state === 'down' ? 'Down' :
+            fraction < .01 ? '<1%' : Math.round(fraction * 100) + '%';
+        return { name, state, fraction, label };
+    });
+    // A permanent outage stays marked, but never masks a new breach elsewhere.
+    let weak;
+    for (const f of faces) {
+        if (f.state === 'down') {
+            weak = f;
+            break;
+        }
+        if (f.state === 'offline' && !weak || f.state === 'low' &&
+            (!weak || weak.state === 'offline' || f.fraction < weak.fraction))
+            weak = f;
+    }
+    return { faces, weak };
 }
 
 },
@@ -19142,13 +22823,18 @@ exports.Voyage = void 0;
 const dom_1 = require("./dom");
 const voyage_fits_1 = require("../core/voyage-fits");
 const hull_mods_1 = require("../core/hull-mods");
-const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_conditions_1 = require("../core/voyage-conditions");
 const voyage_1 = require("../core/voyage");
+const voyage_log_1 = require("./voyage-log");
+const flight_folder_1 = require("./flight-folder");
 const voyage_store_1 = require("./voyage-store");
+const part_map_1 = require("./part-map");
 const voyage_hud_1 = require("./voyage-hud");
 const action_review_1 = require("../core/action-review");
 const aftermath_1 = require("./aftermath");
 const voyage_art_1 = require("./voyage-art");
+const voyage_jobs_1 = require("./voyage-jobs");
+const voyage_routes_1 = require("../core/voyage-routes");
 const pages = require("./voyage-pages");
 const voyage_pages_1 = require("./voyage-pages");
 const prefsKey = 'iron-choir.preferences.v1';
@@ -19158,18 +22844,22 @@ const localWarning = {
     conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
+const backLabel = { contracts: 'Contracts', title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
     pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
 const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 class Voyage {
     constructor(app) {
         this.app = app;
+        this.log = new voyage_log_1.VoyageLog();
+        this.folder = new flight_folder_1.FlightFolder();
         this.store = new voyage_store_1.VoyageStore(voyage_1.parseProfile, voyage_1.freshProfile);
         this.page = 'title';
         this.trail = [];
         this.mode = 'pilot';
         this.starter = voyage_fits_1.starters[0];
         this.routeSeed = 0;
+        this.routes = [];
+        this.veteran = false;
         this.fork = 0;
         this.planIndex = 0;
         this.lane = 'mixed';
@@ -19273,6 +22963,8 @@ class Voyage {
                 this.back();
             return;
         }
+        if (e.target instanceof HTMLSelectElement)
+            return;
         if (e.target instanceof HTMLInputElement) {
             if (e.target.id === 'ic-seed' && e.key === 'Enter') {
                 e.preventDefault();
@@ -19296,7 +22988,7 @@ class Voyage {
         if (this.page === 'run' && this.run.phase === 'route' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault();
             const r = this.run;
-            if ((0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length === 2) {
+            if ((0, voyage_1.chartSites)(r).length === 2) {
                 this.fork = 1 - this.fork;
                 this.draw();
             }
@@ -19320,8 +23012,17 @@ class Voyage {
         this.app.score.scene(r.phase === 'won' ? 'victory' : r.phase === 'lost' ? 'defeat' : 'map');
         this.goto('run', true);
     }
-    depart(id, n) {
-        this.store.save((0, voyage_1.startRun)(this.store.data, id, n));
+    board(starter, n, veteran = false) {
+        this.routeSeed = n;
+        this.routes = (0, voyage_routes_1.routeChoices)(n);
+        this.starter = starter;
+        this.mode = starter.mode;
+        this.contract = undefined;
+        this.veteran = veteran;
+        this.goto('contracts');
+    }
+    depart() {
+        this.store.save((0, voyage_1.startRun)(this.store.data, this.starter.id, this.routeSeed, true, 2, { remix: true, contract: this.contract, veteran: this.veteran ? true : undefined }));
         this.app.score.cue('jump');
         this.chart(this.mode);
     }
@@ -19333,6 +23034,7 @@ class Voyage {
         document.body.classList.remove('clean-view');
         a.loadWorld(w, false);
         a.view.selected = new Set([lead.id]);
+        this.log.start(d, this.store.data.runs[r.mode], a.view.selected);
         a.view.drag = undefined;
         a.view.hover = undefined;
         a.view.traces = false;
@@ -19346,12 +23048,20 @@ class Voyage {
             a.hero('inertial');
         else
             a.deck.layout(false);
-        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
+        const field = r.expanded && (0, voyage_conditions_1.conditionAt)(r.seed, r.depth, r.path[r.depth]);
+        this.hud.begin({ ...site, hint: field ? field.name + ' · ' + field.description + ' ' + site.hint : site.hint, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
         a.renderUI(true);
         (0, dom_1.$)('space').focus({ preventScroll: true });
     }
     settle(d) {
         const result = (0, voyage_1.receipt)(d);
+        this.log.finish(d, result, this.app.view.selected);
+        const snapshot = this.folder.name && this.log.latest();
+        if (snapshot)
+            void this.folder.save(snapshot).catch(() => {
+                this.folder.disconnect();
+                (0, dom_1.toast)('Folder unavailable. Export the flight log in Settings.');
+            });
         this.commit(result);
         const r = this.run;
         const won = r.phase !== 'lost';
@@ -19475,9 +23185,26 @@ class Voyage {
                     input.focus();
                     return;
                 }
-                this.depart(this.starter.id, Number(input.value));
+                this.board(this.starter, Number(input.value));
                 return;
             }
+            case 'itinerary': {
+                const route = this.routes.find(r => r.arc === arg);
+                if (!route || route.seed === this.routeSeed)
+                    return;
+                this.routeSeed = route.seed;
+                this.contract = undefined;
+                break;
+            }
+            case 'contract':
+                this.contract = arg === 'free' ? undefined : arg;
+                break;
+            case 'veteran':
+                this.veteran = !this.veteran;
+                break;
+            case 'cast-off':
+                this.depart();
+                return;
             case 'continue':
                 this.chart(arg);
                 return;
@@ -19501,7 +23228,10 @@ class Voyage {
                 break;
             case 'yard': {
                 const r = this.run;
-                this.fitIndex = Math.max(0, r.fleet.findIndex((_, i) => (0, voyage_1.secondChoices)(r, i).some(u => (0, voyage_1.secondPrice)(r, u) <= r.scrap)));
+                // Open on the price advertised on the chart, even when the
+                // flagship can afford a more expensive fitting of its own.
+                const prices = r.fleet.map((_, i) => Math.min(...(0, voyage_1.secondChoices)(r, i).map(u => (0, voyage_1.secondPrice)(r, u))));
+                this.fitIndex = prices.indexOf(Math.min(...prices));
                 this.lane = 'mixed';
                 this.goto('yard');
                 return;
@@ -19526,6 +23256,17 @@ class Voyage {
             case 'plan':
                 this.planIndex = Number(arg);
                 break;
+            case 'deck':
+                this.planIndex = Number(arg);
+                this.goto('plans');
+                return;
+            case 'mix': {
+                this.commit({ type: 'wing', index: this.planIndex, ratio: Number(arg) });
+                a.score.cue('draft');
+                this.draw();
+                (0, dom_1.$)('ic').querySelector('.ic-manifest [aria-pressed=true]')?.focus();
+                return;
+            }
             case 'buy':
                 this.salvage('buy', arg);
                 this.page = 'run';
@@ -19535,6 +23276,12 @@ class Voyage {
                 this.commit({ type: 'reroll' });
                 a.score.cue('draft');
                 break;
+            case 'story': {
+                this.commit({ type: 'story', id: arg });
+                const reward = this.run.last?.storyChoice;
+                a.score.cue(reward?.discount || reward?.redraw || reward?.learn ? 'unlock' : 'draft');
+                break;
+            }
             case 'listen':
             case 'leave':
                 this.commit({ type: 'signal', listen: key === 'listen' });
@@ -19546,8 +23293,12 @@ class Voyage {
                 a.score.cue('unlock');
                 break;
             case 'retry':
-                this.depart(this.run.starter.id, seed());
+            case 'repeat': {
+                const r = this.run;
+                const n = key === 'repeat' ? r.seed : (0, voyage_routes_1.freshRoute)(seed(), r.seed, this.store.data.honors?.broadcasts ?? []);
+                this.board(r.starter, n, !!r.veteran);
                 return;
+            }
             case 'abandon':
                 this.mode = arg;
                 this.goto('abandon');
@@ -19557,6 +23308,27 @@ class Voyage {
                 if (a.tour.active?.voyage)
                     a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
                 this.chart(this.mode);
+                return;
+            case 'record':
+                this.log.setEnabled(!this.log.enabled);
+                if (!this.log.enabled)
+                    this.folder.disconnect();
+                break;
+            case 'flight-export':
+                (0, dom_1.download)('iron-choir-flights-' + (0, flight_folder_1.flightStamp)() + '.json', this.log.export());
+                return;
+            case 'flight-folder':
+                if (this.folder.name) {
+                    this.folder.disconnect();
+                    break;
+                }
+                void this.folder.choose().then(() => {
+                    if (this.page === 'settings')
+                        this.draw();
+                }).catch(e => {
+                    if (e?.name !== 'AbortError')
+                        (0, dom_1.toast)('No folder access. Use Export flight log instead.');
+                });
                 return;
             case 'export':
                 (0, dom_1.download)('iron-choir-archive.json', this.store.backup());
@@ -19581,6 +23353,10 @@ class Voyage {
                 return;
         }
         this.draw();
+        if (key === 'itinerary' || key === 'contract' || key === 'veteran') {
+            const focus = (0, dom_1.$)('ic').querySelector('[data-action="' + code + '"]') ?? document.getElementById('ic-repeat-job');
+            focus?.focus({ preventScroll: true });
+        }
     }
     async import(file) {
         const request = ++this.pendingImport;
@@ -19615,6 +23391,11 @@ class Voyage {
                 label = (0, voyage_1.title)(this.mode);
                 body = pages.hangar(p, this.starter, this.routeSeed);
                 break;
+            case 'contracts':
+                label = (0, voyage_1.title)(this.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(this.starter.name);
+                art = 'wake';
+                body = (0, voyage_jobs_1.jobBoard)(p, this.starter, this.routeSeed, this.routes, this.contract, this.veteran);
+                break;
             case 'log':
                 art = 'glass';
                 body = pages.archive(p, this.tab);
@@ -19623,7 +23404,7 @@ class Voyage {
                 const r = this.run;
                 label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
                 art = pages.artAt(r.depth);
-                body = (0, voyage_1.finished)(r) ? pages.endPage(r) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
+                body = (0, voyage_1.finished)(r) ? pages.endPage(r, this.log.count) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
                     r.phase === 'draft' ? pages.draft(r, this.lane, this.fitIndex) : pages.mystery(r);
                 break;
             }
@@ -19678,6 +23459,7 @@ class Voyage {
             ${now === 'title' ? '' : pages.top(label, back, this.prefs.sound)}
             ${warning ? `<div class="ic-warning" role="alert">${(0, dom_1.esc)(warning)}</div>` : ''}${body}</div>`);
         const root = (0, dom_1.$)('ic');
+        (0, part_map_1.bindPartMaps)(root);
         (0, dom_1.$)('modal').setAttribute('aria-label', now === 'title' ? 'Iron Choir' : backLabel[now]);
         document.title = now === 'title' ? 'IRON CHOIR' : 'IRON CHOIR · ' + backLabel[now];
         root.focus({ preventScroll: true });
@@ -19698,6 +23480,13 @@ class Voyage {
             if (button && !button.disabled && !(e.relatedTarget instanceof Node && button.contains(e.relatedTarget)))
                 a.score.cue('hover');
         };
+        if (now === 'contracts') {
+            root.querySelector('#ic-repeat-job')?.addEventListener('change', e => {
+                const selected = e.target.value;
+                if (selected)
+                    this.choose('contract:' + selected);
+            });
+        }
         if (now === 'hangar') {
             const input = (0, dom_1.$)('ic-seed');
             input.oninput = () => { if (/^\d{1,10}$/.test(input.value) && Number(input.value) <= 4294967295)
@@ -19739,20 +23528,32 @@ class Voyage {
           ${(0, voyage_pages_1.act)('import', 'Restore from file', '', restore ? '' : 'disabled')}</div>
           ${!restore ? '<small>Restore from Settings on the main menu after resolving any tab conflict.</small>' : ''}
           <input id="ic-import" hidden type="file" accept=".json,application/json"></article></div>
+          <section class="ic-logs">
+            <div><h3>Flight log</h3>
+            <p>${this.log.temporary ? 'This tab only. ' : ''}Keep up to six battles locally, including orders, positions and damage. Recording starts at launch. Nothing is uploaded.</p>
+            ${this.folder.name ? `<small>Saving each completed battle to ${(0, dom_1.esc)(this.folder.name)} until you close or reload this tab.</small>` : ''}</div>
+            <div class="ic-log-actions">
+              ${(0, voyage_pages_1.act)('record', this.log.enabled ? 'Recording on' : 'Recording off', 'ic-toggle', `aria-pressed="${this.log.enabled}"`)}
+              ${this.log.enabled && this.folder.supported ? (0, voyage_pages_1.act)('flight-folder', this.folder.name ? 'Disconnect folder' : 'Save to folder…') : ''}
+              ${(0, voyage_pages_1.act)('flight-export', 'Export flight log · ' + this.log.count, '', this.log.count ? '' : 'disabled')}
+            </div>
+          </section>
           ${(0, voyage_pages_1.act)('back', 'Done', 'ic-main')}</div>`;
     }
 }
 exports.Voyage = Voyage;
 function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
-       <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
+       <p>Take a job for starting gear or fly independently. Cross a gold cache ring and win to bank an extra scrap. Finish nine jumps to bring the crew home.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
-        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 to use your fitted drive. Arc charges and brakes. Flint stops. Shrike turns around. Kite slides, Rook bursts and Tern reverses. Use Q or E to pick a side for a turn, slide or burst.</p>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['Drag / arrows', 'Pan while flying or paused'], ['V', 'Follow the wing or look around. Press again to return.'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. At a wreck, choose Fleet to equip several ships or hire a crew. Select a ship by name to change its gear without handing over command.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Press Space to start or pause. Click a salvage card to preview it. Each wreck gives one free pick. Fleet upgrades close the yard. Individual upgrades reach rank II. Pair upgrades for bonuses. Refits change equipment or add ships. Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick. Recruiting a ship and upgrading at the same wreck costs just 1 scrap total. Lost ships stay behind.</p>
+       <p><strong>Shields</strong> · Watch the side facing incoming fire. At 40% it turns amber. Turn a stronger side toward the threat. A broken red arc exposes the hull.</p>
+       <p><strong>Salvage</strong> · Preview a card, then take one free pick. Use any free redraw before choosing. A second pick costs 2 scrap for an upgrade or 3 for a refit. A discount or a recruit paired with an upgrade brings it down to 1. Buy it before you jump. Fleet upgrades take both picks.</p>
+       <p><strong>Flight decks</strong> · Fit a second craft type to unlock Edit wing. Trade three fighters for two bombers at a time, free between battles. Reserves are finite during combat.</p>
        <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
 }
 const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.2 · PLAYTEST</div>

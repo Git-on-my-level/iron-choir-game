@@ -41,6 +41,14 @@ function combatVelocity(s, target, range, orbit, side, pursue = false) {
     // opponent's world velocity from far away made slower capitals sail BACKWARDS.
     const match = (0, math_1.clamp)(1 - Math.max(0, Math.abs(error) - band) / Math.max(100, range * .40), 0, 1);
     const drift = limited({ x: target.vx, y: target.vy }, s.cap.maxSpeed * .85);
+    // Two captains can choose the same world-space tangent. Copying that
+    // velocity and adding another orbit burn each update accelerates both
+    // straight out of the fight. Keep the radial and opposing components.
+    const across = drift.x * t.x + drift.y * t.y;
+    if (tangential * across > 0) {
+        drift.x -= across * t.x;
+        drift.y -= across * t.y;
+    }
     // When a target is pulling away, a world-speed brake curve alone can stall at
     // exactly its retreat speed outside firing range. Match only its outward
     // component here. Incoming traffic still gets the normal approach controller.
@@ -70,7 +78,7 @@ function crossesMaterial(s, other, relative) {
 function avoidTraffic(w, s, desired, candidates) {
     let velocity = { ...desired }, obstacle, mostUrgent = 0, turnBlocked = false, turnConflict = false;
     const visible = (0, observation_1.contactsForShip)(w, s).filter(c => w.time - c.seen < .8);
-    const stopping = stoppingDistance(s), nearbyHostile = s.radius + Math.max(850, stopping * 1.4);
+    const stopping = stoppingDistance(s), trafficReach = s.radius + Math.max(850, stopping * 1.4);
     // Never use hidden hostile velocity to steer. Contacts supply approximate geometry.
     const traffic = [];
     for (const o of candidates) {
@@ -134,7 +142,7 @@ function avoidTraffic(w, s, desired, candidates) {
         (s.tactical?.role === 'ordered' && !!s.aim && s.engagement?.target === s.aim));
     for (const c of visible) {
         // Only reports close enough to contribute may pay for an observed material face.
-        if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (nearbyHostile + c.radius) ** 2)
+        if ((s.x - c.x) ** 2 + (s.y - c.y) ** 2 > (trafficReach + c.radius) ** 2)
             continue;
         // Contact attackers accept hostile body contact as combat, not a traffic violation.
         // Otherwise a passing escort can make a mauler reverse away from the whole battle.
@@ -145,13 +153,13 @@ function avoidTraffic(w, s, desired, candidates) {
         if (w.chart?.structures.some(st => st.id === c.root))
             continue; // Charted local material is handled below.
         const face = (0, fire_control_1.targetSurface)(s, c);
-        if ((0, math_1.dist)(s, face) < nearbyHostile)
+        if ((0, math_1.dist)(s, face) < trafficReach)
             traffic.push({ id: c.id, x: face.x, y: face.y, vx: c.vx, vy: c.vy, radius: 8, observedRadius: c.radius, label: 'hostile hull' });
     }
     for (const wall of (0, station_navigation_1.nearbyChartWalls)(w, s, s.radius + Math.max(650, Math.min(6000, stopping * 1.6))))
         traffic.push({ ...wall, vx: 0, vy: 0, label: 'charted station wall' });
     for (const t of w.terrain)
-        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.dist)(s, t) < s.radius + t.radius + 850)
+        if (t.kind === 'asteroid' && (t.hp ?? 1) > 0 && (0, math_1.dist)(s, t) < trafficReach + t.radius)
             traffic.push({ ...t, vx: t.vx || 0, vy: t.vy || 0, rock: true, label: 'drifting asteroid' });
     for (const o of traffic) {
         const dx = o.x - s.x, dy = o.y - s.y, d = Math.hypot(dx, dy);

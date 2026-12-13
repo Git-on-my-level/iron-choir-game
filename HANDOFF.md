@@ -1,6 +1,62 @@
 # IRON CHOIR · The Returning Call
 
-## Current playtest · 1.2.0-playtest.1
+## Cloud handoff
+
+Base new work on `playtest/visible-choices` at **1.2.0-playtest.7**. The branch includes the normal offline game in `PLAY.html` and identical `dist/index.html`. The release on `main` is older. Read [AGENTS.md](AGENTS.md) before editing. Use the dated reports below for history. Paths under `playtests-local/` are machine-local snapshots and are never needed to build or run the game.
+
+### Reproduce the game
+
+Use Node 22 and Python 3.11 as in CI. The TypeScript compiler is vendored. Run these commands from the repository root, with Python in a virtual environment outside the checkout.
+
+```sh
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
+npm run build
+npm run typecheck
+npm run test:contracts
+npm run check
+npm run verify:rebuild
+cmp PLAY.html dist/index.html
+git diff --exit-code -- PLAY.html dist/
+```
+
+On an image without Chromium system libraries, use a Playwright-ready image or install its dependencies during environment setup. For a quick simulation pass, `npm run test:core` skips browser acceptance. Browser tests write under `test-results/`. Keep generated test churn out of feature commits. Run `npm run package:game` for the standard offline and store ZIPs.
+
+### Focused playtests
+
+Each command below runs after the normal build. Open the generated file under `release/` or use its browser test. The alternate editions stay out of the distribution ZIPs.
+
+| Focus | Generate | File | Exercise |
+| --- | --- | --- | --- |
+| Thorn, Pounce and Feeding frenzy | `node scripts/living-practice.cjs` | `LIVING.html` | `python tests/living_practice.py` |
+| All 16 starters | `node scripts/all-ships.cjs` | `ALL-SHIPS.html` | `python tests/all_ships.py` |
+| Carrier salvage and launch | `node scripts/carrier-practice.cjs` | `VOTIVE.html` | `python tests/carrier_practice.py` |
+
+Start with [Feeding frenzy](docs/playtests/2026-12-12-frenzy.md) for the remaining crossing risk. Run `node docs/playtests/frenzy/practice.cjs` for the autonomous Jackal and `node docs/playtests/frenzy/compare.cjs` for controlled approaches. Compare the results arrays with the checked-in samples, keeping the baseline intact. Preserve pilot steering, actor permissions, deterministic physics and save compatibility. For campaign changes, check both Pilot and Admiral on a fresh run and a resumed save. See [Crosswinds](docs/playtests/2026-12-12-crosswinds.md) for route and build variety and [Clear signals](docs/playtests/2026-12-12-clear-signals.md) for fleet and carrier choices.
+
+## Private preview · 1.2.0-playtest.6
+
+Use `playtests-local/spring/`. [Spring back](docs/playtests/2026-12-12-spring.md) covers the drill, approach timing and known collision risk. The prior Tide build is intact. Build the practice file with `node scripts/living-practice.cjs` after the regular build.
+
+## Private preview · 1.2.0-playtest.5
+
+Use `playtests-local/tide/` and [the Tide report](docs/playtests/2026-12-12-tide.md). The campaign, all-starters playtest and helm drill are separate files. The previous generated distributions stay in place. Regenerate LIVING.html with `node scripts/living-practice.cjs` after a build. Run `tests/living_practice.py` with the browser environment. Only the helm drill puts you directly into a living ship. A recruited Thorn can still be piloted from Admiral mode.
+
+## Private preview · 1.2.0-playtest.4
+
+Crosswinds is isolated under `playtests-local/crosswinds/`. The alternate All ships file opens on Arc and keeps its own profile and flight log. The regular game and both ZIPs use the normal unlocks. Keep the existing public build and earlier preview files intact.
+
+Start at [the field notes](docs/playtests/2026-12-12-crosswinds.md) for seeds, study methods, limits and evidence. Route recommendations are a pre-departure choice. Only the exact seed and the selected contract and challenge enter the journal. Explicitly test both an old save and both new seats before changing a reward, route or unlock. The current drive, combination hardware and simulation apply to reconstructed fleets as well. Compare strategies using the same seed and settings, keeping failed and unfinished runs.
+
+## Private preview · 1.2.0-playtest.3
+
+The latest private game is `playtests-local/clear-signals/PLAY.html`. The preceding build and its profile are left in place. For a direct exercise use the separate `VOTIVE.html` practice copy. It starts with a staged victory, then uses real choices and battles. New web departures opt into `startRun(profile, id, seed, true, 2)`. Keep both the older unversioned journal and the previous expanded journal readable. Check the [evidence, references and tradeoffs](docs/playtests/2026-12-12-clear-signals.md) before changing the carrier or reward rules. The public release and top-level generated files have not been promoted.
+
+## Private preview · 1.2.0-playtest.2
+
+Use the separate local preview, or rebuild from source in isolation. Keep the previous HTML and player profile intact. Start a fresh voyage for the expanded chart. For a report, read the latest file from the player's chosen flight folder with `node scripts/inspect-voyage.cjs <folder>`. A profile export contains different information. See [evidence and limits](docs/playtests/2026-12-12-flight-log.md).
+
+## Previous playtest · 1.2.0-playtest.1
 
 Try Night Watch on seed 652597897, second opening fork. Compare upgrading three ships with Field coils, hiring Wisp and fitting Pip alone. Try Tern on the first fork for a missile refit. See [current evidence and limits](docs/playtests/2026-12-12-visible-choices.md). The material below describes the 1.1 baseline.
 

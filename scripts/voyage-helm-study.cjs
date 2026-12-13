@@ -8,32 +8,36 @@ const {sourceHash,sha256}=require('./fingerprint.cjs');
 
 const usage=`node scripts/voyage-helm-study.cjs --starter tern --seeds 42,7104,4488 --strategy safe
   --starter berth key     --strategy safe | brave | mix
+  --job 1, 2 or 3 selects an offered contract by position. Omit to fly independent.
+  --veteran add a hunter who pursues until disabled or the sector ends
   --upgrades   prefer one workshop upgrade per wreck and buy useful refits with spare scrap
   --archive start with all patterns to test an earned ship
   --skirmish strafe across the contact and preserve the starting battery and flight deck
   --battery fly for the shorter bank, intercept guide and weapon windup, keep the starting weapons and utility
   --seeds 1 to 12 distinct unsigned 32-bit integers (default 42)
   --max-seconds total wall limit, 1 to 3600 (default 600)
-JSON on stdout. Defeats finish normally. Incomplete studies exit nonzero.`;
+JSON on stdout. Defeats finish normally. Incomplete studies exit nonzero.
+Open battles still unresolved after 300 simulated seconds are incomplete.`;
 const {values:args}=parseArgs({options:{
     starter:{type:'string',default:'tern'},seeds:{type:'string',default:'42'},
     strategy:{type:'string',default:'safe'},'max-seconds':{type:'string',default:'600'},
-    upgrades:{type:'boolean',default:false},archive:{type:'boolean',default:false},skirmish:{type:'boolean',default:false},
+    job:{type:'string'},veteran:{type:'boolean',default:false},upgrades:{type:'boolean',default:false},archive:{type:'boolean',default:false},skirmish:{type:'boolean',default:false},
     battery:{type:'boolean',default:false},help:{type:'boolean',short:'h'}
 }});
 if(args.help){console.log(usage);process.exit(0);}
 const {starter,strategy}=args;
 const seeds=args.seeds.split(',').map(s=>/^\d+$/.test(s)?Number(s):NaN);
 const maxSeconds=Number(args['max-seconds']);
-if(args.skirmish&&args.battery||!['safe','brave','mix'].includes(strategy)||
+if(args.job!==undefined&&!/^[123]$/.test(args.job)||args.skirmish&&args.battery||!['safe','brave','mix'].includes(strategy)||
     seeds.length>12||new Set(seeds).size!==seeds.length||seeds.some(n=>!Number.isInteger(n)||n>0xffffffff)||
     !Number.isInteger(maxSeconds)||maxSeconds<1||maxSeconds>3600)throw Error(usage);
 const build=require('../dist/build.json');
 if(build.sourceHash!==sourceHash())throw Error('Build the current source before running the study.');
-const {freshProfile,startRun,readRun,command,sail,endTick,receipt,finished,offers,workshop,spares,spareCost,endingAvailable,parseProfile,patterns,commandSection}=require('../dist/modules/core/voyage');
+const {freshProfile,startRun,chartSites,readRun,command,sail,endTick,receipt,finished,offers,workshop,secondChoices,secondPrice,endingAvailable,parseProfile,patterns,commandSection}=require('../dist/modules/core/voyage');
 const {starters}=require('../dist/modules/core/voyage-fits');
 if(!starters.some(s=>s.id===starter&&s.mode==='pilot')||(!args.archive&&Object.hasOwn(patterns,starter)))throw Error(usage);
-const {encounters,guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
+const {guardianIntegrity}=require('../dist/modules/core/voyage-encounters');
+const {storyChoices}=require('../dist/modules/core/voyage-stories');
 const {burstSide,helm,pilotTracks}=require('../dist/modules/web/pilot');
 const {step,weaponRange}=require('../dist/modules/core/simulation');
 const {issue,winningIntent}=require('../dist/modules/core/permissions');
@@ -143,13 +147,15 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
         avoiding=true;
     }
     const dx=x-v.x,dy=y-v.y;
-    // Shift cancels either active drive. Give reverse a chance to arrest
-    // forward momentum, then cut it when clear and backing away fast enough.
+    // Shift cancels a drive. Let a committed stop or breach finish its
+    // braking phase. Cut a slide once the requested lateral drift is reached.
     const reverse=drive.id==='reverse'&&ready(drive)&&collision;
     const reversing=drive.id==='reverse'&&drive.active;
-    const brake=drive.id==='boost'&&s.boostSide&&drive.active?false:reversing?!collision&&v.x<Math.min(-40,x):
-        Math.hypot(v.x,v.y)>10 && (Math.hypot(x,y)<10||
+    let brake=Math.hypot(v.x,v.y)>10 && (Math.hypot(x,y)<10||
         drive.active&&dx<-a*.12||avoiding&&v.x*dx+v.y*dy<0&&Math.hypot(dx,dy)>45);
+    if(reversing)brake=!collision&&v.x<Math.min(-40,x);
+    else if(drive.active&&drive.id==='slide')brake=!collision&&Math.abs(v.y)>Math.max(100,Math.abs(y)+20);
+    else if(drive.active&&(drive.id!=='boost'||s.boostSide))brake=false;
     if(!reverse&&brake)keys.add('shift');
     else {
         if(!reverse&&!reversing&&Math.abs(dx)>Math.max(5,a*.055))keys.add(dx>0?'w':'s');
@@ -166,7 +172,26 @@ function steer(s,target,tracks,escort,objective,rocks,flank,skills,time) {
             keys.add((dy||flank)>0?'e':'q');
         }
     }
-    return {keys,first:boost||dodge||reverse?drive.id:undefined,second:secondReady?second.id:undefined,avoiding};
+    let first=boost||dodge||reverse?drive.id:undefined;
+    if(ready(drive)){
+        // Estimate distance for 1.4 s at 6× thrust and then a 12× counter-burn.
+        // Leave a clear lane for the entire hull, including existing drift.
+        const runway=9*a+Math.max(0,v.x)*2.2;
+        if(drive.id==='breach'&&keys.has('w')&&!avoiding&&!collision&&delta.x>runway&&
+            Math.abs(delta.y)<delta.x*.2&&Math.abs(v.y)<40&&
+            !rocks.some(r=>pointSegment(r,s,goal)<r.radius+s.radius+25))first=drive.id;
+        if(drive.id==='brake'&&Math.hypot(v.x,v.y)>50&&
+            (collision||brake||target&&range<weaponRange(s)&&dx< -45))first=drive.id;
+        const pivot=drive.id==='pivot'&&target&&Math.abs(normAngle(bearing-s.angle))>2.25;
+        const slide=drive.id==='slide'&&(collision||target&&range<weaponRange(s)*1.2&&Math.abs(dy)>45);
+        if(pivot||slide){
+            keys.delete('q');keys.delete('e');
+            keys.add((pivot?normAngle(bearing-s.angle):dy||flank)>0?'e':'q');
+            first=drive.id;
+        }
+        if(first)keys.delete('shift');
+    }
+    return {keys,first,second:secondReady?second.id:undefined,avoiding};
 }
 
 function fly(d,entry) {
@@ -174,7 +199,8 @@ function fly(d,entry) {
     const flagship=()=>commandSection(w,roots[0]);
     const flank=Math.sign(flagship().y)||1;
     const stats=entry.controls={decisions:0,manualTicks:0,coastTicks:0,avoidanceDecisions:0,
-        keyTicks:{w:0,a:0,s:0,d:0,q:0,e:0,shift:0},changes:0,focus:0,boost:0,reverse:0,salvo:0,scramble:0};
+        keyTicks:{w:0,a:0,s:0,d:0,q:0,e:0,shift:0},changes:0,focus:0,
+        boost:0,reverse:0,breach:0,slide:0,pivot:0,brake:0,salvo:0,scramble:0,barrage:0};
     entry.orders=[];
     let held=new Set(),last,aboard=roots[0];
     function order(s,request) {
@@ -183,7 +209,8 @@ function fly(d,entry) {
         if(request.type!=='manual')entry.orders.push({tick:w.tick,ship:s.id,...request});
     }
     assertWorld(w);
-    while(!w.ended&&w.tick<Math.ceil(site.deadline/DT)){
+    const limit=Math.ceil((site.deadline??300)/DT);
+    while(!w.ended&&w.tick<limit){
         if(performance.now()>=expires)break;
         const s=flagship();
         if(!s)throw Error('Flagship no longer selectable before voyage termination');
@@ -209,7 +236,7 @@ function fly(d,entry) {
             }
             held=plan.keys;
             for(const ability of [plan.first,plan.second])if(ability){
-                const side=ability==='boost'?burstSide(held):undefined;
+                const side=['boost','slide','pivot'].includes(ability)?burstSide(held):undefined;
                 order(s,{type:'ability',ability,...(side?{boostSide:side}:{})});stats[ability]++;
             }
         }
@@ -235,7 +262,10 @@ function fly(d,entry) {
         contested:w.objective?.contested,transmitter:w.objective?.beacon?{arrived:w.objective.arrived,required:w.objective.required}:undefined,
         flagship:{reason:s?.trace,shots:s?.combat?.shots,
             guns:s?.cap.armed,engines:s?.cap.engines,integrity:s?.cap.integrity}});
-    if(!w.ended&&performance.now()<expires)throw Error('Unresolved deadline: '+site.id);
+    if(!w.ended){
+        if(w.tick>=limit&&site.deadline!==undefined)throw Error('Unresolved deadline: '+site.id);
+        entry.cause=w.tick>=limit?'study-limit':'wall-limit';
+    }
     return w.ended;
 }
 
@@ -249,7 +279,14 @@ function run(seed) {
     const sites=[];
     const initial=freshProfile();
     if(args.archive)initial.patterns=Object.keys(patterns);
-    let profile=startRun(initial,starter,seed),r=readRun(profile,mode);
+    const departure={remix:true};
+    if(args.veteran)departure.veteran=true;
+    if(args.job){
+        const {contractOffers}=require('../dist/modules/core/voyage-contracts');
+        const berth=require('../dist/modules/core/voyage-fits').starters.find(s=>s.id===starter);
+        departure.contract=contractOffers(berth,seed)[Number(args.job)-1].id;
+    }
+    let profile=startRun(initial,starter,seed,true,2,departure),r=readRun(profile,mode);
     function act(a){profile=command(profile,mode,a);r=readRun(profile,mode);}
     while(!finished(r)){
         if(r.phase!=='route'||sites.length>=9)throw Error('Unexpected state '+r.phase);
@@ -258,7 +295,7 @@ function run(seed) {
             repairs.push({index:0,from:r.armor[0]});
             act({type:'repair',index:0});
         }
-        const forks=encounters(mode,seed,r.depth);
+        const forks=chartSites(r);
         const brave=strategy==='brave'||strategy==='mix'&&hash(seed+1009*r.depth)<.5;
         const fork=forks.length>1&&brave?1:0;
         act({type:'launch',fork,formation:'spear'});
@@ -269,16 +306,20 @@ function run(seed) {
             ship:r.fleet[0].name,weapon:r.fleet[0].weapon,mods:r.fleet[0].mods??[],armor:r.armor[0]};
         sites.push(entry);
         if(!fly(d,entry)){
-            entry.cause='wall-limit';
             return {seed,starter,completed:false,cleared:r.depth,ticks:r.ticks+entry.ticks,cause:entry.cause,...summarize(sites),sites};
         }
         const result=receipt(d);
+        if(e.hunter)Object.assign(entry,{hunter:e.hunter,hunterDown:!!result.hunterDown});
         act(result);
         Object.assign(entry,{cause:result.cause,won:result.cause==='clear',armorAfter:result.plates,
             losses:r.last.lost,bounty:r.last.bounty,lossLog:result.log});
         if(r.phase==='signal'){
             entry.listen=strategy==='brave'||strategy==='mix'&&r.armor[0]>=80;
             act({type:'signal',listen:entry.listen});
+        }
+        if(r.phase==='story'){
+            entry.story=storyChoices(r).find(choice=>!choice.disabled).id;
+            act({type:'story',id:entry.story});
         }
         if(r.phase==='draft'){
             entry.hands=[];entry.workshops=[];
@@ -306,8 +347,9 @@ function run(seed) {
             }
         }
         const reserve=args.upgrades&&r.armor.some(h=>h<95)?2:0;
-        if((strategy==='mix'||args.upgrades)&&r.scrap>=spareCost+reserve){
-            const buy=priority.find(id=>spares(r).some(c=>c.id===id));
+        if(strategy==='mix'||args.upgrades){
+            const yard=secondChoices(r,0);
+            const buy=priority.find(id=>yard.some(c=>c.id===id&&r.scrap>=secondPrice(r,c)+reserve));
             if(buy){entry.buy=buy;act({type:'buy',id:buy});}
         }
         if(r.phase==='choice')act({type:'ending',id:endingAvailable(r,'open')?'open':strategy==='safe'?'warn':'sever'});
@@ -321,7 +363,7 @@ const runs=[];
 for(const seed of seeds){
     const result=run(seed);
     runs.push(result);
-    if(!result.completed)break;
+    if(result.cause==='wall-limit')break;
 }
 const completed=runs.filter(r=>r.completed),wins=completed.filter(r=>r.won);
 const sites=runs.flatMap(r=>r.sites),ticks=sites.reduce((n,s)=>n+s.ticks,0);
@@ -330,20 +372,21 @@ for(const s of sites){
     const t=bySite[s.id]??={attempts:0,wins:0,ticks:0,defeats:{},incomplete:0};
     t.attempts++;t.ticks+=s.ticks;
     if(s.won)t.wins++;
-    else if(s.cause==='wall-limit')t.incomplete++;
+    else if(s.cause==='wall-limit'||s.cause==='study-limit')t.incomplete++;
     else t.defeats[s.cause]=(t.defeats[s.cause]??0)+1;
 }
 const report={build,runtime:process.version,studyHash:sha256(fs.readFileSync(__filename)),
-    settings:{mode,starter,strategy,seeds,maxSeconds,upgrades:args.upgrades,archive:args.archive,skirmish:args.skirmish,battery:args.battery},
-    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Use a fitted burst on approach or dodge or reverse for a projected collision ahead. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
-        route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
+    settings:{mode,starter,strategy,seeds,maxSeconds,job:args.job,veteran:args.veteran,upgrades:args.upgrades,archive:args.archive,skirmish:args.skirmish,battery:args.battery},
+    method:{pilot:'Inertial helm, held-key decisions at 10 Hz. Renew manual control each tick. Boost or breach on approach, pivot toward contacts behind, slide across the firing line, brake to aim or reverse to avoid a collision. Automatic crew fire. Aim and steer from fresh pilotTracks, own ships and public chart. Fly to the transmitter when revealed.',
+        route:(args.archive?'Full collection fixture. ':'Fresh profile per seed. ')+'Choose the first available story option. Safe takes first forks and salvages. Brave takes alternate forks and listens. Mix uses seeded forks and listens above 79% armor.',
         approach:args.battery?'Bring the shorter guns in range. Follow the salvo guide and drop strafe on windup. Preserve the original battery and systems.':
             args.skirmish?'Strafe in firing range while keeping the original main battery and deck. Carriers hang back.':'Face the main contact and match part of its drift.',
         yard:{repairBelow:95,priority,reroll:'For refits without a priority card, reroll with at least three scrap. Otherwise take scrap. Mix may buy a second fitting.'},
         workshop:args.upgrades?'Take one visible upgrade per wreck. Prioritize power near capacity, pairs, repair below 80%, then flight control or guns. Buy remaining refits while reserving repair funds.':'Refit-only control.',
-        timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs. Winning times use only nine-jump clears.'},
+        timing:'Scripted input study. Combat seconds exclude menus, pauses and device limits. All ticks include incomplete runs, capped at 300 simulated seconds per open battle or the study wall limit. Winning times use only nine-jump clears.'},
     totals:{requested:seeds.length,completed:completed.length,victories:wins.length,defeats:completed.length-wins.length,
-        wallLimited:runs.length-completed.length,unstarted:seeds.slice(runs.length),battles:sites.length,
+        wallLimited:runs.filter(r=>r.cause==='wall-limit').length,studyLimited:runs.filter(r=>r.cause==='study-limit').length,
+        unstarted:seeds.slice(runs.length),battles:sites.length,
         cleared:sites.filter(s=>s.won).length,ticks,seconds:seconds(ticks),
         manualTicks:sites.reduce((n,s)=>n+s.controls.manualTicks,0),
         meanWinningMinutes:wins.length?Number((wins.reduce((n,r)=>n+r.ticks,0)*DT/(60*wins.length)).toFixed(2)):null},

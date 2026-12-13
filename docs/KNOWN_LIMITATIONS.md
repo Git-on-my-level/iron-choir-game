@@ -1,5 +1,15 @@
 # Known limitations · Tempered
 
+## Tide playtest
+
+Pounce anticipates obstacles from recent reports and the chart. It can stop short of a hollow target, miss a crossing body, or run out of braking distance when already travelling fast. Bite range and bank indicators describe the current reported target. They cannot predict a target's next move, intervening allies or whether the next shot will connect. Previous logs do not include the other ship in a collision. New logs identify the first damaging contact of a group when visibility permits.
+
+## Crosswinds playtest
+
+The two playtest files keep different archives. A browser may also isolate saves by file path. Use Settings to export a backup before moving between files. A new reader can replay old decisions, but the reconstructed ship uses the current drive and combination rules. No cross-version simulation replay is promised.
+
+The extra hunter can change formation and collision outcomes in either direction. Some routes give it little time to intervene. A cache may be omitted if neither side has a safe placement. Ship- or fleet-specific rewards can reach a cap or lose eligibility after a refit. A job still pays its scrap. Earlier victories can only be attributed to a specific starter when the earlier save has a surviving record of it.
+
 ## Visible choices playtest
 
 Updated journals with new orders need the 1.2 reader. Keep an archive export before switching versions. Fleet jobs affect current compatible ships only. Local route finding uses a bounded neighborhood on explicit Move and closing Engage. Drift, insufficient thrust and physically impassable gaps can still defeat it. See the [test cases](playtests/2026-12-12-visible-choices.md).

@@ -4,13 +4,18 @@ exports.Voyage = void 0;
 const dom_1 = require("./dom");
 const voyage_fits_1 = require("../core/voyage-fits");
 const hull_mods_1 = require("../core/hull-mods");
-const voyage_encounters_1 = require("../core/voyage-encounters");
+const voyage_conditions_1 = require("../core/voyage-conditions");
 const voyage_1 = require("../core/voyage");
+const voyage_log_1 = require("./voyage-log");
+const flight_folder_1 = require("./flight-folder");
 const voyage_store_1 = require("./voyage-store");
+const part_map_1 = require("./part-map");
 const voyage_hud_1 = require("./voyage-hud");
 const action_review_1 = require("../core/action-review");
 const aftermath_1 = require("./aftermath");
 const voyage_art_1 = require("./voyage-art");
+const voyage_jobs_1 = require("./voyage-jobs");
+const voyage_routes_1 = require("../core/voyage-routes");
 const pages = require("./voyage-pages");
 const voyage_pages_1 = require("./voyage-pages");
 const prefsKey = 'iron-choir.preferences.v1';
@@ -20,18 +25,22 @@ const localWarning = {
     conflict: 'Another tab changed the archive. Export this copy in Settings, then reload.',
     unreadable: 'The existing save is unreadable and protected. Use Settings to back it up or restore a copy.'
 };
-const backLabel = { title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
+const backLabel = { contracts: 'Contracts', title: 'Main menu', modes: 'Voyages', hangar: 'Hangar', log: 'Archive', run: 'Voyage', yard: 'Wreck', plans: 'Ship plans',
     pause: 'Battle menu', guide: 'How to play', credits: 'Credits', settings: 'Settings', abandon: 'Voyage', restore: 'Settings' };
 const clampMix = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback;
 class Voyage {
     constructor(app) {
         this.app = app;
+        this.log = new voyage_log_1.VoyageLog();
+        this.folder = new flight_folder_1.FlightFolder();
         this.store = new voyage_store_1.VoyageStore(voyage_1.parseProfile, voyage_1.freshProfile);
         this.page = 'title';
         this.trail = [];
         this.mode = 'pilot';
         this.starter = voyage_fits_1.starters[0];
         this.routeSeed = 0;
+        this.routes = [];
+        this.veteran = false;
         this.fork = 0;
         this.planIndex = 0;
         this.lane = 'mixed';
@@ -135,6 +144,8 @@ class Voyage {
                 this.back();
             return;
         }
+        if (e.target instanceof HTMLSelectElement)
+            return;
         if (e.target instanceof HTMLInputElement) {
             if (e.target.id === 'ic-seed' && e.key === 'Enter') {
                 e.preventDefault();
@@ -158,7 +169,7 @@ class Voyage {
         if (this.page === 'run' && this.run.phase === 'route' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
             e.preventDefault();
             const r = this.run;
-            if ((0, voyage_encounters_1.encounters)(r.mode, r.seed, r.depth).length === 2) {
+            if ((0, voyage_1.chartSites)(r).length === 2) {
                 this.fork = 1 - this.fork;
                 this.draw();
             }
@@ -182,8 +193,17 @@ class Voyage {
         this.app.score.scene(r.phase === 'won' ? 'victory' : r.phase === 'lost' ? 'defeat' : 'map');
         this.goto('run', true);
     }
-    depart(id, n) {
-        this.store.save((0, voyage_1.startRun)(this.store.data, id, n));
+    board(starter, n, veteran = false) {
+        this.routeSeed = n;
+        this.routes = (0, voyage_routes_1.routeChoices)(n);
+        this.starter = starter;
+        this.mode = starter.mode;
+        this.contract = undefined;
+        this.veteran = veteran;
+        this.goto('contracts');
+    }
+    depart() {
+        this.store.save((0, voyage_1.startRun)(this.store.data, this.starter.id, this.routeSeed, true, 2, { remix: true, contract: this.contract, veteran: this.veteran ? true : undefined }));
         this.app.score.cue('jump');
         this.chart(this.mode);
     }
@@ -195,6 +215,7 @@ class Voyage {
         document.body.classList.remove('clean-view');
         a.loadWorld(w, false);
         a.view.selected = new Set([lead.id]);
+        this.log.start(d, this.store.data.runs[r.mode], a.view.selected);
         a.view.drag = undefined;
         a.view.hover = undefined;
         a.view.traces = false;
@@ -208,12 +229,20 @@ class Voyage {
             a.hero('inertial');
         else
             a.deck.layout(false);
-        this.hud.begin({ ...site, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
+        const field = r.expanded && (0, voyage_conditions_1.conditionAt)(r.seed, r.depth, r.path[r.depth]);
+        this.hud.begin({ ...site, hint: field ? field.name + ' · ' + field.description + ' ' + site.hint : site.hint, mode: r.mode, depth: r.depth, roots: d.roots, changes: pages.launchChanges(r), guardian: site.kind === 'guardian' });
         a.renderUI(true);
         (0, dom_1.$)('space').focus({ preventScroll: true });
     }
     settle(d) {
         const result = (0, voyage_1.receipt)(d);
+        this.log.finish(d, result, this.app.view.selected);
+        const snapshot = this.folder.name && this.log.latest();
+        if (snapshot)
+            void this.folder.save(snapshot).catch(() => {
+                this.folder.disconnect();
+                (0, dom_1.toast)('Folder unavailable. Export the flight log in Settings.');
+            });
         this.commit(result);
         const r = this.run;
         const won = r.phase !== 'lost';
@@ -337,9 +366,26 @@ class Voyage {
                     input.focus();
                     return;
                 }
-                this.depart(this.starter.id, Number(input.value));
+                this.board(this.starter, Number(input.value));
                 return;
             }
+            case 'itinerary': {
+                const route = this.routes.find(r => r.arc === arg);
+                if (!route || route.seed === this.routeSeed)
+                    return;
+                this.routeSeed = route.seed;
+                this.contract = undefined;
+                break;
+            }
+            case 'contract':
+                this.contract = arg === 'free' ? undefined : arg;
+                break;
+            case 'veteran':
+                this.veteran = !this.veteran;
+                break;
+            case 'cast-off':
+                this.depart();
+                return;
             case 'continue':
                 this.chart(arg);
                 return;
@@ -363,7 +409,10 @@ class Voyage {
                 break;
             case 'yard': {
                 const r = this.run;
-                this.fitIndex = Math.max(0, r.fleet.findIndex((_, i) => (0, voyage_1.secondChoices)(r, i).some(u => (0, voyage_1.secondPrice)(r, u) <= r.scrap)));
+                // Open on the price advertised on the chart, even when the
+                // flagship can afford a more expensive fitting of its own.
+                const prices = r.fleet.map((_, i) => Math.min(...(0, voyage_1.secondChoices)(r, i).map(u => (0, voyage_1.secondPrice)(r, u))));
+                this.fitIndex = prices.indexOf(Math.min(...prices));
                 this.lane = 'mixed';
                 this.goto('yard');
                 return;
@@ -388,6 +437,17 @@ class Voyage {
             case 'plan':
                 this.planIndex = Number(arg);
                 break;
+            case 'deck':
+                this.planIndex = Number(arg);
+                this.goto('plans');
+                return;
+            case 'mix': {
+                this.commit({ type: 'wing', index: this.planIndex, ratio: Number(arg) });
+                a.score.cue('draft');
+                this.draw();
+                (0, dom_1.$)('ic').querySelector('.ic-manifest [aria-pressed=true]')?.focus();
+                return;
+            }
             case 'buy':
                 this.salvage('buy', arg);
                 this.page = 'run';
@@ -397,6 +457,12 @@ class Voyage {
                 this.commit({ type: 'reroll' });
                 a.score.cue('draft');
                 break;
+            case 'story': {
+                this.commit({ type: 'story', id: arg });
+                const reward = this.run.last?.storyChoice;
+                a.score.cue(reward?.discount || reward?.redraw || reward?.learn ? 'unlock' : 'draft');
+                break;
+            }
             case 'listen':
             case 'leave':
                 this.commit({ type: 'signal', listen: key === 'listen' });
@@ -408,8 +474,12 @@ class Voyage {
                 a.score.cue('unlock');
                 break;
             case 'retry':
-                this.depart(this.run.starter.id, seed());
+            case 'repeat': {
+                const r = this.run;
+                const n = key === 'repeat' ? r.seed : (0, voyage_routes_1.freshRoute)(seed(), r.seed, this.store.data.honors?.broadcasts ?? []);
+                this.board(r.starter, n, !!r.veteran);
                 return;
+            }
             case 'abandon':
                 this.mode = arg;
                 this.goto('abandon');
@@ -419,6 +489,27 @@ class Voyage {
                 if (a.tour.active?.voyage)
                     a.loadScenario({ mode: 'skirmish', seed: 42 }, false);
                 this.chart(this.mode);
+                return;
+            case 'record':
+                this.log.setEnabled(!this.log.enabled);
+                if (!this.log.enabled)
+                    this.folder.disconnect();
+                break;
+            case 'flight-export':
+                (0, dom_1.download)('iron-choir-flights-' + (0, flight_folder_1.flightStamp)() + '.json', this.log.export());
+                return;
+            case 'flight-folder':
+                if (this.folder.name) {
+                    this.folder.disconnect();
+                    break;
+                }
+                void this.folder.choose().then(() => {
+                    if (this.page === 'settings')
+                        this.draw();
+                }).catch(e => {
+                    if (e?.name !== 'AbortError')
+                        (0, dom_1.toast)('No folder access. Use Export flight log instead.');
+                });
                 return;
             case 'export':
                 (0, dom_1.download)('iron-choir-archive.json', this.store.backup());
@@ -443,6 +534,10 @@ class Voyage {
                 return;
         }
         this.draw();
+        if (key === 'itinerary' || key === 'contract' || key === 'veteran') {
+            const focus = (0, dom_1.$)('ic').querySelector('[data-action="' + code + '"]') ?? document.getElementById('ic-repeat-job');
+            focus?.focus({ preventScroll: true });
+        }
     }
     async import(file) {
         const request = ++this.pendingImport;
@@ -477,6 +572,11 @@ class Voyage {
                 label = (0, voyage_1.title)(this.mode);
                 body = pages.hangar(p, this.starter, this.routeSeed);
                 break;
+            case 'contracts':
+                label = (0, voyage_1.title)(this.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(this.starter.name);
+                art = 'wake';
+                body = (0, voyage_jobs_1.jobBoard)(p, this.starter, this.routeSeed, this.routes, this.contract, this.veteran);
+                break;
             case 'log':
                 art = 'glass';
                 body = pages.archive(p, this.tab);
@@ -485,7 +585,7 @@ class Voyage {
                 const r = this.run;
                 label = (0, voyage_1.title)(r.mode) + ' &nbsp; / &nbsp; ' + (0, dom_1.esc)(r.starter.name);
                 art = pages.artAt(r.depth);
-                body = (0, voyage_1.finished)(r) ? pages.endPage(r) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
+                body = (0, voyage_1.finished)(r) ? pages.endPage(r, this.log.count) : r.phase === 'route' ? pages.route(r, this.fork, this.formation) :
                     r.phase === 'draft' ? pages.draft(r, this.lane, this.fitIndex) : pages.mystery(r);
                 break;
             }
@@ -540,6 +640,7 @@ class Voyage {
             ${now === 'title' ? '' : pages.top(label, back, this.prefs.sound)}
             ${warning ? `<div class="ic-warning" role="alert">${(0, dom_1.esc)(warning)}</div>` : ''}${body}</div>`);
         const root = (0, dom_1.$)('ic');
+        (0, part_map_1.bindPartMaps)(root);
         (0, dom_1.$)('modal').setAttribute('aria-label', now === 'title' ? 'Iron Choir' : backLabel[now]);
         document.title = now === 'title' ? 'IRON CHOIR' : 'IRON CHOIR · ' + backLabel[now];
         root.focus({ preventScroll: true });
@@ -560,6 +661,13 @@ class Voyage {
             if (button && !button.disabled && !(e.relatedTarget instanceof Node && button.contains(e.relatedTarget)))
                 a.score.cue('hover');
         };
+        if (now === 'contracts') {
+            root.querySelector('#ic-repeat-job')?.addEventListener('change', e => {
+                const selected = e.target.value;
+                if (selected)
+                    this.choose('contract:' + selected);
+            });
+        }
         if (now === 'hangar') {
             const input = (0, dom_1.$)('ic-seed');
             input.oninput = () => { if (/^\d{1,10}$/.test(input.value) && Number(input.value) <= 4294967295)
@@ -601,20 +709,32 @@ class Voyage {
           ${(0, voyage_pages_1.act)('import', 'Restore from file', '', restore ? '' : 'disabled')}</div>
           ${!restore ? '<small>Restore from Settings on the main menu after resolving any tab conflict.</small>' : ''}
           <input id="ic-import" hidden type="file" accept=".json,application/json"></article></div>
+          <section class="ic-logs">
+            <div><h3>Flight log</h3>
+            <p>${this.log.temporary ? 'This tab only. ' : ''}Keep up to six battles locally, including orders, positions and damage. Recording starts at launch. Nothing is uploaded.</p>
+            ${this.folder.name ? `<small>Saving each completed battle to ${(0, dom_1.esc)(this.folder.name)} until you close or reload this tab.</small>` : ''}</div>
+            <div class="ic-log-actions">
+              ${(0, voyage_pages_1.act)('record', this.log.enabled ? 'Recording on' : 'Recording off', 'ic-toggle', `aria-pressed="${this.log.enabled}"`)}
+              ${this.log.enabled && this.folder.supported ? (0, voyage_pages_1.act)('flight-folder', this.folder.name ? 'Disconnect folder' : 'Save to folder…') : ''}
+              ${(0, voyage_pages_1.act)('flight-export', 'Export flight log · ' + this.log.count, '', this.log.count ? '' : 'disabled')}
+            </div>
+          </section>
           ${(0, voyage_pages_1.act)('back', 'Done', 'ic-main')}</div>`;
     }
 }
 exports.Voyage = Voyage;
 function guide(inRun) {
     return `<div class="ic-wrap ic-instructions"><div class="ic-heading"><h2>How to play</h2>
-       <p>Follow the distress signal through nine jumps. Win a battle, take one reward and choose your next risk.</p></div>
+       <p>Take a job for starting gear or fly independently. Cross a gold cache ring and win to bank an extra scrap. Finish nine jumps to bring the crew home.</p></div>
        <div class="ic-options">
-        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 on Tern to brake and reverse. On Rook or Kite, press 1 to surge forward or hold Q or E and tap 1 to dodge sideways.</p>
-        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
+        <article><h3>${(0, voyage_art_1.icon)('pilot')} Pilot</h3><p>Gunners fire automatically. Line the bow up with the lead circle. Press 1 to use your fitted drive. Arc charges and brakes. Flint stops. Shrike turns around. Kite slides, Rook bursts and Tern reverses. Use Q or E to pick a side for a turn, slide or burst.</p>
+        <dl>${[['W / S', 'Thrust / reverse'], ['A / D', 'Turn left / right'], ['Q / E', 'Strafe left / right'], ['Shift', 'Brake'], ['1 / 2', 'Drive skill / fitted special'], ['Click / T', 'Pick / cycle a target'], ['Drag / arrows', 'Pan while flying or paused'], ['V', 'Follow the wing or look around. Press again to return.'], ['C', 'Switch between ship and screen steering']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
         <article><h3>${(0, voyage_art_1.icon)('admiral')} Admiral</h3><p>Captains act on their own. Pause, select a group and give an order. At a wreck, choose Fleet to equip several ships or hire a crew. Select a ship by name to change its gear without handing over command.</p>
         <dl>${[['Click / drag', 'Select a ship / group'], ['Shift-click', 'Add or remove a ship'], ['1', 'Select your fleet'], ['Right-click', 'Move or engage a target'], ['V', 'Track fleet again after panning or zooming'], ['P', 'Pilot a ship / return to command'], ['Space / Esc', 'Pause time / open menu']].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></article>
        </div>
-       <p>Press Space to start or pause. Click a salvage card to preview it. Each wreck gives one free pick. Fleet upgrades close the yard. Individual upgrades reach rank II. Pair upgrades for bonuses. Refits change equipment or add ships. Spend 1 scrap to redraw, 2 to repair armor or 3 for a second pick. Recruiting a ship and upgrading at the same wreck costs just 1 scrap total. Lost ships stay behind.</p>
+       <p><strong>Shields</strong> · Watch the side facing incoming fire. At 40% it turns amber. Turn a stronger side toward the threat. A broken red arc exposes the hull.</p>
+       <p><strong>Salvage</strong> · Preview a card, then take one free pick. Use any free redraw before choosing. A second pick costs 2 scrap for an upgrade or 3 for a refit. A discount or a recruit paired with an upgrade brings it down to 1. Buy it before you jump. Fleet upgrades take both picks.</p>
+       <p><strong>Flight decks</strong> · Fit a second craft type to unlock Edit wing. Trade three fighters for two bombers at a time, free between battles. Reserves are finite during combat.</p>
        <div class="ic-foot">${(0, voyage_pages_1.act)('back', 'Back', 'ic-main')}${inRun ? '' : (0, voyage_pages_1.act)('training', 'Flight school &nbsp; / &nbsp; The First Command ' + pages.arrow) + (0, voyage_pages_1.act)('trials', 'Command drills')}</div></div>`;
 }
 const credits = `<div class="ic-wrap ic-dialog"><div class="ic-label">IRON CHOIR &nbsp; / &nbsp; 1.2 · PLAYTEST</div>

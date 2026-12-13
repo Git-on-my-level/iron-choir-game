@@ -191,7 +191,7 @@ test('Promoting a living hull hides incompatible stock and allows redrawing the 
     assert.equal(g.fleet[0].name,'Thorn');
     const full={...g,fleet:[...g.fleet,...starters[4].fleet].slice(0,6)};
     assert.equal(offers(full).length,0);
-    assert.deepEqual(redraw(full),{allowed:true,label:'Redraw upgrades'});
+    assert.deepEqual(redraw(full),{allowed:true,cost:1,label:'Redraw upgrades'});
     assert(draft(full).includes('Redraw upgrades'));
     const depleted={...full,phase:'route',spares:['choir','glass'],workshop:[]};
     assert.equal(hasSecondPick(depleted),false);
@@ -249,7 +249,7 @@ test('Three real options each wreck and affordable second picks are safe to prev
                     const html=draft(r,lane);
                     assert(!/undefined|NaN|Infinity/.test(html));
                     for(const [j,u] of hand.entries()){
-                        const v=previewFit(r.mode,r.fleet,u);
+                        const v=previewFit(r.mode,r.fleet,u,r.edition===2);
                         assert(html.includes(diagram(v.ship))&&html.includes('data-action="inspect:'+(j+1)+'"'));
                         assert.equal(html.split('data-action="take:'+u.id+'"').length,2);
                         const page=plans(r,j+1,false,lane);

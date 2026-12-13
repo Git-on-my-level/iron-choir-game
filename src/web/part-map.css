@@ -1,0 +1,44 @@
+/* The overlay and the art use the same viewBox. Empty space stays empty. */
+#ic .ic-part-map { min-width:0; display:flex; flex:auto; flex-direction:column; gap:5px }
+#ic .ic-part-layer[hidden] { display:none }
+#ic .ic-part-layer { flex:auto; display:flex; flex-direction:column; min-width:0; gap:5px }
+#ic .ic-part-map .ic-scheme { position:relative; min-height:110px; height:clamp(115px,18vh,268px) }
+#ic .ic-part-map .ic-scheme svg { position:absolute; inset:0; margin:0 }
+#ic .ic-part-targets [data-part] { fill:transparent; stroke:none; cursor:crosshair; pointer-events:fill; vector-effect:non-scaling-stroke }
+#ic .ic-part-targets [data-change=Added] { --mark:#71ffe2 }
+#ic .ic-part-targets [data-change=Removed] { --mark:#ff997e }
+#ic .ic-part-targets :is([data-change=Moved],[data-change=Changed]) { --mark:#ffcd77 }
+#ic .ic-part-targets :is([data-change=Added],[data-change=Removed],[data-change=Changed],[data-change=Moved]) path {
+    fill:var(--mark); fill-opacity:.4;
+}
+#ic .ic-part-targets .linked path {
+    fill:var(--mark,#82f3ff); fill-opacity:.75; stroke:#051922; stroke-width:.8;
+}
+#ic .ic-part-targets .linked path.picked {
+    fill:#fff4cb; fill-opacity:1; stroke:#ffaf41; stroke-width:2;
+    outline:1.5px solid #102031; outline-offset:1px; filter:drop-shadow(0 0 3px #130b02);
+}
+#ic .ic-part-head,#ic .ic-part-tools {
+    display:flex; align-items:center; gap:6px; min-width:0; color:var(--sub);
+    font:500 clamp(12px,.88em,16px)/1.3 var(--sans);
+}
+#ic .ic-part-head>span { margin-right:auto }
+#ic .ic-part-map button,#ic .ic-part-picker {
+    color:#d9e8ee; background:#0b1c29; border:1px solid var(--rule); border-radius:3px;
+    padding:5px 9px; min-height:30px; font:inherit; cursor:pointer;
+}
+#ic .ic-part-map button[aria-pressed=true] { background:#19424a; color:#c5fffa; border-color:#72ceca99; box-shadow:inset 0 -2px var(--mist) }
+#ic .ic-part-layer[data-change=Removed] select { color:#ffb59f; border-color:#e9937e80 }
+#ic .ic-part-layer[data-change=Added] select { color:#9af0df; border-color:#7fded980 }
+#ic .ic-part-layer:is([data-change=Changed],[data-change=Moved]) select { color:var(--sun) }
+#ic .ic-part-picker { min-width:0; flex:1; max-width:100%; text-overflow:ellipsis }
+#ic .ic-part-picker:focus-visible { outline:2px solid var(--sun); outline-offset:2px }
+#ic .ic-part-tools button { width:32px; padding:0; text-align:center; font:20px/1 var(--sans) }
+#ic .ic-part-map button:enabled:hover { color:#fff; border-color:var(--mist) }
+#ic .ic-part-index { font:12px var(--mono); min-width:4.5em; text-align:center }
+#ic .ic-part-detail { font-size:clamp(12px,.89em,16px); line-height:1.4; color:var(--mist); text-align:center; text-wrap:balance }
+#ic .ic-particulars .ic-part-map { margin-block:.8em }
+@media(max-height:680px) {
+    #ic .ic-part-map .ic-scheme { min-height:96px; height:16vh }
+    #ic .ic-part-map,#ic .ic-part-layer { gap:3px }
+}

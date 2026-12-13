@@ -1,5 +1,6 @@
 /** Construction options. No encounter or campaign state reaches the combat loop. */
 import type { Blueprint, HullMod, Part, PartKind } from './types';
+import {HULLS,weaponDelivery} from './content';
 
 export const modKinds:readonly HullMod[]=['caliber','field','plating','vector','screen','mender','dynamo','deck','relay'];
 export const rankOf=(b:Blueprint,id:HullMod)=>b.mods?.filter(m=>m===id).length??0;
@@ -9,18 +10,60 @@ export const maxRank=2;
 // manual special and bore upgrades belong to the one the player fitted.
 export const fittedMount=(b:Blueprint,p:Part)=>!!p.primary&&!p.supportMount&&p.kind===b.weapon;
 
-// The first three pairs add destructible mounts. Launch rails work on each
-// live deck. Replacing a host system leaves its upgrades dormant.
+// Keep the historical rank-I list separate. Its order also seeds saved hands.
 export const pairs=[
     {a:'caliber',b:'vector',part:'main',label:'Extra bow mount',benefit:'Fire one more main gun straight ahead'},
     {a:'field',b:'plating',part:'shield',label:'Bow shield',benefit:'Double up on forward emitters'},
     {a:'screen',b:'mender',part:'flak',label:'Flak turret',benefit:'Intercept volleys and fire on nearby ships'},
     {a:'deck',b:'dynamo',part:'catapult',label:'Launch rails',benefit:'Cut deck cycle time by a third'}
 ] as const;
-export const supportsPair=(b:Blueprint,p:typeof pairs[number])=>
-    (p.part!=='shield'||b.defense==='shield')&&(p.part!=='catapult'||b.utility==='carrier');
-export const activePairs=(b:Blueprint)=>pairs.filter(p=>b.mods?.includes(p.a)&&b.mods.includes(p.b)&&supportsPair(b,p));
-export const newPair=(before:Blueprint,after:Blueprint)=>activePairs(after).find(p=>!activePairs(before).includes(p));
+// Specializations require rank II in the first system and rank I in the second.
+// The order of installation doesn't matter. A refit can put the extra equipment to sleep.
+export const advancedPairs=[
+    {aRank:2,a:'relay',b:'caliber',part:'firecontrol',label:'Lead computer',benefit:'Track targets faster with powered turrets and defense posts'},
+    {aRank:2,a:'screen',b:'dynamo',part:'heatsink',label:'Heat exchanger',benefit:'Cool defense guns faster on the same circuit'},
+    {aRank:2,a:'vector',b:'plating',part:'thruster',label:'Turning jet',benefit:'Fit another powered jet for tighter turns'},
+    {aRank:2,a:'mender',b:'deck',part:'repair',label:'Hull workshop',benefit:'Fit another fabricator with finite stock for the carrier'},
+    {aRank:2,a:'field',b:'dynamo',part:'capacitor',label:'Reserve cell',benefit:'Store more energy in a capacitor that can burst if hit'}
+] as const;
+export const allPairs=[...pairs,...advancedPairs] as const;
+export type Pair=typeof allPairs[number];
+export function pairRank(p:Pair,id:HullMod):number {
+    return p.a===id?('aRank' in p?p.aRank:1):p.b===id?1:0;
+}
+export function supportsPair(b:Blueprint,p:Pair):boolean {
+    switch(p.part){
+        case 'capacitor':case 'shield':return b.defense==='shield';
+        case 'repair':case 'catapult':return b.utility==='carrier';
+        case 'thruster':return !HULLS[b.hull].station;
+        case 'firecontrol':return b.utility!=='firecontrol'&&b.utility!=='sentinel'&&weaponDelivery(b.weapon)!=='contact';
+        case 'heatsink':return b.utility!=='heatsink'&&b.utility!=='sentinel';
+        default:return true;
+    }
+}
+export const activePairs=(b:Blueprint)=>allPairs.filter(p=>rankOf(b,p.a)>=pairRank(p,p.a)&&b.mods?.includes(p.b)&&supportsPair(b,p));
+export function newPair(before:Blueprint,after:Blueprint){
+    const old=activePairs(before);
+    return activePairs(after).find(p=>!old.includes(p));
+}
+export function pairUnlocks(b:Blueprint,mod:HullMod):Pair[] {
+    const next=rankOf(b,mod)+1;
+    return allPairs.filter(p=>{
+        const other=p.a===mod?p.b:p.a;
+        return next===pairRank(p,mod)&&rankOf(b,other)>=pairRank(p,other)&&supportsPair(b,p);
+    });
+}
+/** Prefer an immediate rank-I match, then a specialization, then a step toward one. */
+export function nextPairMod(b:Blueprint,choices:readonly HullMod[]):HullMod|undefined {
+    let advanced:HullMod|undefined;
+    for(const m of choices){
+        const ready=pairUnlocks(b,m);
+        if(ready.some(p=>!('aRank' in p)))return m;
+        if(ready.length)advanced??=m;
+    }
+    return advanced??choices.find(m=>advancedPairs.some(p=>rankOf(b,m)<pairRank(p,m)&&
+        b.mods?.includes(p.a===m?p.b:p.a)&&supportsPair(b,p)));
+}
 
 export function validateMods(value:unknown,organic:boolean):HullMod[] {
     if(!Array.isArray(value)||value.length>maxRank*modKinds.length)throw Error('Invalid hull upgrades');
@@ -60,6 +103,11 @@ export function installMods(b:Blueprint,parts:Part[],
             const p=place('flak',hx*.52,hy*.25,0);
             p.primary=false;p.closeDefense=true;p.defenseHeat=0;p.pairedMount='flak';
         }
+        else if(pair.part==='firecontrol')place('firecontrol',hx*.32,hy*.18);
+        else if(pair.part==='heatsink')place('heatsink',hx*.31,-hy*.32);
+        else if(pair.part==='thruster')place('thruster',-hx*.68,hy*.5);
+        else if(pair.part==='repair')place('repair',-hx*.36,hy*.12);
+        else if(pair.part==='capacitor')place('capacitor',hx*.5,-hy*.16);
     }
     const bore=n('caliber'),field=n('field'),plate=n('plating'),drive=n('vector'),core=n('dynamo'),deck=n('deck'),relay=n('relay');
     const rails=live.some(p=>p.part==='catapult');

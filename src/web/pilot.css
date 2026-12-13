@@ -68,6 +68,8 @@ body.piloting.campaign-battle #hero-indicator {top:80px}
 #helm-actions small {display:block; color:var(--ink); font:11px var(--mono)}
 #helm-actions i {position:absolute; bottom:0; left:0; right:0; height:3px; background:var(--ink); transform-origin:left; transform:scaleX(var(--charge))}
 #helm-actions [data-state=cooling] svg {opacity:.45}
+#helm-actions .in-reach {border-color:var(--ink); background:#40301c}
+#helm-actions .in-reach small {font-weight:700; color:#ffe5af}
 #helm-actions [data-state=active] {border-color:var(--ink)}
 #helm-actions [data-state=blocked] {--ink:#f1a291; border-color:#795046}
 #helm-actions [data-state=blocked] i {opacity:0}
@@ -124,3 +126,21 @@ body.piloting #helm-state {font-weight:600}
     body.piloting .bottom-dock {gap:4px; padding:4px}
     body.piloting .time-controls .speed[data-speed="10"] {display:none}
 }
+
+/* The dotted line runs from the leading edge to the estimated stop. */
+#helm-leap {
+    position:absolute; left:50%; top:50%; height:2px; transform-origin:left center;
+    color:#81edf1; background:repeating-linear-gradient(90deg,currentColor 0 5px,transparent 5px 11px);
+    filter:drop-shadow(0 1px 2px #03141e); pointer-events:none; opacity:.85;
+}
+#helm-leap.return {color:#ffcf80}
+#helm-leap::before,#helm-leap::after {
+    content:''; position:absolute; right:1px; top:-5px; width:10px; height:10px;
+    transform:rotate(45deg); border:solid currentColor; border-width:2px 2px 0 0;
+}
+#helm-leap::before {right:9px; opacity:.6}
+#helm-actions button.spring {
+    --ink:#ffd68e; background:linear-gradient(110deg,#533715,#191c22);
+    border-color:var(--ink); box-shadow:0 0 16px #ffbd4936;
+}
+#helm-actions .spring kbd {background:var(--ink); color:#181514}

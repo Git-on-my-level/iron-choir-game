@@ -11,6 +11,7 @@ const content_1 = require("../core/content");
 const hull_mods_1 = require("../core/hull-mods");
 const voyage_fits_1 = require("../core/voyage-fits");
 const voyage_diagrams_1 = require("./voyage-diagrams");
+const voyage_shields_1 = require("./voyage-shields");
 const dom_1 = require("./dom");
 const burst = (x, y, size = 1) => `<g transform="translate(${x} ${y}) scale(${size})">
     <g class="ic-impact"><circle r="11" fill="#ec884a" opacity=".17"/>
@@ -44,7 +45,7 @@ function volley(b) {
  * illustrated arcs and timing communicate roles, not a predicted hit. */
 function trial(b, u, scale = false) {
     const s = (0, voyage_diagrams_1.systems)(b), m = u.mod;
-    const pair = (0, hull_mods_1.activePairs)(b).find(p => p.a === m || p.b === m);
+    const linked = (0, hull_mods_1.activePairs)(b).filter(p => p.a === m || p.b === m);
     const defense = m === 'field' || m === 'screen' || (!m && u.patch?.defense !== undefined);
     const plate = u.group === 'armor', engine = m === 'vector' || (!m && u.group === 'drive' && u.patch?.engine !== undefined);
     const launch = b.utility === 'carrier' && (u.group === 'wing' || u.recruit);
@@ -54,9 +55,18 @@ function trial(b, u, scale = false) {
     let under = '', over = '';
     if (s.shields > 0) {
         const emph = defense && m !== 'screen';
-        under += `<ellipse data-field="shield" cx="${left}" cy="56" rx="${r}" ry="${Math.min(53, r * .64)}"
-          fill="#42c7e6" fill-opacity="${emph ? '.13' : '.04'}" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.37'}"
-          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * 1.2 : 1}" stroke-dasharray="${emph ? 'none' : '4 5'}"/>`;
+        // Draw just the fitted sectors. A bow/stern pair leaves the flanks open.
+        const h = Math.min(53, r * .64);
+        const edge = (a) => Math.round(left + r * Math.cos(a)) + ' ' + Math.round(56 + h * Math.sin(a));
+        under += `<g data-field="shield" fill="none" stroke="#6be3eb" stroke-opacity="${emph ? '.94' : '.5'}"
+          stroke-width="${emph ? 1.6 + (0, hull_mods_1.rankOf)(b, 'field') * 1.2 : 1.2}">`;
+        for (const [i, name] of voyage_shields_1.shieldNames.entries()) {
+            if (!s.shieldFaces.some(f => f.toLowerCase() === name.toLowerCase()))
+                continue;
+            const mid = i * Math.PI / 2;
+            under += `<path data-face="${i}" d="M${edge(mid - .73)}A${r} ${h} 0 0 1 ${edge(mid + .73)}"/>`;
+        }
+        under += '</g>';
         if ((0, hull_mods_1.activePairs)(b).some(p => p.part === 'shield'))
             over += `<path d="M${left + r - 11} 27Q${left + r + 18} 56 ${left + r - 11} 85" stroke="#ffc066" stroke-width="3"/>`;
     }
@@ -68,11 +78,14 @@ function trial(b, u, scale = false) {
             <text y="6" text-anchor="middle" fill="#eff7f5" stroke="none" font-size="18">${s.special} s</text></g>`;
     }
     else if (launch) {
+        const deck = (0, content_1.deckLoadout)(b);
         for (let i = 0; i < Math.min(12, s.active); i++) {
+            const slot = i % deck.active;
+            const bomber = !deck.interceptors || deck.bombers > 0 && (slot >= deck.interceptors * 2 || slot % 2 === 1 && slot < deck.bombers * 2);
             const col = Math.floor(i / 6), rows = Math.min(6, s.active - 6 * col), t = i % 6 - (rows - 1) / 2;
             over += `<g transform="translate(${250 + col * 58 - Math.abs(t) * 18} ${56 + t * 16})">
               <g class="ic-wing"><path d="M-32 0H0" stroke="#78e2e3" stroke-dasharray="3 5"/>
-              <path d="M-10 -6L12 0L-10 6L-5 0Z" fill="${b.wing === 'bomber' ? '#ffb671' : '#74e0df'}" stroke="#fff1ca"/></g></g>`;
+              <path data-craft="${bomber ? 'bomber' : 'fighter'}" d="${bomber ? 'M-11 -6L3 -6L11 0L3 6L-11 6L-8 0Z' : 'M-10 -6L12 0L-10 6L-5 0Z'}" fill="${bomber ? '#ffb671' : '#74e0df'}" stroke="#fff1ca"/></g></g>`;
         }
     }
     else if (defense) {
@@ -112,7 +125,8 @@ function trial(b, u, scale = false) {
         over += '<g stroke="#7af9e3" stroke-width="1.7"><circle cx="252" cy="56" r="22"/><path d="M220 56H284M252 24V88"/></g>';
     else
         over += volley(b);
-    if (pair) {
+    let badge = 0;
+    for (const pair of linked) {
         // The gold trace belongs to the extra hardware. It appears only
         // in the preview for one of its two host upgrades.
         let trace = '';
@@ -127,6 +141,17 @@ function trial(b, u, scale = false) {
         else if (pair.part === 'catapult')
             for (const y of [34, 78])
                 trace += beam(`M${bow - 42} ${y}h96`, '#ffca70', 3);
+        else if ('aRank' in pair) {
+            const symbol = {
+                firecontrol: 'M-8 0H8M0 -8V8M-5 0a5 5 0 1 0 10 0a5 5 0 1 0 -10 0',
+                heatsink: 'M-7 -6H6Q9 -3 6 0H-6Q-9 3 -6 6H7',
+                thruster: 'M7 -6L-7 0L7 6M7 0H1',
+                repair: 'M-7 0H7M0 -7V7',
+                capacitor: 'M-8 0H-3M-3 -7V7M3 -7V7M3 0H8'
+            }[pair.part];
+            trace = `<g transform="translate(${309 - badge++ * 29} 21)" stroke="#ffca70" stroke-width="2">
+                <circle r="12" fill="#0a202c"/><path d="${symbol}"/></g>`;
+        }
         if (trace)
             over += `<g data-pair="${pair.part}">${trace}</g>`;
     }
@@ -137,11 +162,15 @@ function trial(b, u, scale = false) {
 const metrics = {
     special: ['Skill 2 cooldown', ' s', 1, true], damage: ['Damage per hit', ''], cycle: ['Base reload', ' s', 2, true], range: ['Reach', ' m'], shots: ['Shots per volley', ''], guns: ['Main mounts', ''],
     armor: ['Armor', ' HP'], shields: ['Shields', ' MJ'], regen: ['Recharge', ' MJ/s', 1], mass: ['Mass', ' t', 1, true],
-    tracking: ['Fire control', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
+    tracking: ['Fire control', '×', 2], cooling: ['Defense cooling', '×', 2], power: ['Output', ' MW'], draw: ['Demand', ' MW', 0, true], speed: ['Speed', ' m/s'],
     turn: ['Turn', '°/s', 1], reserve: ['Reserve craft', ''], intercepts: ['Defense guns', ''], repair: ['Repair', ' HP/s', 1],
     stock: ['Repair stock', ''], kinetic: ['Kinetic taken', '×', 2, true], energy: ['Energy taken', '×', 2, true],
     stored: ['Storage', ' MJ'], penetration: ['Pierce', ''], splash: ['Blast', ' m'], shieldHit: ['Shield hit', ''],
     active: ['In flight', ''], launchCycle: ['Deck cycle', ' s', 1, true]
+};
+const pairMetric = {
+    main: 'guns', shield: 'shields', flak: 'intercepts', catapult: 'launchCycle',
+    firecontrol: 'tracking', heatsink: 'cooling', thruster: 'turn', repair: 'stock', capacitor: 'stored'
 };
 const priorities = {
     caliber: ['damage', 'range', 'cycle', 'draw'], field: ['shields', 'draw', 'regen'], screen: ['intercepts', 'draw', 'speed'],
@@ -169,7 +198,7 @@ function differences(old, b, u) {
     if (u?.mod) {
         for (const pair of (0, hull_mods_1.activePairs)(b))
             if (!(0, hull_mods_1.activePairs)(old).includes(pair))
-                keys.unshift(pair.part === 'main' ? 'guns' : pair.part === 'shield' ? 'shields' : pair.part === 'catapult' ? 'launchCycle' : 'intercepts');
+                keys.unshift(pairMetric[pair.part]);
         keys.push('draw', 'speed', 'armor');
     }
     const changed = [...new Set(keys)].filter(k => u?.recruit || format(k, now[k]) !== format(k, before[k]));
@@ -208,19 +237,24 @@ function combination(b, u) {
     const m = u.mod;
     if (!m)
         return '';
-    const pair = hull_mods_1.pairs.find(p => p.a === m || p.b === m);
+    const unlocks = (0, hull_mods_1.pairUnlocks)(b, m);
+    if (unlocks.length)
+        return unlocks.map(p => `<span class="ic-linkage paired"><b>+ ${(0, dom_1.esc)(p.label)}</b> · ${(0, dom_1.esc)(p.benefit)}</span>`).join('');
+    const candidates = hull_mods_1.allPairs.filter(p => (p.a === m || p.b === m) && (0, hull_mods_1.supportsPair)(b, p));
+    const online = (0, hull_mods_1.activePairs)(b), otherMod = (p) => p.a === m ? p.b : p.a;
+    // Point toward the closest available combination, including an unfinished rank II.
+    const missing = (p, id) => Math.max(0, (0, hull_mods_1.pairRank)(p, id) - (0, hull_mods_1.rankOf)(b, id) - (m === id ? 1 : 0));
+    const pending = candidates.filter(p => !online.includes(p) && (!missing(p, otherMod(p)) || (0, voyage_fits_1.nextUpgrade)(b, otherMod(p))));
+    const steps = (p) => missing(p, m) + missing(p, otherMod(p));
+    const pair = pending.sort((a, b) => steps(a) - steps(b))[0] ?? candidates.find(p => online.includes(p));
     if (!pair)
         return '';
-    const other = pair.a === m ? pair.b : pair.a;
-    const both = (0, hull_mods_1.activePairs)(b).includes(pair);
-    if (both)
+    const other = otherMod(pair);
+    if (online.includes(pair))
         return `<span class="ic-linkage paired">${(0, dom_1.esc)(pair.label)} online · ${(0, dom_1.esc)(pair.benefit)}</span>`;
-    if (!(0, hull_mods_1.supportsPair)(b, pair))
-        return '';
-    if ((0, hull_mods_1.rankOf)(b, other))
-        return `<span class="ic-linkage paired"><b>+ ${(0, dom_1.esc)(pair.label)}</b> · ${(0, dom_1.esc)(pair.benefit)}</span>`;
-    if (!(0, voyage_fits_1.nextUpgrade)(b, other))
-        return '';
+    if ('aRank' in pair) {
+        return `<span class="ic-linkage"><b>${(0, voyage_fits_1.modName)(pair.a)} II + ${(0, voyage_fits_1.modName)(pair.b)} I</b> for ${(0, dom_1.esc)(pair.label)}</span>`;
+    }
     const article = pair.part === 'main' ? 'an ' : pair.part === 'catapult' ? '' : 'a ';
     return `<span class="ic-linkage">Pair with <b>${(0, voyage_fits_1.modName)(other)}</b> for ${article}<b>${pair.label.toLowerCase()}</b></span>`;
 }

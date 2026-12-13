@@ -1,0 +1,185 @@
+{
+  "source": "3d71d7702036962ca49b9e34bc3f077e0c7d1a938d3faf18c820c681db21a723",
+  "results": [
+    {
+      "throttle": 0,
+      "delay": 0,
+      "started": 18,
+      "end": 138,
+      "bites": 17,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 3,
+      "started": 21,
+      "end": 141,
+      "bites": 17,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 6,
+      "started": 24,
+      "end": 144,
+      "bites": 16,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 9,
+      "started": 27,
+      "end": 147,
+      "bites": 14,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 12,
+      "started": 30,
+      "end": 150,
+      "bites": 12,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 15,
+      "started": 33,
+      "end": 153,
+      "bites": 10,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 18,
+      "started": 36,
+      "end": 156,
+      "bites": 10,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 21,
+      "started": 39,
+      "end": 159,
+      "bites": 9,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 0,
+      "delay": 24,
+      "started": 42,
+      "end": 162,
+      "bites": 8,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 0,
+      "started": 18,
+      "end": 138,
+      "bites": 101,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 3,
+      "started": 21,
+      "end": 141,
+      "bites": 97,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 6,
+      "started": 24,
+      "end": 144,
+      "bites": 129,
+      "impact": 0.6177039634556385,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 9,
+      "started": 27,
+      "end": 147,
+      "bites": 152,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 12,
+      "started": 30,
+      "end": 150,
+      "bites": 162,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 15,
+      "started": 33,
+      "end": 153,
+      "bites": 114,
+      "impact": 332.33865473198637,
+      "thornImpact": true,
+      "parts": 206
+    },
+    {
+      "throttle": 1,
+      "delay": 18,
+      "started": 36,
+      "end": 156,
+      "bites": 150,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 21,
+      "started": 39,
+      "end": 159,
+      "bites": 144,
+      "impact": 43.2534919287089,
+      "thornImpact": false,
+      "parts": 208
+    },
+    {
+      "throttle": 1,
+      "delay": 24,
+      "started": 42,
+      "end": 162,
+      "bites": 153,
+      "impact": 0,
+      "thornImpact": false,
+      "parts": 208
+    }
+  ]
+}

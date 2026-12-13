@@ -13,7 +13,8 @@ const TIDE = [
 const GATE = [[38, 45, 51, 57, 62], [35, 42, 50, 57, 63], [31, 43, 50, 58, 62], [33, 45, 51, 55, 61]];
 const REST = {
     hover: .115, select: .06, back: .07, jump: .65, draft: .28, unlock: .5, order: .105,
-    burst: .4, reverse: .4, connect: .28, salvo: .48, scramble: .42, barrage: .48, danger: 4, hit: .19, fire: .145, fracture: .6,
+    burst: .4, pounce: .4, reverse: .4, breach: .4, slide: .4, brake: .4, pivot: .4,
+    connect: .28, salvo: .48, scramble: .42, barrage: .48, danger: 4, hit: .19, fire: .145, fracture: .6,
 };
 class Score {
     constructor() {
@@ -249,6 +250,27 @@ class Score {
             case 'burst':
                 this.breath(at, 1180, 170, .65, .118);
                 glide(85, 203, .43, .077);
+                break;
+            case 'pounce':
+                glide(99, 331, .19, .066);
+                glide(277, 82, .34, .057, .14);
+                this.breath(at, 670, 128, .45, .085);
+                break;
+            case 'breach':
+                glide(64, 252, .43, .078);
+                this.breath(at, 185, 1240, .46, .082, .09);
+                break;
+            case 'slide':
+                this.breath(at, 1620, 440, .38, .09);
+                glide(275, 390, .21, .04);
+                break;
+            case 'brake':
+                glide(370, 55, .31, .065);
+                this.breath(at, 920, 90, .28, .074);
+                break;
+            case 'pivot':
+                glide(147, 294, .2, .058);
+                glide(294, 147, .24, .058, .16);
                 break;
             case 'reverse':
                 glide(203, 56, .26, .096);

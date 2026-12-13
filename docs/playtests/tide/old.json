@@ -1,0 +1,95 @@
+{
+  "source": "534a5354d278d1f17ac97f859374b6dbc64c77a0d2270ac747174f80fd8f5165",
+  "turn": {
+    "range": 3100,
+    "speed": 0,
+    "ability": "breach",
+    "ticks": 30,
+    "peak": 0,
+    "turnDegrees": 4.234228111186001,
+    "damage": 0,
+    "bites": 0
+  },
+  "trials": [
+    {
+      "range": 280,
+      "speed": 0,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 734.2976869406439,
+      "turnDegrees": 21.967640801074594,
+      "damage": 16198.0268993582,
+      "bites": 22
+    },
+    {
+      "range": 340,
+      "speed": 0,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 750.8356855039747,
+      "turnDegrees": 40.945617451983985,
+      "damage": 13431.84614711142,
+      "bites": 9
+    },
+    {
+      "range": 400,
+      "speed": 0,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 655.855339950457,
+      "turnDegrees": 49.261803762134406,
+      "damage": 11620.363443108936,
+      "bites": 7
+    },
+    {
+      "range": 460,
+      "speed": 0,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 659.035188298482,
+      "turnDegrees": 29.287945881036396,
+      "damage": 8700.192269189523,
+      "bites": 1
+    },
+    {
+      "range": 280,
+      "speed": -65,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 764.6990532865692,
+      "turnDegrees": 32.247704766491246,
+      "damage": 13791.736783661752,
+      "bites": 9
+    },
+    {
+      "range": 340,
+      "speed": -65,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 731.267749778178,
+      "turnDegrees": 65.41794946613763,
+      "damage": 9454.399939030633,
+      "bites": 6
+    },
+    {
+      "range": 400,
+      "speed": -65,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 667.4083481449891,
+      "turnDegrees": 30.844809560629475,
+      "damage": 16764.749279503696,
+      "bites": 3
+    },
+    {
+      "range": 460,
+      "speed": -65,
+      "ability": "breach",
+      "ticks": 48,
+      "peak": 712.6499596074251,
+      "turnDegrees": 39.86708301939019,
+      "damage": 16714.61022288698,
+      "bites": 4
+    }
+  ]
+}

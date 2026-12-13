@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.2.0-playtest.7 · Feeding frenzy · 2026-12-12
+
+- The pilot helm now brakes and can back away from a closing enemy during Feeding frenzy. Steering, sideways dodges and Spring back remain available.
+- Show the four-second bite countdown and indicate when the helm is matching the target. Added regression tests and paired approaches with and without forward throttle.
+
+## 1.2.0-playtest.6 · Spring back · 2026-12-12
+
+- Sharpened Pounce and added a directional distance guide. A forward bite on hostile shields or hull earns a single retreat or sidestep for two seconds. The original cooldown continues.
+- Put Thorn one leap from Jackal in helm practice. Added live keyboard coverage for the retreat, plus movement, expiry, obstacles and power-loss regressions.
+
+## 1.2.0-playtest.5 · Tide · 2026-12-12
+
+- Gave living helms quicker turns, stronger strafing and braking, lower sustained manual cruise and a five-second Pounce. A leap can bend with pilot input or move sideways. Fresh contacts and charted rocks limit the approach.
+- Added a live claw distance and a side-by-side display of loaded guns and shield charge on piloted broadside ships.
+- Added a four-ship offline practice file, a collision comparison and regression coverage. The local inspector now shows accepted inputs leading into an impact. New recordings include speed and, where visible, the first contact partner and closing speed.
+
+## 1.2.0-playtest.4 · Crosswinds · 2026-12-12
+
+- Added three selectable radio stories, nine endings, six alternative guardians, returning clients, per-crew honors and an optional Veteran hunt. Each departure keeps the selected numerical seed. The archive preserves earlier endings after recent records rotate out.
+- Added twelve conditional contracts with fittings on departure, journaled payout and repeat access. A signed opening hand makes room for upgrades beyond the promised part.
+- Added optional salvage recovery to non-guardian battles. The winning receipt, minimap, ship controls and local flight log share one recovery record.
+- Made the first pilot skill follow the fitting. Added Breach drive, Drift slide, Snap turn and Full stop, along with feedback and a cancel input. Added five rank II combinations using powered, destructible parts.
+- Added a separate all-starters edition for feedback. Extended the two headless voyage studies and the browser replay coverage.
+
+## 1.2.0-playtest.3 · Clear signals · 2026-12-12
+
+- Added 12 battle sites and 12 events. Rewrote radio calls, rescue signals and endings, and surfaced equipment-specific opportunities before a jump.
+- Gave new voyages an independent second salvage hand. A regular upgrade costs 2 scrap, a refit costs 3, and eligible deals cost 1. The offer now sits beside the installation receipt, above the route.
+- Added real ship-part inspection in the hangar, plans and fitting comparisons. A carrier can trade fighter space for bombers in quarters after earning the second design. The actual deck tracks both stocks and releases them in turn.
+- Added shield readings by side, low and breach cues, limited assistance between adjacent powered emitters, and face transitions in local flight logs.
+- Kept both previous route formats and the old purchase rules for existing voyages. Added an isolated Votive practice scenario for the local playtest.
+
+## 1.2.0-playtest.2 · Flight log · 2026-12-12
+
+- Added local, bounded voyage diagnostics, a player-controlled folder option, JSON export and a command-line inspector.
+- Removed kill deadlines in voyages. Only survival and courier crossings count down. New charts offer shelter and repairs versus salvage, with terrain, shield and drift conditions disclosed before launch.
+- Added 24 battle sites, 24 short events with 72 responses, three pilot starts and three fleet starts. Existing journals keep their chart.
+- Reduced runaway pursuit and added braking room for rock fields. Fighter launches now check departure lanes. Stranded fighters release their berth, and the wing can concentrate on a marked target.
+- Press V to watch the wing and return to your ship. Drag the view, use the arrow keys or click the minimap without surrendering the helm.
+
 ## 1.2.0-playtest.1 · Visible choices · 2026-12-12
 
 - Admiral can equip eligible ships together, recruit, or fit a specific escort. Preview each affected ship. Group upgrades close the yard.

@@ -58,11 +58,10 @@ export function specialistMotion(w:World,s:Ship,target?:Contact):PolicyMotion|un
  const heading=Math.atan2(target.y-s.y,target.x-s.x),fraction=role==='siege'?.78:.62;
  const range=batteryEnvelope(s,target,heading,fraction).range;
  let point={x:target.x+Math.cos(memory.bearing)*range,y:target.y+Math.sin(memory.bearing)*range};
- // Two captains tracking offset stations on one another can amplify their
- // shared drift. Match retreat along the line of sight, but damp sideways
- // motion so the station error still has to justify sliding across the arena.
- const n=normalize(target.x-s.x,target.y-s.y),radial=target.vx*n.x+target.vy*n.y;
- const track={vx:(target.vx+n.x*radial)*.5,vy:(target.vy+n.y*radial)*.5};
+ // A kiting gunship and a closing pursuer can both demand motion along
+ // the same line. Damp shared drift on both axes so larger burns require
+ // a real distance error at the firing station.
+ const track={vx:target.vx*.5,vy:target.vy*.5};
  if(role==='crossfire')return following(s,point,track,heading,'Crossfire · holding a committed observed bearing');
  const error=dist(s,point),arrived=error<Math.max(70,s.radius*.25);
  if(memory.phase==='approach'&&(arrived||shots>memory.shots)){

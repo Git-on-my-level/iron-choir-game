@@ -68,6 +68,11 @@ function auditWorld(w, maxIssues = 100) {
                     fail(path + '.deck.stock', 'Craft inventory must be integral');
                 numeric(p.deck.serial, path + '.deck.serial', 0);
             }
+            if (p.deck?.bombers !== undefined) {
+                numeric(p.deck.bombers, path + '.deck.bombers', 0, p.deck.stock);
+                if (!Number.isInteger(p.deck.bombers))
+                    fail(path + '.deck.bombers', 'Bomber inventory must be integral');
+            }
             if (p.controlRequired && p.controlled !== true && p.supplied > 1e-7)
                 fail(path, 'Uncontrolled hardware cannot receive active supply');
             if (!s.dirty && p.hp <= 0)

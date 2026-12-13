@@ -1,7 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.GameApp = void 0;
+const voyage_recovery_1 = require("./voyage-recovery");
 const voyage_1 = require("./voyage");
+const voyage_shields_1 = require("./voyage-shields");
 const score_1 = require("./score");
 const command_deck_1 = require("./command-deck");
 const trials_1 = require("./trials");
@@ -151,6 +153,7 @@ class GameApp {
         this.loadWorld(w, play);
     }
     loadWorld(w, play) {
+        this.voyage.log.stop();
         this.voyage.hud.end();
         this.renderer.voyageScene(undefined);
         this.score.scene('battle');
@@ -460,8 +463,10 @@ class GameApp {
                 this.commandText();
         });
         window.addEventListener('resize', () => this.renderer.resize());
+        window.addEventListener('pagehide', () => this.voyage.log.flush());
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
+                this.voyage.log.flush();
                 this.world.paused = true;
                 this.keys.clear();
                 this.renderUI();
@@ -479,10 +484,17 @@ class GameApp {
                     this.panels.close();
                 return;
             }
+            if (this.view.hero && this.tour.active?.voyage && e.key.startsWith('Arrow'))
+                e.preventDefault();
             this.keys.add(e.key.toLowerCase());
             if (e.repeat)
                 return;
             if (this.view.hero && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                if (this.tour.active?.voyage && e.key.toLowerCase() === 'v') {
+                    e.preventDefault();
+                    this.pilot.toggleCamera();
+                    return;
+                }
                 if (e.key === '1' || e.key === '2') {
                     e.preventDefault();
                     this.pilot.activate(e.key);
@@ -614,13 +626,20 @@ class GameApp {
                 touches.set(e.pointerId, p);
             if (pinch && touches.size === 2) {
                 const [a, b] = Array.from(touches.values());
+                if (this.view.hero && this.tour.active?.voyage)
+                    this.pilot.pan();
                 this.view.zoom = (0, math_1.clamp)(pinch.zoom * (0, math_1.dist)(a, b) / Math.max(1, pinch.d), .004, 8);
                 this.view.x = pinch.x - ((a.x + b.x) / 2 - pinch.center.x) / this.view.zoom;
                 this.view.y = pinch.y - ((a.y + b.y) / 2 - pinch.center.y) / this.view.zoom;
                 return;
             }
             if (start && (0, math_1.dist)(start, p) > 7) {
-                if (start.button === 1 || start.button === 2 || e.altKey) {
+                const look = this.view.hero && this.tour.active?.voyage && !this.view.pending;
+                if (look || start.button === 1 || start.button === 2 || e.altKey) {
+                    if (look) {
+                        this.pilot.pan();
+                        start.panned = true;
+                    }
                     this.view.x = start.cx - (p.x - start.x) / this.view.zoom;
                     this.view.y = start.cy - (p.y - start.y) / this.view.zoom;
                 }
@@ -644,7 +663,7 @@ class GameApp {
                 return;
             const s = start;
             start = null;
-            if ((0, math_1.dist)(s, p) > 8) {
+            if (s.panned || (0, math_1.dist)(s, p) > 8) {
                 if (this.view.drag) {
                     const a = this.renderer.toWorld(s.x, s.y), b = this.renderer.toWorld(p.x, p.y);
                     const selected = this.world.ships.filter(x => x.team === 0 && !x.neutral && x.parts.length > 0 && x.x >= Math.min(a.x, b.x) && x.x <= Math.max(a.x, b.x) && x.y >= Math.min(a.y, b.y) && x.y <= Math.max(a.y, b.y)).map(s => s.id);
@@ -744,13 +763,16 @@ class GameApp {
         });
         canvas.addEventListener('pointercancel', () => { start = null; pinch = null; pinched = false; touches.clear(); this.view.drag = undefined; });
         canvas.addEventListener('dblclick', e => {
+            if (this.view.hero && this.tour.active?.voyage)
+                return;
             const r = canvas.getBoundingClientRect(), s = this.pick(e.clientX - r.left, e.clientY - r.top);
             if (s?.team === 0 && !s.neutral) {
                 this.select([s.id]);
                 this.focus();
             }
         });
-        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
+        (0, dom_1.$)('minimap').addEventListener('pointerdown', e => { if (this.view.hero && this.tour.active?.voyage)
+            this.pilot.pan(); const c = (0, dom_1.$)('minimap'), r = c.getBoundingClientRect(); const scale = (0, outskirts_1.overviewScale)(this.world, c.width, c.height); this.view.x = ((e.clientX - r.left) / r.width * c.width - c.width / 2) / scale; this.view.y = ((e.clientY - r.top) / r.height * c.height - c.height / 2) / scale; });
     }
     pick(x, y) {
         const p = this.renderer.toWorld(x, y);
@@ -1034,7 +1056,9 @@ class GameApp {
         if (this.panels.current === 'voyage')
             return;
         this.fps = this.fps * .93 + (.07 / Math.max(.001, dt));
-        if (!this.view.hero && !this.modalOpen) {
+        if ((!this.view.hero || this.tour.active?.voyage) && !this.modalOpen) {
+            if (this.view.hero && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].some(k => this.keys.has(k)))
+                this.pilot.pan();
             const pan = 650 * dt / this.view.zoom;
             if (this.keys.has('arrowleft'))
                 this.view.x -= pan;
@@ -1081,10 +1105,14 @@ class GameApp {
         else if (this.tour.active?.voyage)
             this.voyage.hud.track(dt);
         this.renderer.render(this.tour.active?.aftermath?.frame(dt) ?? this.world, t / 1000);
+        if (!this.world.ended)
+            (0, voyage_recovery_1.drawRecovery)(this.renderer, this.tour.active?.voyage);
         if (t - this.lastUI > 350) {
             this.renderUI();
             this.lastUI = t;
             this.renderer.minimap((0, dom_1.$)('minimap'), this.world);
+            if (!this.world.ended)
+                (0, voyage_recovery_1.pinRecovery)((0, dom_1.$)('minimap'), this.tour.active?.voyage);
             if (this.tutorialActive)
                 this.renderTutorial();
         }
@@ -1115,7 +1143,8 @@ class GameApp {
         (0, dom_1.$)('battle-subtitle').textContent = meta.description;
         const objective = w.objective;
         (0, dom_1.$)('operation-tip').textContent = meta.tactic;
-        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s remaining` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}% · ${Math.ceil(Math.max(0, objective.deadline - w.time))}s left` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
+        const timeLeft = objective?.deadline === undefined ? '' : ' · ' + Math.max(0, Math.ceil(objective.deadline - w.time)) + 's remaining';
+        (0, dom_1.$)('objective-status').textContent = objective ? (objective.outcome ? (objective.outcome === 'success' ? 'OBJECTIVE SECURED' : 'OBJECTIVE FAILED') : objective.kind === 'survival' ? `SIEGE ${w.siege?.wave || 1} · HELD ${(0, dom_1.clock)(w.time)} · ${w.siege?.deferred ? 'ENTRY / CAPACITY CHECK · ' : ''}NEXT WAVE ${Math.ceil(Math.max(0, (w.siege?.next || 0) - w.time))}s` : objective.kind === 'reactor' ? `CORE RUN · ${w.reinforcements?.remaining || 0} waves left${timeLeft}` : objective.kind === 'extract' ? `CARGO → EXTRACTION · ${Math.round(objective.progress[0] * 100)}%${timeLeft}` : `${objective.contested ? 'CONTESTED' : 'RELAY CONTROL'} · BLUE ${objective.progress[0].toFixed(1)} / ${objective.duration}s · RED ${objective.progress[1].toFixed(1)} / ${objective.duration}s`) : mission ? mission.objective : 'SANDBOX · NEUTRALIZE OPPOSING OFFENSIVE CAPABILITY';
         (0, dom_1.$)('objective-status').classList.toggle('objective-done', !!objective?.outcome);
         (0, dom_1.$)('operation').textContent = meta.number;
         (0, dom_1.$)('clock').textContent = (0, dom_1.clock)(w.time);
@@ -1189,8 +1218,11 @@ class GameApp {
                 });
         }
         this.updateInspector();
-        if (force && this.renderer.width > 0)
+        if (force && this.renderer.width > 0) {
             this.renderer.minimap((0, dom_1.$)('minimap'), w);
+            if (!w.ended)
+                (0, voyage_recovery_1.pinRecovery)((0, dom_1.$)('minimap'), this.tour.active?.voyage);
+        }
         const compact = this.selected()[0];
         (0, dom_1.$)('selection-strip').classList.toggle('hidden', !compact);
         if (compact) {
@@ -1273,7 +1305,9 @@ class GameApp {
         document.querySelectorAll('[data-energy]').forEach(b => b.classList.toggle('active', (s.power.mode || 'normal') === b.dataset.energy));
         (0, dom_1.$)('stat-accel').textContent = avg(s => s.cap.acceleration).toFixed(1) + ' m/s²';
         const organic = s.cap.brains !== undefined;
-        (0, dom_1.$)('defense-label').textContent = organic ? 'NEURAL CONTROL' : 'SHIELD CHARGE';
+        const fields = !organic && ships.length === 1 && s.initial.defense === 'shield' ? (0, voyage_shields_1.shieldReadout)(s, (0, voyage_shields_1.fittedFaces)(s)) : undefined;
+        (0, dom_1.$)('defense-label').textContent = organic ? 'NEURAL CONTROL' : fields?.weak ? fields.weak.name.toUpperCase() + ' ' + fields.weak.label.toUpperCase() : 'TOTAL SHIELD';
+        (0, dom_1.$)('stat-shield').title = fields?.faces.map(f => f.name + ' ' + f.label).join(' · ') ?? '';
         (0, dom_1.$)('stat-shield').textContent = organic ? `${Math.round((s.cap.controlledFraction || 0) * 100)}% / ${s.cap.brains} brain` : Math.round(total(s => s.shields.reduce((v, x) => v + x, 0))) + ' MJ';
         (0, dom_1.$)('regen-section').classList.toggle('hidden', !organic);
         if (organic) {

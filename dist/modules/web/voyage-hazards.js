@@ -81,9 +81,20 @@ function evasiveCue(pilot, bearing, drive, assisted) {
         if (!drive.blocked && !drive.remaining)
             return '1 · Crash reverse';
     }
-    if (drive.id === 'boost' && ahead > .62 && !drive.blocked && !drive.remaining && !drive.active)
-        return 'Q or E + 1 · Dodge';
+    const ready = !drive.blocked && !drive.remaining && !drive.active;
+    if (drive.id === 'pounce' && ready && (pilot.springUntil ?? 0) > 0 && ahead > .62)
+        return '1 · Spring back';
+    if (drive.id === 'pounce')
+        return drive.active ? 'Shift · Brake now' : ready ? 'Q or E + 1 · Sidestep' : 'Shift · Brake';
+    if (ready && ahead > .62 && (drive.id === 'boost' || drive.id === 'slide'))
+        return drive.id === 'slide' ? 'Q or E + 1 · Slide' : 'Q or E + 1 · Dodge';
     const toward = pilot.vx * Math.cos(bearing) + pilot.vy * Math.sin(bearing);
+    if (drive.active && (drive.id === 'brake' || drive.id === 'breach' && (pilot.controlForce?.x ?? 0) < -.08))
+        return 'Braking';
+    if (drive.id === 'brake' && ready && toward > 8)
+        return '1 · Full stop';
+    if (drive.active && (drive.id === 'breach' || drive.id === 'pivot' || drive.id === 'slide'))
+        return 'Shift · Cut burn';
     if (toward > 8)
         return 'Shift · Brake';
     if (assisted)

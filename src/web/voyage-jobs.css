@@ -1,0 +1,142 @@
+/* Signed jobs use the same colors as the receipt the player will see at the wreck. */
+#ic.ic-contracts-page::after {background:linear-gradient(103deg,#03101bea,#07172790 69%,#08111c8c),linear-gradient(0deg,#010813e0,transparent 72%)}
+#ic .ic-job-board {gap:clamp(14px,2.2vh,32px);padding-block:3vh}
+#ic .ic-ship-stamp {min-width:15%;display:grid;justify-items:end;gap:.3em}
+#ic .ic-ship-stamp svg {max-width:12em;max-height:5em}
+#ic .ic-ship-stamp small {color:var(--paper);font-family:var(--mono)}
+#ic .ic-contracts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,24px)}
+#ic .ic-contract-btn {position:relative;isolation:isolate;overflow:hidden;display:grid;
+ grid-template-rows:auto auto minmax(3.6em,1fr) auto minmax(3.4em,auto) auto;
+ gap:clamp(8px,1.35vh,19px);align-items:start;min-width:0;padding:clamp(15px,1.75vw,30px);
+ background:linear-gradient(152deg,#102c3df5,#091623f5 62%);border:1px solid #81a4b66b;border-radius:4px}
+#ic .ic-contract-btn::before {content:"";pointer-events:none;position:absolute;right:-5em;top:-7em;z-index:-1;
+ width:17em;height:17em;opacity:.16;border-radius:50%;background:repeating-radial-gradient(circle,#97d9e060 0 1px,transparent 1px .85em)}
+#ic .ic-contract-btn:hover {border-color:var(--mist);background-color:#2f5667;transform:translateY(-2px)}
+#ic .ic-contract-btn[aria-pressed=true] {border-color:var(--sun);box-shadow:inset 0 3px var(--sun);background:linear-gradient(150deg,#353439f5,#152331f8 60%)}
+#ic .ic-client {display:flex;align-items:center;gap:.85em;color:var(--sun)}
+#ic .ic-client>small,#ic .ic-client>.ic-icon {margin-left:auto;color:var(--mist)}
+#ic .ic-job-mark {width:3em;height:3em;flex:none;display:grid;place-items:center;position:relative}
+#ic .ic-job-mark::before {content:"";position:absolute;inset:0;background:#ffc8780c;border:1px solid #edc789a6;border-radius:50%;box-shadow:inset 0 0 0 3px #0e1c28,inset 0 0 0 4px #f2be7140}
+#ic .ic-job-mark .ic-icon {width:1.65em;height:1.65em}
+#ic .ic-job-name {font:400 clamp(24px,2.45vw,42px)/1.1 Georgia,serif;letter-spacing:-.03em}
+#ic .ic-quip {color:#c8d9e0;font:400 1.11em/1.37 Georgia,serif;max-width:36ch}
+#ic .ic-kit {display:grid;gap:.14em;background:#03111d88;border-left:2px solid #65b9be;padding:.68em .9em;color:var(--mist)}
+#ic .ic-kit>b {font-size:1.13em}
+#ic .ic-goal-job {padding-top:.3em;line-height:1.43}
+#ic .ic-pay-job {border-top:1px solid var(--rule);padding-top:.85em;align-self:end}
+#ic .ic-pay-job b {display:flex;align-items:center;gap:.58em;color:var(--sun);margin-bottom:.2em}
+#ic .ic-job-foot,#ic .ic-clients,#ic .ic-free,#ic .ic-hunted,#ic .ic-job-progress,#ic .ic-voyage-news {display:flex;align-items:center;gap:.8em}
+#ic .ic-job-foot {justify-content:space-between}
+#ic .ic-clients {flex-wrap:wrap}
+#ic :is(.ic-free,.ic-hunted),#ic-repeat-job {border:1px solid #afcfd354;border-radius:3px;background:#0a1b29d9;padding:.7em 1em;min-height:42px}
+#ic .ic-hunted {border-color:transparent}
+#ic .ic-toggle-mark {display:grid;width:1.32em;height:1.32em;border:1px solid currentColor;place-items:center;border-radius:2px}
+#ic .ic-toggle-mark svg {height:100%;width:100%}
+#ic .ic-free[aria-pressed=true] {color:var(--mist);border-color:var(--mist)}
+#ic .ic-hunted[aria-pressed=true] {color:#ffb198;border-color:currentColor;background:#301919bf}
+#ic .ic-hunted:hover,#ic .ic-free:hover {background:#224257}
+#ic-repeat-job {color:var(--paper);font:inherit;max-width:17em}
+#ic .ic-job-foot .ic-main small {color:#49351d;font-size:.8em}
+#ic .ic-job-info {text-align:center}
+#ic .ic-job-progress {max-width:43%;color:var(--sun);margin-right:auto;padding-inline:1em;border-left:1px solid var(--rule)}
+#ic .ic-job-progress.is-done {color:var(--mist)}
+#ic .ic-voyage-news {color:var(--mist);font-weight:550;line-height:1.38;background:#10353ab3;border-left:2px solid var(--mist);padding:.48em .8em;font-size:.95em}
+#ic .ic-honor-group {display:grid;gap:.55em;grid-template-columns:repeat(4,minmax(0,1fr))}
+#ic .ic-trophies {display:grid;gap:1.2em}
+#ic .ic-trophies .ic-spread b {color:var(--sun)}
+#ic .ic-honor-row {display:flex;gap:.75em;align-items:center;background:var(--plate);padding:1em;border:1px solid var(--rule);color:var(--sub)}
+#ic .ic-honor-row>small {margin-left:auto}
+#ic .ic-honor-row[data-clear=true] {color:var(--mist);border-color:#5eb4b488}
+#ic .ic-honor-row[data-clear=true]>small {color:var(--mist)}
+#ic .ic-honor-row span {font-weight:600}
+#ic .ic-honor-row span small {font-weight:400;margin-top:.28em}
+#ic .ic-broadcasts {display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+#ic .ic-broadcasts article {display:grid;gap:.72em;align-content:start;padding:1.45em;background:var(--plate);border:1px solid var(--rule)}
+#ic .ic-broadcasts :is(summary,svg) {color:var(--sun);cursor:pointer}
+#ic .ic-broadcasts details p {margin-top:.65em}
+#ic .ic-chart-extra {color:var(--mist);font-size:.9em}
+#ic .ic-chart-extra b {color:var(--sun)}
+#ic .ic-repeat-link {color:var(--sub);font-size:.85em;min-height:2em;justify-content:center}
+#ic .ic-berth .ic-badge {color:var(--sun);font-family:var(--mono);font-size:.74em;display:inline;margin-left:.65em}
+@media(max-height:790px) {
+ #ic .ic-job-board {gap:1.6vh;padding-block:1.8vh}
+ #ic .ic-contract-btn {gap:1.1vh;grid-template-rows:auto auto minmax(3em,1fr) auto minmax(3em,auto) auto;padding:1.2em}
+ #ic .ic-kit {padding:.5em .76em}
+ #ic .ic-pay-job {padding-top:.6em}
+ #ic .ic-job-name {font-size:2em}
+ #ic .ic-job-board h2 {font-size:min(5.7vh,3.1em)}
+ #ic .ic-job-mark {width:2.45em;height:2.45em}
+ #ic .ic-quip {font-size:1.05em}
+ #ic .ic-job-progress {font-size:.92em}
+}
+@media(max-height:630px) and (min-width:800px) {
+ #ic .ic-job-board {gap:1.25vh;padding-block:1.4vh}
+ #ic .ic-client .ic-job-mark {width:1.75em;height:1.75em}
+ #ic .ic-client .ic-job-mark .ic-icon {width:1.18em;height:1.18em}
+ #ic .ic-contract-btn {padding:.85em;gap:.4em;grid-template-rows:auto auto minmax(2.5em,1fr) auto minmax(2.8em,auto) auto}
+ #ic .ic-job-board .ic-contracts {font-size:.91em}
+ #ic .ic-kit {display:flex;flex-wrap:wrap;align-items:center;gap:.16em .6em}
+ #ic .ic-kit small:first-child {width:100%}
+ #ic .ic-job-name {font-size:1.72em}
+ #ic .ic-job-foot .ic-btn {padding:.45em .75em;min-height:0}
+ #ic .ic-board-heading .ic-heading {gap:.18em}
+ #ic .ic-ship-stamp {display:none}
+ #ic .ic-job-info {font-size:.81em}
+}
+@media(max-width:1120px) {
+ #ic .ic-honor-group {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ic .ic-clients:has(select) {display:grid;gap:.4em}
+ #ic .ic-clients:has(select) :is(button,select) {min-height:31px;padding:.25em .6em}
+ #ic .ic-job-foot {gap:.35em}
+ #ic .ic-job-foot .ic-main {min-width:11em;gap:.75em}
+}
+@media(max-width:790px) {
+ #ic .ic-contracts,#ic .ic-broadcasts {grid-template-columns:1fr}
+ #ic .ic-job-foot,#ic .ic-board-heading {align-items:stretch;flex-direction:column}
+ #ic .ic-ship-stamp {display:none}
+ #ic .ic-job-progress {max-width:none}
+ #ic .ic-contract-btn {gap:.6em}
+}
+#ic .ic-run-stats .ic-job-progress {max-width:none;font-size:.94em;padding:.3em 0;border:0}
+#ic .ic-run-stats .ic-job-progress small {margin:0}
+#ic .ic-transmission + .ic-voyage-news {margin-top:.3em}
+#ic .ic-story .ic-voyage-news {margin-top:.85em}
+#ic .ic-brief:has(.ic-chart-extra) {gap:.68em}
+#ic .ic-brief .ic-chart-extra {line-height:1.32}
+#ic .ic-route .ic-spread:has(.ic-job-progress) .ic-purse {flex-shrink:0}
+@media(max-height:800px){
+ #ic .ic-brief:has(.ic-chart-extra) {gap:.46em;padding:1em 1.24em}
+ #ic .ic-brief:has(.ic-chart-extra) :is(p,.ic-goal,.ic-weather,.ic-next-stop){font-size:.94em}
+}
+#ic .ic-route-radio {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,24px)}
+#ic .ic-route-radio button {display:grid;align-content:center;text-align:left;gap:.38em;min-width:0;color:var(--sub);
+ background:#091a29bb;border:1px solid var(--rule);padding:.72em 1em;border-radius:3px}
+#ic .ic-route-radio button[aria-pressed=true] {background:#0a363fed;border-color:var(--mist);color:var(--mist);box-shadow:inset 3px 0 var(--mist)}
+#ic .ic-route-radio button:hover {border-color:var(--mist)}
+#ic .ic-route-radio button>span {display:flex;align-items:center;gap:.52em}
+#ic .ic-route-radio button>span small {margin-left:auto;font:500 .78em var(--mono)}
+#ic .ic-route-radio button>small {font-size:.83em;color:#c7d6de}
+#ic .ic-route-radio .ic-icon {width:1.18em;height:1.18em}
+#ic .ic-job-intro {color:var(--sub);font-size:.93em;margin-bottom:-.5em}
+#ic .ic-job-intro b {color:var(--sun)}
+@media(min-width:791px) and (max-height:860px) {
+ #ic .ic-job-board {gap:1.25vh;padding-block:1.5vh}
+ #ic .ic-route-radio button {padding:.5em .8em;gap:.26em}
+ #ic .ic-job-intro {margin:0}
+ #ic .ic-contract-btn {padding:1em;gap:.85vh;grid-template-rows:auto auto minmax(2.62em,1fr) auto minmax(2.65em,auto) auto}
+}
+@media(min-width:791px) and (max-height:650px) {
+ #ic .ic-job-board {gap:5px;padding-block:5px}
+ #ic .ic-contract-btn {padding:.7em;gap:.32em}
+ #ic .ic-job-info {display:none}
+ #ic .ic-route-radio button {padding:.45em .65em}
+ #ic .ic-route-radio button>small {display:none}
+ #ic .ic-job-intro {font-size:.85em}
+}
+@media(max-width:790px) {
+ #ic .ic-route-radio {grid-template-columns:1fr;gap:.4em}
+ #ic .ic-route-radio button>small {display:none}
+}
+#ic .ic-rival-brief {color:#f4ccad;border-left:2px solid #e4a074;padding-left:.68em;font-size:.94em;line-height:1.32}
+#voyage-hud #voyage-rival-track {margin-top:6px;color:#ffd4ae;border-color:#da935ea8;background:#301e17e8}
+#voyage-hud #voyage-rival-track:enabled:hover {background:#593224}

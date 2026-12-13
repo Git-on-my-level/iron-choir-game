@@ -44,7 +44,15 @@ test('All 27 sites at both scales match the chart, physical cargo and observed d
             assert.equal(w.ended,false);
             assert.deepEqual(roots.map(r=>w.ships.find(s=>s.root===r).name),fleet.map(b=>b.name));
             assert.deepEqual(w.ships.filter(s=>s.team===1).map(s=>s.name),e.enemies);
-            assert.ok(e.deadline<=120&&e.deadline>0);
+            if(e.kind==='convoy'||e.kind==='survive'){
+                assert.ok(e.deadline>0&&e.objective.includes(e.deadline+'s'));
+                assert.equal(w.objective.deadline,e.deadline);
+            }else{
+                assert.equal(e.deadline,undefined);
+                assert.equal(w.objective?.deadline,undefined);
+                assert(!Object.hasOwn(JSON.parse(JSON.stringify(e)),'deadline'));
+            }
+            assert.doesNotMatch(JSON.stringify(w.events),/NaN|undefineds|Infinity/);
             assert.equal(w.metrics.rejected,0);
             assert.ok(w.terrain.some(t=>!t.rim&&t.kind==='asteroid'&&t.hp>0&&t.mass>0),e.id);
             for(const [i,s] of w.ships.entries()){
@@ -160,33 +168,49 @@ test('The core takes precedence at jump, and a lost gun does not forfeit surviva
     }
 });
 
-test('A live marked ship at the deadline closes the route, without awarding late kills',()=>{
-    const {world:w,e}=battle('shunt');
-    w.tick=Math.round(e.deadline/DT)-1;w.time=w.tick*DT;
-    finishEncounter(w,e);
-    assert.ok(!w.ended);
-    step(w);
-    finishEncounter(w,e);
-    assert.equal(w.winner,1);
-    disableSubsystem(w,'r1','weapons');
-    finishEncounter(w,e);
-    assert.equal(w.winner,1);
-});
-test('A contested relay settles on visible time held. Ordinary capture still requires its full window',()=>{
-    for(const [lead,progress,expected] of [[true,[5.7,0],0],[true,[1.1,0],0],[true,[0,1],1],
-            [true,[0,0],1],[true,[2.03,2],1],[false,[5.7,0],1]]){
-        const {world:w,e}=battle('ledger','admiral');
-        const o=w.objective;
-        assert(o.leadAtDeadline&&e.objective.includes('lead'));
-        o.leadAtDeadline=lead;o.progress=progress;
-        Object.assign(w.ships.find(s=>s.id==='b1'),{x:-100,y:0});
-        Object.assign(w.ships.find(s=>s.id==='r1'),{x:100,y:0});
-        w.tick=Math.round(e.deadline/DT);w.time=e.deadline;
-        updateObjective(w);assert(o.contested);assert.equal(w.winner,expected);
-        if(lead){
-            const [a,b]=progress.map(t=>t.toFixed(1));
-            assert.equal(voyageResult(w,e),(a===b?'Relay tied':'Relay')+' · You '+a+' s · Rival '+b+' s');
+test('Both seats keep fighting past the former raid, hunt and guardian limits and can still win',()=>{
+    for(const mode of ['pilot','admiral'])for(const id of ['iris','shunt','toll','iron','facet','voice']){
+        const {world:w,e}=battle(id,mode);
+        const limit=e.kind==='guardian'?120:100;
+        w.tick=limit*30-1;w.time=w.tick*DT;
+        for(let i=0;i<2;i++){
+            step(w);finishEncounter(w,e);
+            assert(!w.ended,mode+' '+id);
         }
+        if(e.withdrawal){
+            const mark=w.ships.find(s=>s.id==='r1');
+            for(const part of mark.parts)damagePart(w,mark,part,part.maxHp*(101-e.withdrawal)/100);
+            resolvePower(mark,0);
+        }else{
+            for(const ship of w.ships.filter(s=>s.team===1).slice(0,e.quota??1))disableSubsystem(w,ship.id,'weapons');
+        }
+        if(e.kind==='hunt'){
+            w.tick=(limit+1)*30-1;w.time=w.tick*DT;
+            step(w);
+        }
+        finishEncounter(w,e);
+        assert.equal(w.winner,0,mode+' '+id);
+        assertWorld(w);
+    }
+});
+test('A contested relay stays open past 75s even with a lead. Either side can finish the capture later',()=>{
+    for(const mode of ['pilot','admiral'])for(const winner of [0,1]){
+        const {world:w,e}=battle('ledger',mode),o=w.objective;
+        assert.doesNotMatch(e.objective,/lead|time runs out/);
+        for(const ship of w.ships)Object.assign(ship,{x:ship.team?100:-100,y:0});
+        for(const progress of [[5.7,0],[0,1],[0,0],[2.03,2]]){
+            o.progress=[...progress];
+            w.tick=76*30;w.time=w.tick*DT;
+            updateObjective(w);finishEncounter(w,e);
+            assert(o.contested&&!w.ended);
+            assert.deepEqual(o.progress,progress);
+        }
+        for(const ship of w.ships)if(ship.team!==winner)ship.x=500;
+        o.progress[winner]=o.duration-DT;
+        updateObjective(w);finishEncounter(w,e);
+        assert.equal(w.winner,winner);
+        assert.equal(o.outcome,winner?'failure':'success');
+        assert.match(voyageResult(w,e),/^Relay · You /);
     }
 });
 test('A patrol breaks after the advertised quota. Two independent targets still need a full defeat',()=>{
@@ -280,7 +304,7 @@ test('The opening toll and courier route can finish under their own starting ord
     for(const depth of [0,1]){
         const e=encounters('pilot',42,depth)[0];
         const {world:w}=buildEncounter('pilot',42,depth,0,fleet);
-        while(!w.ended&&w.time<e.deadline){
+        while(!w.ended&&w.time<(e.deadline??100)){
             step(w);
             finishEncounter(w,e);
         }
@@ -347,13 +371,14 @@ test('The chord reveals another way past the same guardian. Only powered hulls a
         assert(Math.abs(guardianIntegrity(w)-1)<1e-8);
     }
 });
-test('On the last tick either route can win before the shared deadline. A mandatory rendezvous still expires',()=>{
+test('Both routes past First Voice stay open after 120s. A timed rendezvous still expires',()=>{
     for(const mode of ['pilot','admiral'])for(const path of ['guardian','transmitter','neither','mandatory']){
         const e=encounters(mode,7,8,true)[0];
         const w=buildEncounter(mode,7,8,0,mode==='pilot'?pilot:squad,'spear',true).world;
         const o=w.objective;
-        w.tick=Math.round(e.deadline/DT);w.time=e.deadline;
-        if(path==='mandatory')delete o.optionalRendezvous;
+        assert.equal(o.deadline,undefined);
+        w.tick=121*30;w.time=w.tick*DT;
+        if(path==='mandatory')o.deadline=120;
         if(path==='guardian'){
             const boss=w.ships.find(s=>s.id==='r1');
             for(const part of boss.parts)part.hp*=e.withdrawal/100-.01;
@@ -364,8 +389,9 @@ test('On the last tick either route can win before the shared deadline. A mandat
         assert.equal(w.ended,path==='mandatory'||path==='transmitter');
         finishEncounter(w,e);
         const won=path==='guardian'||path==='transmitter';
-        assert.equal(w.winner,won?0:1,mode+' '+path);
-        assert.equal(o.outcome,won?'success':'failure');
+        assert.equal(w.ended,path!=='neither');
+        assert.equal(w.winner,won?0:path==='mandatory'?1:null,mode+' '+path);
+        assert.equal(o.outcome,won?'success':path==='mandatory'?'failure':undefined);
     }
 });
 test('First Voice emerges off the pilot’s axis and retains its larger fleet anatomy',()=>{

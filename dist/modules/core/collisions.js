@@ -8,6 +8,7 @@ const math_1 = require("./math");
 const geometry_1 = require("./geometry");
 const material_1 = require("./material");
 const ships_1 = require("./ships");
+const flight_recorder_1 = require("./flight-recorder");
 exports.IMPACT = { restitution: .12, friction: .2, harmlessSpeed: 10, damagePerMJ: .9 };
 const cross = (a, b) => a.x * b.y - a.y * b.x;
 function localImpact(w, s, point, budget, other) {
@@ -91,7 +92,11 @@ function resolveImpact(w, a, b, m, remainingContact) {
         const energy = .5 / effectiveInv * Math.max(0, vn * vn - exports.IMPACT.harmlessSpeed ** 2) * (1 - restitution ** 2) / 1000;
         const budget = energy * exports.IMPACT.damagePerMJ;
         const da = localImpact(w, a, m.point, b ? budget * .5 : budget, b);
+        if (da > 0)
+            (0, flight_recorder_1.recordImpact)(w, a, b, -vn);
         const db = b ? localImpact(w, b, m.point, budget * .5, a) : 0;
+        if (b && db > 0)
+            (0, flight_recorder_1.recordImpact)(w, b, a, -vn);
         if (a.dirty && !a.neutral)
             (0, geometry_1.rebuildHull)(a);
         if (b?.dirty && !b.neutral)

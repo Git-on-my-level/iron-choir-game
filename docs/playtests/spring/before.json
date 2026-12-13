@@ -1,0 +1,45 @@
+{
+  "source": "c5c0f9b624ca64f356b010031b93e1644f0e55019a4c14b7f138896a36a5d95a",
+  "results": [
+    {
+      "delay": null,
+      "closing": 0,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 11,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 35,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 13,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 65,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 100,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 5
+    },
+    {
+      "delay": null,
+      "closing": 130,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 9
+    }
+  ]
+}

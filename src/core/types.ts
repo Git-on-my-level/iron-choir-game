@@ -8,8 +8,8 @@ export interface NavigationChart {name:string;structures:ChartedStructure[];node
 
 export type WingKind = 'interceptor' | 'bomber';
 export type FlightMode = 'auto' | 'hold' | 'recall' | 'defend' | 'assault';
-export interface FlightDeck {launchOffset?:Vec; exitOffset?:Vec; exitPath?:Vec[]; protected?:boolean; stock:number; capacity:number; activeLimit:number; progress:number; cycle:number; wing:WingKind; dryMass:number; craftMass:number; serial:number;}
-export interface FlightStatus {bays:number; stock:number; active:number; available:number; mode:FlightMode; progress:number; reason:string; mustering?:number; sorties?:number; phase?:string;}
+export interface FlightDeck {launchOffset?:Vec; exitOffset?:Vec; exitPath?:Vec[]; protected?:boolean; stock:number; bombers?:number; capacity:number; activeLimit:number; progress:number; cycle:number; wing:WingKind; dryMass:number; craftMass:number; serial:number;}
+export interface FlightStatus {stranded?:number; bays:number; stock:number; active:number; available:number; mode:FlightMode; progress:number; reason:string; mustering?:number; sorties?:number; phase?:string;}
 export type Channel = 'movement' | 'targeting' | 'power' | 'doctrine';
 export type PartKind = 'choir' | 'bell' | 'staticfan' | 'lance' | 'sabot' | 'flechette' | 'siphon' | 'nanoforge' | 'firecontrol' | 'heatsink' | 'relay' | 'armor' | 'structure' | 'reactor' | 'capacitor' | 'bus' | 'engine' | 'thruster' | 'railgun' | 'beam' | 'missile' | 'pd' | 'shield' | 'sensor' | 'comms' | 'jammer' | 'plasma' | 'torpedo' | 'flak' | 'repair' | 'scanner' | 'cargo' | 'anchor' | 'bomb' | 'ion' | 'shard' | 'hangar' | 'resonator' | 'grapple' | 'brain' | 'claw' | 'spore';
 export type HullId = 'petrel' | 'sundog' | 'cairn' | 'chime' | 'fulmar' | 'mooring' | 'saros' | 'moraine' | 'hospice' | 'bellwether' | 'censer' | 'veilfin' | 'needle' | 'cormorant' | 'bastion' | 'leviathan' | 'lancer' | 'bulwark' | 'tender' | 'atlas' | 'regent' | 'dominion' | 'sovereign' | 'wayfarer' | 'district' | 'orison' | 'crescent' | 'talon' | 'lyra' | 'seraph' | 'aureole' | 'eidolon' | 'umbra' | 'mule' | 'gnath' | 'vesper' | 'myriarch' | 'bastionleaf';
@@ -29,6 +29,8 @@ export interface Blueprint {
     /** Repeated entries denote successive ranks on this hull. */
     mods?:readonly HullMod[];
     wing?:WingKind; flightMode?:FlightMode;
+    /** Quarters of deck capacity reserved for bombers. Explicit endpoints retain both designs. */
+    wingMix?:0|1|2|3|4;
     batteryLayout?: BatteryLayout;
     reactorType?: ReactorType; armorLayout?: ArmorLayout; armorMaterial?: ArmorMaterial; armorLayers?: number; tileStyle?: TileStyle; shieldRadius?: number; targetPolicy?: TargetPolicy;
 
@@ -196,14 +198,18 @@ export interface NavigationStatus {
 export interface CombatTelemetry {contactHits?:number;contactDamage?:number;contactShieldDamage?:number;restored?:number;serviceSeconds?:number;shots:number; shieldDamage:number; hullDamage:number; ionDrain:number; supportSeconds:number; primaryShots:number; secondaryShots:number; lastVolley?:number; blocked?:string; defenseShots?:number; coolingMounts?:number; acquiringMounts?:number;}
 export interface SupportStatus {phase:'standby'|'approach'|'repairing'|'blocked'|'exhausted'|'offline';reason:string;target?:string;restored:number;stock:number;}
 export interface ManeuverMemory {target:string;phase:'approach'|'brace'|'relocate';since:number;side:number;bearing:number;shots:number;cycles:number;}
-export type PilotAbility = 'boost' | 'reverse' | 'salvo' | 'scramble' | 'barrage';
+export type PilotAbility = 'boost' | 'reverse' | 'pounce' | 'breach' | 'slide' | 'brake' | 'pivot' | 'salvo' | 'scramble' | 'barrage';
 export interface Ship {
     abilityReady?:Partial<Record<PilotAbility,number>>; // Earliest legal simulation tick
     boostUntil?:number;
     boostSide?:'port'|'starboard';
     reverseUntil?:number; // Like boost, active thrust stays with the original controller on split.
+    driveBurn?:{id:'pounce'|'breach'|'slide'|'brake'|'pivot';until:number;heading:number;returning?:boolean};
+    springUntil?:number; // one earned escape on the original controller
+    pivotBrakeUntil?:number; // Remaining counter-thrust only, never another turn.
     scrambleUntil?:number;
     barrageUntil?:number;
+    barrageActor?:string; // Only this actor’s manual movement can opt into bite braking.
     regeneration?:RegenerationStatus;lastHullDamage?:number;
     support?:SupportStatus; maneuver?:ManeuverMemory;
     combat?:CombatTelemetry;
@@ -428,10 +434,7 @@ export interface Terrain {
 export interface Objective {
  arrived?: number; required?: number;
  beacon?: string;
- /** An alternate objective can win here. The enclosing encounter resolves a timeout after all paths. */
- optionalRendezvous?: boolean;
- leadAtDeadline?: boolean;
- kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline: number; outcome?: 'success' | 'failure';
+ kind: 'extract' | 'control' | 'rendezvous' | 'reactor' | 'survival'; title: string; point: Vec; radius: number; targetRoot?: string; payloadId?: number; duration: number; progress: [number, number]; contested: boolean; deadline?: number; outcome?: 'success' | 'failure';
 }
 export interface SiegeStatus {wave:number; next:number; interval:number; activeLimit:number; deferred:number; arrived:number; targetRoot:string;}
 export type SimulationPhase = 'arrivals'|'sensors-intent'|'resources'|'motion-contact'|'weapons'|'structure'|'telemetry';

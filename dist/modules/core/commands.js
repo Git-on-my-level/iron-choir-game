@@ -82,10 +82,10 @@ function validateOrder(value) {
         out.power = power;
     }
     if (type === 'ability') {
-        out.ability = choice(x.ability, ['boost', 'reverse', 'salvo', 'scramble', 'barrage'], 'pilot ability');
+        out.ability = choice(x.ability, ['boost', 'reverse', 'pounce', 'breach', 'slide', 'brake', 'pivot', 'salvo', 'scramble', 'barrage'], 'pilot ability');
         if (x.boostSide !== undefined) {
-            if (out.ability !== 'boost')
-                throw Error('Only a drive burst can dodge sideways');
+            if (out.ability !== 'pounce' && out.ability !== 'boost' && out.ability !== 'slide' && out.ability !== 'pivot')
+                throw Error('This ability has no side selection');
             out.boostSide = choice(x.boostSide, ['port', 'starboard'], 'burst direction');
         }
     }

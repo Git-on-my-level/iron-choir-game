@@ -3,10 +3,11 @@ import { specialCooldown } from '../core/abilities';
 import { mountStats } from '../core/fire-control';
 import { fittedMount } from '../core/hull-mods';
 import { makeShip } from '../core/ships';
+import { shieldNames } from './voyage-shields';
 import type { Blueprint, Part, Ship } from '../core/types';
 
 interface Ratings {speed:string; turn:string; range:string; guns:string; armor:string}
-interface Drawing {ratings:Ratings; systems:ReturnType<typeof survey>; plain:string; scale:string}
+interface Drawing {ratings:Ratings; systems:ReturnType<typeof survey>; plain:string; scale:string; viewBox:string}
 // Store the small finished plans, never live Ships or a mutable reference to a player's fitting.
 const plans=new Map<string,Drawing>();
 function plan(b:Blueprint):Drawing {
@@ -26,6 +27,15 @@ export function diagram(b:Blueprint,showScale=false):string {
 export function stats(b:Blueprint):Ratings {return {...plan(b).ratings};}
 export function systems(b:Blueprint) {return plan(b).systems;}
 
+/** A live section can be missing material. Never put that changing picture in
+ * the blueprint cache. The picker shares the scale drawing's exact viewport. */
+export function sectionDiagram(ship:Ship) {
+    const parts=ship.parts.filter(p=>p.hp>0);
+    if(!parts.length)return {svg:'',viewBox:'0 0 1 1'};
+    const {scale,viewBox}=draw(ship,parts);
+    return {svg:scale,viewBox};
+}
+
 // Nominal per-shot values for the fitted main bank. Side guns and
 // interception weapons must not inflate the comparison for a new battery.
 function survey(s:Ship) {
@@ -38,10 +48,12 @@ function survey(s:Ship) {
     return Object.freeze({
         special:specialCooldown(b),speed:c.maxSpeed,turn:Math.min(1.35,Math.sqrt(.8*c.turn))*180/Math.PI,armor,
         shields:total(c.shieldMax),regen:total(c.shieldRegen),intercepts:s.parts.filter(p=>p.kind==='pd'||p.kind==='flak').length,
+        shieldFaces:Object.freeze(shieldNames.filter((_,i)=>c.shieldMax[i]>0)
+            .map((name,i)=>i?name.toLowerCase():String(name))),
         reserve:c.reserveCraft??0,repair:c.repairRate,stock:c.repairStock,
         active:total(decks.map(d=>d.activeLimit)),launchCycle:decks[0]?.cycle??0,
         draw:total(s.parts.map(p=>p.demand)),power:c.generation,stored:c.stored,mass:c.mass,
-        tracking:c.fireControl??1,kinetic:plate.kinetic,energy:plate.energy,
+        tracking:c.fireControl??1,cooling:c.cooling??1,kinetic:plate.kinetic,energy:plate.energy,
         guns:mounts.length,shots:mounts.length*(primary?.pattern?.count??1),damage:primary?.damage??0,
         range:primary?.range??0,cycle:primary?.cooldown??0,
         penetration:primary?.penetration??0,splash:primary?.splash??0,
@@ -68,13 +80,13 @@ function ratings(s:Ship):Ratings {
 const ink='#0a202c',navy='#163847',teal='#296171',pale='#f9efce',gold='#ffb551',cyan='#7dfaff';
 const round=(v:number)=>Math.round(v*10)/10;
 // One path per ink rather than one DOM node per part. No shared SVG definition IDs.
-function draw(s:Ship):Drawing {
+function draw(s:Ship,parts=s.parts):Drawing {
     const rows=new Map<number,Map<number,Part>>();
     let wedges='';
     let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
     // Work in tenths of a cell. Expand packed tiles back to their physical footprints
     // before painting runs so a longer truss cannot hide a slot or fill a hollow hull.
-    for(const p of s.parts)for(let j=0;j<(p.spanY??1);j++){
+    for(const p of parts)for(let j=0;j<(p.spanY??1);j++){
         const y=p.gy+j;
         let row=rows.get(y);
         if(!row){row=new Map();rows.set(y,row);}
@@ -130,7 +142,7 @@ function draw(s:Ship):Drawing {
         if(row.size)run();
     }
 
-    for(const p of s.parts){
+    for(const p of parts){
         const x=p.gx*10+5,y=p.gy*10+5;
         const port='M'+(x-5)+' '+(y-4)+'h9v8h-9Z';
         if(p.kind==='engine'){
@@ -177,8 +189,12 @@ function draw(s:Ship):Drawing {
         line(hatches,pale,1)+path(rings,ink,'#66c8cd',1.25)+line(sensors,cyan,2)+line(lights,cyan,1.8)+
         path(turrets,ink,gold,1.3)+line(barrels,ink,4)+line(barrels,pale,1.7)+path(tips,gold)+
         line(beams,ink,4)+line(beams,cyan,1.8)+line(racks,gold,1.4)+path(claws,pale,ink,1);
-    const svg=(scale:boolean)=>{
+    const viewBox=(scale:boolean)=>{
         const margin=scale?19:11,back=s.cap.engines?26:11;
+        return [left-back,top-margin,width+back+Math.max(13,margin),height+margin*2].join(' ');
+    };
+    const svg=(scale:boolean)=>{
+        const back=s.cap.engines?26:11;
         let guides='';
         if(scale){
             let ticks='M'+left+' '+(bottom+10)+'H'+right+'M'+(right+12)+' '+top+'V'+bottom;
@@ -189,8 +205,8 @@ function draw(s:Ship):Drawing {
                 '" fill="none" stroke="#9cd4dc" stroke-width=".7" stroke-dasharray="5 4" opacity=".45"/>';
         }
         return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true" '+
-            'preserveAspectRatio="xMidYMid meet" viewBox="'+[left-back,top-margin,width+back+Math.max(13,margin),height+margin*2].join(' ')+
+            'preserveAspectRatio="xMidYMid meet" viewBox="'+viewBox(scale)+
             '" stroke-linejoin="round">'+guides+art+'</svg>';
     };
-    return {ratings:ratings(s),systems:survey(s),plain:svg(false),scale:svg(true)};
+    return {ratings:ratings(s),systems:survey(s),plain:svg(false),scale:svg(true),viewBox:viewBox(true)};
 }

@@ -4,6 +4,13 @@ The shortest correct change is preferred. First reuse an existing fitting, shape
 
 For variants start with a [Shipyard recipe](SHIPYARD.md). To add reusable hulls, paired modules or a projectile profile, follow the [Drift pack](DRIFT_PACK.md). Then run a comparison and a trial before adding a scenario. Check hull connectivity, costs, power, line of fire and default behavior after damage.
 
+## Crosswinds authoring
+
+- Put alternate guardians in `src/core/voyage-guardians.ts`. Keep the marked root first and give each site a readable objective and counterplay. Check deployment clearance in both seats. `guardianLineup` reads the same choices as combat.
+- Keep client gear and goals together in `voyage-contracts.ts`. Test eligibility on every starter, the qualifying action, a rejected action, saving mid-job and the single final payout. Keep the introductory reward distinct from the first hand when possible. A client ID is part of a saved journal.
+- Use `voyage-arcs.ts` for radio calls and `voyage-routes.ts` for pre-departure recommendations. Preserve the existing seed mapping for old tickets. Archive text can read choices already made. Never infer a later answer in an earlier call.
+- A drive is chosen from fitted capabilities in `abilities.ts`. Apply forces in `simulation.ts`, preserve the shared pilot input path, and make a lifecycle decision for a split hull. Combination parts belong in `hull-mods.ts` and ordinary construction. Test loss of a required system as well as the fresh ship.
+
 ## Add a voyage choice
 
 Keep an exported 1.0 save with an unfinished run before changing the rules that produce a hand or choose a site. A save replays its decisions against those rules. Changing a table in place can invalidate a perfectly good pending choice. Preserve the existing generation for old tickets or explicitly version the new generation and test both. Treat authored identifiers as durable.

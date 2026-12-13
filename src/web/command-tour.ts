@@ -171,6 +171,7 @@ export class CommandTour {
             step(a.world);
             if(a.voyage){
                 const ship=endTick(a.voyage);
+                this.app.voyage.log.step(a.voyage,this.app.view.selected);
                 if(ship&&!a.world.ended&&a.voyage.mode==='pilot'&&this.app.view.hero&&this.app.view.hero!==ship.id)
                     this.app.pilot.transfer(ship);
             }

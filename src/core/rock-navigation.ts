@@ -3,7 +3,7 @@
 import {Ship, Terrain, Vec, World} from './types';
 import {dist, normalize, pointSegment, TAU} from './math';
 
-export function rockLeg(w:World,s:Ship,goal:Vec):{point:Vec;extract:boolean}|undefined {
+export function rockLeg(w:World,s:Ship,goal:Vec,station?:Vec):{point:Vec;extract:boolean}|undefined {
     const clearance=s.radius+Math.max(38,Math.min(100,s.radius*.22));
     const horizon=1800+clearance*2;
     const near:Terrain[]=[];
@@ -11,7 +11,9 @@ export function rockLeg(w:World,s:Ship,goal:Vec):{point:Vec;extract:boolean}|und
     for(const r of w.terrain){
         if(r.kind!=='asteroid'||(r.hp??1)<=0||dist(r,s)>horizon+r.radius)continue;
         near.push(r);
-        if(pointSegment(r,s,goal)<r.radius+clearance)blocked=true;
+        // An autonomous approach ends at its firing station. Commit to a
+        // detour only for a blocked hull path. Local steering handles margins.
+        if(pointSegment(r,s,station??goal)<r.radius+(station?s.radius:clearance))blocked=true;
     }
     if(!blocked)return;
     // Bound graph size independently of the amount of debris on the map.

@@ -35,7 +35,7 @@ DRIVE = """({orders,stop})=>{
             const {tick,...o}=orders[i++];
             if(o.type==='keys')controls(o.keys);
             else if(o.type==='ability'){
-                const k=['boost','reverse'].includes(o.ability)?'1':'2';
+                const k=['boost','reverse','breach','slide','pivot','brake'].includes(o.ability)?'1':'2';
                 key(k,true);key(k,false);
             }else if(o.type==='mission'&&o.mission.kind==='move'&&!a.view.hero){
                 if(!a.order(o).ok)throw Error('Move was rejected');
@@ -93,7 +93,7 @@ def winning_trace(directory, mode, reference=False):
         for run in data["runs"]:
             if reference and (file.name, run["seed"]) != REFERENCES[mode]:
                 continue
-            if run["won"]:
+            if run.get("completed", True) and run["won"]:
                 options.append((file.name, run))
     check(options, f"No natural wins found for {mode}")
     if reference:
@@ -169,6 +169,11 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
         page.locator("#ic-seed").fill(str(run["seed"]), force=True)
         snap("hangar")
         action("start")
+        check(page.locator('[data-action="contract:free"]').get_attribute("aria-pressed") == "true"
+              and page.locator('[data-action="veteran"]').get_attribute("aria-pressed") == "false",
+              "Study replay requires an independent departure without a hunter")
+        snap("contracts")
+        action("cast-off")
         for n, site in enumerate(run["sites"], start=1):
             label = f"{n:02d}-{site['id']}"
             for repair in site["repairs"]:
@@ -191,6 +196,9 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
             fitted = [site["mods"]] if mode == "pilot" else [s["mods"] for s in site["fleet"]]
             check(opening == {"seed":site["battleSeed"],"site":site["id"],"tick":0,"paused":True,"mods":fitted},
                   f"{label} on wrong deployment {opening}")
+            clock_label = "Time remaining" if site["kind"] in ("convoy", "survive") else "Elapsed time"
+            check(page.locator("#voyage-clock").get_attribute("aria-label") == clock_label,
+                  f"{label} expected {clock_label}")
             # Start normally. The browser clock stays frozen during each batch,
             # so screenshots do not grant one side extra simulation ticks.
             page.keyboard.press("Space")
@@ -199,7 +207,9 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
             # Replay the inputs exactly. Different V8 releases can diverge in
             # a long collision chain. Preserve both measurements and require
             # two identical independent Chromium runs, including every loss.
-            marks = sorted(set([min(ticks-1, 205), ticks // 2, ticks, site["deadline"]*30+1]))
+            # Untimed fights use the study's observation budget for divergent replays.
+            stop_tick = site.get("deadline", 300) * 30 + 1
+            marks = sorted(set([min(ticks-1, 205), ticks // 2, ticks, stop_tick]))
             applied = 0
             for stop in marks:
                 inputs = [o for o in site["orders"] if last <= o["tick"] < stop]
@@ -233,6 +243,13 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
                                    "system":performance,"volley":volley})
             print("PASS", mode, label, actual["tick"], "ticks", actual["shots"], "shots", flush=True)
             click("#see-debrief")
+            if n in (1, 3, 5, 6, 8):
+                check(site.get("story"), f"{label} study omitted the story choice")
+                if n == 1:
+                    snap(label+"-story")
+                action("story:"+site["story"])
+                choice = page.evaluate("mode=>ironChoir.app.voyage.store.data.runs[mode].orders.at(-1)", mode)
+                check(choice == {"type":"story","id":site["story"]}, f"{label} wrong story order {choice}")
             if "listen" in site:
                 if n == 4:
                     snap(label+"-signal")
@@ -259,10 +276,14 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
         action("ending:"+run["ending"])
         snap("ending")
         saved = page.evaluate("JSON.parse(localStorage.getItem('iron-choir.profile.v1'))")
-        expected = {k: run[k] for k in ["starter","seed","cleared","ticks","ending","cause","build","losses"]}
+        expected = {k: run[k] for k in ["starter","seed","cleared","ticks","ending","cause","build","losses",
+                                       "remix","signals","recovered"]}
         expected["ticks"] = sum(e["tick"] for e in row["battles"])
         check(saved["records"] == [expected] and saved["victories"] == 1 and saved["cleared"] == 9
               and saved["patterns"] == run["unlocks"], f"Record mismatch {saved['records']} vs {expected}")
+        check(saved["honors"]["wins"] == [run["starter"]] and not saved["honors"]["veterans"] and
+              saved["honors"]["broadcasts"] == [{k:run[k] for k in ("seed","signals","ending")}],
+              f"Wrong archive honors after {mode} victory: {saved['honors']}")
         page.reload(wait_until="load")
         page.clock.run_for(96)
         action("modes")
@@ -271,6 +292,7 @@ def play(browser, directory, mode, report, repeat=False, capture_batch=None, ref
         page.locator("#ic-seed").fill("42", force=True)
         snap("unlocked")
         action("start")
+        action("cast-off")
         action("launch")
         check(page.evaluate("ironChoir.world.ships[0].cap.reserveCraft") == (12 if mode == "pilot" else 16),
               "Missing reserves on the newly earned flagship")

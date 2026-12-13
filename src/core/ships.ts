@@ -10,7 +10,7 @@ import {resolveControl,systemEnabled} from './components';
 import {queryBodies} from './spatial';
 import {rockBody,saveRock} from './asteroids';
 import {shapeContains,routeMaterialPower} from './alien-hulls';
-import {deckSpecification,WINGS,wingBlueprint,carrierBayCount,isModulePackage,MODULE_PACKAGES} from './content';
+import {deckSpecification,wingBlueprint,carrierBayCount,isModulePackage,MODULE_PACKAGES} from './content';
 import {populateGrid, mergeMundane, tileWidth, tileHeight} from './tiles';
 import { rebuildHull } from "./geometry";
 import { key, CELL, clamp, rotate } from "./math";
@@ -23,7 +23,7 @@ export function rebuildGrid(s: Ship): void { populateGrid(s); s.radius=Math.max(
 // Starter wings have immutable blueprints. Caching only their dry physical mass avoids
 // reconstructing the same fighter once per magazine in every fitting/scenario permutation.
 const carriedMassCache=new Map<string,number>();
-function carriedMass(wing:'interceptor'|'bomber'):number {
+export function carriedMass(wing:'interceptor'|'bomber'):number {
  let mass=carriedMassCache.get(wing);if(mass===undefined){mass=makeShip(wingBlueprint(wing),'stored',0,0,0).cap.mass;carriedMassCache.set(wing,mass);}return mass;
 }
 export function makeShip(input: Blueprint, id: string, team: Team, x: number, y: number, angle = 0): Ship {
@@ -80,7 +80,14 @@ export function makeShip(input: Blueprint, id: string, team: Team, x: number, y:
   if(kind==='repair')p.charge=p.maxCharge=220*Math.pow(scale,1.4);
   if(kind==='nanoforge'){p.charge=p.maxCharge=2400*Math.pow(scale,1.4);p.serviceRate=55*Math.sqrt(scale);p.serviceRange=850+unit*12;}
   if(kind==='shield'){p.mass*=1.35;p.demand*=1.3*Math.pow((bp.shieldRadius??1.08)/1.08,2);p.output=285*(1+Math.hypot(hx,hy)*unit/160)*Math.pow(scale,.65);}
-  if(kind==='hangar'){const wing=bp.wing||'interceptor',spec=deckSpecification(bp),mass=carriedMass(wing);p.deck={stock:spec.stock,capacity:spec.stock,activeLimit:spec.active,progress:0,cycle:spec.cycle,wing,dryMass:p.mass,craftMass:mass,serial:0};p.mass+=mass*spec.stock;p.output=1;}
+  if(kind==='hangar'){
+   const spec=deckSpecification(bp),wing=spec.interceptors?'interceptor':'bomber';
+   p.deck={stock:spec.stock,capacity:spec.stock,activeLimit:spec.active,progress:0,cycle:spec.cycle,
+     wing,dryMass:p.mass,craftMass:carriedMass(wing),serial:0};
+   if(spec.interceptors&&spec.bombers)p.deck.bombers=spec.bombers;
+   p.mass+=(spec.interceptors&&spec.interceptors*carriedMass('interceptor'))+(spec.bombers&&spec.bombers*carriedMass('bomber'));
+   p.output=1;
+  }
   if(kind==='resonator'){p.demand*=1.3;p.output=1;}
   if(isWeapon(kind)){p.weaponScale=bp.hull==='orison'?8:Math.pow(scale,1.12);p.mountHeading=h.station?Math.atan2(gy,gx):undefined;p.primary=true;}
   return p;
@@ -362,7 +369,7 @@ export function damagePart(w:World,s:Ship,p:Part,amount:number,source?:Ship,caus
  recordDamage(w,s,p,dealt,cause);
  if(p.hp>0)return;
  s.dirty=true;s.powerGroups=undefined;w.metrics.partsLost++;
- if(p.deck){w.metrics.reserveLost=(w.metrics.reserveLost||0)+p.deck.stock;p.deck.stock=0;p.mass=p.deck.dryMass;}
+ if(p.deck){w.metrics.reserveLost=(w.metrics.reserveLost||0)+p.deck.stock;p.deck.stock=0;if(p.deck.bombers!==undefined)p.deck.bombers=0;p.mass=p.deck.dryMass;}
  if(!['armor','structure'].includes(p.kind))event(w,'damage',`${s.name}: ${PARTS[p.kind].label} lost`,s.team,s.id);
  const v=rotate(p.x,p.y,s.angle),pos={x:s.x+v.x,y:s.y+v.y};
  w.effects.push({kind:p.controlConductor?'blood':'spark',...pos,vx:s.vx,vy:s.vy,life:.45,maxLife:.45,size:Math.max(9,(s.cellSize??CELL)*1.3),team:s.team});

@@ -9,9 +9,14 @@ export type IncidentKind=typeof INCIDENT_KINDS[number];
 export type CriticalPart=typeof CRITICAL_PARTS[number];
 export interface Incident {tick:number;kind:IncidentKind;damage:number;lost:CriticalPart[]}
 
+// Extra detail belongs only to the local flight export, never the saved result.
+export interface FlightIncident extends Incident {
+    contact?:{tick:number;id:string;speed:number;other?:string;closure?:number};
+}
+
 type PairPart=typeof pairs[number]['part'];
 interface Track {
-    rows:Incident[];groupStart?:number;sealedAt?:number;volley?:Volley;
+    rows:FlightIncident[];groupStart?:number;sealedAt?:number;volley?:Volley;
     hull:Blueprint;activity:Partial<Record<HullMod|PairPart,number>>;
 }
 const recorders=new WeakMap<World,Map<string,Track>>();
@@ -83,7 +88,8 @@ export function fittingHighlight(w:World){
     if(w.visibility!=='open')return;
     for(const {hull,activity} of recorders.get(w)?.values()??[]){
         const mods=hull.mods??[];
-        const paired=activePairs(hull);
+        // Only the original four systems have dedicated measured events.
+        const paired=activePairs(hull).filter((p):p is typeof pairs[number]=>!('aRank' in p));
         for(let i=mods.length-1;i>=0;i--){
             const id=mods[i],pair=paired.find(p=>p.a===id||p.b===id);
             const bonus=pair&&activity[pair.part];
@@ -101,11 +107,31 @@ export function sealIncidents(w:World,root:string):void {
     if(track)track.sealedAt??=w.tick;
 }
 
-export function finalIncidents(w:World,root:string):Incident[] {
+// Called after local damage, before the impulse changes either velocity.
+// A burst may include several partners. Identify only its first damaging contact.
+export function recordImpact(w:World,s:Ship,other:Ship|undefined,closure:number):void {
+    if(s.team||s.neutral||s.sortie)return;
+    const track=recorders.get(w)?.get(s.root);
+    if(!track||track.sealedAt!==undefined)return;
+    const row=track.rows[track.rows.length-1];
+    if(!row||row.tick!==w.tick||row.contact||(row.kind!=='impact'&&row.kind!=='rock'))return;
+    const contact:FlightIncident['contact']={tick:w.tick,id:s.id,speed:Math.hypot(s.vx,s.vy)};
+    if(other&&(w.visibility==='open'||!other.team&&!other.neutral||row.kind==='rock')){
+        contact.other=other.id;
+        contact.closure=closure;
+    }
+    row.contact=contact;
+}
+
+export function finalIncidents(w:World,root:string,details=false):FlightIncident[] {
     const track=recorders.get(w)?.get(root);
     if(!track)return [];
     const since=(track.sealedAt??w.tick)-windowTicks;
-    return track.rows.filter(r=>r.tick>=since).map(r=>({...r,lost:r.lost.slice()}));
+    return track.rows.filter(r=>r.tick>=since).map(({contact,...r})=>{
+        const copy:FlightIncident={...r,lost:r.lost.slice()};
+        if(details&&contact)copy.contact={...contact};
+        return copy;
+    });
 }
 
 // The trigger (e.g. an incoming shell) is distinct from the body that stored

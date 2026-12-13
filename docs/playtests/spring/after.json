@@ -1,0 +1,125 @@
+{
+  "source": "70937021ced658cbcd728991ce7bc1172356ff3e40a3fa48cdb96caa151d919c",
+  "results": [
+    {
+      "delay": null,
+      "closing": 0,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 35,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 65,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": null,
+      "closing": 100,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 7
+    },
+    {
+      "delay": null,
+      "closing": 130,
+      "completed": 15,
+      "escapes": 0,
+      "contacts": 15,
+      "collisions": 15
+    },
+    {
+      "delay": 12,
+      "closing": 0,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 12,
+      "closing": 35,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 12,
+      "closing": 65,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 12,
+      "closing": 100,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 12,
+      "closing": 130,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 21,
+      "closing": 0,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 21,
+      "closing": 35,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 21,
+      "closing": 65,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 21,
+      "closing": 100,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 0
+    },
+    {
+      "delay": 21,
+      "closing": 130,
+      "completed": 15,
+      "escapes": 15,
+      "contacts": 15,
+      "collisions": 4
+    }
+  ]
+}

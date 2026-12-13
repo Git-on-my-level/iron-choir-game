@@ -195,7 +195,7 @@
 }
 
 /* Keep current ratings in sight while the player browses the wreck. */
-#ic .ic-rewards { gap:clamp(8px,1.45vh,20px); padding-block:2vh; }
+#ic .ic-rewards { gap:clamp(8px,1.18vh,18px); padding-block:1.55vh; }
 #ic .ic-rewards .ic-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:.25em 1.3em; flex-direction:row-reverse; justify-content:flex-end; }
 #ic .ic-rewards h2 { font-size:clamp(27px,4.4vh,54px); }
 #ic .ic-baseline { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4em 1em; justify-content:space-between; margin:0;
@@ -266,4 +266,13 @@
 @media(max-width:850px) {
     #ic .ic-rollout>div { grid-template-columns:1fr; }
     #ic .ic-rollout .ic-mini { display:none; }
+}
+/* A new drive and a new payload can both change in one refit. Keep the
+   two skill rows and the action bar visible in short desktop windows. */
+@media(min-width:851px) and (max-height:580px) {
+    #ic .ic-rewards .ic-inspect { gap:2px; }
+    #ic .ic-rewards .ic-trial { height:6.4vh; }
+    #ic .ic-rewards .ic-heading .ic-label { margin:0; }
+    #ic .ic-rewards .ic-card-text { line-height:1.18; }
+    #ic .ic-rewards .ic-helm-change { line-height:1.12; }
 }

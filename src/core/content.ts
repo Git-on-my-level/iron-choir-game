@@ -1,4 +1,5 @@
 import { WeaponKind } from './types';
+import {rankOf} from './hull-mods';
 import { Blueprint, Doctrine, DoctrineId, HullId, PartKind } from './types';
 import {DRIFT_BATTERIES, DRIFT_HULLS, MODULE_PACKAGES} from './drift-pack';
 export {DRIFT_HULLS, MODULE_PACKAGES, isModulePackage} from './drift-pack';
@@ -186,9 +187,13 @@ export const UTILITIES = {
 
 export const FITTINGS: {name: string; hint: string; blueprint: Blueprint}[] = [];
 
-export function blueprint(hull: HullId, patch: Partial<Blueprint> = {}): Blueprint { return { wing:'interceptor',flightMode:'auto', hull, name: HULLS[hull].name, batteryLayout: HULLS[hull].station?'distributed':(HULLS[hull].cell||7)>=42?'broadside':'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull==='eidolon'||hull==='umbra'?'carrier':'standard', reactorType:'stable', armorLayout:'uniform', armorMaterial:'steel', armorLayers:1, tileStyle:'plates', shieldRadius:1.08, targetPolicy:'threat', redundancy: true, doctrine: HULLS[hull].station?'sentry':(patch.utility==='carrier'||hull==='eidolon')?'carrier':patch.weapon==='bomb'?'bomber':(HULLS[hull].cell||7)>=42?'broadside':hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...HULLS[hull].defaults, ...patch, ...(HULLS[hull].anatomy?{defense:'none' as const}:{}) }; }
+export function blueprint(hull: HullId, patch: Partial<Blueprint> = {}): Blueprint {
+ const bp:Blueprint={ wing:'interceptor',flightMode:'auto', hull, name: HULLS[hull].name, batteryLayout: HULLS[hull].station?'distributed':(HULLS[hull].cell||7)>=42?'broadside':'axial', armor: 1, reactor: 1, engine: 1, weapon: 'railgun', defense: 'shield', utility: hull==='eidolon'||hull==='umbra'?'carrier':'standard', reactorType:'stable', armorLayout:'uniform', armorMaterial:'steel', armorLayers:1, tileStyle:'plates', shieldRadius:1.08, targetPolicy:'threat', redundancy: true, doctrine: HULLS[hull].station?'sentry':(patch.utility==='carrier'||hull==='eidolon')?'carrier':patch.weapon==='bomb'?'bomber':(HULLS[hull].cell||7)>=42?'broadside':hull === 'needle' ? 'interceptor' : hull === 'leviathan' ? 'artillery' : 'balanced', ...HULLS[hull].defaults, ...patch, ...(HULLS[hull].anatomy?{defense:'none' as const}:{}) };
+ if(bp.utility==='carrier'&&bp.wingMix!==undefined)bp.wing=bp.wingMix===4?'bomber':'interceptor';
+ return bp;
+}
 
-export function cost(bp: Blueprint): number { return Math.round((REACTORS[bp.reactorType || 'stable'].cost) * HULLS[bp.hull].cost * (.45 + .22 * bp.armor + .2 * bp.reactor + .1 * bp.engine + (bp.redundancy ? .09 : 0) + (bp.batteryLayout==='broadside'?.18:0) + (WEAPONS[bp.weapon].premium||0)) + UTILITIES[bp.utility || 'standard'].cost * HULLS[bp.hull].bays + HULLS[bp.hull].cost * ((bp.armorLayers||1)-1)*.14 + HULLS[bp.hull].cost * Math.max(0,(bp.shieldRadius||1.08)-1.08)*.2) + Math.round(HULLS[bp.hull].cost*.15*(bp.mods?.length??0)) + (bp.utility==='carrier'?carrierBayCount(bp)*deckSpecification(bp).stock*cost(wingBlueprint(bp.wing||'interceptor')):0); }
+export function cost(bp: Blueprint): number { return Math.round((REACTORS[bp.reactorType || 'stable'].cost) * HULLS[bp.hull].cost * (.45 + .22 * bp.armor + .2 * bp.reactor + .1 * bp.engine + (bp.redundancy ? .09 : 0) + (bp.batteryLayout==='broadside'?.18:0) + (WEAPONS[bp.weapon].premium||0)) + UTILITIES[bp.utility || 'standard'].cost * HULLS[bp.hull].bays + HULLS[bp.hull].cost * ((bp.armorLayers||1)-1)*.14 + HULLS[bp.hull].cost * Math.max(0,(bp.shieldRadius||1.08)-1.08)*.2) + Math.round(HULLS[bp.hull].cost*.15*(bp.mods?.length??0)) + (bp.utility==='carrier'?carrierBayCount(bp)*carriedCost(bp):0); }
 
 // Presets are ordinary editable fittings, not class-specific combat rules.
 FITTINGS.push({ name: 'Wisp / knife fighter', hint: 'Beam interceptor; speed and close-range pressure.', blueprint: blueprint('needle', { name: 'Wisp', weapon: 'beam', armor: .7, engine: 1.45 }) }, { name: 'Lancer / siege strike', hint: 'Fragile torpedo corvette. Flank, launch, break away.', blueprint: blueprint('lancer', { name: 'Lancer', weapon: 'torpedo', armor: .8, engine: 1.4, doctrine: 'artillery' }) }, { name: 'Vesper / shield breaker', hint: 'Plasma strips shields; use a kinetic wing to exploit the opening.', blueprint: blueprint('cormorant', { name: 'Vesper', weapon: 'plasma', reactor: 1.35 }) }, { name: 'Bulwark / flak screen', hint: 'Broad, heavy escort. Keep attackers inside the defensive envelope.', blueprint: blueprint('bulwark', { name: 'Bulwark', weapon: 'railgun', defense: 'flak', utility: 'repair', doctrine: 'escort' }) }, { name: 'Pilgrim / pathfinder', hint: 'A fragile long-range sensor platform. Protect its arrays.', blueprint: blueprint('tender', { name: 'Pilgrim', weapon: 'missile', defense: 'pd', utility: 'scanner', doctrine: 'artillery' }) }, { name: 'Cathedral / line anchor', hint: 'Capital firepower with redundant buses and repair reserves.', blueprint: blueprint('leviathan', { name: 'Cathedral', weapon: 'railgun', utility: 'repair', doctrine: 'balanced' }) });
@@ -259,11 +264,28 @@ FITTINGS.push(
  {name:'Eidolon / carried thunder',hint:'Twenty-four finite breach bombers across three powered decks. Launch behind an escort; protect flight-deck power and irreplaceable reserve craft.',blueprint:blueprint('eidolon',{name:'Carried Thunder',weapon:'railgun',utility:'carrier',wing:'bomber',reactorType:'fusion',armor:.85,doctrine:'carrier',batteryLayout:'distributed'})}
 );
 
-/** Deep magazines are installed deck variants: reserves have real carried mass/reference cost.
- * More stock does not raise the global active-craft ceiling or instantly deploy an entire wing. */
-export function deckSpecification(bp:Blueprint):{stock:number;active:number;cycle:number}{
- const base=WINGS[bp.wing||'interceptor'];
- return HULLS[bp.hull].shape==='core'?{stock:base.stock*3,active:bp.wing==='bomber'?2:3,cycle:base.cycle*1.5}:base;
+/** Each quarter of physical magazine space takes three Motes or two Wraiths.
+ * Deep magazines triple stock without tripling the number of active berths. */
+function baseLoadout(bp:Blueprint){
+ const quarters=bp.wingMix??(bp.wing==='bomber'?4:0),deep=HULLS[bp.hull].shape==='core';
+ const scale=(deep?3:1)/4;
+ return {interceptors:(4-quarters)*WINGS.interceptor.stock*scale,bombers:quarters*WINGS.bomber.stock*scale,
+    active:(quarters===4?WINGS.bomber.active:WINGS.interceptor.active)-(deep?1:0)};
+}
+export function deckLoadout(bp:Blueprint){
+ if(bp.utility!=='carrier')return {interceptors:0,bombers:0,active:0};
+ const base=baseLoadout(bp);
+ return {...base,active:base.active+rankOf(bp,'deck')};
+}
+function carriedCost(bp:Blueprint):number{
+ const {interceptors,bombers}=baseLoadout(bp);
+ return (interceptors&&interceptors*cost(wingBlueprint('interceptor')))+(bombers&&bombers*cost(wingBlueprint('bomber')));
+}
+// Hardware upgrades are applied once, by installMods, after construction.
+export function deckSpecification(bp:Blueprint){
+ const {interceptors,bombers,active}=baseLoadout(bp);
+ const first=interceptors?WINGS.interceptor:WINGS.bomber;
+ return {stock:interceptors+bombers,interceptors,bombers,active,cycle:first.cycle*(HULLS[bp.hull].shape==='core'?1.5:1)};
 }
 
 // The expansion is four ordinary hull/fitting records. Runtime systems never name these hulls.
